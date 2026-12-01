@@ -8,7 +8,7 @@ use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 
 /**
- * The portal host's redirects for links from before the switch — M253 (`R-43038865`, `D236`, runbook §8.3).
+ * The portal host's redirects for links from before the switch — M253 (`R-43038865`, `D236`, runbook §8.5).
  *
  * Until the switch, `iconnect.com.de` WAS iConnect Collection (every path but `/bhw-connect`), with BHW Connect under
  * `/bhw-connect`. After it, `iconnect.com.de` is the portal, Collection is `collection.iconnect.com.de` and Analytics is
@@ -18,7 +18,9 @@ use Illuminate\Routing\Router;
  * half is `/bhw-connect` and everything under it.
  *
  * What stays on the portal host, and so is never in the list:
- *  - the central routes this app serves there (`admin` — the console, loopback only — `oauth` and Google's `auth`);
+ *  - the central routes this app serves on that name (`admin` — the console — `oauth` and Google's `auth`), which
+ *    only the box's LOOPBACK vhost serves: from outside they fall through to the proxy and reach BHW, measured by
+ *    the rehearsal of 2026-12-01 (`R-64a5c6e2`);
  *  - the portal's own root, and its `favicon.ico` and `robots.txt`;
  *  - `sw.js`, which the portal answers with the retiring worker instead (`public/sw-retire.js`);
  *  - the BARE `/explore` and `/feedback`, which are the portal's (Analytics') own pages there. Collection's pages of
@@ -65,7 +67,8 @@ final class PortalRedirects
      *
      * The console and this app's other central routes are served on that name by a separate LOOPBACK-ONLY vhost
      * (`127.0.0.1:443`), which the box's hosts file reaches and the outside world cannot (runbook §8.5). So nothing
-     * here needs to carve this app's paths out of the proxy: from outside, every one of them redirects.
+     * here carves this app's paths out of the proxy: from outside, every one of them redirects, except the central
+     * callbacks in `STAYS` (`auth`, `oauth`), which reach BHW (`R-64a5c6e2`).
      */
     public function apacheBlock(string $collectionHost, string $analyticsHost): string
     {

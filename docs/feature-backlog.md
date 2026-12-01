@@ -16379,10 +16379,32 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   **Live** — one address serves both apps today. Filed by `M252`. **Tier: during-testing.** ✅ **CLOSED BY `M253` (2026-11-26), its repository half:** the sign-in pass (`App\Support\Auth\SignInPass`, issued last in the workspace group, honoured by `whoami` alone through `auth:web,signin-pass`, checked against the live session row; `SignInPassTest`, 6 of 6 mutants caught). The layout is pinned by `CollectionLayoutTest`. The portal vhost's routing comes from `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught). The retiring `public/sw-retire.js` is in, and BHW's health URL is taken from the box's own base path in both workflows. The headers judge probes `collection.`. ADR-0024 §D2 and §D5 are amended, the runbook gains §8.5, and the working agreement §8. The box switch itself is the row below.
 
 - **`minor` · The switch to three addresses has not run on the box.**
-  Found by `M253` (2026-11-26). The repository half is built (`R-43038865`). The box steps are runbook §8.5: the two DNS records, the hosts entry, one `<MDomain>` for three names, the vhosts (the portal's block from `php artisan portal:redirects`, and a loopback vhost for the console), the switch window, and BHW's settings and rebuild. They run at a merge point the user names, after #644 and `M253`'s PR are live, between the census before and after. ⚠️ Rehearse the Apache half on the PC's Laragon Apache first: a bad line stops all three addresses. **Latent** — nothing on the box has changed; it becomes work at the merge point. Filed by `M253`. **Tier: during-testing.**
+  Found by `M253` (2026-11-26). The repository half is built (`R-43038865`). The box steps are runbook §8.5: the two DNS records, the hosts entry, one `<MDomain>` for three names, the vhosts (the portal's block from `php artisan portal:redirects`, and a loopback vhost for the console), the switch window, and BHW's settings and rebuild. They run at a merge point the user names, after #644 and `M253`'s PR are live, between the census before and after. ✅ **The Apache half was rehearsed on the PC's Apache on 2026-12-01** (`M253`'s follow-up). Its result:
+  - §8.5 now carries the exact configuration that ran, with box paths. It found five defects in the first draft:
+    - `Protocols http/1.1 acme-tls/1` was missing on three vhosts, so the certificate would never have been issued.
+    - The `<MDomain>` change came a restart before the vhosts it needs.
+    - The portal had no `<Directory>` grant, so `/sw.js` answered 403.
+    - The loopback copy carried dead `/bhw-connect` lines.
+    - Step 2's `whoami` reason named the wrong vhost.
+  - The steps are reordered so the certificate for three names is won alongside, before the window, as `D216`'s was.
+  - One finding is filed as its own row: the central callbacks reach BHW.
+
+  **Latent** — nothing on the box has changed; it becomes work at the merge point. Filed by `M253`. **Tier: during-testing.**
 
 - **`nit` · The configuration probe and judge know one site name, and the box will serve three after the switch.**
   Found by `M253` (2026-11-26). `scripts/staging-config-judge.php` (`M251`, held in #640) holds `CONFIG_SITE = 'iconnect.com.de'` and requires exactly one vhost per port for it. After §8.5 runs, the box serves `iconnect.com.de` (public and loopback), `analytics.` and `collection.`, each with the crawl header, `D54`'s HSTS and the certificate pair, and each `*:80` vhost redirecting to its own name. The remedy: extend the probe and the judge to the three names and the loopback vhost, with fixtures from the box's real report after the switch, as `M251` built its own. **Latent** — the box has one name until the switch. Filed by `M253`. **Tier: during-testing.**
 
 - **`nit` · The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.**
   Found by `M253` (2026-11-26). `scripts/staging-headers-judge.php` probes six paths on `STAGING_HOST`, which `M253` set to `collection.iconnect.com.de`. The portal (`iconnect.com.de`) and iConnect Analytics (`analytics.iconnect.com.de`) are served by BHW through the proxy and carry `X-Robots-Tag` only from their own vhosts, so a lost line there is invisible to the nightly run. The remedy: give the judge a probe on each of the two hosts, judged for `X-Robots-Tag` and HSTS. **Latent** — neither host exists until the switch. Filed by `M253`. **Tier: during-testing.**
+
+- **`minor` · Google sign-in and the OAuth connectors call back to the central host, and after the switch that host's public vhost hands those paths to BHW.**
+  Found by `M253`'s rehearsal of runbook §8.5 (2026-12-01), measured on the PC's Apache.
+  - **The callbacks.** Google sign-in's redirect URI is `https://<CENTRAL_DOMAIN>/auth/google/callback` (`config/services.php`, ADR-0019). Every OAuth connector's is `https://<CENTRAL_DOMAIN>/oauth/<provider>/callback` (ADR-0009). Each is one URI for every workspace.
+  - **What the switch does to them.** After §8.5, `CENTRAL_DOMAIN=iconnect.com.de`, and that name's public vhost is the portal. `PortalRedirects::STAYS` keeps `auth` and `oauth` out of the redirects, so the block's proxy line sends them to BHW. BHW answered `/auth/google/redirect` and `/oauth/google_sheets/callback` with its own 404.
+  - **Only the loopback vhost serves them,** and Google sends the browser, never the box.
+  - **It is not a regression.** Since `D216` the central host has been `com.de`, someone else's website from outside, so a sign-in or connector configured on the box cannot complete today either.
+  - **The remedy, when taken, is a choice of which host owns the central callbacks.** Either:
+    - carve `/auth/google/` and `/oauth/` out of the portal vhost's proxy into this app (a PHP handler on those paths alone, with `PortalRedirects` and its test changed with them); or
+    - make the callbacks a workspace host's and register that.
+
+  **Latent** — it matters only if the box's `.env` sets `GOOGLE_CLIENT_ID` or a connector's client id, which the merge-point session reads without printing a value. Filed by `M253`. **Tier: before-launch.**

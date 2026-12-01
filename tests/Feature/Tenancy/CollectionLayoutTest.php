@@ -25,7 +25,7 @@ uses(RefreshDatabase::class);
 | `collection` while its slug stays `staging`.
 |
 | The central host is then the PORTAL's host. Apache serves this app there only for the operator console, and only
-| to loopback (runbook §8.3); every other path there belongs to the portal or redirects. These cases pin the app's
+| to loopback (runbook §8.5); every other path there belongs to the portal or redirects. These cases pin the app's
 | half: the workspace on `collection.`, the central host never a workspace, every outbound link on `collection.`,
 | and the fallback for an unknown host landing on the portal — a host we own, unlike `com.de` today.
 */

@@ -16,7 +16,25 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M255`, `R-2ca49f19`: the line, the hand-off and `state.php` stop sending the user to the Decision Board, and name the channel decisions really use — chat, in the session that files them (`D102`) (m255-decision-channel)
+## HELD — `M255`, `R-2ca49f19`: the line, the hand-off and `state.php` stop sending the user to the Decision Board, and name the channel decisions really use — chat, in the session that files them (`D102`) (m255-decision-channel) — BUILT AND HELD: PR #647, CI 46588440905 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-01): PR #647, cut from main, held for the next merge point and merged last, after #645.**
+- **CI:** run 46588440905 on `485b8cf6`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46588440845 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. Steps 1–22 passed first, among them Pint, PHPStan, tracker lint and pipeline lint. The seven steps after the audit (npm audit, the staging headers, gitleaks) were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** all claimed files were edited, and no others.
+  - The four generator sites: a decision row's blocker reads `user: answer Dn in chat`, and the `Waiting on you:` line, `next.php` and `state.php` name chat.
+  - The two fixture copies in `PipelineLintControlsTest`.
+  - Two cases in `TestingGateNotifiedContractTest`: the line's prose adds no decision id that `state.php` would read as waiting, and no generator prints the Board.
+  - The row is closed in `docs/feature-backlog.md`, with the status bullet, the line and the hand-off regenerated.
+- **Proved:**
+  - 2 of 2 mutants were caught through `scripts/mutate.php`, each turning only its own case red: a backticked `D102` in the published line, and the Board restored in `next.php`.
+  - A throwaway open decision, rendered at both tiers and then restored byte for byte, showed the three sentences and the blocker reading "in chat", and `state.php` reading exactly the one listed decision.
+  - Locally, Pest passed `TestingGateNotifiedContractTest`, `PipelineLintControlsTest`, `NextSectionClassTest` and `BacklogProvenanceTest` (121), and preflight `--with-gates --with-pint` was clean.
+- **How the prediction fared:**
+  - *"Every job green"* was **wrong**, and it should not have been: #645's run had already met the same audit, and #646 is held to clear it. Nothing in this diff caused it.
+  - *"Both new cases go red against their mutant"* **held**.
+  - *"PHPStan cannot move"* **held**: it passed on the trunk's scope.
+  - The one I most expected to be wrong, a control reading the gate block's exact wording, **did not happen**: pipeline lint, `NextSectionClassTest` and Pest were green on the first run.
 
 Taken 2026-12-01, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-warm-horizon-of-e6903d06-0917-4445-a003-56c45f527409.md`).
 Branch `m255-decision-channel`, cut from origin/main at `7f4651e9`, PR into main, held green for a merge point (`D137`) and merged last, after #645. No held branch touches its three scripts (each of the thirteen diffed against the trunk).

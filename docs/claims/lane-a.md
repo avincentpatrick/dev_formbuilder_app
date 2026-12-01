@@ -16,6 +16,46 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M256`, `R-5e7551aa`: the E2E fixture's expiring grants (Google Sheets, Airtable) cannot lapse, so the drift scan passes on a long-lived database (m256-e2e-grants-cannot-lapse)
+
+Taken 2026-12-01, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-curious-aurora-of-c91ebaf4-aaf9-4be3-a298-fe823eefffeb.md`).
+Branch `m256-e2e-grants-cannot-lapse`, cut from origin/main at `a836c356`, PR into main, held green for a merge point (`D137`) and merged last, after #647.
+Row, the first ready row of the during-testing tier that no held PR closes and that needs no input from the user:
+- `R-5e7551aa`, *"Two `responsive-axe.spec.ts` scans fail on a local run against a long-lived dev database, because they need seeded state that the database loses."* `M130` fixed the audit half; this takes the drift half.
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+- `R-2ca49f19`: held #647 (`M255`).
+- `R-0ceefbb4`: closed by held #580 (`M244`).
+
+### Evidence verified
+- `tests/e2e/responsive-axe.spec.ts`, the *Sheets rule detail — drift* scan: it opens the "responses sheet" rule and waits for the **Review columns** button — **held.**
+- `RuleShow.vue`: **Review columns** renders only inside the paused-rule notice, which renders only when `grantLive` (connection present, not disconnected, status `active`); otherwise the page shows *"This workspace needs to be reconnected before anything is delivered"* — **held**, the exact sentence the row quotes.
+- `E2eSeeder::seedConnections()`: the Sheets grant is `Connection::factory()->googleSheets()`, the Airtable grant `->airtable()`, each a one-hour token with a refresh token (`ConnectionFactory`) — **held.**
+- **The mechanism, measured read-only in the dev database** (seeded 2026-08-25 16:10 UTC): `google_sheets` → `refresh_failed` (`invalid_grant`) at 17:00, `airtable` → `refresh_failed` (`invalid_client`) at 17:00. `ConnectionTokenRefresher::sweep()` is hourly with a 2-hour lead (`connectors.refresh_lead_seconds` 7200), so a one-hour grant is due at the scheduler's FIRST sweep; the refresh reaches the provider with a fake token and `markDead()` follows. CI runs no scheduler, which is why CI stays green.
+
+### Premise verified
+- **Lapse is the only local cause.** A Google 401 on delivery is retryable, never `credentialRejected` (`GoogleSheetsConnector`'s docblock), so a delivery cannot kill the Sheets grant; only a refresh can. Airtable's connector says the same of its 401.
+- **The scanned markup does not depend on the expiry.** The 7-day notice is config (`ConnectionPresenter::providerNotice()`), and no page renders `token_expires_at`.
+- **A re-seed does not repair a lapsed database.** `seedConnections()` returns early once "Acme HQ" exists, so a database seeded before this fix keeps its dead grants until it is seeded fresh; the spec will say so.
+- **The row understates itself, by one grant:** the Airtable grant beside it lapses identically. No scan waits on it, but a local scan renders it "Reconnect needed" where CI renders it active, so it is taken too.
+- **Next to it, and NOT this row:** the live Slack grant "Acme HQ" is `revoked` in the dev database by `[invalid_auth] Slack rejected the message.` — a real delivery reached slack.com with the fixture's token. No scan fails on it, but the seeder's docblock says *"nothing here triggers an outbound request"*, which is false. Filed as its own row at close-out; the false sentence is corrected here to point at it.
+- **Overlap:** #589, #597, #610, #626 and #631 edit `E2eSeeder.php`, in hunks near lines 59, 555–750 and 2522 — none near the connection block. No held PR touches the spec, the refresher, `ConnectionFactory`, or `tests/Feature/Seeders/` other than #625's `NheteE2eSeederTest`.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's own option works:** *"a fixture connection that cannot lapse"* — the two expiring grants seeded with a far-future `token_expires_at`, as a `create()` attribute, so `ConnectionFactory` keeps tests on realistic one-hour tokens. Measured before the test: the sweep's due query is `token_expires_at <= now + 7200s`, and the delivery pre-flight's lead is 120s, so an expiry years ahead is due for neither. Its second option ("say in the spec that both need a fresh seed") is taken as well, as a diagnostic: the scan asserts the reconnect notice is absent first, so a lapsed local database fails with a sentence that names state, not a regression.
+
+Files: `database/seeders/E2eSeeder.php`, `tests/Feature/Seeders/E2eConnectorFixtureTest.php` (new), `tests/e2e/responsive-axe.spec.ts`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), `tests/e2e/responsive-axe.spec.ts`.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M251`, `M255`).
+Prediction:
+- The new Pest case is red on the unchanged seeder (the sweep hands off 2), green after, and each override's removal through `scripts/mutate.php` reddens it.
+- Every CI job green except Static analysis at **Composer audit alone**, which stays red until held #646 (`M254`) is on the trunk. PHPStan CAN move here (`database/` is in its scope), and I expect it not to.
+- **The one I most expect to be wrong:** the travelled, tenant-scoped read in the new test comes back empty and passes vacuously; the anti-vacuity count and the red-first run are there for it.
+
 ## HELD — `M255`, `R-2ca49f19`: the line, the hand-off and `state.php` stop sending the user to the Decision Board, and name the channel decisions really use — chat, in the session that files them (`D102`) (m255-decision-channel) — BUILT AND HELD: PR #647, CI 46588440905 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-01): PR #647, cut from main, held for the next merge point and merged last, after #645.**

@@ -16,7 +16,27 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M256`, `R-5e7551aa`: the E2E fixture's expiring grants (Google Sheets, Airtable) cannot lapse, so the drift scan passes on a long-lived database (m256-e2e-grants-cannot-lapse)
+## HELD — `M256`, `R-5e7551aa`: the E2E fixture's expiring grants (Google Sheets, Airtable) cannot lapse, so the drift scan passes on a long-lived database (m256-e2e-grants-cannot-lapse) — BUILT AND HELD: PR #648, CI 46655241252 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-01): PR #648, cut from main, held for the next merge point and merged last, after #647.**
+- **CI:** run 46655241252 on `32bdce7d`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46655241373 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. Steps 1–22 passed first, among them Pint, PHPStan level 8, tracker lint and pipeline lint. The seven steps after the audit were skipped; they run when this branch takes the trunk after #646 merges.
+- **Built:** all claimed files were edited, and no others.
+  - `E2eSeeder::seedConnections()`: the Google Sheets and Airtable grants take `token_expires_at` ten years ahead as a `create()` attribute, keeping their refresh tokens; the docblock's *"nothing here triggers an outbound request"* now says the opposite and points at `R-f60a79f5`.
+  - `tests/Feature/Seeders/E2eConnectorFixtureTest.php` (new): a year after seeding, each grant is active, refreshable and due at neither lead; the sweep hands off nothing; the drift rule's card conditions hold.
+  - The drift scan asserts the reconnect notice is absent before it waits on **Review columns**, with a sentence naming a lapsed database.
+  - The row is closed in `docs/feature-backlog.md`, `R-f60a79f5` is filed (`minor`, during-testing, **Live**), and the status bullet, the line and the hand-off are regenerated.
+- **Proved:**
+  - Red first on the unchanged seeder, at the Sheets grant's sweep assertion, after the anti-vacuity check passed (4 assertions); green after (12).
+  - 2 of 2 mutants caught through `scripts/mutate.php`, each failing on its own grant's line: the Sheets override (red after 4 assertions), the Airtable override (red after 8, the Sheets lines passing first).
+  - Pest: the three files that run `E2eSeeder` (15 passed) and the four docs tests that read the backlog and the line (119 passed). Preflight `--with-gates --with-pint` clean.
+  - Local E2E, `responsive-axe.spec.ts -g "drift"` only, against this box's database seeded 2026-08-25: all six cases fail with the new sentence — the intended local red. The database was NOT re-seeded; CI's fresh seed ran the scan green.
+- **How the prediction fared:**
+  - *"Red first, green after, each override caught"* **held**.
+  - *"Every job green but the Composer audit"* **held**.
+  - *"PHPStan can move and will not"* **held in CI** (level 8 passed). Locally the container reported one error on a trunk line outside the diff (`data_sharing_enabled`) and the host reported none: the container's known phantoms, not this change.
+  - The one I most expected to be wrong, **a vacuous travelled read**, did not happen: the anti-vacuity assertion passed on the red run, so the red was real.
+  - **Not predicted:** the first local E2E attempt never reached a test ("config.webServer … Exit code: 127"): the compose run had recreated `app` and `postgres`, the trap the harness memory records. The rerun, once `/login` answered 200, ran.
 
 Taken 2026-12-01, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-curious-aurora-of-c91ebaf4-aaf9-4be3-a298-fe823eefffeb.md`).
 Branch `m256-e2e-grants-cannot-lapse`, cut from origin/main at `a836c356`, PR into main, held green for a merge point (`D137`) and merged last, after #647.

@@ -166,6 +166,47 @@ Files:
     rehearsal measured that from outside they reach BHW (`R-64a5c6e2`, filed on #645's branch).
   - No line of code changes.
 
+**DONE, STILL HELD WITH #645 (2026-12-01): §8.5 rehearsed on the PC's Apache, its text corrected on #645's branch at `e8dbeddf`.**
+- **CI:** run 46555413955 on `e8dbeddf`: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 46555409224 green (5). Static analysis (32 steps) is red at Composer audit alone: five Symfony advisories in `http-kernel`, `mailer` and `routing`, the batch `M254` (#646) clears when it merges first (run 45776980298 named only the two in `routing`). The rest of the job passed.
+- **Ran:** Laragon's httpd 2.4.65 under a box-shaped configuration in the scratchpad (`MDCertificateAuthority` at a dead
+  local address, `MDStoreDir` there).
+  - The app: this app at `04caa64e` in a detached worktree, with `CENTRAL_DOMAIN=iconnect.com.de`, the label
+    `collection` and DemoSeeder data. It ran behind two `php-cgi` processes on 9000/9001, with its assets built in the
+    node container at the same commit.
+  - The database: a throwaway PostGIS container on 5433.
+  - BHW: built with an empty base path, run as the box runs it (`.next/standalone`), on 3100.
+  - Probes: `curl --resolve` sent each name to 127.0.0.1 and to the LAN address. `mod_md`'s per-name decisions were
+    read at `LogLevel md:debug`.
+  - States measured:
+    - §8.5 as written;
+    - the corrected text;
+    - the state after step 3 as first written (a three-name `<MDomain>` over today's vhost alone);
+    - the corrected "alongside" state.
+- **The PC copy differed from the box text** by three path prefixes and the contact address only, which a script
+  checked line by line. The runbook's two blocks were then checked equal to the rehearsed text.
+- **Teardown:** Laragon's Apache restarted as it ran, and its three local sites answered. The container, the
+  worktree and Docker Desktop were stopped or removed, as found. Nothing touched the box, DNS or a hosts file.
+- **Filed:** `R-64a5c6e2`, `before-launch`, latent.
+- **The extension:** comment-only section numbers in three files, and the `STAYS` note.
+- **How the prediction fared:**
+  - **Right on all five named defects.** `Protocols` was missing; the portal had no `<Directory>` (`/sw.js` 403); the
+    loopback copy carried dead `/bhw-connect` lines; 127.0.0.1 lands on the loopback vhost for every name; the
+    central callbacks reach BHW.
+  - **Worse than predicted on the first.** `mod_md`'s own check for `iconnect.com.de` was satisfied by the loopback
+    copy, which carries the line, while Let's Encrypt would reach the public portal, which does not. So `mod_md`
+    would have attempted a validation bound to fail.
+  - **Wrong about which `mod_md` behaviour was the risk.** One `<MDomain>` over an IP-specific vhost and three
+    wildcard ones held: no 503, no complaint. The real `mod_md` defect was one I did not predict: the step order.
+    The `<MDomain>` change came a restart before the vhosts it needs (`AH10168`), so step 3's wait for `AH10059`
+    would never have ended. The fix is `D216`'s own pattern: the new names are certified alongside, and the old name
+    switches inside the window.
+  - **Unpredicted traps on the PC, recorded in memory:**
+    - Laragon's `openssl.exe` will not start from Git Bash.
+    - Git Bash's curl is Schannel and needs `--ssl-no-revoke` with a private CA.
+    - Apache loads OpenSSL 3.0.16 DLLs, where its build expects 3.5.1 (`AH01882`).
+    - The first `next build` stopped on a check inside the Next.js CLI, and the second completed.
+    - The worktree's BHW `node_modules` was too deep for `git worktree remove`.
+
 Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
 Paired files taken: none.
 Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.

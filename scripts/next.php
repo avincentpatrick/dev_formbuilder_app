@@ -242,7 +242,7 @@ function render_queue(array $state): string
 
     if ((array) ($gate['waiting_ids'] ?? []) !== []) {
         $out .= ' Waiting on the user in '.$gate['tier'].': '.implode(', ', (array) $gate['waiting_ids'])
-            .' — ask on the Decision Board and never idle on one.';
+            .' — ask each in chat by name, with its options and a recommendation, and never idle on one.';
     }
 
     $out .= ' Any push that changes PROGRESS.md, docs/claims/decisions.md or a row\'s tier, awaits or liveness'

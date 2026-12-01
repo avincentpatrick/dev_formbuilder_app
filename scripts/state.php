@@ -1480,7 +1480,7 @@ function render_testing_gate(array $gate): void
     ));
 
     if ($gate['waiting_ids'] !== []) {
-        info('waiting on you', implode(', ', $gate['waiting_ids']).' — answered on the Decision Board');
+        info('waiting on you', implode(', ', $gate['waiting_ids']).' — ask in chat');
     }
 
     foreach (next_section_rows($gate['next']) as $label => $value) {

@@ -16,6 +16,44 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M255`, `R-2ca49f19`: the line, the hand-off and `state.php` stop sending the user to the Decision Board, and name the channel decisions really use — chat, in the session that files them (`D102`) (m255-decision-channel)
+
+Taken 2026-12-01, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-warm-horizon-of-e6903d06-0917-4445-a003-56c45f527409.md`).
+Branch `m255-decision-channel`, cut from origin/main at `7f4651e9`, PR into main, held green for a merge point (`D137`) and merged last, after #645. No held branch touches its three scripts (each of the thirteen diffed against the trunk).
+Row, the first ready row of the during-testing tier that no held PR closes and that needs no input from the user:
+- `R-2ca49f19`, *"The Decision Board has drifted from `docs/claims/decisions.md` in both directions, and the line sends the user to it for decisions it does not hold."*
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+
+### Evidence verified
+- `scripts/pipeline.php`, `read_decisions()`: a decision row's blocker is `user: answer <id> on the Decision Board` — **held.**
+- `scripts/pipeline.php`, `render_testing_gate()`: `Waiting on you: … — questions answered on the Decision Board.` — **held**, and it is on the trunk's `docs/pipeline.md` now.
+- `scripts/next.php`, the testing-gate sentence: `— ask on the Decision Board and never idle on one.` — **held.**
+- `scripts/state.php`, the testing-gate summary: `— answered on the Decision Board` — **held.**
+- `tests/Feature/Docs/PipelineLintControlsTest.php`: two fixture copies of the blocker (the open-decision fixture rows and the P7b case) — **held.** No assertion reads either string.
+- The row's first half, the Board's own cards against `decisions.md`: **not measurable here** — the Board is not in this repository.
+
+### Premise verified
+- **The Board is not the channel any more, and the repository never said what is.** `D102` (2026-10-08) makes a decision asked in chat in the session that files it, and every answer since is recorded "(user decision, in chat)". The Board's role was written only in a session's memory, which also calls it stale. `M123` found the premise had moved this way and left the row for a session that could edit three hubs.
+- **Nothing else parses these sentences.** `state.php` reads the `Waiting on you:` line by its prefix and takes the backticked decision ids from it — anywhere on the line. So the new prose must carry **no** backticked decision id, or it invents a decision waiting on the user. No script matches `user: answer`; no test pins any of the four sentences.
+- **No second copy elsewhere:** no other script, `CLAUDE.md`, `PROGRESS.md` or other document sends the user to the Board. `docs/backlog-triage.md` quotes the row's title in its dated census, which is history.
+- **The Board-side drift is not taken.** Pushing cards for open decisions would read the board at the user, which `D102` forbids. `D40`'s note (the pilot's name stays in the Board's note, never in this public repository) is untouched by a change to generator sentences.
+- Ownership: the three scripts and the test are Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's alternative works:** *"a blocker sentence that stops naming it"* — the four sites name chat, in the session that files the decision. Its first remedy (a sync plus a two-store check) is **not applicable**: one store is off-repo and retired as a channel. The one trap, measured from `state.php`'s parser: a backticked decision id in the new prose would be read as a decision waiting on the user, so the gate pins that the prose adds none.
+
+Files: `scripts/pipeline.php`, `scripts/next.php`, `scripts/state.php`, `tests/Feature/Docs/PipelineLintControlsTest.php`, `tests/Feature/Docs/TestingGateNotifiedContractTest.php`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M251`'s precedent).
+Prediction:
+- Every job green. PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff is scripts and tests.
+- Both new cases go red against their mutant: a backticked `D102` in the gate sentence, and the Board restored in `next.php`.
+- **The one I most expect to be wrong:** a pipeline-lint control or `NextSectionClassTest` that reads the gate block's exact wording, which nothing found by search but a regex over a prefix could still reach.
+
 ## HELD — `M254`, `R-ae22eae2`: `symfony/routing` 8.1.11 → 8.1.12, clearing CVE-2026-133746 and CVE-2026-133754, which fail `composer audit` on every Meridian CI run — and, as built, `http-kernel`, `http-foundation` and `mailer` with it (m254-symfony-routing-advisory) — BUILT AND HELD: PR #646, CI 45783901161 every job green with real step counts
 
 Taken 2026-11-26. Found by #645's run 45776980298, the first to fail on these advisories. #644's run passed the same step earlier the same day, so the advisory database changed between the two runs.

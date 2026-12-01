@@ -115,6 +115,64 @@ Prediction:
   - `DeployWorkflowTest` needed its new case rather than a changed one (the literal call still matches as a prefix), and Pest's `toContain()` read a message as a second needle until it was removed.
   - PHPStan stayed at 0 on the host.
 
+### Follow-up claim (2026-12-01): runbook §8.5's Apache half rehearsed on the PC, on #645's branch
+
+Taken 2026-12-01, by the user's request ("rehearse runbook §8.5's Apache config on Laragon, ahead of the merge point"). This
+is the precondition row `R-e4a70045` names, *"Rehearse the Apache half on the PC's Laragon Apache first"*. It stays
+`M253`'s: the text it corrects exists only on #645's branch, so the corrections are commits on that branch after it takes the
+trunk (claim files only). The row stays open: the box has not switched.
+
+#### Evidence verified
+- **§8.5, held.** At `04caa64e`, step 4 lists the four vhosts as prose plus a few exact lines. The portal's routing is what
+  `php artisan portal:redirects` prints.
+- **Today's `*:443` vhost, held: the box's `conf\extra\meridian.conf`, all 65 lines.** The D216 session printed it in full,
+  at 2026-11-13 03:50, with SHA-256 `E96A66540C8DFF43…`. The `M251` probe measured the same hash on 2026-11-25
+  (`tests/fixtures/staging-config/measured.txt`, on #640's branch). So the text the rehearsal starts from is the box's own,
+  and no box step is needed.
+
+#### Premise verified
+- **Laragon's Apache 2.4.65 serves the user's other local sites on 80 and 443,** with `mod_php` and no proxy, md or fcgi
+  modules loaded. The rehearsal therefore runs Laragon's binaries under a box-shaped configuration of its own, in the
+  scratchpad. It touches none of Laragon's files, and stops Laragon's Apache only while it runs.
+- **The box runs 2.4.66.** The rehearsal runs 2.4.65.
+- **A hosts file cannot rehearse the split §8.5 depends on.** It gives one name one address. The design needs
+  `iconnect.com.de` to reach the public vhost from outside and the loopback vhost from the box. `curl --resolve` sends each
+  name to 127.0.0.1 or to the LAN address in turn, and leaves the PC's view of the real testing site alone.
+- **The PC must never contact Let's Encrypt for these names.** The rehearsal-only `MDCertificateAuthority` points at an
+  unreachable local URL. It lives in the rehearsal's `httpd.conf`, never in `meridian.conf`.
+- **BHW forwards only `meridian-session` to `whoami`,** so the pass cannot be rehearsed through BHW until jongsky25's change
+  (`D210`). It is rehearsed against `whoami` directly.
+- **The held PRs may add routes,** so the portal block rehearsed here comes from #645's route table. On the box it is
+  regenerated after the deploy, as §8.5 already says.
+- **A host `npm run build` fails,** because the root `node_modules` holds Linux binaries. The assets are built in the node
+  container at the same commit.
+- **A native PostgreSQL 18 holds 5432.** The rehearsal's database is a throwaway PostGIS container on 5433.
+
+#### Remedy verdict
+The row's remedy works, with two changes:
+- its "three names in the PC's hosts file" is replaced by `--resolve`, for the reason above;
+- the rehearsal writes §8.5's vhosts as exact text, which the merge-point session pastes. A PC copy differs from the box
+  copy by three path prefixes only, and a diff proves it.
+
+Files:
+- `docs/deployment-infrastructure.md` (§8.5);
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block);
+- `app/Support/Platform/PortalRedirects.php` and `tests/Feature/Platform/PortalRedirectsTest.php`, only if the run proves
+  the generated block wrong.
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+
+Prediction:
+- §8.5 as written lacks `Protocols http/1.1 acme-tls/1` on the new analytics, portal and loopback vhosts.
+- The portal vhost has no `<Directory>` grant, so `/sw.js` answers 403.
+- A loopback "copy of today's" carries dead `/bhw-connect` lines.
+- A connection to 127.0.0.1 for `collection.` lands on the loopback vhost.
+- The central callbacks `/auth/google/*` and `/oauth/*` reach BHW from outside.
+- **The one I most expect to be wrong:** how `mod_md` treats one `<MDomain>` spread across an IP-specific vhost and three
+  wildcard ones, while it has no certificate yet.
+
 ## HELD — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename) — BUILT AND HELD: PR #644, CI 45772526551 every job green with real step counts
 
 Taken 2026-11-26, from the plan the user approved in chat the same day (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`).

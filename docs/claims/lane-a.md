@@ -16,7 +16,164 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename)
+## HELD — `M254`, `R-ae22eae2`: `symfony/routing` 8.1.11 → 8.1.12, clearing CVE-2026-133746 and CVE-2026-133754, which fail `composer audit` on every Meridian CI run — and, as built, `http-kernel`, `http-foundation` and `mailer` with it (m254-symfony-routing-advisory) — BUILT AND HELD: PR #646, CI 45783901161 every job green with real step counts
+
+Taken 2026-11-26. Found by #645's run 45776980298, the first to fail on these advisories. #644's run passed the same step earlier the same day, so the advisory database changed between the two runs.
+Branch `m254-symfony-routing-advisory`, cut from origin/main at `0a11f6bd`, PR into main, held for the next merge point and merged **first** there: every held Meridian PR's static-analysis job is red until the trunk carries this.
+Row, filed and closed by this increment on its branch:
+- `R-ae22eae2`, *"symfony/routing 8.1.11 carries two advisories published 2026-11-25, so composer audit fails every Meridian CI run."*
+
+### Evidence verified
+- `composer.lock` holds `symfony/routing` v8.1.11.
+- Run 45776980298's Composer audit names PKSA-pbtx-4qgh-mmkh (CVE-2026-133746) and PKSA-2vy6-qchn-f13r (CVE-2026-133754), both affecting every version before 8.1.12, reported 2026-11-25T09:12Z.
+
+### Premise verified
+- **It is not any branch's code.** The lock on main is the same, so the trunk's next run fails too.
+- A BHW-only pull request skips Meridian's jobs, so jongsky25's merges are not blocked by it.
+- `M238` (#520) is the precedent: a framework advisory cleared by a lock-only bump, merged first at its merge point.
+
+### Remedy verdict
+**Works, measured by a dry run:** `composer update symfony/routing` moves that one package, v8.1.11 → v8.1.12, and nothing else.
+
+Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M238`'s precedent).
+Prediction:
+- `composer audit` clean, and every job green.
+- PHPStan cannot move, because the diff is the lock only.
+- **The one I most expect to be wrong:** a routing behaviour change inside the patch release, which Pest's route-group and URL tests would show.
+
+**BUILT AND HELD (2026-11-26): PR #646, cut from `origin/main` at `4ed7c4d8`, held for the next merge point and merged FIRST there.**
+- **CI:** run 45783901161 on `384c560e`, every job green with real step counts: Static analysis 33 (Composer audit clean) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45783895218 green (5).
+- **Built:** a lock-only bump of four packages. `symfony/routing`, `symfony/http-kernel` and `symfony/http-foundation` went 8.1.11 → 8.1.12, and `symfony/mailer` 8.1.1 → 8.1.12. `composer audit` is clean, and Pest over Mail, Auth, Api, Tenancy, Http and Guest passed 995.
+- **How the prediction fared:**
+  - **Wrong in scope.** The claim and its dry run named `symfony/routing` alone. Once it was bumped, the audit named the rest of the same Symfony batch: `http-kernel` (CVE-2026-133743, and it requires `http-foundation` 8.1.12) and `mailer` (CVE-2026-133751, CVE-2026-133755). The audit reports only one package's table before it fails, so a first fix is not the whole fix. Run it again after each bump.
+  - No routing behaviour changed: Pest and E2E were green on the first run.
+
+## HELD — `M253`, `R-43038865` by `D236`: the portal at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` and iConnect Collection at `collection.iconnect.com.de` — the repository half: a shared sign-in pass that only `whoami` honours, the layout pinned by a test, the portal's redirect block generated from the route table, the BHW deploy's health URL taken from the box, a retiring service worker for the old address, ADR-0024 amended, and the runbook (m253-three-addresses) — BUILT AND HELD: PR #645, CI 45776980298 green but for Composer audit (an external advisory, cleared by `M254`)
+
+Taken 2026-11-26, from the same approved plan as `M252` (Part 2).
+Branch `m253-three-addresses`, **stacked on #644** (cut from `m252-iconnect-rename` at `2d6bcd60`), PR into main, so its diff shows #644 until #644 merges. It is held green for the next merge point (`D137`) and merges straight after #644, in the same sitting as the box switch (the plan, Part 3).
+Row, filed by `M252` on #644's branch, tier `during-testing`:
+- `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."*
+
+### Evidence verified
+Measured at `2d6bcd60`.
+- **`iconnect.com.de/` is Collection's workspace itself, held.** Runbook §8.3: `CENTRAL_DOMAIN=com.de`, `domains` label `iconnect`, and the console at `com.de/admin` through the box's hosts file only.
+- **BHW sits under it at `/bhw-connect`, held.** §8.4's `ProxyPass` sits in Collection's own `*:443` vhost, with `basePath` from `NEXT_PUBLIC_BASE_PATH`.
+- **Collection's session cookie is host-only, held:** `SESSION_DOMAIN=null` (`config/session.php`; §8.2 step 3 "⛔ Keep it"; ADR-0009, ADR-0019, ADR-0012).
+- **`whoami` is reachable by a session alone, held.** It sits in `routes/api.php`'s Group A behind `auth` (the `web` guard), and BHW forwards `meridian-session` by name.
+
+### Premise verified
+- **Collection cannot live under a path** (`D46`), so it takes a host. A workspace host is exactly one label plus `CENTRAL_DOMAIN`: `SubdomainLabel` refuses a dot, and `PlatformHost::subdomainLabel()` reads one label. So `collection.iconnect.com.de` means `CENTRAL_DOMAIN=iconnect.com.de` with the label `collection`. The central host is then the portal's own host, and the console moves to `iconnect.com.de/admin`. That is box-only today (`com.de` is not ours), and it stays box-only: Apache serves `/admin` there to loopback alone.
+- **A middleware "before `auth`" cannot be relied on.** `auth` is in `bootstrap/app.php`'s priority list and is pulled ahead of every non-priority middleware written before it (`routes/tenant.php`'s own note). So the pass is a **second guard**, `auth:web,signin-pass`, on `whoami` alone, not a pre-auth middleware.
+- **The configuration judge is `M251`'s, held in #640, and is not on main.** This branch cannot edit it. Its three-name extension is filed as a row by this increment, for after #640 merges and the switch gives a real report to fixture (`M251`'s own method).
+- **ADR numbering:** held #625 adds ADR 0026, so a new ADR here would need a reservation in `state.php`, and that reservation breaks the moment #625 merges first (`state.php` refuses a recorded gap that no longer exists). So ADR-0024 is **amended in place**, as 0005 and 0023 were. `D236`'s "ADR 0027" line is corrected in this push.
+- **What jongsky25's app needs is his** (`D210`, the user's answer to `D236`'s third question). The message is drafted for the user to send, and none of it is a row in our line.
+- **Stacked on #644** because `R-43038865` and `config('app.analytics_url')` exist only on that branch, and the two merge in that order in one sitting.
+
+### Remedy verdict
+The plan's Part 2 works as prescribed, with two changes measured above:
+- the configuration judge part becomes a row for after the switch;
+- the new ADR becomes an amendment to ADR-0024.
+
+Files:
+- `config/session.php`, `config/auth.php`
+- new `app/Support/Auth/SignInPass.php`, `app/Http/Middleware/IssueSignInPass.php`, `app/Listeners/Auth/ForgetSignInPass.php` (or the provider's closure)
+- `app/Providers/AppServiceProvider.php`, `routes/api.php`, `routes/tenant.php`
+- new `app/Console/Commands/PortalRedirectsCommand.php`, new `public/sw-retire.js`
+- `.github/workflows/deploy.yml`, `.github/workflows/bhw-settings.yml`, `scripts/staging-headers-judge.php`, `scripts/feedback-pull.php` (its docblock), `deploy.ps1` (one comment)
+- `.env.example`
+- tests: new `SignInPassTest`, `CollectionLayoutTest`, `PortalRedirectsCommandTest`; `WhoamiTest`, `DeployWorkflowTest`, the headers judge's test
+- `docs/adr/0024-second-application-under-one-host.md`, `docs/deployment-infrastructure.md`, `docs/working-agreement.md`
+- `VERSION`, `database/data/releases.json`
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: `.github/workflows/deploy.yml` with `bhw-settings.yml` (the same BHW step, `DeployWorkflowTest` pins both).
+Namespaces spent: none. There is no migration (the pass is checked against the existing `sessions` table) and no new ADR (ADR-0024 is amended). `VERSION` becomes 0.30.1, the number it holds after #644, following `M235`'s precedent that a new address is the last number.
+Prediction:
+- Pest green with the new cases.
+- PHPStan on the host at 0.
+- `DeployWorkflowTest` reddens on the literal deploy-bhw call until it is updated with the health URL.
+- **The one I most expect to be wrong:** the second guard. Every `RequestGuard` resolves its user once per request, and the `rls_aware` provider reads `users` on its own connection, so the pass's user lookup may need that provider rather than `User::find()`.
+
+**BUILT AND HELD (2026-11-26): PR #645, stacked on #644 (cut from `m252-iconnect-rename` at `2d6bcd60`), held for the same merge point and merged straight after #644, in the sitting that runs the switch (runbook §8.5).**
+- **CI:** run 45776980298 on `04caa64e`. Every job is green with real step counts except one: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 45776977939 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: two `symfony/routing` advisories (CVE-2026-133746, CVE-2026-133754, affecting every version before 8.1.12) reached the advisory database between #644's run and this one. They fail every Meridian run from now on, the trunk's included, and none of it is this branch's code.
+  - Filed and taken as `M254`, which merges first at the merge point. Then this branch takes the trunk and re-runs.
+- **Built:**
+  - The sign-in pass (`SignInPass`, `IssueSignInPass`, the `signin-pass` guard on `whoami` alone, cleared at sign-out): `SignInPassTest`, 14 cases, 6 of 6 mutants caught.
+  - `CollectionLayoutTest`; `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught, one only after a case for a domain-bound route under a new name was added).
+  - `public/sw-retire.js`; BHW's health URL from the box's base path in both workflows (exercised in Windows PowerShell on four `.env` shapes, and caught as a mutant); the headers judge on `collection.`.
+  - ADR-0024 amended in place; runbook §8.5; the working agreement §8.
+  - Rows: `R-43038865` closed for its repository half. Filed: `R-e4a70045` (the switch), `R-ce9a5f2d` (the configuration judge for three names), `R-93e358f2` (the headers judge for the portal and Analytics).
+- **A design correction while building, recorded in §8.5:** the console stays on the portal's name through a **loopback-only** vhost (`127.0.0.1:443`). The first design would have redirected the console's own `/login` away from it.
+- **How the prediction fared:**
+  - **Right about the guard being the risk, wrong about why.** The `users` provider was right first time, because it is named in the guard's closure. What was wrong was the TEST: Laravel's client sends no cookie with a JSON request without `withCredentials()`, so every refusal case was vacuously green and only the positive case was red. A scratch probe of `userFrom()` found it.
+  - `DeployWorkflowTest` needed its new case rather than a changed one (the literal call still matches as a prefix), and Pest's `toContain()` read a message as a second needle until it was removed.
+  - PHPStan stayed at 0 on the host.
+
+### Follow-up claim (2026-12-01): runbook §8.5's Apache half rehearsed on the PC, on #645's branch
+
+Taken 2026-12-01, by the user's request ("rehearse runbook §8.5's Apache config on Laragon, ahead of the merge point"). This
+is the precondition row `R-e4a70045` names, *"Rehearse the Apache half on the PC's Laragon Apache first"*. It stays
+`M253`'s: the text it corrects exists only on #645's branch, so the corrections are commits on that branch after it takes the
+trunk (claim files only). The row stays open: the box has not switched.
+
+#### Evidence verified
+- **§8.5, held.** At `04caa64e`, step 4 lists the four vhosts as prose plus a few exact lines. The portal's routing is what
+  `php artisan portal:redirects` prints.
+- **Today's `*:443` vhost, held: the box's `conf\extra\meridian.conf`, all 65 lines.** The D216 session printed it in full,
+  at 2026-11-13 03:50, with SHA-256 `E96A66540C8DFF43…`. The `M251` probe measured the same hash on 2026-11-25
+  (`tests/fixtures/staging-config/measured.txt`, on #640's branch). So the text the rehearsal starts from is the box's own,
+  and no box step is needed.
+
+#### Premise verified
+- **Laragon's Apache 2.4.65 serves the user's other local sites on 80 and 443,** with `mod_php` and no proxy, md or fcgi
+  modules loaded. The rehearsal therefore runs Laragon's binaries under a box-shaped configuration of its own, in the
+  scratchpad. It touches none of Laragon's files, and stops Laragon's Apache only while it runs.
+- **The box runs 2.4.66.** The rehearsal runs 2.4.65.
+- **A hosts file cannot rehearse the split §8.5 depends on.** It gives one name one address. The design needs
+  `iconnect.com.de` to reach the public vhost from outside and the loopback vhost from the box. `curl --resolve` sends each
+  name to 127.0.0.1 or to the LAN address in turn, and leaves the PC's view of the real testing site alone.
+- **The PC must never contact Let's Encrypt for these names.** The rehearsal-only `MDCertificateAuthority` points at an
+  unreachable local URL. It lives in the rehearsal's `httpd.conf`, never in `meridian.conf`.
+- **BHW forwards only `meridian-session` to `whoami`,** so the pass cannot be rehearsed through BHW until jongsky25's change
+  (`D210`). It is rehearsed against `whoami` directly.
+- **The held PRs may add routes,** so the portal block rehearsed here comes from #645's route table. On the box it is
+  regenerated after the deploy, as §8.5 already says.
+- **A host `npm run build` fails,** because the root `node_modules` holds Linux binaries. The assets are built in the node
+  container at the same commit.
+- **A native PostgreSQL 18 holds 5432.** The rehearsal's database is a throwaway PostGIS container on 5433.
+
+#### Remedy verdict
+The row's remedy works, with two changes:
+- its "three names in the PC's hosts file" is replaced by `--resolve`, for the reason above;
+- the rehearsal writes §8.5's vhosts as exact text, which the merge-point session pastes. A PC copy differs from the box
+  copy by three path prefixes only, and a diff proves it.
+
+Files:
+- `docs/deployment-infrastructure.md` (§8.5);
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block);
+- `app/Support/Platform/PortalRedirects.php` and `tests/Feature/Platform/PortalRedirectsTest.php`, only if the run proves
+  the generated block wrong.
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+
+Prediction:
+- §8.5 as written lacks `Protocols http/1.1 acme-tls/1` on the new analytics, portal and loopback vhosts.
+- The portal vhost has no `<Directory>` grant, so `/sw.js` answers 403.
+- A loopback "copy of today's" carries dead `/bhw-connect` lines.
+- A connection to 127.0.0.1 for `collection.` lands on the loopback vhost.
+- The central callbacks `/auth/google/*` and `/oauth/*` reach BHW from outside.
+- **The one I most expect to be wrong:** how `mod_md` treats one `<MDomain>` spread across an IP-specific vhost and three
+  wildcard ones, while it has no certificate yet.
+
+## HELD — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename) — BUILT AND HELD: PR #644, CI 45772526551 every job green with real step counts
 
 Taken 2026-11-26, from the plan the user approved in chat the same day (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`).
 Branch `m252-iconnect-rename`, cut from origin/main at `6de682a8`, PR into main, held green for the next merge point (`D137`) and merged after #640.
@@ -74,6 +231,23 @@ Prediction:
 - Pest, Vitest and Contract are green once the listed tests are updated.
 - PHPStan does not move, because only strings and config defaults change in `app/`.
 - **The one I most expect to be wrong:** a test the inventory missed that asserts "Meridian", most likely an e2e spec or a `truncation-title` case on the longer wordmark at 375 px.
+
+**BUILT AND HELD (2026-11-26): PR #644, cut from `origin/main` at `6de682a8`, held for the next merge point and merged after #640, with #645 (`M253`) straight after it.**
+- **CI:** run 45772526551 on `2d6bcd60`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45777017005 green (5).
+  - The first run, 45765805430, was red on Frontend alone. Two Vitest files the local run had not covered failed. `letter-spacing-tokens.test.ts`'s allow-list only shrinks, and the first build had changed the wordmarks' letting. `MaintenanceCard.test.ts`'s Inertia mock had no `usePage`. Fixed in `2d6bcd60`. The whole suite was then green locally: 292 of 292 files, 4,654 tests.
+- **Built:**
+  - The cookie and both cache prefixes are literals now (`ProductNameTest`, 3 of 3 mutants caught).
+  - The name is `config('app.name')` and `app.short_name`, shared with every page and read through `useAppName()`. The tab title is read from the props, not `VITE_APP_NAME`. 19 Vue/TS and 6 PHP strings read it.
+  - The icon is drawn by `scripts/generate-app-icons.php`. The links to BHW read "iConnect Analytics", pointed by `ANALYTICS_URL`.
+- **Measured in a browser** at 375, 481, 768, 1025 and 1280 px:
+  - The full name needs 177–183 px, so "iConnect" shows up to the 1024 px band. On phones the bar's gap is halved and the wordmark is one step smaller.
+  - The search field now takes the squeeze (`flex-basis: 0`); at 481 px the name used to get only 56 px. The old uppercase MERIDIAN needed 94 px on a phone and was cut off there too.
+  - E2E `whats-new` and `search-nav` at three widths: 28 passed, 2 skipped (desktop-only by design).
+- **How the prediction fared:**
+  - The test it named was right in kind: `truncation-title` did need its wordmark entry, which was removed, not changed, because the wordmark now carries a `title`.
+  - But the miss was elsewhere: two Vitest files the inventory could not see, because neither asserts the name. Each reacts to an edit made for the rename.
+  - PHPStan: 0 on the host (the container's 54 are `M193`'s known phantoms).
+  - Pest, Contract and E2E were green on the first run, as predicted.
 
 ## HELD — `M251`, `R-e6e340c0`, `R-a3918bf4` and `R-5e9f620f`: what this repository says about the testing box is checked against the box — a read-only probe of its Apache configuration and a judge that rules on the probe's output, the port-80 site sends `X-Robots-Tag` too, and the runbook stops saying what the off-repo checklist contains (m251-testing-box-config) — BUILT AND HELD: PR #640, CI 45525334810 every job green with real step counts
 

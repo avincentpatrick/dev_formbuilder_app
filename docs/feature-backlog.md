@@ -16362,3 +16362,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: read `default_language` as a locale code; take the code from the ODK form `Name (code)`; map a bare name only when it is unambiguous, else keep the workspace's locale and say so in the import's warnings.
 
   **Live** — any form imported from a Kobo or ODK workbook on the testing server today. Filed by `M239`. **Tier: during-testing.**
+
+- **`minor` · The E2E connector fixtures send real requests to the providers, and Slack's answer to one revokes the seeded live grant.**
+  Found by `M256` (2026-12-01), while measuring `R-5e7551aa` in the dev database.
+  - `E2eSeeder::seedConnections()` seeds active rules on factory grants whose tokens are fake: "New submissions → #ops" (every event) and "Clinic Intake → #clinic" on the Slack grant "Acme HQ", "Submissions → Q3 Intake sheet" on Google Sheets, and "Submissions → Applicant tracker" on Airtable. Any spec that submits, publishes or invites fans out to them, and nothing keeps the delivery job from reaching the provider.
+  - Measured in the dev database: an event at 2026-08-25 17:47:29, 97 minutes after seeding, delivered on "New submissions → #ops"; Slack answered HTTP 200 with `invalid_auth`, which `SlackConnector` reports as a dead credential, so `markDead()` revoked "Acme HQ", cleared its tokens and paused all three of its rules. The Google and Airtable token refreshes that `M256` stopped had reached the providers too (`invalid_grant`, `invalid_client`).
+  - CI's E2E job runs with `QUEUE_CONNECTION: sync`, so a spec's submission delivers inline there as well. Whether CI's own run revokes the Slack grant before responsive-axe's "Integration rule detail" scan is not measured. That scan passes either way, but on a dead grant it scans the reconnect notice and a disabled *Send test message* rather than the live page its comment says it mounts.
+  - The seeder's docblock said nothing there triggers an outbound request. `M256` corrected it to point here.
+
+  The remedy, when taken: keep e2e from reaching a provider at all — an e2e-only HTTP fake for the connector hosts, or seeded rules that no spec's event can reach — measured against every scan that needs an active rule or a live grant.
+
+  **Live** — measured in the dev database. Filed by `M256`. **Tier: during-testing.**

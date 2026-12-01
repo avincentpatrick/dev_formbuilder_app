@@ -159,6 +159,12 @@ Files:
 - `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block);
 - `app/Support/Platform/PortalRedirects.php` and `tests/Feature/Platform/PortalRedirectsTest.php`, only if the run proves
   the generated block wrong.
+- **Extended mid-build (2026-12-01), comment-only, before the files are opened for editing:**
+  - `app/Support/Platform/PortalRedirects.php`, `app/Console/Commands/PortalRedirectsCommand.php` and
+    `tests/Feature/Tenancy/CollectionLayoutTest.php` cite "runbook §8.3" for the section that is §8.5.
+  - `PortalRedirects`' note on `STAYS` reads as if the central callbacks were served on the portal. The
+    rehearsal measured that from outside they reach BHW (`R-64a5c6e2`, filed on #645's branch).
+  - No line of code changes.
 
 Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
 Paired files taken: none.

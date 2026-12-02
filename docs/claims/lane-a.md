@@ -16,6 +16,67 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder)
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-linear-grove-of-96a08726-7b6b-4e87-bd1d-d8127a11b64d.md`).
+Branch `m258-restore-drill-reminder`, cut from origin/main at `af383372`, PR into main, held green for a merge point (`D137`) and merged last, after #649.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-38ba2f94`, *"`restore-drill-no-owner` — The quarterly restore drill §5 prescribes has no reminder and no owner."*
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+- `R-2ca49f19`: held #647 (`M255`).
+- `R-0ceefbb4`: closed by held #580 (`M244`).
+- `R-5e7551aa`: held #648 (`M256`).
+- `R-c1eaa8b5`: held #649 (`M257`).
+- `R-0e83f0e3`, `R-db5a14dd`: each needs bake-off samples before a rule is chosen.
+- `R-5413902d`: its remedy is the user's, in the Google Cloud console.
+- `R-95dffd45`, `R-ddbf337d`, `R-7b52d58b`: they edit `XlsformExporter.php`, `Builder.vue` or `useBuilderStore.ts`, which held PRs also edit.
+- `R-0c5e4422`: `BlankFormPrintPresenter.php` (held #589–#631).
+- `R-ed3b1699`, `R-4b2ff279`: `FormBuilderService.php` (held #545–#631), and `ConfigPanel.vue` for the first.
+- `R-c260bb0b`: `XlsformImportParser.php` (held #568–#631).
+- `R-27ec4043`, `R-f0663272`: `.github/workflows/ci.yml` (held #625).
+
+### Evidence verified
+- `docs/deployment-infrastructure.md` §5 item 4: *"a full restore to a fresh instance **quarterly** … The testing site's last drill was on 2026-11-09 (`M216` …, all 70 tables restored). Nothing yet reminds anyone when the next is due (`R-38ba2f94`)."* — **held.**
+- `M216`'s record (`## RELEASED — M216 …`): the drill restored the nightly dump into scratch `meridian_restoretest` with `pg_restore --no-owner`, exit 0, and *"`R-38ba2f94` keeps only its reminder half"* — **held.** The row is the reminder and the owner, not the drill.
+- §8.2 step 12's *"Prove it before trusting it"* block is the drill's procedure (restore the newest dump into a scratch database, compare row counts) — **held.**
+- No script, hook in the repository, or line of `preflight.php`, `state.php` or `next.php` reads a drill date today — **held** (searched `scripts/` for the row's id, "drill" and any date-relative check: none).
+
+### Premise verified
+- **Who owns the drill.** The box's steps are the user's, guided step by step in chat (the server-setup practice); the session prepares and records. That is the owner the row says is missing, and it is the one every other box step already has.
+- **A second copy.** BHW Connect's own drill (`M214`, `bhw_connect_restoretest`) is its owner's under `D210` and stays out. The off-repo Testing Server Checklist is not this repository's to describe (`M251`). No other document names `R-38ba2f94`.
+- **The reminder's reach.** `CLAUDE.md` runs `preflight` at every session start, so a check there is read by whoever opens the next session. If no session runs for weeks, nothing reminds anyone — accepted, and stated in the runbook.
+- **Where a drill is logged.** `docs/claims/**` is in `ci.yml`'s `paths-ignore` and in `scripts/pre-push-guard.php`'s `PROTOCOL_PATHS`, so a drill logged there lands on the trunk as one commit with no CI run and no deploy outside a merge point. Any other `docs/` path would run CI and deploy on the trunk.
+- **`git` is not installed in the app container** (`ci.yml`'s note on `citation-liveness-lint`), so the script must read a file, not a ref, for Pest to test every arm.
+- **Overlap:** no held PR edits `scripts/preflight.php` or `CLAUDE.md`. #640 and #645 edit `docs/deployment-infrastructure.md` only from line 36 and line 408 onward, never §5.
+- `R-91237328` (`nightly-backup-silent-failure`) might also land in `preflight.php`; under `D13` it cannot share that file in this increment, so it stays in the line.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's third option, "a check of the last drill's date", taken; the other two rejected.** A dated row has nothing to fire it, because the line has no dates. A scheduled reminder outside the repository is the user's configuration and is not tested.
+- **Measured before the test:** on this host's PHP 8.4.14, `(new DateTimeImmutable('2026-11-30'))->modify('+3 months')` gives **2027-03-02** and `2026-08-31` gives **2026-12-01**. So "quarterly" is computed as three calendar months **clamped to the month's last day**.
+- A log `docs/claims/restore-drills.md` (one table, the 2026-11-09 drill its first row; the date moves there from §5 item 4, so one copy remains).
+- `scripts/restore-drill.php`: no `vendor/`, no git. It reads the newest row whose Result starts with "Passed", so a failed drill never resets the clock. It works out the due date and warns from 14 days before it. Exit `0` not due · `1` due, overdue or never passed · `2` cannot measure (no log, no rows, an impossible or future date) · `3` usage.
+- `preflight` gets a never-blocking "Restore drill" section that runs it.
+- §5 item 4 names the log, the reminder and who does what.
+- `CLAUDE.md` gets one phrase, with no numbers.
+
+Files: `scripts/restore-drill.php` (new), `scripts/preflight.php`, `docs/claims/restore-drills.md` (new), `docs/deployment-infrastructure.md`, `CLAUDE.md`, `tests/Feature/Docs/RestoreDrillReminderTest.php` (new), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/deployment-infrastructure.md`, `docs/claims/restore-drills.md` (new), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Prediction:
+- The new Pest file is red first (no script), then green.
+- Five mutants, each caught by its own case: the lead 14 → 0, no "Passed" filter, no future-date refusal, an unclamped `+3 months`, and the preflight block appending to `$failures`.
+- Bare Pint and the host lint gates are green.
+- PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff has none.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears.
+- No `VERSION` bump: no tester sees it.
+- **Most likely to be wrong:** the preflight section's output on this host. `sh()` runs through `cmd.exe`, and a path or an argument quoted for one shell has bitten this repository before.
+
 ## HELD — `M257`, `R-c1eaa8b5`: the builder canvas's question labels line up whatever the question type, and on a narrow canvas the type sits on its own line above the question (m257-canvas-type-column) — BUILT AND HELD: PR #649, CI 46820295543 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-02): PR #649, cut from main, held for the next merge point and merged last, after #648.**

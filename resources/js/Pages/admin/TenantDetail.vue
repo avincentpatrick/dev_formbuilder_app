@@ -374,6 +374,11 @@ function formatDay(iso: string | null): string {
                             no plan resolves too.
                         -->
                         <h3 class="admin-td__subhead">Invitations</h3>
+                        <!-- Above the tiles, as "This period"'s note is above its table: a note says how to read
+                             what follows it. -->
+                        <p class="admin-td__note">
+                            Addresses invited, whether or not they joined. A re-sent invitation counts once.
+                        </p>
                         <div class="admin-td__tiles">
                             <MdsStatTile
                                 value-size="compact"
@@ -388,9 +393,6 @@ function formatDay(iso: string | null): string {
                                 icon="clock"
                             />
                         </div>
-                        <p class="admin-td__note">
-                            Addresses invited, whether or not they joined. A re-sent invitation counts once.
-                        </p>
                     </MdsCard>
 
                     <!-- ── Capabilities ──────────────────────────────────────────────────────────────────────── -->

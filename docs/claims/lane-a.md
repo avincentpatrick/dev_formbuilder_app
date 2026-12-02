@@ -16,6 +16,82 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume)
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-quirky-sunbeam-of-5bf00779-fe04-403e-b496-9b7781fe6c7b.md`).
+Branch `m259-invitation-volume`, cut from origin/main at `d23c2b10`, PR into main, held green for a merge point (`D137`) and merged last, after #650.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments, so there was nothing to triage.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-72af89da`, *"`invitation-volume-unwatched` — Nothing counts invitations, so `D33`'s "watch invitation volume on the testing server" has nothing to watch with."*
+
+Skipped ready rows above it: the twenty `M258`'s claim lists, for the reasons it gives. Each still holds, and `R-38ba2f94` is now held #650 (`M258`).
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 17 held branches, because `gh pr view --json files` stops at 100 and five of them are larger.
+
+### Evidence verified
+- *"`invite()` writes no audit row (`docs/data-dictionary.md`, the K1c backfill note)"* — **held.**
+  - `TenantMembershipService::invite()` fills the `tenant_users` row, queues the mail and raises `MemberInvited`, and records nothing in `audits`.
+  - `AuditReplayMap`'s header and the data dictionary's K1c note say the same.
+- *"a count has to come from `tenant_users.invited_at`"* — **held.**
+  - `invite()` sets `invited_at` on every invitation and every re-send.
+  - `accept()` and `decline()` leave it in place.
+  - `attachMember()`, the three self-serve doors, sets it to null, so a self-registration join is rightly not an invitation.
+  - A pending invitation also carries `invite_expires_at`, seven days out.
+  - The other sources were read and rejected:
+    - `point_awards` is idempotent per address.
+    - `notifications` has one row per owner or admin who receives it.
+    - `webhook_deliveries` exists only when an endpoint subscribes.
+- *"No instrument, console line or runbook step reads it"* — **held.**
+  - The console's list (`SuperAdminService::listTenants()`) carries id, name, slug and status only.
+  - The detail page's Usage card carries the plan's quotas only.
+  - `invitation volume` appears only in `D33`, this row and the threat model.
+
+### Premise verified
+- **Who watches.** The operator is the user, signed in to the console on the box (`com.de/admin`). The console is their place, and the row names it first.
+- **How the console can read `tenant_users`.** The table is strict RLS, and the console has no bypass for it: the B2c grant on it exists only so `users`' join policy can be evaluated. The console already reads it by adopting the workspace's context (`tenantSnapshot()`, I7b), so this needs no migration, no GRANT and no new API.
+- **A second copy.**
+  - The audit spec's §1 says `tenant_users`/`created` covers "invite sent". That is false, and it is already on the audit-spec row ("The audit spec's §1 table is asserted by nothing…"), so no new row.
+  - The threat model's `D33` entry says "nothing counts invitations yet", and this increment corrects it.
+  - `D33`'s own text stays as history.
+- **Measured: the invitation route has no rate limit at all.** `route:list --name=members.invite -v` shows `web`, auth, tenancy, 2FA, impersonation and `can:` middleware, and no `throttle`. The `web` group appends none. That is filed as its own row at close-out (`invitation-resend-uncounted`), not fixed here.
+- **Not seen by testers.** Only the operator reaches `/admin`, so there is no `VERSION` bump. That follows `M251`, `M255`, `M256` and `M258`, and it stays out of #644, #645 and #649's 0.30.x chain.
+- **Overlap.**
+  - No held branch edits `SuperAdminService.php`, `TenantDetailPresenter.php`, `admin/Tenants.vue`, `admin/TenantDetail.vue`, `admin/tenant-detail.test.ts` or `components/admin/types.ts`.
+  - #625 (`M248`) edits `docs/security-threat-model.md` in §5 only; this edits the `D33` entry in a different section.
+  - Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's first option, "a line on the operator console", taken. The second, "a count in a script the operator already runs", rejected:** the census runs only at merge points, weeks apart, and `preflight.php` is held in #650.
+- **Measured before the test**, read-only, on this PC's dev database (4 workspaces). In ONE transaction, `TenantContext::applyLocal(<id>)` per workspace, then one aggregate over `tenant_users`:
+  - every pass saw exactly one `tenant_id`, its own, with 4, 1, 7 and 2 rows;
+  - outside any context, 0 rows were visible;
+  - after the saved pair was restored, the context was empty.
+  So one transaction that switches context per workspace reads each workspace's own rows. The pattern is `changeStatus()`'s.
+- `MdsDataTable` sorts two numbers as numbers (`(av - bv) * dir`), so the new column can be sortable.
+- What is built:
+  - `SuperAdminService` gets one aggregate read: `recent` = `invited_at` within the last 7 days, any status; `pending` = `status = 'invited'` and not expired. It is read inside `tenantSnapshot()`'s adopted closure, and in `listTenants()` by one transaction that adopts each workspace in turn and restores the saved pair in a `finally`.
+  - The presenter passes `invitations: {window_days, recent, pending}`.
+  - The Usage card shows two stat tiles and one note, "A re-sent invitation counts once". They sit outside `usage.available`, so they show even when no plan resolves.
+  - The list gets a sortable "Invited (7 days)" column.
+  - The threat model's `D33` entry says where the count is and what it cannot see.
+
+Files: `app/Services/Admin/SuperAdminService.php`, `app/Services/Admin/TenantDetailPresenter.php`, `resources/js/Pages/admin/Tenants.vue`, `resources/js/Pages/admin/TenantDetail.vue`, `resources/js/Pages/admin/tenant-detail.test.ts`, `resources/js/components/admin/types.ts`, `tests/Feature/Admin/InvitationVolumeConsoleTest.php` (new), `docs/security-threat-model.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/security-threat-model.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none. `token-references` and `component-import-lint` are prohibitions this respects: no primitive token, and every component the templates use is imported.
+Namespaces spent: nothing from either namespace (no migration, no ADR).
+Prediction:
+- The new Pest file is red first (no `invitations_recent`, no `invitations` prop), then green.
+- Four mutants, each caught:
+  - the window 7 → 70, by the 8-days-ago case;
+  - the `status = 'invited'` filter dropped, by the accepted and declined case;
+  - the per-workspace `applyLocal` pinned to the first workspace, by the two-workspace case;
+  - the Vue subsection moved inside the `v-else`, by the Vitest case with no plan.
+- Bare Pint and the host lint gates are green.
+- PHPStan can move, because `app/` changes, and stays at zero errors.
+- Vitest is in the container with `--pool=forks`.
+- E2E: `list-layout.spec.ts` (it opens `/admin/tenants`) and `admin-console-axe.spec.ts`.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears.
+- **Most likely to be wrong:** the list's per-workspace switch. If `SET LOCAL` and the PHP mirror ever disagree, `BelongsToTenant`'s scope and RLS read different workspaces and the counts come out as plausible zeros.
+
 ## HELD — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder) — BUILT AND HELD: PR #650, CI 46841364017 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-02): PR #650, cut from main, held for the next merge point and merged last, after #649.**

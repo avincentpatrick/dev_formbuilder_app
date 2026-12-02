@@ -16,6 +16,46 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M257`, `R-c1eaa8b5`: the builder canvas's question labels line up whatever the question type, and on a narrow canvas the type sits on its own line above the question (m257-canvas-type-column)
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-snappy-thacker-of-3e8f3ed5-b348-47fa-8927-13e9c749b806.md`).
+Branch `m257-canvas-type-column`, cut from origin/main at `2a6bd2a5`, PR into main, held green for a merge point (`D137`) and merged last, after #648.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-c1eaa8b5`, *"The builder canvas's question labels start at different points, because the type label before each one is wider than its 84px column for the longer types."*
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+- `R-2ca49f19`: held #647 (`M255`).
+- `R-0ceefbb4`: closed by held #580 (`M244`).
+- `R-5e7551aa`: held #648 (`M256`).
+- `R-0e83f0e3`, `R-db5a14dd`: each needs bake-off samples before a rule is chosen.
+- `R-95dffd45`, `R-ddbf337d`, `R-7b52d58b`: they edit `XlsformExporter.php`, `Builder.vue` or `useBuilderStore.ts`, which six held PRs also edit.
+
+### Evidence verified
+- `resources/js/components/builder/BuilderCanvas.vue`, `.canvas__field-type`: `flex-shrink: 0; min-width: 84px`, a 12px caption, uppercase, `--mds-tracking-wide` (0.06em) — **held.**
+- The labels: `FieldType::label()` → `BuilderPresenter::palette()` → `Builder.vue`'s `fieldTypeLabels` → `typeLabel()`. The longest are "Cascading select" (16 characters), "Multiple choice" and "Decimal number", each far wider than 84px in that style — **held.**
+
+### Premise verified
+- **One consumer.** Nothing else in `resources/js` uses the 84px pattern, and no test pins it; one comment cites it (the editing branch's *"at 375px its 84px floor left the input about 50px wide"*).
+- **The row understates the phone case.** At 375px the row's chrome (grip, tick, three 32px action buttons, paddings) leaves type and label about 127px together, so today's 84px column already leaves a label about 30px, and a column as wide as "CASCADING SELECT" would leave it nothing. The row's first remedy works only where the canvas has room.
+- **Every group's rows are one width.** Sections and the ungrouped list all render `.canvas__fields` with the same left padding, inside a column-flex `.canvas__group` that stretches it, so one width rule lines up every label on the canvas, not only within a section.
+- **The container goes on `.canvas__fields`, not `.canvas`.** `.canvas`'s own comment records that it deliberately opens no stacking context, and containment would open one; `.canvas__fields` holds no positioned node, and its width comes from its parent, so `inline-size` containment cannot collapse it.
+- **Overlap:** no held PR (#545–#648) edits `BuilderCanvas.vue` or adds a spec of this name. `VERSION`, `releases.json` and the tracker files are the usual merge-point conflicts.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's first option, completed for narrow widths:** a type column as wide as the longest label in the catalogue, in `em` so it follows the type scale (measured in the real browser before the test is written), and below a measured container width the type takes its own line above the label. The row's second option (the type after the label as a badge) is not taken: on a phone the badge still takes the label's room.
+
+Files: `resources/js/components/builder/BuilderCanvas.vue`, `tests/e2e/builder-canvas-type-column.spec.ts` (new), `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), `tests/e2e/builder-canvas-type-column.spec.ts` (new).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. `VERSION` 0.30.2, on top of held #645's 0.30.1.
+Prediction:
+- The new spec is red on the unchanged CSS (the shared left edge and the catalogue fit at all three widths, the stacked layout at `mobile`), green after, and each of the two mutants (the 84px floor restored; the container rule removed) reddens its own case.
+- Every CI job green except Static analysis at **Composer audit alone**, until held #646 (`M254`) is on the trunk. PHPStan cannot move: the diff has no PHP in `app`, `database` or `routes`.
+- **The one I most expect to be wrong:** the measured `em` width — CI's Chromium could draw a label wider than the local probe; the catalogue case is there to catch it.
+
 ## HELD — `M256`, `R-5e7551aa`: the E2E fixture's expiring grants (Google Sheets, Airtable) cannot lapse, so the drift scan passes on a long-lived database (m256-e2e-grants-cannot-lapse) — BUILT AND HELD: PR #648, CI 46655241252 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-01): PR #648, cut from main, held for the next merge point and merged last, after #647.**

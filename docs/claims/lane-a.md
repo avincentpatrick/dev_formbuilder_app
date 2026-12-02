@@ -16,6 +16,66 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down)
+
+Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-partitioned-oasis-of-672a131f-52a9-46e3-a432-e1a2d1cd4c00.md`).
+Branch `m260-refresh-stands-down`, cut from origin/main at `7eaf68c5`, PR into main, held green for a merge point (`D137`) and merged last, after #651.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, all Resolved or Confirmed working), so there was nothing to triage.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-593e29cd`, *"The token refresh re-check cannot stop a redundant rotation."*
+
+Skipped ready rows above it:
+- Rows 1–22 of the line: the twenty `M258`'s claim lists, for the reasons it gives, then `R-38ba2f94` (held #650) and `R-72af89da` (held #651).
+- `R-23f29a9e` (`ocr-printed-run-answer`): its remedy gives the reader each printed string's place, and those strings are built and passed by `PrintedFormMatcher.php`, which held #589 (`M245`) edits.
+- `R-f1871e53`: closed by held #610 (and carried by #626 and #631). `R-24ec82a6`, `R-ea0cc482` and `R-7e134c37`: closed by held #580.
+- `R-1eaa6e8d` (Slack posts twice after a lost answer): `M5` declined its fix on the merits, so its only remaining work was a disposition. Asked in this session as `D237`; the user chose to close it as accepted. It closes in this increment, with a docblock-only change to `SlackConnector.php`.
+- `R-387dd26e` (the SSO domains card): it needs new routes in `routes/tenant.php` (held #589, #625, #645) and audit labels beside `AuditLogPresenter.php` (held #625).
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 18 held branches, and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- *"`ConnectionTokenRefresher::refreshNow()` re-checks `needsRefresh()` against `connectors.refresh_lead_seconds`, which defaults to 7200 seconds"* — **held.** `config/connectors.php` defaults it to 7200, and `.env.example` sets no `CONNECTOR_REFRESH_LEAD_SECONDS`.
+- *"Google and Airtable issue one-hour access tokens"* — **held.** The factories' `googleSheets()` and `airtable()` default to 3600, and the config's own comment says so.
+- *"The hourly sweep therefore rotates every such grant on every run"* — **held**, and **by design**: `routes/console.php` runs the sweep `hourly()`, and a one-hour token renewed at one sweep is dead before the next. This increment leaves that cadence alone.
+- *"a duplicate `RefreshOneConnectionJob` rotates it once more"* — **held**: the job's lock only serialises two runs, and the second run's re-check is always true.
+- *"Airtable invalidates the previous refresh token on each renewal"* — **held**: `AirtableConnector`'s bullet 3.
+- **The row understates itself.** It names the sweep and "a duplicate". There are three dispatchers, and the third has no dedupe at all:
+  - `sweep()`, once per due grant;
+  - `handOff()` (`handOffIfDue()`, `handOffAfterRejection()`), which suppresses a repeat for 120 s through a cache key;
+  - `DeliverConnectorMessageJob`'s pre-flight, which dispatches one job **per delivery** that finds the grant inside 120 s of expiry. N deliveries queued near expiry make N jobs, and today every one of them rotates.
+
+### Premise verified
+- **Who owns it:** Meridian's connectors, in `app/`. BHW Connect has no OAuth connectors, and `apps/` is out of reach anyway.
+- **A second copy:** none. `RefreshOneConnectionJob` is the only caller of `refreshNow()` outside one test (`AirtableOAuthFlowTest`), and `refreshNow()` is the only path to a rotation.
+- **Reach on the testing server:** it needs a Google Sheets or Airtable connector configured on the box (`deployment-infrastructure.md` §4.1). Whether the box sets those keys is not visible from here. The liveness verdict stays **Live**, because any deployment that configures one reaches it.
+- **What the row carved out:** nothing, but its first sentence blames the hourly rotation, which one-hour tokens require. The redundant rotations are the ones whose grant was renewed between the judgement that it was due and the job's run.
+- **Overlap:** no held branch edits `RefreshOneConnectionJob.php`, `ConnectionTokenRefresher.php`, `DeliverConnectorMessageJob.php` or `SlackConnector.php`. Held #625 edits `docs/adr/0009-oauth-connector-token-custody.md`, but only in Context §5 and References; this increment adds a note in §D6.
+
+### Remedy verdict
+**The row's first option, "re-check against `last_refreshed_at`", taken in its exact form: the job carries the `token_expires_at` its dispatcher saw, and stands down when the grant's expiry has since moved forward. The second option, "a lead shorter than a token's life inside the job", is rejected:** a grant renewed just before a sweep would then expire before the next one, and fall to the 120 s delivery guard.
+- **Why the expiry and not `last_refreshed_at`:**
+  - The expiry is never null on a due grant, because all three dispatchers require it. `last_refreshed_at` is null on a grant that was never renewed, which would need a third "not known" state.
+  - It is the field the due-judgement reads, so it is exactly what "renewed since" means.
+  - It also catches a stale read: a delivery that loaded the row just before another job's renewal committed.
+- **Measured before the test:**
+  - `connections.token_expires_at` and `last_refreshed_at` are `timestamptz(0)` (`information_schema`, `datetime_precision` 0).
+  - Postgres **rounds** to the second: `10:00:00.7` is stored as `10:00:01`, `.4` as `10:00:00` and `.5` as `10:00:01`. An expiry held in memory with microseconds can therefore read up to half a second **earlier** than the stored one. So "moved forward" must mean **at least one second later**, never merely later.
+  - A payload queued before the deploy has no carried expiry. PHP 8.4.27 restores a property missing from the payload to its declared default, so a plain `?string $queuedForExpiry = null` (not a promoted `readonly`) comes back `null`. `SerializesModels::__unserialize` skips keys that are absent, which keeps that default. `null` means "check the lead only", today's behaviour.
+  - The value is carried as an ISO-8601 string, not a Carbon: `TenantAwareJob`'s §D5 and `scripts/job-payload-lint.php`'s R3 allow scalar payloads only.
+
+Files: `app/Jobs/Connectors/RefreshOneConnectionJob.php`, `app/Services/Connectors/ConnectionTokenRefresher.php`, `app/Jobs/Connectors/DeliverConnectorMessageJob.php`, `app/Support/Connectors/Providers/SlackConnector.php` (docblock only), `tests/Feature/Connectors/RefreshStandsDownTest.php` (new), `docs/adr/0009-oauth-connector-token-custody.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/adr/0009-oauth-connector-token-custody.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D237` (free on main and on all 18 held branches, whose highest is `D236`); nothing from the migration or ADR namespaces.
+Prediction:
+- The new Pest file is red first: two jobs for one grant make two exchanges, and no dispatcher carries an expiry. Then green.
+- Five mutants, each caught: the stand-down removed; the one-second margin dropped to zero (caught by the in-memory-microseconds case); the sweep, the delivery pre-flight and `handOff()` each passing `null`.
+- `tests/Feature/Connectors` stays green, including `ConnectorTokenRefreshTest` and `AirtableOAuthFlowTest`.
+- Bare Pint and the host lint gates are green, `job-payload-lint` among them.
+- PHPStan can move, because `app/` changes, and stays at zero errors.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears. No `VERSION` bump: no tester sees a token rotation.
+- **Most likely to be wrong:** the delivery pre-flight case. `DeliverConnectorMessageJob` reaches its pre-flight only after its own subscription, payload and lock checks, and a test that sets all of them up may find another early return first.
+
 ## HELD — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume) — BUILT AND HELD: PR #651, CI 46865097316 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-02): PR #651, cut from main, held for the next merge point and merged last, after #650.**

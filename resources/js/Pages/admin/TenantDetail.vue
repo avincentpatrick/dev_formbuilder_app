@@ -367,6 +367,30 @@ function formatDay(iso: string | null): string {
                                 row-key="metric"
                             />
                         </template>
+
+                        <!--
+                            M259 (`R-72af89da`) — what `D33` asked to be watched, since a workspace admin may invite
+                            any address. OUTSIDE the `v-else` on purpose: it is not a plan quota, so it shows when
+                            no plan resolves too.
+                        -->
+                        <h3 class="admin-td__subhead">Invitations</h3>
+                        <div class="admin-td__tiles">
+                            <MdsStatTile
+                                value-size="compact"
+                                :label="`Invited, last ${invitations.window_days} days`"
+                                :value="invitations.recent.toLocaleString()"
+                                icon="mail"
+                            />
+                            <MdsStatTile
+                                value-size="compact"
+                                label="Awaiting an answer"
+                                :value="invitations.pending.toLocaleString()"
+                                icon="clock"
+                            />
+                        </div>
+                        <p class="admin-td__note">
+                            Addresses invited, whether or not they joined. A re-sent invitation counts once.
+                        </p>
                     </MdsCard>
 
                     <!-- ── Capabilities ──────────────────────────────────────────────────────────────────────── -->

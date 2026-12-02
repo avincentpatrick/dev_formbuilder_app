@@ -16,7 +16,47 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume)
+## HELD — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume) — BUILT AND HELD: PR #651, CI 46865097316 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #651, cut from main, held for the next merge point and merged last, after #650.**
+- **CI:** run 46865097316 on `2830fd09`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46865097951 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `SuperAdminService`: `INVITATION_WINDOW_DAYS = 7`.
+    - `invitationCounts()` is one aggregate over `tenant_users`.
+    - `listTenants()` gains `invitations_recent` through `recentInvitationsByTenant()`: one transaction that adopts each workspace in turn and restores the saved pair in a `finally`.
+    - `tenantSnapshot()` gains `invitations`, read inside its adopted closure.
+  - `TenantDetailPresenter` passes `invitations: {window_days, recent, pending}`; `components/admin/types.ts` types it.
+  - `admin/TenantDetail.vue`: an Invitations subsection after "This period", outside `usage.available`. It has a note, then two compact stat tiles (`mail`, `clock`).
+  - `admin/Tenants.vue`: a sortable, end-aligned "Invited (7 days)" column.
+  - `tests/Feature/Admin/InvitationVolumeConsoleTest.php` (new, 8 cases), and two cases in `admin/tenant-detail.test.ts`.
+  - The threat model's `D33` entry now says where the count is and what it cannot see.
+  - The row closed; `R-28df7190` (`invitation-resend-uncounted`, `nit`, **before-launch**, **Live**) filed. The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: 8 of 8 failed before the change, then 8 of 8 passed. `tests/Feature/Admin` in the container: 149 passed.
+  - Vitest, `tenant-detail.test.ts`: 23 of 23.
+  - Six mutants, each caught and each file's sha256 restored:
+    - the window constant at 70 (six cases, five of them through the echoed `window_days`);
+    - the query's window alone at 70, caught by the window case only;
+    - the `status = 'invited'` filter dropped, caught by the accepted-and-declined case;
+    - `applyLocal` pinned to the first workspace, caught by the two-workspace case;
+    - the `finally` restore dropped, caught by the context-leak case only;
+    - the tiles given `v-if="usage.available"` on a throwaway branch, caught by the no-plan Vitest case only.
+  - Gates and checks:
+    - bare Pint on the host: passed;
+    - PHPStan on the host: 0 errors, with `vendor` at the lock's Laravel 13.42.0; the container run over the two changed files: OK;
+    - `vue-tsc`: clean;
+    - `preflight --with-gates --with-pint`, `tracker-lint` and `state.php --check`: all clean.
+  - E2E, local: `list-layout.spec.ts` "the console workspace page" (desktop) 1 passed. `admin-console-axe.spec.ts` was not run, because it opens only `/admin/settings` and `/admin/feedback`.
+  - Both pages were screenshotted in a real browser at 1440 and 375 through a temporary, uncommitted look spec. After the first look, the note moved above the tiles, as "This period"'s is.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**.
+  - *"Four mutants, each caught"* **held**, and became six. The window mutant reddened five more cases than the window case, through the echoed `window_days`, so a narrower query-only mutant was added; the window case alone caught it.
+  - *"PHPStan can move and stays at zero"* **held**.
+  - *"`admin-console-axe.spec.ts`"* was **wrong**: that spec never opens the tenant pages, so it was not run.
+  - *"CI green but the Composer audit"* **held** on the first run.
+  - The one I most expected to be wrong, **the list's per-workspace switch**, was **right**. It was measured before the test and then pinned by two mutants.
+  - **Not predicted:** the context-leak case's first form asserted the GUC reads `NULL` after the restore. It reads `''`, because a placeholder GUC once set in a session resets to the empty string, so the case accepts either.
 
 Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-quirky-sunbeam-of-5bf00779-fe04-403e-b496-9b7781fe6c7b.md`).
 Branch `m259-invitation-volume`, cut from origin/main at `d23c2b10`, PR into main, held green for a merge point (`D137`) and merged last, after #650.

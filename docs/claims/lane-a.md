@@ -16,7 +16,38 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder)
+## HELD — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder) — BUILT AND HELD: PR #650, CI 46841364017 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #650, cut from main, held for the next merge point and merged last, after #649.**
+- **CI:** run 46841364017 on `4023aadd`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46841364274 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `scripts/restore-drill.php` (new).
+  - `scripts/preflight.php`: a "Restore drill" section after "Testers' feedback". It passes, warns, or warns that it cannot measure, and never fails.
+  - `docs/claims/restore-drills.md` (new): `M216`'s drill as its first row.
+  - `docs/deployment-infrastructure.md` §5 item 4: the log, the reminder, who runs a drill. The date left §5 for the log.
+  - `CLAUDE.md`: one sentence under "Start every session", with no numbers (tracker-lint R8 green).
+  - `tests/Feature/Docs/RestoreDrillReminderTest.php` (new), 20 cases.
+  - The row closed, the status bullet, the line and the hand-off regenerated. No `VERSION` bump.
+- **Proved:**
+  - Red first: 20 of 20 failed before the script existed, then 20 of 20 passed.
+  - Five mutants through `scripts/mutate.php`, each caught and each file's sha256 restored:
+    - The lead from 14 to 0 was caught by the boundary case, and by the failed-drill case, whose day sits inside the lead.
+    - Dropping the "Passed" filter was caught by the failed-drill and never-passed cases.
+    - Dropping the future-date refusal was caught by its dataset row.
+    - An unclamped `+3 months` was caught by the month-end case.
+    - The preflight block appending to `$failures` was caught by the wiring case.
+  - On the host:
+    - Preflight ran both arms: `[ok] … next due 2027-02-09`, and, with the log's row back-dated to 2026-08-20 and then restored byte for byte, `[warn] … OVERDUE` with exit 0.
+    - `preflight --with-gates --with-pint` clean, tracker-lint passed, and `state.php --check` OK.
+  - In the container, `tests/Feature/Docs`: 284 passed and 5 skipped, before and after the backlog edit. The one failure is `SuiteCollectionFloorTest`, the known bind-mount phantom.
+- **How the prediction fared:**
+  - *"Red first, green after, five mutants each caught by its own case"* **held**. One mutant reddened a second case too, as noted above.
+  - *"Every job green but the Composer audit"* **held** on the first run.
+  - *"PHPStan cannot move"* **held**: the diff has no `app`, `database` or `routes` file.
+  - *"No Vitest or E2E reached"* **held**, and CI's E2E ran green anyway.
+  - The one I most expected to be wrong, **the preflight section through `cmd.exe`**, was **right** on the first run in both arms.
+  - **Not predicted, and wrong on the first try:** PowerShell twice. A commit message piped to `git commit -F -` committed nothing, and `gh pr create --body` with embedded double quotes was refused. Both were caught before anything landed; `-m` with a here-string and `--body-file` worked.
 
 Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-linear-grove-of-96a08726-7b6b-4e87-bd1d-d8127a11b64d.md`).
 Branch `m258-restore-drill-reminder`, cut from origin/main at `af383372`, PR into main, held green for a merge point (`D137`) and merged last, after #649.

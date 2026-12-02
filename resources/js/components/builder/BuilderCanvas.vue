@@ -322,7 +322,7 @@ async function requestDelete(field: LocalField): Promise<void> {
                                 @click="pick({ kind: 'field', uid: field.uid })"
                                 @dblclick="startEdit(field.uid)"
                             >
-                                <span class="canvas__field-type">{{ typeLabel(field) }}</span>
+                                <span class="canvas__field-type" :title="typeLabel(field)">{{ typeLabel(field) }}</span>
                                 <span class="canvas__field-label" :title="field.label || '(untitled)'">{{ field.label || '(untitled)' }}</span>
                                 <MdsBadge
                                     v-if="requiredBadge(field)"
@@ -603,7 +603,8 @@ li[data-dragging='true'] .canvas__field {
    `min-width: 84px` fitted "SHORT TEXT" and let "SINGLE CHOICE" or "CASCADING SELECT" push their labels up to 50px
    right. 12em of the caption is the longest name in the catalogue ("CASCADING SELECT", measured at 11.07em in
    Chromium) plus room for a wider font, and `em` follows the user's text size. `builder-canvas-type-column.spec.ts`
-   draws every catalogue name in it; the ellipsis is only a backstop for a font wider than that. */
+   draws every catalogue name in it, in both body fonts; the ellipsis (and the element's `title`) is only a backstop
+   for a font wider than that. */
 .canvas__field-type {
     flex: none;
     inline-size: 12em;
@@ -616,10 +617,18 @@ li[data-dragging='true'] .canvas__field {
     letter-spacing: var(--mds-tracking-wide);
 }
 
+/* The dyslexia-friendly body font (`theme-overrides.css`'s `:root[data-dyslexia-font='true']`) is far wider: the same
+   name measured 17.21em in OpenDyslexic. `html[…]` as `ThemeQuickToggle.vue` keys on `html[data-font-size]`. */
+html[data-dyslexia-font='true'] .canvas__field-type {
+    inline-size: 18.5em;
+}
+
 /* A canvas too narrow to give a label room beside the column puts the type on its own line above the label, so the
    label has the whole row. Each row's grip, tick and three actions take 184px (measured), so at 30em a label beside
-   the column keeps about 140px; at 375px, before M257, it kept 31px. On its own line the type may wrap rather than be
-   cut short: at 375px the button is 127px and "CASCADING SELECT" 133px, so it reads as two lines there. */
+   the column keeps about 140px, and at 35em beside the dyslexia font's column the same; at 375px, before M257, a
+   label kept 31px. On its own line the type may wrap rather than be cut short: at 375px the button is 127px and
+   "CASCADING SELECT" 133px, so it reads as two lines there. A container query cannot read the root's attribute, so
+   the wider font's threshold is its own block. */
 @container canvas-fields (max-width: 30em) {
     .canvas__field-main {
         flex-wrap: wrap;
@@ -627,6 +636,19 @@ li[data-dragging='true'] .canvas__field {
     }
 
     .canvas__field-type {
+        flex-basis: 100%;
+        inline-size: auto;
+        white-space: normal;
+    }
+}
+
+@container canvas-fields (max-width: 35em) {
+    html[data-dyslexia-font='true'] .canvas__field-main {
+        flex-wrap: wrap;
+        row-gap: var(--mds-space-1);
+    }
+
+    html[data-dyslexia-font='true'] .canvas__field-type {
         flex-basis: 100%;
         inline-size: auto;
         white-space: normal;

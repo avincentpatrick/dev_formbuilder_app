@@ -16,13 +16,12 @@ Standing Rule 7(b-bis).
 
 ---
 
-## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI NOT YET RUN (a GitHub Actions outage)
+## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI 46966082720 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-03): PR #652, cut from main, held for the next merge point and merged last, after #651.**
-- **CI: not run yet.** PR #652 was opened at `4c283e60`. Twenty minutes later it had no run at all, not even Boundary, and the repository's last run of any kind was 10:49 UTC.
-  - githubstatus.com read *"Partial System Outage"* at 17:37 UTC on 2026-12-02: Actions `major_outage`, Webhooks `degraded_performance`, incident *"Incident with Webhooks and Actions"* (investigating).
-  - On our side: Actions is enabled, and the PR is `MERGEABLE` and not a draft.
-  - Expected when it runs: every job green with real step counts except Static analysis, red at Composer audit alone (the five Symfony advisories held #646 clears). The run is owed here when it lands.
+- **CI:** run 46966082720 on `4c283e60`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46966083521 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
+  - **The first run was lost to an outage.** At 17:37 UTC on 2026-12-02, githubstatus.com read Actions `major_outage` (*"Incident with Webhooks and Actions"*), and the opened event never produced a run. Three hours later GitHub read *All Systems Operational* and the PR still had no run. Closing and reopening the PR (a comment on it says why) started both workflows within seconds.
 - **Built:** every claimed file was edited, and no others; the claim was not extended.
   - `RefreshOneConnectionJob`: a plain `?string $queuedForExpiry = null`, set from an optional `CarbonInterface` constructor argument as an ISO-8601 Zulu string to the second, and passed parsed to `refreshNow()`.
   - `ConnectionTokenRefresher`: `refreshNow(..., ?Carbon $queuedForExpiry = null)` returns `false` when the grant's `token_expires_at` is later than the carried expiry. `sweep()` and `handOff()` pass the expiry they read.
@@ -53,11 +52,12 @@ Standing Rule 7(b-bis).
   - **The Remedy verdict's one-second margin was wrong.** I measured `timestamptz(0)` and Postgres's rounding before the claim, and concluded that "moved forward" had to mean at least one second later. Measured after the claim, `Connection::getDateFormat()` is `Y-m-d H:i:s`: Eloquent truncates microseconds before Postgres sees a value, so a model's expiry and the stored one agree to the second, and Postgres's rounding reaches only raw-SQL writes. A plain "later" is exact, and the margin was dropped. The mutant meant to remove the margin became "the comparison widened", which the guards catch.
   - *"PHPStan can move and stays at zero"* **held** on the host.
   - *"No Vitest or E2E"* **held**.
+  - *"CI green but the Composer audit"* **held**, on the re-triggered run.
   - The one I most expected to be wrong, **the delivery pre-flight case**, was **right** on the first run: `runConnectorDelivery`'s factories reach the pre-flight, and two deliveries queued two jobs.
   - **Not predicted:**
     - `citation-liveness-lint` went to 17 over its ceiling of 16, because the new pre-flight comment moved `DeliverConnectorMessageJob.php:382-383` onto a blank line. It was re-pointed to `:387-388`.
     - A second citation the lint cannot see: `RefreshOneConnectionJob.php:77`, the lock, had drifted onto the new property's docblock. It was found by grepping every doc citation into the four changed files, and re-pointed to `:98`.
-    - The GitHub Actions outage.
+    - The GitHub Actions outage, and that recovery would not replay the lost opened event: the PR needed a close and reopen.
     - One harness slip: a `\\$id` in a double-quoted bash path made `mutate.php` abort on a missing token file before writing anything. It was re-run with forward slashes.
 
 Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-partitioned-oasis-of-672a131f-52a9-46e3-a432-e1a2d1cd4c00.md`).

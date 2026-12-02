@@ -15254,13 +15254,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   phone layout changes between the confirm and the refreshed rows (a visit that never fires, or rows that arrive unchanged and are not
   watched), then announce the unchanged case too. **Latent.** Filed by `M182`. **Tier: during-testing.**
 
-- **`nit` · The builder canvas's question labels start at different points, because the type label before each one is wider than its 84px column for the longer types.**
+- ✅ **CLOSED BY `M257` (2026-12-02) — ****`nit` · The builder canvas's question labels start at different points, because the type label before each one is wider than its 84px column for the longer types.**
   Seen by `M182`'s real-browser look at 1920px: `.canvas__field-type` in `resources/js/components/builder/BuilderCanvas.vue` is
   `min-width: 84px` and `flex-shrink: 0`, so "SHORT TEXT", "DATE" and "YES / NO" leave their labels at one x while "WHOLE NUMBER",
   "SINGLE CHOICE" and "MULTIPLE CHOICE" push theirs 20–35px further right, and the column of labels reads ragged. Already so before
   `M182`; its tracking token widened the longest by about 4px. The remedy: a type column wide enough for the longest label in the
   catalogue (measured, in `ch` or `em` so it follows the type scale), or the type moved after the label as a badge.
-  **Live.** Filed by `M182`. **Tier: during-testing.**
+  **Live.** Filed by `M182`. **Tier: during-testing.** ✅ **CLOSED BY `M257` (2026-12-02) — the row's first remedy, completed for narrow widths:** the type caption is one `12em` column — the longest name in the catalogue, "Cascading select", measured at 11.07em in Chromium, plus room for a wider font — so no type pushes its label right, and `em` follows the user's text size. ⚠️ **The row understated the phone:** each row's grip, tick and three actions take 184px (measured), so at 375px the old 84px column left a label 31px, and 7px beside "WHOLE NUMBER"; a column as wide as the longest name would have left it nothing. So below `30em` of the field list (`container: canvas-fields`, on `.canvas__fields` rather than `.canvas`, which deliberately opens no stacking context) the type takes its own line above the label, and may wrap there rather than be cut short (the button is 127px at 375px, "CASCADING SELECT" 133px). The second remedy (the type as a badge after the label) was not taken: on a phone it still takes the label's room. `tests/e2e/builder-canvas-type-column.spec.ts`, at all three widths: one left edge for every label on the canvas; every catalogue name drawn whole in a real row's column, one width, one line beside a label; stacked at 375px and beside at 834 and 1440. Red first on the unchanged CSS (7 of 9); the 84px floor restored and the narrow rule disabled were each caught by their own cases, and the first build, without the wrap, was caught at 375px by the catalogue case.
 
 - **`minor` · A grid shows one error for the whole question, so a respondent is not told which cell is wrong.**
   Both engines report a grid's errors per cell, with the cell's path (`resources/public-runtime/engine/semantic-validator.ts`,

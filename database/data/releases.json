@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.30.2",
+        "title": "Question names line up in the form builder",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "In the form builder, the question names in the list now all start at the same place, whatever the question type. Before, a long type such as Multiple choice pushed its question name further right than Short text did."
+            },
+            {
+                "kind": "improved",
+                "text": "On a phone, or wherever the list is narrow, the question type now sits on its own small line above the question name, so the name gets the whole row instead of a sliver of it."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

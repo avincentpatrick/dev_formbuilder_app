@@ -303,7 +303,8 @@ async function requestDelete(field: LocalField): Promise<void> {
                                 @keydown="shiftHeld = $event.shiftKey"
                                 @update:model-value="onTick(field.uid, $event)"
                             />
-                            <!-- No type caption while editing: at 375px its 84px floor left the input about 50px wide. -->
+                            <!-- No type caption while editing, so the input has the whole row: at 375px the old 84px floor
+                                 left it about 50px wide, and the caption's column is wider now (M257). -->
                             <div v-if="editingUid === field.uid" class="canvas__field-editing">
                                 <InlineLabelEdit
                                     :ref="setEditor"
@@ -541,6 +542,11 @@ async function requestDelete(field: LocalField): Promise<void> {
     margin: 0;
     padding: 0 0 0 var(--mds-space-4);
     list-style: none;
+    /* M257 (`R-c1eaa8b5`): the container `.canvas__field-type` asks whether a question label still has room beside the
+       type column. On the list rather than on `.canvas`, which deliberately opens no stacking context (its comment
+       above), and containment opens one. Every group's list has this same padding and is stretched by its column-flex
+       group, so every row on the canvas gets the same answer, and the list's width never comes from its content. */
+    container: canvas-fields / inline-size;
 }
 
 /* While a pointer drag is active, outline every drop zone so empty groups are visibly droppable. */
@@ -593,13 +599,38 @@ li[data-dragging='true'] .canvas__field {
     min-width: 0;
 }
 
+/* M257 (`R-c1eaa8b5`): one width for every type, so every question label starts at the same edge. The old
+   `min-width: 84px` fitted "SHORT TEXT" and let "SINGLE CHOICE" or "CASCADING SELECT" push their labels up to 50px
+   right. 12em of the caption is the longest name in the catalogue ("CASCADING SELECT", measured at 11.07em in
+   Chromium) plus room for a wider font, and `em` follows the user's text size. `builder-canvas-type-column.spec.ts`
+   draws every catalogue name in it; the ellipsis is only a backstop for a font wider than that. */
 .canvas__field-type {
-    flex-shrink: 0;
-    min-width: 84px;
+    flex: none;
+    inline-size: 12em;
+    overflow: hidden;
     color: var(--mds-color-text-secondary);
     font-size: var(--mds-type-caption-font-size);
+    text-overflow: ellipsis;
     text-transform: uppercase;
+    white-space: nowrap;
     letter-spacing: var(--mds-tracking-wide);
+}
+
+/* A canvas too narrow to give a label room beside the column puts the type on its own line above the label, so the
+   label has the whole row. Each row's grip, tick and three actions take 184px (measured), so at 30em a label beside
+   the column keeps about 140px; at 375px, before M257, it kept 31px. On its own line the type may wrap rather than be
+   cut short: at 375px the button is 127px and "CASCADING SELECT" 133px, so it reads as two lines there. */
+@container canvas-fields (max-width: 30em) {
+    .canvas__field-main {
+        flex-wrap: wrap;
+        row-gap: var(--mds-space-1);
+    }
+
+    .canvas__field-type {
+        flex-basis: 100%;
+        inline-size: auto;
+        white-space: normal;
+    }
 }
 
 .canvas__field-label {

@@ -16,7 +16,49 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down)
+## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI NOT YET RUN (a GitHub Actions outage)
+
+**BUILT AND HELD (2026-12-03): PR #652, cut from main, held for the next merge point and merged last, after #651.**
+- **CI: not run yet.** PR #652 was opened at `4c283e60`. Twenty minutes later it had no run at all, not even Boundary, and the repository's last run of any kind was 10:49 UTC.
+  - githubstatus.com read *"Partial System Outage"* at 17:37 UTC on 2026-12-02: Actions `major_outage`, Webhooks `degraded_performance`, incident *"Incident with Webhooks and Actions"* (investigating).
+  - On our side: Actions is enabled, and the PR is `MERGEABLE` and not a draft.
+  - Expected when it runs: every job green with real step counts except Static analysis, red at Composer audit alone (the five Symfony advisories held #646 clears). The run is owed here when it lands.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `RefreshOneConnectionJob`: a plain `?string $queuedForExpiry = null`, set from an optional `CarbonInterface` constructor argument as an ISO-8601 Zulu string to the second, and passed parsed to `refreshNow()`.
+  - `ConnectionTokenRefresher`: `refreshNow(..., ?Carbon $queuedForExpiry = null)` returns `false` when the grant's `token_expires_at` is later than the carried expiry. `sweep()` and `handOff()` pass the expiry they read.
+  - `DeliverConnectorMessageJob`: the pre-flight passes the expiry it read.
+  - `SlackConnector`: docblock only; it names `D237`.
+  - ADR-0009 §D6: an `M260` amendment after `M95`'s.
+  - `tests/Feature/Connectors/RefreshStandsDownTest.php` (new, 6 cases).
+  - Both rows closed and `D237` recorded. Two citations in `docs/feature-backlog.md` that this change moved were re-pointed (see below). The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: the 4 cases that test the change failed before it (two deliveries made 2 exchanges; the sweep and hand-off jobs each sent; the no-expiry case had no property). The 2 guards passed before and after, as designed. Then 6 of 6.
+  - `tests/Feature/Connectors` in the container: 275 passed.
+  - Five mutants through `scripts/mutate.php`, each caught and each file's sha256 restored:
+    - the stand-down removed, caught by the three stand-down cases;
+    - the comparison widened to `greaterThanOrEqualTo`, caught by both guards and the delivery case;
+    - the sweep passing `null`, caught by the sweep case only;
+    - `handOff()` passing `null`, caught by the hand-off case only;
+    - the delivery pre-flight passing `null`, caught by the delivery case only.
+  - Gates and checks:
+    - bare Pint on the host: passed;
+    - PHPStan on the host: 0 errors, with `vendor` at the lock's Laravel 13.42.0; the container run over the four changed files: OK. The container's whole-tree run reads 54, the known Larastan phantom;
+    - `job-payload-lint`: passed (35 job classes);
+    - `preflight --with-gates --with-pint`, `tracker-lint`, `pipeline-lint` and `state.php --check`: all clean;
+    - `tests/Feature/Docs` in the container: 264 passed and 5 skipped. The 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom.
+  - No Vitest or E2E is reached.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**: the 4 change cases were red, and the 2 guards were green before, as they are meant to be.
+  - *"Five mutants, each caught"* **held**, but the second mutant changed with the design (next point).
+  - **The Remedy verdict's one-second margin was wrong.** I measured `timestamptz(0)` and Postgres's rounding before the claim, and concluded that "moved forward" had to mean at least one second later. Measured after the claim, `Connection::getDateFormat()` is `Y-m-d H:i:s`: Eloquent truncates microseconds before Postgres sees a value, so a model's expiry and the stored one agree to the second, and Postgres's rounding reaches only raw-SQL writes. A plain "later" is exact, and the margin was dropped. The mutant meant to remove the margin became "the comparison widened", which the guards catch.
+  - *"PHPStan can move and stays at zero"* **held** on the host.
+  - *"No Vitest or E2E"* **held**.
+  - The one I most expected to be wrong, **the delivery pre-flight case**, was **right** on the first run: `runConnectorDelivery`'s factories reach the pre-flight, and two deliveries queued two jobs.
+  - **Not predicted:**
+    - `citation-liveness-lint` went to 17 over its ceiling of 16, because the new pre-flight comment moved `DeliverConnectorMessageJob.php:382-383` onto a blank line. It was re-pointed to `:387-388`.
+    - A second citation the lint cannot see: `RefreshOneConnectionJob.php:77`, the lock, had drifted onto the new property's docblock. It was found by grepping every doc citation into the four changed files, and re-pointed to `:98`.
+    - The GitHub Actions outage.
+    - One harness slip: a `\\$id` in a double-quoted bash path made `mutate.php` abort on a missing token file before writing anything. It was re-run with forward slashes.
 
 Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-partitioned-oasis-of-672a131f-52a9-46e3-a432-e1a2d1cd4c00.md`).
 Branch `m260-refresh-stands-down`, cut from origin/main at `7eaf68c5`, PR into main, held green for a merge point (`D137`) and merged last, after #651.

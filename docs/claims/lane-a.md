@@ -16,7 +16,25 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M257`, `R-c1eaa8b5`: the builder canvas's question labels line up whatever the question type, and on a narrow canvas the type sits on its own line above the question (m257-canvas-type-column)
+## HELD — `M257`, `R-c1eaa8b5`: the builder canvas's question labels line up whatever the question type, and on a narrow canvas the type sits on its own line above the question (m257-canvas-type-column) — BUILT AND HELD: PR #649, CI 46820295543 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #649, cut from main, held for the next merge point and merged last, after #648.**
+- **CI:** run 46820295543 on `862e71a5`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46820297725 green (5; a second Boundary run, started by the PR description edit, was cancelled as superseded).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended to a new file.
+  - `BuilderCanvas.vue`: `.canvas__field-type` is a `12em` column (`nowrap`, a backstop ellipsis, and a `title` with its type name); `html[data-dyslexia-font='true']` widens it to `18.5em`; `.canvas__fields` is the `canvas-fields` inline-size container, and below `30em` (`35em` under the dyslexia font) the type takes its own line above the label and may wrap there.
+  - `tests/e2e/builder-canvas-type-column.spec.ts` (new): at all three projects, in both body fonts — one left edge for every label; every catalogue type name drawn whole in a real row's column, at one width, on one line beside a label; beside a type a question keeps at least 128px, and at 375px the type is always above it.
+  - `VERSION` 0.30.2 and its What's new entry; the row closed; `R-8d8a4929` filed (`minor`, during-testing, **Live**); the status bullet, the line and the hand-off regenerated.
+- **Proved:**
+  - Red first on the unchanged CSS: 7 of 9 (the left edge and the catalogue at every width, the layout at mobile).
+  - Four mutants, each committed on a throwaway branch and rebuilt (`scripts/mutate.php` drives Pest only), each caught by its own case: the 84px floor (left edge + catalogue, desktop, default font); the default narrow rule off (layout, mobile); the dyslexia column off (catalogue, tablet); the dyslexia narrow rule off (layout, desktop: 118px of room). The first build, without the wrap, was caught at mobile by the catalogue case ("Cascading select (133px in 127px)").
+  - Locally: the new spec 18/18; `builder-axe` + `builder-structure` at three projects, 87 passed; the whole Vitest suite, 292 files and 4,652 tests; Pest docs + release tests (154, then 124 after the second change); bare Pint; preflight `--with-gates --with-pint` clean.
+- **How the prediction fared:**
+  - *"Red first, green after, each mutant caught by its own case"* **held**, for two mutants and then four.
+  - *"Every job green but the Composer audit"* was **wrong on the first run** (46807906499): Frontend failed at `truncation-title.test.ts`, a source sweep refusing an ellipsis with no `title`. I had run only the touched Vitest files, against the harness memory's own warning. The rerun: 46820295543, every job green but the Composer audit.
+  - *"PHPStan cannot move"* **held**: the diff has no PHP.
+  - The one I most expected to be wrong, **the measured `em` width**, was right for the default font in CI's Chromium, and **wrong for a font I had not measured**: under the dyslexia-friendly font "Cascading select" is 17.21em, so the 12em column would have cut it short. Found only because the `title` fix sent me to measure that font. The first measurement read the default font's widths, because `forcePersonalization()` returns before the face is fetched; that is `R-8d8a4929`.
+  - **Not predicted either:** the row understated the phone (31px of label at 375px), and at 375px even a name on its own line overflowed by 6px, so it wraps there.
 
 Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-snappy-thacker-of-3e8f3ed5-b348-47fa-8927-13e9c749b806.md`).
 Branch `m257-canvas-type-column`, cut from origin/main at `2a6bd2a5`, PR into main, held green for a merge point (`D137`) and merged last, after #648.

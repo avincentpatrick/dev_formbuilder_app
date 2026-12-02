@@ -105,8 +105,8 @@ final class SlackConnector implements ConnectorProvider
     /**
      * ⚠️ `$priorWriteUnconfirmed` IS ACCEPTED AND IGNORED HERE, DELIBERATELY AND WITH A REASON RATHER THAN A
      * SHRUG (M5). `chat.postMessage` is every bit as non-idempotent as the two tabular writes, so a lost
-     * answer followed by a retry does post the message twice — that residual is real and is filed in
-     * `docs/feature-backlog.md` rather than left invisible.
+     * answer followed by a retry does post the message twice — that residual is real, and the user ACCEPTED it
+     * by `D237` (2026-12-03, closing `R-1eaa6e8d`) rather than have this connector read channel history.
      *
      * It is out of scope on the merits, not by oversight. A repeated Slack message is noise a human reads and
      * dismisses in the channel it arrived in; a repeated spreadsheet row silently biases every count taken

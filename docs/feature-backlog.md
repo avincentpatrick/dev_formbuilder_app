@@ -15951,13 +15951,30 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live.** Filed by `M224`. **Tier: before-launch.**
 
-- **`nit` · `invitation-volume-unwatched` — Nothing counts invitations, so `D33`'s *"watch invitation volume on the testing server"* has nothing to watch with.**
+- ✅ **CLOSED BY `M259` (2026-12-02) — ****`nit` · `invitation-volume-unwatched` — Nothing counts invitations, so `D33`'s *"watch invitation volume on the testing server"* has nothing to watch with.**
   Found by `M224` (2026-11-08). `M121` noted it in prose while closing `R-950ef5f1` and filed nothing.
   - `D33` = A kept inviting any address and asked in return that invitation volume be watched on the testing server. No instrument, console line or runbook step reads it.
   - `invite()` writes no audit row (`docs/data-dictionary.md`, the K1c backfill note), so a count has to come from `tenant_users.invited_at`.
   The remedy, to be chosen when taken: a line on the operator console, or a count in a script the operator already runs.
 
-  **Live.** Filed by `M224`. **Tier: during-testing.**
+  **Live.** Filed by `M224`. **Tier: during-testing.** ✅ **CLOSED BY `M259` (2026-12-02) — the row's first remedy, a line on the operator console:**
+  - **Where it shows:** the console's workspace list (`/admin/tenants`) has a sortable "Invited (7 days)" column. Each workspace's Usage card has two tiles, "Invited, last 7 days" and "Awaiting an answer", and they show even when no plan resolves.
+  - **What it counts:** `tenant_users.invited_at` within the last seven days, whatever became of the invitation, and, for "awaiting", rows still `invited` and not lapsed. Accepted and declined invitations count as sent. A self-registration join (`invited_at` null) never counts.
+  - **What it cannot see:** a re-send to the same address overwrites the date on the same row, so it counts once. The page says so. That, and the invitation route's missing rate limit, is filed as `invitation-resend-uncounted` below.
+  - **How it reads:** `tenant_users` is strict RLS and the console holds no bypass on it. So `SuperAdminService` adopts each workspace's context in turn, in one transaction for the list, and restores the saved pair in a `finally`. Measured on the dev database before the test: each pass saw only its own workspace's rows. No migration, no GRANT, no API.
+  - **Rejected:** a count in a script the operator already runs. The census runs only at merge points, and `preflight.php` is held in #650.
+  - **Proved:**
+    - `tests/Feature/Admin/InvitationVolumeConsoleTest.php`, 8 cases, red first. Two Vitest cases in `admin/tenant-detail.test.ts`.
+    - Six mutants, each caught. The window: the constant at 70, and the query's window alone at 70, which the window case caught on its own. The `status` filter dropped. The per-workspace `applyLocal` pinned to the first workspace. The `finally` restore dropped, which the context-leak case caught on its own. The tiles hidden when no plan resolves.
+
+- **`nit` · `invitation-resend-uncounted` — A re-sent invitation overwrites its date, so nothing counts how many emails one address was sent, and the invitation route has no rate limit of its own.**
+  Found by `M259` (2026-12-02), building the console's invitation count for `R-72af89da`.
+  - `invite()` reuses the address's `tenant_users` row, because `(tenant_id, user_id)` is unique, and overwrites `invited_at`. It writes no audit row. So the console counts addresses, never sends.
+  - Measured: `php artisan route:list --name=members.invite -v` shows no `throttle` middleware, and the `web` group appends none. Every POST queues one email.
+  - `D33` accepted an invitation to any address. It did not weigh an admin sending one address the same invitation many times.
+  The remedy, to be chosen when taken: a per-workspace limit on invitation sends, or a record of each send. An audit row would also make the audit spec's "invite sent" true.
+
+  **Live.** Filed by `M259`. **Tier: before-launch.**
 
 - **`nit` · `contains-label-in-dialogs` — The conflict dialog and the type-change dialog call a single-choice rule's "contains" plain "contains", while the rule editor now calls it "contains the text".**
   Found by `M226` (2026-11-08), building `D214`'s relabel.

@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * NOTHING ABOUT THAT READ-BACK IS SIGNED, and this line said it was until M34 struck the word. The
  * controls are session auth, that policy — which since M33 resolves the attachment's KIND and its
  * OWNER rather than a bare permission — and the scan-status guard below. The repository contains
- * exactly one signed URL (email verification, User.php:146) and no `temporaryUrl`,
+ * exactly one signed URL (email verification, User.php:198) and no `temporaryUrl`,
  * `ValidateSignature` or `hasValidSignature` anywhere in `app/` or `routes/`.
  * A thin channel adapter over {@see AttachmentStorageService}; the file stages against the form's published
  * version and is re-pointed to the submission at persist. Serving is withheld until the scan status is

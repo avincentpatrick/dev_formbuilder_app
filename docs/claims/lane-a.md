@@ -16,7 +16,45 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them (m261-htaccess-unproved-signed-urls)
+## HELD — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them; and `D238`, the repository policy that lets Boundary start (m261-htaccess-unproved-signed-urls) — BUILT AND HELD: PR #653, CI 47026770846 green but for the Symfony audit `M254` clears, Boundary 47028122187 green
+
+**BUILT AND HELD (2026-12-03): PR #653, cut from main, held for the next merge point and merged last, after #652.**
+- **CI:** run 47026770846 on `d588a09a`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5.
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. They run when this branch takes the trunk after #646 merges.
+  - The first run, 47018701345 on `c5f526ad`, read the same. A second, from a close and reopen, was cancelled by the push that recorded `D238`.
+  - **Boundary:** 47028122187, green (5 steps), started by an edit to the PR's description after the policy existed.
+- **Built:** every claimed file was edited, and no others. The claim was extended once, pushed to main as `73be081a` before either new file was opened for editing: `docs/claims/decisions.md` and ADR-0024, for `D238`.
+  - `public/.htaccess`: an eight-line `#` header at the top. No directive changed.
+  - `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new, 2 cases): the header and the paths it names, and a sha256 pin of the directive lines.
+  - The threat model's §6 row, `technical-architecture.md` §5 row 6 and its diagram edge, and ADR-0002's *Object storage* row: one line for one line. `AttachmentController`'s docblock: `User.php:146` became `:198`.
+  - Both rows closed. `R-0cf250fa`'s own `public/.htaccess:24` re-pointed to `:32`. Filed `staging-judge-no-status` (during-testing) and `local-disk-serve-routes` (before-launch).
+  - `D238` recorded, and a consequence added to ADR-0024. The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: the header case failed before the header existed. The pin passed before and after, as a guard.
+  - Two mutants through `scripts/mutate.php`, each caught by its own case and the file's sha256 restored:
+    - `[L,R=301]` changed to `[L,R=302]`, caught by the pin;
+    - the header's "ships unproved" clause replaced with ", AND THAT IS FINE", caught by the header case.
+  - The `/storage` routes, measured in the container: `route:list --path=storage` lists `storage.local` (`GET`) **and** `storage.local.upload` (`PUT`). An unsigned request to each answered 403 on the central host and on a workspace host, and nothing was written. `attachments.show`'s middleware was read off `route:list -v`.
+  - In the container: `tests/Feature/Deploy` and `tests/Feature/Docs`, 317 passed and 5 skipped. The 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom. After `D238`, `BacklogProvenanceTest`, `PipelineLintControlsTest` and `RetierPayloadTest`: 117 passed.
+  - On the host, all clean:
+    - bare Pint;
+    - `preflight --with-gates --with-pint`;
+    - `tracker-lint`, `pipeline-lint`;
+    - `citation-liveness-lint`: ledger tier 16 rotten, ceiling 16, unchanged;
+    - `state.php --check`;
+    - PHPStan over the changed controller: 0 errors.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**.
+  - *"Two mutants, each caught"* **held**. The second changed shape: `mutate.php` refuses an empty replacement token, so the clause was softened rather than deleted.
+  - *"Deploy and Docs stay green"*, *"host gates green"*, *"PHPStan cannot move"* and *"no Vitest or E2E reached"* all **held**. CI's E2E ran green anyway.
+  - *"CI green but the Composer audit"* **held** on both runs.
+  - **The one I most expected to be wrong, the citations, was wrong in the other direction:** nothing broke. The only line citation into `public/.htaccess` outside `docs/claims/` was in the row being closed, and it was re-pointed by hand. The ledger tier did not move.
+  - **Not predicted:**
+    - **Boundary would not start.** GitHub began enforcing a default block on `pull_request_target` in public repositories on 2026-12-02. Runs 47018701032, 47025127904 and 47026765891 ended in `startup_failure`, and a failed startup cannot be re-run. The run page's annotation named the cause.
+    - Asked as `D238`, the user chose A and added repository policy 20084 in the GitHub UI. Read back through the API, it is active, includes `.github/workflows/boundary.yml` only, and allows `pull_request_target` only. It applies to every PR from here on, held ones included.
+    - The local disk's `serve` also registers a `PUT` upload route. The plan expected only the `GET`.
+    - `mutate.php` refused a target with uncommitted changes, so the header and test were committed before the mutants ran.
+    - The background CI watcher died on one `error connecting to api.github.com`. The run itself had completed and was read directly.
 
 Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-dazzling-sparrow-of-c3b3bd97-f677-4ae0-a2ef-957ab077d069.md`).
 Branch `m261-htaccess-unproved-signed-urls`, cut from origin/main at `6ba1779c`, PR into main, held green for a merge point (`D137`) and merged last, after #652.

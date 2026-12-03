@@ -73,6 +73,10 @@ Files: `public/.htaccess`, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new)
 Shared artefacts taken: `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
 Paired files taken: none.
 Namespaces spent: nothing from the migration, ADR or decision namespaces.
+**Extended 2026-12-03, before either file was opened for editing:** `docs/claims/decisions.md` and `docs/adr/0024-second-application-under-one-host.md`, and `D238` spent (free on main and on all 19 held branches, whose highest is `D237`).
+- **Why:** CI 47018701345 on `c5f526ad` matched the prediction: every job green with real step counts (E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5), and Static analysis (32) red at the Composer audit alone, which #646 clears.
+- **Boundary would not start.** Runs 47018701032 and 47025127904 (the second after a close and reopen) both ended in `startup_failure`, with no jobs. The run page's annotation: *"GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."* GitHub's doc dates the enforcement to 2026-12-02, after #652's green Boundary run at 20:41 UTC.
+- Asked in this session as `D238`. The user chose A: a repository Actions policy that allows `pull_request_target` for the Boundary workflow only. The user adds it; this increment records the decision and an ADR-0024 consequence, then re-runs Boundary on #653.
 Prediction:
 - The new Pest file is red first (no header), then green.
 - Two mutants, each caught: one directive changed (`R=301` to `R=302`), caught by the pin; the header's "ships unproved" sentence removed, caught by the header case.

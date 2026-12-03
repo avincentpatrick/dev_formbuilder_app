@@ -10807,16 +10807,20 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   respondent's `<input capture>` reach the camera, so silently losing it degrades a feature rather than announcing
   itself, and the fix is one line in the unit test that already exists beside the CSP assertions. **Live** — the
   header is unasserted today. Filed by `M101`. **Tier: during-testing.** ✅ **CLOSED BY `M103` (2026-09-19) — CONFIRMED BY A TREE-WIDE SEARCH, AND THE ROW UNDERSTATES WHY IT MATTERS.** A search for the header name returned the middleware, this ledger, `docs/backlog-triage.md` and `docs/pipeline.md` — and **no test anywhere**. The harder half is that the test file DOES exist and asserts the CSP directives and the no-clobber contract, so this was never "an untested file"; it was one assertion missing from a file that looks thorough. ⚠️ **IT IS NOT HARDENING THAT COULD BE DROPPED QUIETLY.** The middleware's own docblock records that the `camera`/`microphone` grant is what keeps the native `<input capture>` working when a form is embedded in a third-party iframe — so deleting it breaks media capture on every embed, and the only signal would have been a tester's bug report. ✅ **AS BUILT:** two cases, not one — the value, and the no-clobber contract that mirrors the CSP pair beside it, because a header this middleware refuses to overwrite is part of the contract too. ✅ **PROVED RED BY MUTATION, WHICH IS THE ONLY THING A NEW GATE'S GREEN RUN PROVES NOTHING ABOUT:** `camera=(self), microphone=(self)` → `camera=(), microphone=()` took the scope from `4 passed` to `1 failed, 3 passed`, sha256 moved, and the file was restored by byte comparison. CAUGHT.
-- **`minor` · `public/.htaccess` is tracked, is read by exactly one deployment, and is exercised by no gate in any
+- ✅ **CLOSED BY `M261` (2026-12-03) — ****`minor` · `public/.htaccess` is tracked, is read by exactly one deployment, and is exercised by no gate in any
   environment.** Found by `M101` (2026-09-19) while declining to edit it for `R-0855052e`. The local stack is nginx
   (`docker/nginx/default.conf`), there is no Apache in `docker-compose.yml` or anywhere under `docker/`, and
   `tests/Feature/Deploy/DeployMaintenanceGuardTest.php` already records that there is none in CI either — so the
-  front-controller rule at `public/.htaccess:24` is inert everywhere except `staging.pitahc.gov.ph`.
+  front-controller rule at `public/.htaccess:32` (re-pointed by `M261`, whose header moved it down eight lines) is inert everywhere except `staging.pitahc.gov.ph`.
   ⛔ **Two rows have now each declined an arm because of it** — `R-4ff3e848`'s web-server arm and `R-0855052e`'s
   exemption arm — so the cost has been paid twice and is no longer hypothetical. ⚠️ Either give CI an Apache
   container that actually serves this file, or say in the file's own header that it is unexercised and that any
   change to it ships unproved. **Live** — the next handler path added to that box is swallowed the same way.
-  Filed by `M101`. **Tier: during-testing.** ⚠️ **Amended by `M217` (2026-11-07):** the file is no longer stock (one `X-Content-Type-Options` line), and that line is exercised, from outside and at night, by `scripts/staging-headers-judge.php`. The rewrite rules this row is about still are not.
+  Filed by `M101`. **Tier: during-testing.** ⚠️ **Amended by `M217` (2026-11-07):** the file is no longer stock (one `X-Content-Type-Options` line), and that line is exercised, from outside and at night, by `scripts/staging-headers-judge.php`. The rewrite rules this row is about still are not. ✅ **CLOSED BY `M261` (2026-12-03) — the row's second arm, and a test that holds it:**
+  - **The header:** `public/.htaccess` now opens by saying nothing exercises its rewrite rules, so a change to them ships unproved; that only the testing box's Apache reads it (`AllowOverride All` on the app's folder), never the local nginx or CI's `php artisan serve`; and that the rules are Laravel's stock set, to be tried against an Apache before a change merges.
+  - **The premise, re-measured:** still one deployment, now `iconnect.com.de` (`D216`). After #645 only the Collection vhost reads it; the portal vhost is `AllowOverride None` in the 2026-12-01 rehearsal. And `M217`'s nightly judge does not reach the rewrite: it asserts no status, so with the front-controller rule broken `/login` would be Apache's own 404, still carrying the vhost's headers, and the judge would pass. That is filed as `staging-judge-no-status`.
+  - **The test:** `tests/Feature/Deploy/HtaccessUnprovedTest.php` checks the header and the paths it names, and pins the sha256 of the directive lines, so a change to them fails until the pin is updated on purpose. Red first (no header), then 2 of 2. Two mutants through `scripts/mutate.php`, each caught by its own case: `R=301` changed to `R=302`, and the header's "ships unproved" softened.
+  - **Not taken:** an Apache in CI (held #625 edits `ci.yml`), and a status in the nightly judge (held #645 edits the judge).
 - **`minor` · This repository asserts what the off-repo Testing Server Checklist says, in prose no gate can
   check, and one such assertion was false for at least one increment.** Found by `M101` (2026-09-19) while
   taking `R-0855052e`, whose remedy was *"delete the check from the checklist"* — and there was nothing there to
@@ -12926,11 +12930,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   invitation group for e-mail clients. Either the label and the two descriptions are corrected, or the logo is put on
   the guest page through a same-origin route, since the guest CSP is `img-src 'self'`. **Live.** Filed by `M129`. **Tier: during-testing.**
 
-- **`nit` · `docs/security-threat-model.md` says attachment reads go through server-generated signed URLs, and
+- ✅ **CLOSED BY `M261` (2026-12-03) — ****`nit` · `docs/security-threat-model.md` says attachment reads go through server-generated signed URLs, and
   nothing about that read is signed.** Found by `M129`. `M34` struck the same word from `AttachmentController`'s
   docblock and recorded that the repository holds one signed URL, for e-mail verification; the threat model's
   attachment section kept the sentence. The read is session authentication plus `can:view,attachment`, through a
   policy that resolves the attachment's kind and owner. **Live.** Filed by `M129`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M261` (2026-12-03) — every copy now says what really guards the read:**
+  - **The row was a floor.** Three more places made the same claim: `docs/architecture/technical-architecture.md` §5 row 6 and its diagram edge "via signed URLs", and `docs/adr/0002-multi-tenancy-shared-db-rls.md`'s *Object storage* row.
+  - **What changed:** the threat model's §6 row is rewritten to the controls that hold today. The files sit on the private `local` disk, outside the web root, under server-generated `tenants/{tenant_id}/{kind}/{Ym}/{uuid}.{ext}` keys. The only read is `GET /attachments/{attachment}`: session authentication, the workspace's RLS context, `can:view,attachment` and the scan-status 409, read off `route:list -v`. The architecture row, its diagram edge and ADR-0002's row each keep the design and gain a "not built as described" note, `D38`'s convention in `M46`'s shape. Each edit is one line for one line. `AttachmentController`'s docblock citation for the one signed URL moved from `User.php:146` to `:198`.
+  - **Found next to it, and filed as `local-disk-serve-routes`:** the disk's `'serve' => true` registers Laravel's own `GET` and `PUT /storage/{path}` on every host. Both refuse an unsigned request (measured: 403 locally on the central and a workspace host, nothing written; 404 in production), and nothing in the app mints a URL for them.
 
 - **`nit` · Four comments say an axe scan enforces unique landmark names, and none of the scans runs that rule.**
   Found by `M129` while adding a hub tab. `assertClean()` in `tests/e2e/support/axe.ts` keeps WCAG-tagged rules only,
@@ -16362,3 +16370,21 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: read `default_language` as a locale code; take the code from the ODK form `Name (code)`; map a bare name only when it is unambiguous, else keep the workspace's locale and say so in the import's warnings.
 
   **Live** — any form imported from a Kobo or ODK workbook on the testing server today. Filed by `M239`. **Tier: during-testing.**
+
+- **`nit` · `local-disk-serve-routes` — The local disk's `'serve' => true` registers Laravel's own `GET` and `PUT /storage/{path}` on every host, and nothing in the app uses either.**
+  Found by `M261` (2026-12-03), verifying `R-77d8bbff`'s premise.
+  - `config/filesystems.php` sets `'serve' => true` on the `local` disk, so `FilesystemServiceProvider` registers `storage.local` (`GET`, `ServeFile`) and `storage.local.upload` (`PUT`, `ReceiveFile`), outside every middleware group and with no host constraint (`php artisan route:list --path=storage`).
+  - Both refuse a request without a valid signature. Measured by `M261` in the dev container: an unsigned `GET` and `PUT` answered 403 on the central host and on a workspace host, and nothing was written. In production both answer 404.
+  - `app/` and `routes/` mint no URL for either (`temporaryUrl`, `temporaryUploadUrl`), so neither has a caller. What is left is reach: a leaked `APP_KEY` could read or write any path on the private disk through them. `APP_KEY` alone already forges sessions, so this widens what a leaked key reaches rather than opening a hole of its own.
+  The remedy, when taken: `'serve' => false` on the `local` disk, after checking that nothing builds a `storage.local` URL; and a test that `route:list` carries no `storage/{path}`.
+
+  **Live** — both routes answer on the testing server today, refusing every request. Filed by `M261`. **Tier: before-launch.**
+
+- **`minor` · `staging-judge-no-status` — The nightly headers judge asserts no status on its PHP probes, so it passes with the front-controller rule in `public/.htaccess` broken.**
+  Found by `M261` (2026-12-03), closing `R-0cf250fa`.
+  - `scripts/staging-headers-judge.php` probes three PHP paths and a missing one, and judges headers only. A 2xx, a 3xx and a 4xx all count as measurements, and the vhost's own `X-Robots-Tag` and HSTS ride on every response.
+  - With the rewrite broken, every PHP probe would be Apache's own 404, carrying both headers, and the judge would report clean. So the one check that reaches the testing box every night cannot see the file's main rule. `public/.htaccess`'s header says so.
+  - Held #645 (`M253`) edits the judge for the three addresses, so `M261` left it alone.
+  The remedy, when taken after #645 merges: give each probe the status it must answer, judged beside the headers, with `scripts/mutate.php` proving a wrong status turns it red. Then the `.htaccess` header and `HtaccessUnprovedTest` can name the rule as exercised.
+
+  **Live** — a broken front-controller rule would pass tonight's run. Filed by `M261`. **Tier: during-testing.**

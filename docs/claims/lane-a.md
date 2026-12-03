@@ -16,6 +16,73 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them (m261-htaccess-unproved-signed-urls)
+
+Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-dazzling-sparrow-of-c3b3bd97-f677-4ae0-a2ef-957ab077d069.md`).
+Branch `m261-htaccess-unproved-signed-urls`, cut from origin/main at `6ba1779c`, PR into main, held green for a merge point (`D137`) and merged last, after #652.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, all Resolved or Confirmed working), so there was nothing to triage.
+Rows, the first two ready rows of the during-testing tier that no held PR closes, that need no input from the user, and whose files no held PR edits. They are grouped under `D13`: no file is edited for both.
+- `R-0cf250fa`, *"`public/.htaccess` is tracked, is read by exactly one deployment, and is exercised by no gate in any environment."*
+- `R-77d8bbff`, *"`docs/security-threat-model.md` says attachment reads go through server-generated signed URLs, and nothing about that read is signed."*
+
+Skipped ready rows above and between them:
+- Rows 1–28 of the line: as `M260`'s claim lists them, then `R-593e29cd` (held #652).
+- `R-6f7cc72f` (the first-boot steps leave `LOG_LEVEL=debug`): its premise (what the box's `.env` holds, how large the log is) and its real fix (`.env` plus `config:cache`) are both on the box, so it needs the user. It could ride the `.env` window of #645's box-switch sitting.
+- `R-7d0853f5` (a decision that re-tiers a row): its own text says it is vacuous until an open decision names a row, and there are no open decisions.
+- `R-7f042923` (the NUL byte): `useFormRuntime.ts` is edited by held #597, #610, #626 and #631.
+- `R-1c31e7cf` (a calculated question inside a repeat): `SemanticValidator` and its TypeScript twin are edited by held #597.
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 19 held branches, and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- `R-0cf250fa`:
+  - *"The local stack is nginx (`docker/nginx/default.conf`), there is no Apache in `docker-compose.yml` or anywhere under `docker/`"* — **held.** `docker/` holds `Dockerfile`, `e2e`, `nginx`, `php` and `postgres`; `docker-compose.yml` names Apache only in a comment about Laragon's own.
+  - *"`DeployMaintenanceGuardTest.php` already records that there is none in CI either"* — **held**: its header's "WHAT IS NOT GATED HERE" names the `.htaccess` arm. CI's E2E boots `php artisan serve`.
+  - *"the front-controller rule at `public/.htaccess:24`"* — **held**: `RewriteRule ^ index.php [L]`.
+  - `M217`'s amendment, *"that line is exercised, from outside and at night, by `scripts/staging-headers-judge.php`"* — **held**: `X-Content-Type-Options` is judged on `/robots.txt` and `/favicon.ico` only.
+- `R-77d8bbff`:
+  - *"The read is session authentication plus `can:view,attachment`, through a policy that resolves the attachment's kind and owner"* — **held**, plus the scan-status 409 in `AttachmentController::show()`.
+  - *"the repository holds one signed URL, for e-mail verification"* — **held**: `URL::temporarySignedRoute` in `User::sendEmailVerificationNotification()`. `app/` and `routes/` have no `temporaryUrl` and no signature check.
+  - **Next to the citation:** `AttachmentController`'s docblock places that URL at `User.php:146`. It is now at `:198`.
+
+### Premise verified
+- `R-0cf250fa`:
+  - **"Read by exactly one deployment"** — **held, with the host renamed.** The testing box's vhost (now `iconnect.com.de`, `D216`) has `AllowOverride All` on the app's public folder. After #645, only the Collection vhost will read it: the portal vhost is `AllowOverride None` in the 2026-12-01 rehearsal configuration.
+  - **"Exercised by no gate"** — **held for the rewrite rules, which is the half the row is about.**
+    - The nightly judge asserts no status. It counts a 4xx as a real measurement, and the vhost's own `X-Robots-Tag` and HSTS ride on any response. A broken front-controller rule would turn `/login` into Apache's own 404, and the judge would still pass.
+    - `deploy.ps1` has no health probe.
+- `R-77d8bbff`: **the row is a floor.** The same claim is made in three more places, none of which a held branch edits at those lines:
+  - `docs/architecture/technical-architecture.md` §5 row 6 (*"every presigned URL is generated per-request"*);
+  - the same document's diagram edge *"Stores/retrieves files via signed URLs"* (held #568 edits only §9 there);
+  - `docs/adr/0002-multi-tenancy-shared-db-rls.md`'s *Object storage* row.
+- **What really stops a guessed object URL, measured:**
+  - Attachments sit on the `local` disk, rooted at `storage/app/private`, outside the web root.
+  - Keys are `tenants/{tenant_id}/{kind}/{Ym}/{uuid}.{ext}` (`AttachmentStorageService`).
+  - That disk sets `'serve' => true`, so Laravel registers its own `/storage/{path}` route. `ServeFile` refuses an unsigned request (404 in production) unless the disk's visibility is public, and it is not. The app never mints such a URL, so the route is surface with no use. It is filed as its own row, not fixed here.
+
+### Remedy verdict
+- `R-0cf250fa`: **the row's second arm**, a header in the file saying it is unexercised and that a change ships unproved. A test makes the header hold: it pins the directive lines, so a change to them fails until someone deliberately updates the pin.
+  - The first arm (an Apache in CI) is out while held #625 edits `ci.yml`.
+  - Teaching the nightly judge a status on its PHP probes is out while held #645 edits the judge.
+  - That follow-up is filed as a row.
+- `R-77d8bbff`: the row names no remedy, and **the one its evidence implies is taken: say what the read really is.**
+  - The threat model's row is a statement of what holds today, so it is rewritten.
+  - The architecture document and ADR-0002 record a design, so each gets an in-place "not built as described" note: `D38`'s convention, in the shape of `M46`'s notes on ADR-0002.
+  - Each edit is one line for one line.
+
+Files: `public/.htaccess`, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new), `app/Http/Controllers/Tenant/AttachmentController.php` (docblock only), `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces.
+Prediction:
+- The new Pest file is red first (no header), then green.
+- Two mutants, each caught: one directive changed (`R=301` to `R=302`), caught by the pin; the header's "ships unproved" sentence removed, caught by the header case.
+- `tests/Feature/Deploy` and `tests/Feature/Docs` stay green, apart from the known `SuiteCollectionFloorTest` bind-mount phantom.
+- Bare Pint, the host lint gates and `state.php --check` are green.
+- PHPStan cannot move: `app/` changes only in a docblock.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears. No `VERSION` bump: no tester sees either change.
+- **Most likely to be wrong:** the citations. The header moves `public/.htaccess:24`, and the backlog may cite a threat-model or ADR-0002 line that `citation-liveness-lint` then reads differently.
+
 ## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI 46966082720 green but for the Symfony audit `M254` clears
 
 **BUILT AND HELD (2026-12-03): PR #652, cut from main, held for the next merge point and merged last, after #651.**

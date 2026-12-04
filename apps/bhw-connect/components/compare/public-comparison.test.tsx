@@ -74,6 +74,23 @@ it("retains zero and unequal denominators without averaging percentages", async 
   expect(html).toContain("Denominator: 20");
   expect(html).not.toContain("25%");
 });
+it("adds the training matrix from the same reads without exposing rejected topic payloads", async () => {
+  const id = "bhw.training.basic_life_support";
+  vi.mocked(getPublicDataset).mockImplementation(async (_, selection) => {
+    const first = selection.mode === "psgc" && selection.code === "01";
+    const data = fixture(id, first ? "available" : "suppressed", first ? 0 : 987654);
+    data.indicators[0].unit = "%";
+    return data;
+  });
+  const html = await render(id);
+  expect(html).toContain("Training across selected places");
+  expect(html).toContain("0%");
+  expect(html).toContain("Topics overlap");
+  expect(html).toContain("Withheld across locations");
+  expect(html).not.toContain("987654");
+  expect(html).not.toContain("PRIVATE_SENTINEL");
+  expect(getPublicDataset).toHaveBeenCalledTimes(2);
+});
 it("does not read figures for excess, unverifiable or mixed-level places", async () => {
   const excess = await render("bhw.total", "01,02,03,04,05");
   expect(excess).toContain("at most four");
@@ -93,4 +110,35 @@ it("invalid public modes cannot read data", async () => {
   expect(await render("not-a-measure")).toContain("Invalid comparison settings");
   expect(getPublicDataset).not.toHaveBeenCalled();
   expect(getGeoByCode).not.toHaveBeenCalled();
+});
+
+it("keeps a valid map return available even when comparison settings are invalid", async () => {
+  const html = renderToStaticMarkup(
+    await PublicComparison({
+      params: {
+        measure: "invalid",
+        mapState: "dataset=bhw-2025&indicator=bhw.active-years&level=region&code=07&selected=07306",
+      },
+    }),
+  );
+  expect(html).toContain("Invalid comparison settings");
+  expect(html).toContain("Return to previous BHW map");
+  expect(html).toContain("mapState=");
+  expect(getGeoByCode).not.toHaveBeenCalled();
+  expect(getPublicDataset).not.toHaveBeenCalled();
+});
+it("explains invalid snapshots without rendering a return link or propagating them", async () => {
+  for (const mapState of [
+    "https://example.com",
+    "dataset=bhw-profiling-status-2026",
+    ["dataset=bhw-2025", "dataset=bhw-2025"],
+  ]) {
+    const html = renderToStaticMarkup(
+      await PublicComparison({ params: { measure: "bhw.total", mapState } }),
+    );
+    expect(html).toContain("previous map settings are invalid or unsupported");
+    expect(html).not.toContain("Return to previous BHW map");
+    expect(html).not.toContain("mapState=");
+  }
+  expect(getPublicDataset).not.toHaveBeenCalled();
 });

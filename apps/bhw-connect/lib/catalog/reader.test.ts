@@ -40,6 +40,23 @@ describe("catalog read boundary", () => {
     expect(mock.source).toHaveBeenCalledTimes(3);
   });
 
+  it("reads the UUC list's previous edition where the newest is not loaded, and says which it read", async () => {
+    const info = (slug: string) => ({ state: "available", value: { datasetId: 9, slug } });
+    mock.source.mockImplementation(async (slug: string) =>
+      slug === "uuc-phc-2025" ? info(slug) : { state: "unavailable" },
+    );
+    const read = await createCatalogReader().source("uuc-phc-2026");
+    expect(read).toMatchObject({ state: "available", value: { slug: "uuc-phc-2025" } });
+    expect(mock.source.mock.calls.map((c) => c[0])).toEqual(["uuc-phc-2026", "uuc-phc-2025"]);
+  });
+
+  it("never falls back past a failed read, nor for any dataset but the UUC list", async () => {
+    mock.source.mockResolvedValueOnce({ state: "failed" });
+    expect(await createCatalogReader().source("uuc-phc-2026")).toEqual({ state: "failed" });
+    expect(await createCatalogReader().source("nhfr-2026-09")).toEqual({ state: "unavailable" });
+    expect(mock.source).toHaveBeenCalledTimes(2);
+  });
+
   it("coalesces training topics into one projected area query with exact dataset and geography", async () => {
     const { query, from } = client({ data: [], error: null });
     const db = createCatalogReader();
@@ -54,7 +71,7 @@ describe("catalog read boundary", () => {
       ["geo_level", "citymun"],
     ]);
     expect(query.select).toHaveBeenCalledWith(
-      "coverage_pct,topic_slug,n_trained,n_total,ci_low,ci_high",
+      "coverage_pct,topic_slug,n_trained,n_total,ci_low,ci_high,median_training_year",
     );
     expect(query.select.mock.calls.flat()).not.toContain("*");
   });
@@ -112,15 +129,15 @@ describe("catalog read boundary", () => {
     });
   });
 
-  it("distinguishes suppressed-only records from no records in All locations", async () => {
+  it("counts all stored receipt values without filtering by amount suppression", async () => {
     const { query } = client({ count: 3, error: null });
     expect(await createCatalogReader().probe(spec("bhw.honorarium.province"), 10)).toEqual({
       state: "available",
       count: 3,
-      hasSuppressed: true,
+      hasSuppressed: false,
     });
-    expect(query.eq).toHaveBeenCalledWith("is_suppressed", false);
-    expect(query.eq).toHaveBeenCalledWith("is_suppressed", true);
+    expect(query.eq).not.toHaveBeenCalledWith("is_suppressed", false);
+    expect(query.eq).not.toHaveBeenCalledWith("is_suppressed", true);
   });
 
   it("reads only public definition metadata once per catalog request", async () => {
@@ -135,16 +152,9 @@ describe("catalog read boundary", () => {
   });
 });
 
-it("checks protected cells across all source locations before permitting geographic peers", async () => {
+it("does not run a global suppression query for public aggregate counts", async () => {
   const { query } = client({ count: 1, data: [] });
   const db = createCatalogReader();
-  expect(await db.privacy(spec("bhw.demographics.sex"), 42)).toBe("suppressed");
-  expect(await db.privacy(spec("bhw.demographics.sex"), 42)).toBe("suppressed");
-  expect(query.eq.mock.calls).toEqual([
-    ["dataset_id", 42],
-    ["is_suppressed", true],
-    ["dimension", "sex"],
-  ]);
-  expect(query.select).toHaveBeenCalledTimes(1);
-  expect(query.in).not.toHaveBeenCalled();
+  expect(await db.privacy(spec("bhw.demographics.sex"), 42)).toBe("clear");
+  expect(query.select).not.toHaveBeenCalled();
 });

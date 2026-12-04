@@ -35,10 +35,17 @@ for (const width of [390, 1440]) {
     await expect(page.locator('[data-map-state="ready"]')).toBeVisible();
     if (width < 1024)
       await page.getByRole("button", { name: "Areas and data", exact: true }).click();
+    await page
+      .locator(".maplibregl-canvas")
+      .evaluate((canvas) => canvas.setAttribute("data-canvas-instance", "original"));
     await page.getByText("Color classification", { exact: true }).click();
     await page.getByLabel("Grouping method", { exact: true }).selectOption("equal");
     await page.getByLabel("Requested groups", { exact: true }).selectOption("4");
     await page.getByRole("button", { name: "Apply classification", exact: true }).click();
+    await expect(page.locator(".maplibregl-canvas")).toHaveAttribute(
+      "data-canvas-instance",
+      "original",
+    );
     const bars = page.getByRole("region", { name: "Ranked area counts", exact: true });
     await expect(bars.getByRole("button")).toHaveCount(3);
     await page.getByText("Color classification", { exact: true }).click();
@@ -101,7 +108,9 @@ test("classification resets on indicator change and unsupported links are reject
   await expect(
     page.getByText("Color classification and count range reset for the new indicator."),
   ).toBeVisible();
-  await expect(page.getByText("Color classification", { exact: true })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/classification=/);
+  await page.getByText("Color classification", { exact: true }).click();
+  await expect(page.getByLabel("Grouping method", { exact: true })).toHaveValue("fixed");
   await page.goto("map?dataset=bhw-stepzero-2026&classification=custom&classBreaks=50,25");
   await expect(page.getByText(/If a shared link has an unsupported indicator/)).toBeVisible();
   await expect(page.locator('[data-map-state="ready"]')).toHaveCount(0);

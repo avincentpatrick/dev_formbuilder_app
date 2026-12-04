@@ -1,7 +1,13 @@
+import { FacilityContext } from "@/components/facilities/facility-context";
+import type { ReactNode } from "react";
+import { NhfrOverview } from "./nhfr-overview";
+import { PopulationOverview } from "./population-overview";
 import Link from "next/link";
+import { PovertyOverview } from "./poverty-overview";
 import { measureDefinition, derivationNote } from "@/lib/catalog/measure-notes";
 import type { CatalogDataset, PublicCatalog } from "@/lib/catalog/types";
-import { catalogHref } from "@/lib/catalog/navigation";
+import { catalogJourneyHref } from "@/lib/catalog/journey";
+import { bhwOverviewHref, bhwLocalityHref } from "@/lib/maps/catalog-return";
 import { subjectMapHref } from "@/lib/maps/subjects";
 import type { CatalogSelection } from "@/lib/catalog/types";
 import { hasAvailableValue } from "@/lib/catalog/summary";
@@ -24,6 +30,9 @@ export function SourceDates({ dataset }: { dataset: CatalogDataset }) {
             Accepted release: {source.name} ({source.slug})
           </span>
           Source date: {sourceDate(source.asOfDate)} · Updated: {sourceDate(source.lastUpdatedAt)}
+          <span className="block">
+            License: {source.license?.trim() || "Not supplied by source metadata"}
+          </span>
         </li>
       ))}
     </ul>
@@ -33,9 +42,11 @@ export function SourceDates({ dataset }: { dataset: CatalogDataset }) {
 export function CatalogResults({
   catalog,
   locationName,
+  mapState,
 }: {
   catalog: PublicCatalog;
   locationName: string;
+  mapState?: string;
 }) {
   const visible = catalog.datasets.filter((d) => d.availableIndicators > 0);
   const omitted = catalog.datasets.filter((d) => d.availableIndicators === 0);
@@ -81,7 +92,11 @@ export function CatalogResults({
         <p role="status" className="rounded-lg border border-border bg-surface p-4 text-sm">
           Some figures could not be loaded. Available results are shown; a failed read does not mean
           the source reported no data.{" "}
-          <Link prefetch={false} href={catalogHref(catalog.selection)} className="underline">
+          <Link
+            prefetch={false}
+            href={catalogJourneyHref(catalog.selection, null, mapState)}
+            className="underline"
+          >
             Try again
           </Link>
           .
@@ -118,15 +133,15 @@ export function CatalogResults({
             className="flex min-w-0 flex-col rounded-xl border border-border bg-background p-5"
           >
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {dataset.category}
+              {dataset.id === "nhfr" ? "DOH NHFR · September 2026" : dataset.category}
             </p>
             <h2 className="mt-1 text-xl font-semibold">
               <Link
                 prefetch={false}
                 href={
-                  dataset.id === "bhw" && catalog.selection.mode === "all"
-                    ? "/bhw"
-                    : catalogHref(catalog.selection, dataset.id)
+                  dataset.id === "bhw" && catalog.selection.mode === "psgc"
+                    ? bhwLocalityHref(catalog.selection, mapState)
+                    : catalogJourneyHref(catalog.selection, dataset.id, mapState)
                 }
                 className="underline decoration-transparent underline-offset-4 hover:decoration-current"
               >
@@ -183,10 +198,18 @@ export function CatalogResults({
             <div className="mt-auto pt-4">
               <Link
                 prefetch={false}
-                href={catalogHref(catalog.selection, dataset.id)}
+                href={
+                  dataset.id === "bhw" && catalog.selection.mode === "psgc"
+                    ? bhwLocalityHref(catalog.selection, mapState)
+                    : catalogJourneyHref(catalog.selection, dataset.id, mapState)
+                }
                 className="text-sm font-semibold text-accent underline underline-offset-4"
               >
-                View {dataset.title} indicators →
+                {dataset.id === "bhw" && catalog.selection.mode === "all"
+                  ? "Open BHW overview →"
+                  : dataset.id === "nhfr"
+                    ? "Explore health facilities →"
+                    : `View ${dataset.title} indicators →`}
               </Link>
               <FullMapLink dataset={dataset} selection={catalog.selection} />
               <SourceDates dataset={dataset} />
@@ -210,6 +233,15 @@ export function CatalogResults({
             {omitted.map((dataset) => (
               <li key={dataset.id}>
                 <strong>{dataset.title}:</strong> {omissionReason(dataset, catalog.selection)}
+                {dataset.id === "poverty" && (
+                  <Link
+                    prefetch={false}
+                    className="ml-2 underline"
+                    href={catalogJourneyHref(catalog.selection, "poverty", mapState)}
+                  >
+                    Find covered areas and sources →
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
@@ -227,7 +259,11 @@ function FullMapLink({
   dataset: CatalogDataset;
   selection: CatalogSelection;
 }) {
-  const href = subjectMapHref(dataset.id, selection);
+  const href = subjectMapHref(
+    dataset.id,
+    selection,
+    dataset.sources.map((s) => s.slug),
+  );
   if (!href) return null;
   return (
     <Link
@@ -236,7 +272,7 @@ function FullMapLink({
       aria-label={`Open full ${dataset.title} map`}
       className="mt-2 block text-sm font-semibold text-accent underline underline-offset-4"
     >
-      Open full map →
+      Open full {dataset.title} map →
     </Link>
   );
 }
@@ -254,156 +290,214 @@ function Overview({ label, value, note }: { label: string; value: string; note: 
 export function CatalogDetails({
   catalog,
   dataset,
+  mapState,
+  locationName = "Selected location",
+  facilityDetails,
 }: {
   catalog: PublicCatalog;
   dataset: CatalogDataset;
+  mapState?: string;
+  locationName?: string;
+  facilityDetails?: ReactNode;
 }) {
+  const readable = dataset.id === "poverty" || dataset.id === "population" || dataset.id === "nhfr";
+  const DetailContainer = readable ? "details" : "div";
   const available = dataset.indicators.filter((i) => hasAvailableValue(i.state));
   const missing = dataset.indicators.filter((i) => !hasAvailableValue(i.state));
   return (
     <section aria-label={`${dataset.title} indicators`} className="space-y-5">
       <Link
         prefetch={false}
-        href={catalogHref(catalog.selection)}
+        href={catalogJourneyHref(catalog.selection, null, mapState)}
         className="text-sm underline underline-offset-4"
       >
         ← All datasets for this selection
       </Link>
       <div>
-        <h2 className="text-2xl font-semibold">{dataset.title} indicators</h2>
-        <p className="mt-2 text-muted">
-          {dataset.availableIndicators} of {dataset.totalIndicators} indicators available
-        </p>
+        <h2 className="text-2xl font-semibold">
+          {dataset.id === "poverty"
+            ? "Poverty in 2023"
+            : dataset.id === "population"
+              ? "Population in 2024"
+              : dataset.id === "nhfr"
+                ? "Health facilities"
+                : `${dataset.title} indicators`}
+        </h2>
+        {!readable && (
+          <p className="mt-2 text-muted">
+            {dataset.availableIndicators} of {dataset.totalIndicators} indicators available
+          </p>
+        )}
       </div>
+      {dataset.id === "poverty" && (
+        <PovertyOverview
+          mapState={mapState}
+          dataset={dataset}
+          selection={catalog.selection}
+          locationName={locationName}
+        />
+      )}
+      {dataset.id === "population" && (
+        <PopulationOverview
+          dataset={dataset}
+          selection={catalog.selection}
+          locationName={locationName}
+        />
+      )}
+      {dataset.id === "nhfr" && (
+        <NhfrOverview
+          key={JSON.stringify(catalog.selection)}
+          dataset={dataset}
+          selection={catalog.selection}
+          locationName={locationName}
+        />
+      )}
       <FullMapLink dataset={dataset} selection={catalog.selection} />
-      {dataset.detailHref && (
+      {facilityDetails}
+      {dataset.id === "nhfr" && <FacilityContext catalog={catalog} mapState={mapState} />}
+      {dataset.detailHref && dataset.id !== "nhfr" && (
         <Link
-          href={dataset.detailHref}
+          href={
+            dataset.id === "bhw"
+              ? catalog.selection.mode === "psgc"
+                ? bhwLocalityHref(catalog.selection, mapState)
+                : bhwOverviewHref(mapState)
+              : dataset.detailHref
+          }
           className="inline-block text-sm text-accent underline underline-offset-4"
         >
           Open existing {dataset.title} dashboard →
         </Link>
       )}
-      {catalog.selection.mode === "all" && (
-        <p className="rounded-lg border border-border bg-surface p-4 text-sm">
-          This is an availability summary, not a national data table. Choose a location above for
-          its figures.
-        </p>
-      )}
-      {available.length > 0 ? (
-        <div
-          className="overflow-x-auto rounded-lg border border-border"
-          role="region"
-          aria-label="Scrollable indicator table"
-          tabIndex={0}
-        >
-          <table className="w-full text-left text-sm">
-            <caption className="sr-only">
-              Available {dataset.title} measures for the selected scope
-            </caption>
-            <thead className="bg-surface">
-              <tr>
-                <th scope="col" className="p-3">
-                  Indicator
-                </th>
-                <th scope="col" className="p-3">
-                  Value
-                </th>
-                <th scope="col" className="p-3">
-                  Source and coverage
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {available.map((indicator) => (
-                <tr key={indicator.id} className="border-t border-border align-top">
-                  <th scope="row" className="min-w-40 p-3 font-medium">
-                    {indicator.label}
-                    <p className="mt-2 text-xs font-normal text-muted">
-                      {measureDefinition(indicator)}
-                    </p>
-                    {derivationNote(indicator) && (
-                      <p className="mt-2 text-xs font-normal text-muted">
-                        {derivationNote(indicator)}
-                      </p>
-                    )}
-                  </th>
-                  <td className="min-w-40 p-3">
-                    {indicator.values.length ? (
-                      <ul className="space-y-2">
-                        {indicator.values.map((value, index) => (
-                          <li key={index}>
-                            {value.label && `${value.label}: `}
-                            {formatValue(value, indicator.unit)}
-                            {value.numerator != null && (
-                              <span className="block text-xs text-muted">
-                                Numerator: {value.numerator.toLocaleString("en-PH")}
-                              </span>
-                            )}
-                            {value.denominator != null && (
-                              <span className="block text-xs text-muted">
-                                Denominator: {value.denominator.toLocaleString("en-PH")}
-                              </span>
-                            )}
-                            {value.ciLow != null && value.ciHigh != null && (
-                              <span className="block text-xs text-muted">
-                                {dataset.id === "poverty"
-                                  ? "90% confidence interval"
-                                  : "Confidence interval"}
-                                : {value.ciLow}–{value.ciHigh}
-                              </span>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "Available in reported locations"
-                    )}
-                  </td>
-                  <td className="min-w-48 p-3 text-xs text-muted">
-                    {dataset.sources.find((s) => s.slug === indicator.sourceSlug)?.sourceName ??
-                      "Source details unavailable"}
-                    <p className="mt-2">
-                      Reported area records:{" "}
-                      {indicator.reportedAreaRecords?.toLocaleString("en-PH") ?? "Unknown"}.
-                      Overlapping geographic levels are not additive.
-                    </p>
-                    {isPartialTotal(dataset, indicator) && (
-                      <p className="font-medium">Partial total</p>
-                    )}
-                    {indicator.coverage && (
-                      <p className="mt-2">
-                        {indicator.coverage.label}:{" "}
-                        {indicator.coverage.covered.toLocaleString("en-PH")} of{" "}
-                        {indicator.coverage.total.toLocaleString("en-PH")}
-                      </p>
-                    )}
-                    {indicator.reason && <p className="mt-2">{indicator.reason}</p>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <p role="status">{omissionReason(dataset, catalog.selection)}</p>
-      )}
-      {missing.length > 0 && (
-        <details className="rounded-lg border border-border p-4">
-          <summary className="cursor-pointer text-sm font-medium">
-            {missing.length} indicators unavailable or withheld
+      <DetailContainer className="space-y-4">
+        {readable && (
+          <summary className="cursor-pointer rounded border border-border p-4 font-medium">
+            Exact data, availability and sources
           </summary>
-          <ul className="mt-3 space-y-3 text-sm">
-            {missing.map((indicator) => (
-              <li key={indicator.id}>
-                <strong>{indicator.label}</strong> · {indicator.state}: {indicator.reason}
-                <p className="mt-1 text-muted">{measureDefinition(indicator)}</p>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <SourceDates dataset={dataset} />
+        )}
+        {catalog.selection.mode === "all" && (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm">
+            This is an availability summary, not a national data table. Choose a location above for
+            its figures.
+          </p>
+        )}
+        {available.length > 0 ? (
+          <div
+            className="overflow-x-auto rounded-lg border border-border"
+            role="region"
+            aria-label="Scrollable indicator table"
+            tabIndex={0}
+          >
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">
+                Available {dataset.title} measures for the selected scope
+              </caption>
+              <thead className="bg-surface">
+                <tr>
+                  <th scope="col" className="p-3">
+                    Indicator
+                  </th>
+                  <th scope="col" className="p-3">
+                    Value
+                  </th>
+                  <th scope="col" className="p-3">
+                    Source and coverage
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {available.map((indicator) => (
+                  <tr key={indicator.id} className="border-t border-border align-top">
+                    <th scope="row" className="min-w-40 p-3 font-medium">
+                      {indicator.label}
+                      <p className="mt-2 text-xs font-normal text-muted">
+                        {measureDefinition(indicator)}
+                      </p>
+                      {derivationNote(indicator) && (
+                        <p className="mt-2 text-xs font-normal text-muted">
+                          {derivationNote(indicator)}
+                        </p>
+                      )}
+                    </th>
+                    <td className="min-w-40 p-3">
+                      {indicator.values.length ? (
+                        <ul className="space-y-2">
+                          {indicator.values.map((value, index) => (
+                            <li key={index}>
+                              {value.label && `${value.label}: `}
+                              {formatValue(value, indicator.unit)}
+                              {value.numerator != null && (
+                                <span className="block text-xs text-muted">
+                                  Numerator: {value.numerator.toLocaleString("en-PH")}
+                                </span>
+                              )}
+                              {value.denominator != null && (
+                                <span className="block text-xs text-muted">
+                                  Denominator: {value.denominator.toLocaleString("en-PH")}
+                                </span>
+                              )}
+                              {value.ciLow != null && value.ciHigh != null && (
+                                <span className="block text-xs text-muted">
+                                  {dataset.id === "poverty"
+                                    ? indicator.id === "poverty.official-incidence"
+                                      ? "95% confidence interval"
+                                      : "90% confidence interval"
+                                    : "Confidence interval"}
+                                  : {value.ciLow}–{value.ciHigh}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        "Available in reported locations"
+                      )}
+                    </td>
+                    <td className="min-w-48 p-3 text-xs text-muted">
+                      {dataset.sources.find((s) => s.slug === indicator.sourceSlug)?.sourceName ??
+                        "Source details unavailable"}
+                      <p className="mt-2">
+                        Reported area records:{" "}
+                        {indicator.reportedAreaRecords?.toLocaleString("en-PH") ?? "Unknown"}.
+                        Overlapping geographic levels are not additive.
+                      </p>
+                      {isPartialTotal(dataset, indicator) && (
+                        <p className="font-medium">Partial total</p>
+                      )}
+                      {indicator.coverage && (
+                        <p className="mt-2">
+                          {indicator.coverage.label}:{" "}
+                          {indicator.coverage.covered.toLocaleString("en-PH")} of{" "}
+                          {indicator.coverage.total.toLocaleString("en-PH")}
+                        </p>
+                      )}
+                      {indicator.reason && <p className="mt-2">{indicator.reason}</p>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p role="status">{omissionReason(dataset, catalog.selection)}</p>
+        )}
+        {missing.length > 0 && (
+          <details className="rounded-lg border border-border p-4">
+            <summary className="cursor-pointer text-sm font-medium">
+              {missing.length} indicators unavailable or withheld
+            </summary>
+            <ul className="mt-3 space-y-3 text-sm">
+              {missing.map((indicator) => (
+                <li key={indicator.id}>
+                  <strong>{indicator.label}</strong> · {indicator.state}: {indicator.reason}
+                  <p className="mt-1 text-muted">{measureDefinition(indicator)}</p>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <SourceDates dataset={dataset} />
+      </DetailContainer>
     </section>
   );
 }

@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
 import type { BarDatum } from "@/lib/charts/bar-chart";
 import { usePaletteAccent } from "@/lib/charts/use-palette-accent";
-import { formatterFor, type ValueFormatKind } from "@/lib/format";
+import { percentageFormatter, formatterFor, type ValueFormatKind } from "@/lib/format";
 
 /**
  * Chart/table toggle + "Enlarge" wrapper around a figure's data. Keeps the
@@ -27,10 +27,13 @@ export function FigureView({
   yLabel,
   valueSuffix,
   valueFormat,
+  preserveOrder = false,
   hoveredGeoCode,
   onHoverGeoCode,
 }: {
   data: BarDatum[];
+  /** Use the supplied category sequence in chart and default table view. */
+  preserveOrder?: boolean;
   /** Modal title. */
   title: string;
   /** WPSAR-style Person/Place/Time line shown in the enlarged modal —
@@ -53,8 +56,12 @@ export function FigureView({
   const [override, setOverride] = useState<string | null>(null);
   const color = override ?? paletteAccent;
 
-  const format = formatterFor(valueFormat);
-  const tableFormat = (n: number) => `${format(n)}${valueSuffix ?? ""}`;
+  const percent = valueFormat === "percent" || valueSuffix === "%";
+  const format = percent
+    ? percentageFormatter(data.map((d) => d.value))
+    : formatterFor(valueFormat);
+  const suffix = percent ? "" : valueSuffix;
+  const tableFormat = (n: number) => `${format(n)}${suffix ?? ""}`;
   // "amount" (e.g. peso averages) can't be turned into a "% of total" — the
   // honorarium-amount figure's averages aren't additive across payer levels —
   // so that table keeps a single sortable value column instead of No./%.
@@ -81,15 +88,17 @@ export function FigureView({
       {mode === "chart" ? (
         <BarChartClient
           data={data}
+          preserveOrder={preserveOrder}
           xLabel={xLabel}
           yLabel={yLabel}
-          valueSuffix={valueSuffix}
+          valueSuffix={suffix}
           valueFormat={format}
           fill={color}
         />
       ) : (
         <FigureTable
           data={data}
+          preserveOrder={preserveOrder}
           labelHeader={yLabel ?? "Category"}
           valueHeader={xLabel ?? "Value"}
           valueFormatter={tableFormat}
@@ -108,9 +117,10 @@ export function FigureView({
           <div className="flex flex-1 items-center justify-center">
             <BarChartClient
               data={data}
+              preserveOrder={preserveOrder}
               xLabel={xLabel}
               yLabel={yLabel}
-              valueSuffix={valueSuffix}
+              valueSuffix={suffix}
               valueFormat={format}
               barHeight={56}
               fill={color}
@@ -119,6 +129,7 @@ export function FigureView({
         ) : (
           <FigureTable
             data={data}
+            preserveOrder={preserveOrder}
             labelHeader={yLabel ?? "Category"}
             valueHeader={xLabel ?? "Value"}
             valueFormatter={tableFormat}

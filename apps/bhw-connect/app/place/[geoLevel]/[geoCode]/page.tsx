@@ -1,3 +1,5 @@
+import { formatPct } from "@/lib/format";
+import { countAndShare } from "@/lib/format";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -52,6 +54,7 @@ import { PresentationSlide } from "@/components/present/presentation-slide";
 import { PresentButton } from "@/components/present/present-button";
 import { UucPhcContextChip } from "@/components/uuc-phc/context-chip";
 import { NhfrContextChip } from "@/components/facilities/context-chip";
+import { defaultUucEdition } from "@/lib/db/uuc-phc-edition";
 
 /** R3: at barangay, a figure that renders the barangay's own data (not an
  * ancestor fallback) still has no peer row — `agg_peer_ranks` stops at
@@ -126,7 +129,7 @@ export async function generateMetadata({
     headlineTotal !== null
       ? `${headlineTotal.toLocaleString()} Barangay Health Workers in ${geo.geoName}${
           counts?.pctAccredited !== null && counts?.pctAccredited !== undefined
-            ? `, ${counts.pctAccredited}% of profiled BHWs accredited`
+            ? `, ${formatPct(counts.pctAccredited, "single")} of profiled BHWs accredited`
             : ""
         }.`
       : `Barangay Health Worker figures for ${geo.geoName}.`;
@@ -205,10 +208,10 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
     wantNationalRow
       ? getHonorariumSufficiency(NATIONAL_GEO_CODE, "national")
       : Promise.resolve(null),
-    // Cross-dataset context (U12a): how much of this area is on the 2025 UUC for PHC list. One
+    // Cross-dataset context (U12a): how much of this area is on the newest UUC for PHC list. One
     // extra row from an aggregate that already exists, joined into the same round trip as the
     // rest — it returns null at barangay grain, where `agg_uuc_phc_counts` has no rows.
-    getUucPhcCounts(geo.geoCode, geo.geoLevel),
+    defaultUucEdition().then((e) => getUucPhcCounts(geo.geoCode, geo.geoLevel, e.slug)),
     // Cross-dataset context (N4): the health infrastructure the DOH registry records here. Same
     // shape as the line above — one extra row from an aggregate that already exists, in the same
     // round trip — and it returns null at barangay grain, where `agg_nhfr_counts` has no rows.
@@ -281,12 +284,14 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
   if (overview.validatedProfiles !== null) {
     benchmarkNoteParts.push(
       `n = ${overview.validatedProfiles.toLocaleString()} profiled${
-        profileCoverage !== null ? ` (${profileCoverage}%)` : ""
+        profileCoverage !== null ? ` (${formatPct(profileCoverage, "single")})` : ""
       }`,
     );
   }
   const profileBenchmarkNote =
-    showBenchmarks && benchmarkNoteParts.length > 0 ? `${benchmarkNoteParts.join(" · ")}.` : undefined;
+    showBenchmarks && benchmarkNoteParts.length > 0
+      ? `${benchmarkNoteParts.join(" · ")}.`
+      : undefined;
 
   // Title-slide facts for presentation mode (serializable, server → client).
   const deckMeta = {
@@ -348,7 +353,7 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
         {/* Cross-dataset context (U12a) — this area on the 2025 UUC for PHC list. Deliberately
           outside every `PresentationSlide`: the deck's caption states a BHW N, and a count of
           barangays projected under it would be a figure that caption's denominator cannot carry. */}
-        <UucPhcContextChip counts={uucPhcCounts} />
+        <UucPhcContextChip counts={uucPhcCounts} edition={await defaultUucEdition()} />
 
         {/* Cross-dataset context (N4) — the health facilities registered here. Outside every
           `PresentationSlide` for the same reason as the chip above: the deck's caption states a
@@ -382,7 +387,7 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
                 <p>
                   {counts?.nAccredited?.toLocaleString() ?? "—"} of{" "}
                   {counts?.nTotal?.toLocaleString() ?? "—"} validated profiles are accredited (
-                  {counts?.pctAccredited ?? "—"}%).
+                  {formatPct(counts?.pctAccredited ?? null, "single")}).
                   {counts?.ciLow !== null &&
                   counts?.ciLow !== undefined &&
                   counts?.ciHigh !== null &&
@@ -392,7 +397,7 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
                       95%{" "}
                       <GlossaryTerm slug="confidence_interval">
                         confidence interval
-                      </GlossaryTerm>: {counts.ciLow}–{counts.ciHigh}%.
+                      </GlossaryTerm>: {formatPct(counts.ciLow)}–{formatPct(counts.ciHigh)}.
                     </>
                   ) : null}
                 </p>
@@ -417,9 +422,7 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
               }
             >
               <p className="text-4xl font-semibold tracking-tight">
-                {counts?.pctAccredited !== null && counts?.pctAccredited !== undefined
-                  ? `${counts.pctAccredited}%`
-                  : "—"}
+                {countAndShare(counts?.nAccredited ?? null, counts?.pctAccredited ?? null)}
               </p>
             </FigureCard>
           </PresentationSlide>
@@ -475,8 +478,8 @@ export default async function PlacePage({ params }: { params: Promise<PlaceParam
                 headline={`Each BHW here serves about ${overview.householdsPerBhw} households.`}
                 technicalDetails={
                   <p>
-                    Headcount household count divided by Total BHWs (the BHW Headcount universe). A higher
-                    figure means each BHW covers more households.
+                    Headcount household count divided by Total BHWs (the BHW Headcount universe). A
+                    higher figure means each BHW covers more households.
                   </p>
                 }
                 benchmark={

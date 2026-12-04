@@ -23,7 +23,7 @@ it("handles indicator-only queries and every catalog measure without importing h
   for (const spec of BHW_MEASURES) {
     expect(parseBhwSearch(spec.id).measures.map((s) => s.id)).toContain(spec.id);
   }
-  expect(BHW_MEASURES).toHaveLength(66);
+  expect(BHW_MEASURES).toHaveLength(152);
   expect(parseBhwSearch("Cebu basic life support").measures[0].id).toBe(
     "bhw.training.basic_life_support",
   );
@@ -44,4 +44,22 @@ it("retains place names/codes and distinguishes unsupported actions from empty i
   expect(bhwMeasureHref("bhw.total", "barangay", "0102801001")).toBe(
     "/bhw/measure?indicator=bhw.total&location=barangay%3A0102801001",
   );
+});
+
+it("carries only validated map snapshots into measure details", () => {
+  const raw =
+    "dataset=bhw-2025&indicator=bhw.active-years&level=region&code=07&selected=07306&valueMin=12.34";
+  const query = new URLSearchParams(bhwMeasureHref("bhw.total", "region", "01", raw).split("?")[1]);
+  expect(query.get("location")).toBe("region:01");
+  expect(query.get("indicator")).toBe("bhw.total");
+  expect(query.get("mapState")).toContain("selected=07306");
+  for (const invalid of [
+    "https://example.com",
+    [raw, raw],
+    "dataset=bhw-profiling-status-2026",
+    "dataset=bhw-2025&valueMin=-1",
+  ])
+    expect(bhwMeasureHref("bhw.total", "region", "01", invalid)).toBe(
+      bhwMeasureHref("bhw.total", "region", "01"),
+    );
 });

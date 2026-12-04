@@ -3,10 +3,17 @@ import { getDatasetMap } from "./definitions";
 import { isReleasePublic } from "@/lib/releases/visibility";
 import {
   parseCountClassification,
+  parsePercentageClassification,
   classificationBreaksText,
   type CountClassification,
 } from "./classification";
-import { parseCountRange, hasValueFilter } from "./value-filter";
+import {
+  parseCountRange,
+  parsePercentageRange,
+  parseYearsRange,
+  valueRangeKind,
+  hasValueFilter,
+} from "./value-filter";
 import { supportsCircles } from "./symbols";
 
 export type MapScope = { level: "national" | "region" | "province" | "citymun"; code: string };
@@ -51,6 +58,13 @@ export type MapPayload = {
 };
 export function prototypeIndicators(slug: string) {
   const supported: Record<string, readonly string[]> = {
+    "uuc-phc-2026": [
+      "uuc.listed",
+      "uuc.route.ip",
+      "uuc.route.conflict",
+      "uuc.route.four_ps",
+      "uuc.route.health",
+    ],
     "uuc-phc-2025": [
       "uuc.listed",
       "uuc.route.ip",
@@ -161,15 +175,19 @@ export function parseMapChoice(params: URLSearchParams): MapChoice | null {
   const view = dataset === "ph-legislative-districts" ? null : params.get("view");
   if (view !== null && view !== "circles" && view !== "choropleth") return null;
   if (view === "circles" && !supportsCircles({ dataset, indicator })) return null;
-  const grouping = parseCountClassification(
-    params.get("classification"),
-    params.get("classCount"),
-    params.get("classBreaks"),
-  );
-  if (!grouping || (grouping.classification && !supportsCircles({ dataset, indicator })))
-    return null;
-  const range = parseCountRange(params.get("valueMin"), params.get("valueMax"));
-  if (!range || (hasValueFilter(range) && !supportsCircles({ dataset, indicator }))) return null;
+  const rangeKind = valueRangeKind({ dataset, indicator, level });
+  const grouping = (
+    rangeKind === "percentage" ? parsePercentageClassification : parseCountClassification
+  )(params.get("classification"), params.get("classCount"), params.get("classBreaks"));
+  if (!grouping || (grouping.classification && !rangeKind)) return null;
+  const range = (
+    rangeKind === "percentage"
+      ? parsePercentageRange
+      : rangeKind === "years"
+        ? parseYearsRange
+        : parseCountRange
+  )(params.get("valueMin"), params.get("valueMax"));
+  if (!range || (hasValueFilter(range) && !rangeKind)) return null;
   return {
     ...range,
     ...grouping,
@@ -198,8 +216,10 @@ export function mapHref(choice: MapChoice) {
     else params.set("classCount", String(choice.classCount ?? 5));
   }
   if (choice.view) params.set("view", choice.view);
-  if (choice.valueMin !== undefined) params.set("valueMin", String(choice.valueMin));
-  if (choice.valueMax !== undefined) params.set("valueMax", String(choice.valueMax));
+  if (choice.valueMin !== undefined)
+    params.set("valueMin", classificationBreaksText([choice.valueMin]));
+  if (choice.valueMax !== undefined)
+    params.set("valueMax", classificationBreaksText([choice.valueMax]));
   return `/map?${params}`;
 }
 /** Preserve zero and missing rows; never coerce absent, invalid or duplicate values into zero. */

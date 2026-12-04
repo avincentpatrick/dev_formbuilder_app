@@ -16,6 +16,42 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M254`, REOPENED AND WIDENED: `R-c5493280`, `laravel/framework` 13.42.0 → 13.45.0, clearing fourteen advisories published 2026-12-03/04; and `R-df832ba9`, one `.gitleaksignore` fingerprint for M261's `.htaccess` checksum, the gitleaks false positive that reddens every pull request (m254-symfony-routing-advisory)
+
+Taken 2026-12-04, on jongsky25's request on #654 (his BHW-only PR, red at the secret scan alone), relayed by the user. Its first build is the `HELD — M254` record further down this file. That record and this claim become one `RELEASED` record at the close-out.
+Branch `m254-symfony-routing-advisory` (PR #646), which takes the trunk first. Not stacked.
+⛔ **The user chose, 2026-12-04, to merge #646 alone, now, as a merge point of one PR** (*"#646 alone, now"*), census before and after. This breaks `D137`'s *never a lone small PR* once, on purpose: no pull request can go green and nothing can deploy until the trunk carries this. The other held PRs stay held, and each takes the trunk afterwards.
+Rows, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2`:
+- `R-c5493280`, *"laravel/framework 13.42.0 carries fourteen advisories published 2026-12-03 and 2026-12-04, so composer audit still fails every Meridian CI run once the Symfony batch is cleared."*
+- `R-df832ba9`, *"M261's `.htaccess` checksum is a gitleaks false positive, and because every pull request's scan reads every branch, it reddens all of them, jongsky25's BHW-only ones included."*
+
+### Evidence verified
+- `R-c5493280`: `composer audit --locked` on #646's lock (Symfony already at 8.1.12) reports 14 advisories in `laravel/framework` v13.42.0 alone. 13 of them are fixed in 13.43.0 and one (GHSA-c25c-x5r7-2v5m, high, numeric validation) in 13.44.1. They were reported 2026-12-03T00:16Z to 2026-12-04T00:07Z. On main's lock the same audit reports 19: these 14, plus #646's five Symfony advisories.
+- `R-df832ba9`: run 47253295525, job 144774293056 (#654's Static analysis) fails at step 30, *Secret scan (gitleaks)*, alone. Every other step is skipped by design for a BHW-only pull request. Reproduced locally with gitleaks v8.21.2 (the image CI's binary is built from) on a fresh full clone: 3,221 commits, **1 leak**, fingerprint `2ddb03a3c9b7178bbf59ca0486539fa700c6df76:tests/Feature/Deploy/HtaccessUnprovedTest.php:generic-api-key:28`, the line `HTACCESS_DIRECTIVES_SHA256 = '…'`.
+- **It is not a secret:** the sha256 recomputed from `public/.htaccess` on the M261 branch (directive lines, trimmed, comments and blanks dropped, joined with `\n`) equals the constant, `66190543…7a25`. It is a checksum of a public file.
+
+### Premise verified
+- **The commit is only on our held branch** (`git branch -r --contains 2ddb03a3` → `origin/m261-htaccess-unproved-signed-urls` alone), not on main. The scan reaches it anyway, because the static-analysis checkout is full history, which fetches every branch, and `gitleaks detect` reads all of them. So **every** pull request's scan fails, jongsky25's included, until a fingerprint on main covers it.
+- **Our own held PRs hid it.** Composer audit (step 23) fails first on every Meridian run, and the job stops there, so M261's own run never reached the scan. A BHW-only PR skips the audit and reaches the scan, which is why jongsky25 met it first.
+- **Neither fix can merge alone.** A PR with only the fingerprint is red at the audit; a PR with only the bump is red at the scan. So both go in #646.
+- **A plain re-run of #654 cannot pass.** A re-run reuses the original merge commit, whose `.gitleaksignore` is the old main's. #654 needs a fresh merge commit (a close and reopen, as `M260` did for #652) after #646 is on the trunk.
+- **The fingerprint does not cover M261's own squash merge.** That merge writes the same line in a new commit, so the M261 branch also takes `// gitleaks:allow` on the line. `.gitleaksignore`'s own header: the fingerprint is the historical instrument, the inline allow the working-tree one, and both are needed.
+- **jongsky25 declined to edit either file**, correctly: both are Meridian's (`.github/CODEOWNERS`).
+- `M238` (#520) and `M254`'s first build are the precedent: a framework advisory cleared by a lock-only bump, no `VERSION` bump.
+
+### Remedy verdict
+- `R-c5493280`: **the plan's `--with-dependencies` is wrong**, measured by a dry run: it moves 58 packages, among them Symfony 8.1 → 8.2 and `brick/math` 0.18 → 1.0. **`composer update laravel/framework` alone works**, measured by a dry run: one package, v13.42.0 → v13.45.0, and nothing else.
+- `R-df832ba9`: **works, measured both ways** on the full clone with gitleaks v8.21.2. Without the fingerprint: 1 leak, exit 1. With the one line appended to `.gitleaksignore`: no leaks, exit 0. A fingerprint names one commit, file, rule and line, so a new leak anywhere still fails.
+
+Files: `composer.lock`, `.gitleaksignore`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block); on the M261 branch, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (one inline `// gitleaks:allow`).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+Prediction:
+- `composer audit` clean, the scan clean, and every job green on #646.
+- PHPStan can move this time, because Larastan reads the framework's types and the framework moved. I expect it not to.
+- **The one I most expect to be wrong:** a Pest case that leaned on behaviour a validation advisory fixed. Eleven of the fourteen change validation (eight), Blade attribute escaping (two) or the mass-assignment guard (one), and a twelfth changes the Markdown mail encoding `M57` relies on.
+
 ## HELD — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them; and `D238`, the repository policy that lets Boundary start (m261-htaccess-unproved-signed-urls) — BUILT AND HELD: PR #653, CI 47026770846 green but for the Symfony audit `M254` clears, Boundary 47028122187 green
 
 **BUILT AND HELD (2026-12-03): PR #653, cut from main, held for the next merge point and merged last, after #652.**

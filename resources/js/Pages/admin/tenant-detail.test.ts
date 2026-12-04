@@ -163,6 +163,7 @@ function props(overrides: Partial<TenantDetailPageProps> = {}): TenantDetailPage
             gauges: [usageRow(), usageRow({ metric: 'storage_bytes', label: 'Storage', display: '1.2 GB / 5.0 GB' })],
             flows: [usageRow({ metric: 'submissions_count', label: 'Submissions', display: '412 / 5,000', used: 412 })],
         },
+        invitations: { window_days: 7, recent: 1234, pending: 0 },
         features: [{ key: 'webhooks', label: 'Webhooks', plan_grants: true, effective: false, reason: 'tenant_disabled' }],
         domains: { rows: [domainRow()], app_host: 'demo.localhost', public_host: 'forms.example.test' },
         impersonation: {
@@ -293,6 +294,37 @@ describe('admin/TenantDetail', () => {
         }).text();
 
         expect(text).toContain('Unlimited on this plan');
+    });
+
+    /** The value each invitations tile shows, keyed by its label (M259). */
+    function invitationTiles(wrapper: VueWrapper): Record<string, unknown> {
+        return Object.fromEntries(
+            wrapper
+                .findAllComponents({ name: 'StatTile' })
+                .filter((tile) => ['mail', 'clock'].includes(String(tile.props('icon'))))
+                .map((tile) => [String(tile.props('label')), tile.props('value')]),
+        );
+    }
+
+    it('shows the invitations sent in the window and those awaiting an answer (M259)', () => {
+        const wrapper = render();
+
+        // A zero arrives as '0', not as null: MdsStatTile's value is `?? EM_DASH`, so a null would be a dash.
+        expect(invitationTiles(wrapper)).toEqual({
+            'Invited, last 7 days': (1234).toLocaleString(),
+            'Awaiting an answer': '0',
+        });
+        expect(wrapper.text()).toContain('A re-sent invitation counts once.');
+    });
+
+    it('shows the invitations even when no plan resolves, because they are not a plan quota (M259)', () => {
+        const wrapper = render({
+            usage: { available: false, gauges: [], flows: [] },
+            invitations: { window_days: 7, recent: 4, pending: 2 },
+        });
+
+        expect(wrapper.text()).toContain('No plan resolved for this workspace');
+        expect(invitationTiles(wrapper)).toEqual({ 'Invited, last 7 days': '4', 'Awaiting an answer': '2' });
     });
 
     it('renders storage in bytes-with-units, formatted by the server', () => {

@@ -3,6 +3,10 @@
  * Super-admin tenant console (RBAC §9). Lists every tenant with a status Badge and suspend/reactivate
  * actions driven through confirm Modals. Rows come from SuperAdminService::listTenants (the RLS-exempt
  * central table). Business-rule failures surface as the shared `errors.admin` alert; success as a Toast.
+ *
+ * M259 (`R-72af89da`): `invitations_recent` is each workspace's invitations in the last seven days — what
+ * `D33` asked to be watched. A number, so MdsDataTable sorts it as one; the workspace's own page splits it
+ * into sent and awaiting an answer.
  */
 import { computed, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
@@ -22,6 +26,7 @@ type Tenant = {
     name: string;
     slug: string;
     status: string;
+    invitations_recent: number;
 };
 
 defineProps<{ tenants: Tenant[] }>();
@@ -33,6 +38,7 @@ const columns: DataTableColumn[] = [
     { key: 'name', header: 'Name', sortable: true },
     { key: 'slug', header: 'Slug', sortable: true },
     { key: 'status', header: 'Status' },
+    { key: 'invitations_recent', header: 'Invited (7 days)', align: 'end', sortable: true },
 ];
 
 // { tenant, action } pending confirmation.

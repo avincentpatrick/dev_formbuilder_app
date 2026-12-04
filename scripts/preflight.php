@@ -432,6 +432,30 @@ if (! is_file($feedbackTokenFile)) {
     }
 }
 
+// ── The quarterly restore drill (M258, `R-38ba2f94`): when the testing site's next database restore drill is due, dated
+//    by `scripts/restore-drill.php` from `docs/claims/restore-drills.md`, so the drill comes up at a session's start
+//    instead of waiting for someone to remember it. ⛔ It WARNS AND NEVER BLOCKS: a due drill is the user's to run on
+//    the box, not a reason to stop a session from building. Like the feedback section above, it sits after every
+//    blocking section, so nothing between it and the result can append to the failures.
+section('Restore drill');
+$drillStatus = 0;
+$drillOut = trim(sh(sprintf(
+    '%s %s 2>&1',
+    escapeshellarg(PHP_BINARY),
+    escapeshellarg($root.'/scripts/restore-drill.php'),
+), $drillStatus));
+
+if ($drillStatus === 0) {
+    pass(preg_replace('/^restore-drill: /', '', $drillOut) ?? $drillOut);
+} elseif ($drillStatus === 1) {
+    warn(preg_replace('/^restore-drill: /', '', $drillOut) ?? $drillOut);
+    note('Put it to the user before the first row. They run it on the box, step by step in chat, by');
+    note('docs/deployment-infrastructure.md section 5 item 4. Log the result in docs/claims/restore-drills.md:');
+    note('one commit, touching only that file, pushed to main.');
+} else {
+    warn('the next restore drill could not be dated: '.trim(last_line($drillOut)));
+}
+
 section('Result');
 
 if ($failures === []) {

@@ -15906,10 +15906,21 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live.** Filed by `M216`. **Tier: during-testing.**
 
-- **`minor` · `restore-drill-no-owner` — The quarterly restore drill §5 prescribes has no reminder and no owner.**
+- ✅ **CLOSED BY `M258` (2026-12-02) — ****`minor` · `restore-drill-no-owner` — The quarterly restore drill §5 prescribes has no reminder and no owner.**
   Found by `M216` (2026-11-07). `docs/deployment-infrastructure.md` §5 item 4 says a backup never test-restored is not a verified backup, and asks for a restore every quarter. `M216` proves one on the box, and nothing asks for the next. The testing server has already outlived one quarter with no drill, which is how a prescribed drill goes unrun. The remedy is whatever makes the next one come up on its own, such as a dated row, a scheduled reminder or a check of the last drill's date, and it may share its answer with `nightly-backup-silent-failure`.
 
-  **Live.** Filed by `M216`. **Tier: during-testing.**
+  **Live.** Filed by `M216`. **Tier: during-testing.** ✅ **CLOSED BY `M258` (2026-12-02) — the row's third remedy, a check of the last drill's date:**
+  - **The log:** each drill is logged in `docs/claims/restore-drills.md`. `M216`'s drill of 2026-11-09 is its first row, and the date moved there from §5 item 4, so it has one home. It sits under `docs/claims/`, which runs no CI and no deploy, so a drill is logged on the trunk the day it runs.
+  - **The reminder:** `scripts/restore-drill.php` dates the next drill from the newest passed one: three calendar months, clamped to the month's end. It warns from 14 days before.
+  - **What it refuses to count:** a failed drill never resets the clock, and a date after today, an impossible date or an unreadable row is "cannot measure", never a verdict.
+  - **Where it shows:** `scripts/preflight.php` runs it at every session start and never blocks on it.
+  - **The owner:** §5 item 4 and `CLAUDE.md` now say who does what. The user runs the drill on the box, step by step in chat, and the session that saw the warning logs it.
+  - **Rejected:** a dated row has nothing to fire it, and a reminder outside the repository cannot be tested.
+  - **Proved:**
+    - `tests/Feature/Docs/RestoreDrillReminderTest.php`, 20 cases, red first.
+    - Five mutants, each caught by its own case: the lead set to 0, no "Passed" filter, no future-date refusal, PHP's unclamped `+3 months` (2026-11-30 → 2027-03-02, measured), and the preflight block failing.
+    - Both preflight arms run on the host.
+  - `nightly-backup-silent-failure` stays its own row: under `D13` it cannot share `preflight.php` in this increment.
 
 - **`minor` · `box-c-drive-small` — The testing server keeps its database on a 60 GB C: drive with 21 GB free while nearly 5 TB on E: sits unused, and nothing warns before C: fills.**
   Found by `M216`'s read-only box check (2026-11-07).

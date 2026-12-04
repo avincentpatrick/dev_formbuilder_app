@@ -25,7 +25,7 @@ declare(strict_types=1);
 */
 
 /** sha256 of the directive lines, trimmed, comments and blanks dropped, joined with "\n". */
-const HTACCESS_DIRECTIVES_SHA256 = '66190543fc4a091e7fd1b147ff0cdd815bc4c719e28a163b64b31b642c837a25';
+const HTACCESS_DIRECTIVES_SHA256 = '66190543fc4a091e7fd1b147ff0cdd815bc4c719e28a163b64b31b642c837a25'; // gitleaks:allow (a checksum of a public file; R-df832ba9)
 
 /**
  * The file's lines. Split on the two line endings by name, never on the regex newline class.

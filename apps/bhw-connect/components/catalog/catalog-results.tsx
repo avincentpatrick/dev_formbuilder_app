@@ -259,7 +259,11 @@ function FullMapLink({
   dataset: CatalogDataset;
   selection: CatalogSelection;
 }) {
-  const href = subjectMapHref(dataset.id, selection);
+  const href = subjectMapHref(
+    dataset.id,
+    selection,
+    dataset.sources.map((s) => s.slug),
+  );
   if (!href) return null;
   return (
     <Link
@@ -341,7 +345,12 @@ export function CatalogDetails({
         />
       )}
       {dataset.id === "nhfr" && (
-        <NhfrOverview dataset={dataset} selection={catalog.selection} locationName={locationName} />
+        <NhfrOverview
+          key={JSON.stringify(catalog.selection)}
+          dataset={dataset}
+          selection={catalog.selection}
+          locationName={locationName}
+        />
       )}
       <FullMapLink dataset={dataset} selection={catalog.selection} />
       {facilityDetails}

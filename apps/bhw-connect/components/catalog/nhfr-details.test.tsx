@@ -1,6 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { CatalogDataset } from "@/lib/catalog/types";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 const db = vi.hoisted(() => ({
   counts: vi.fn(),
   types: vi.fn(),

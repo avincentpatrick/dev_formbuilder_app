@@ -16,7 +16,30 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M262`, `R-f8893952` and `R-565abf19`: a question saved to the library keeps its layout, and the CSV/XLSX export lists responses in the order they were sent, read from one snapshot (m262-library-appearance-export-order)
+## HELD — `M262`, `R-f8893952` and `R-565abf19`: a question saved to the library keeps its layout, and the CSV/XLSX export lists responses in the order they were sent, read from one snapshot (m262-library-appearance-export-order) — BUILT AND HELD: PR #656, CI 47401416176 every job green with real step counts, Boundary 47401416130 green
+
+**BUILT AND HELD (2026-12-05): PR #656, cut from main, held for the next merge point and merged last, after #653.**
+- **CI:** run 47401416176 on `b17a84cb`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. **Boundary:** 47401416130, green (5 steps). GitHub reads it CLEAN.
+- **Built:** every claimed file was edited, and one more under the extension above (ADR-0011). The branch merged main once, for that extension (`b17a84cb`).
+  - The migration `2026_08_17_000154`, `FieldLibrary`'s capture and give-back, data-dictionary §11, the extract census line.
+  - `SubmissionExporter`: `->orderBySubmitted('asc')`, and `useSnapshotIsolation()` as the stream transaction's first statement.
+  - 0.30.3 with two "fixed" notes. Both rows closed; `R-5f2de4c5` filed (the API's library `store` takes no appearance, `before-launch`). The status bullet, the line and the hand-off regenerated.
+- **Proved:**
+  - Red first: the 5 library cases failed (no `default_appearance`), and the 2 export cases failed on the order itself with their anti-vacuity check passing.
+  - Four mutants through `scripts/mutate.php`, each caught and its file's sha256 restored: `toBlueprintField()` back to `null` (3 red); `fromField()` dropping the capture (3 red); the export back to `orderBy('id')` (2 red); the export to `orderBySubmitted('desc')` (3 red).
+  - `TenantExtractColumnDriftTest` reddened with the census line reverted, and was restored.
+  - **The isolation level, outside the suite:** the real exporter run once against the dev database at transaction level 1. `set transaction isolation level repeatable read` was the first statement, before the two `set_config` calls; the stream read `show transaction_isolation` = `repeatable read`; 306 rows, the 279 sent before the 26 drafts. That run added one to the dev database's `exports_count` usage metric.
+  - In the container: Migrations, Docs, Submissions, the library tests, `TemplateSnapshotIsolationTest` and the census, 903 passed and 5 skipped; the 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom. `tests/Feature/Releases`: 24 passed.
+  - On the host, all clean: bare Pint; `preflight --with-gates --with-pint`; `tracker-lint`, `pipeline-lint`; `citation-liveness-lint` (16, ceiling 16); `state.php --check`; **PHPStan 0 errors** with host `vendor/` at the lock's `laravel/framework` v13.45.0. The container's PHPStan reads 54, the known Larastan phantoms: the same 54 with the new migration moved aside, so none is this diff's.
+- **How the prediction fared:**
+  - *"Red first, then green"*, *"four mutants, each caught"*, *"the census reddens until updated"*, *"the rest stay green"*, *"host gates green"*, *"PHPStan stays at 0"*, *"no Vitest or E2E"* and *"CI green"* all **held**. CI's E2E ran green anyway.
+  - **The one I most expected to be wrong, the export test's draft, was right on the first run:** `seedCountableAt()` plus the forced promotion, `M146`'s own recipe, gave the older id and the later sent time.
+  - **Not predicted:**
+    - **A citation drifted that no gate could see.** ADR-0011 cited `FieldLibrary.php:117` for `is_queryable`; the new docblock and property lines moved it to `:124`, and `citation-liveness-lint` passed because line 117 still exists. Found by grepping every citation into the two changed files; re-cited by name, as held #589 does on the same line. The claim was extended after the edit, not before (above).
+    - **A tier marker the generator did not read:** `**Tier: before-launch**:` left the new row untiered (`—`) in the line; `**Tier: before-launch.**` is the grammar.
+    - The container's PHPStan count is 54 now, not the 51 or 18 earlier sessions recorded; host stays the real gate.
+    - Harness slips: a heredoc meant for `python3` (absent on this host) fell into an interactive Python and was stopped before it wrote anything; the wider suite was started twice by mistake, and its first, filtered run printed no totals and proved only the phantom.
+
 
 Taken 2026-12-05, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-tender-finch-of-bae90ea3-0e61-4955-a330-5d35fb988393.md`).
 Branch `m262-library-appearance-export-order`, cut from origin/main at `7f95d26e`, PR into main, held green for a merge point (`D137`) and merged last, after #653.

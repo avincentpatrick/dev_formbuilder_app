@@ -1,4 +1,24 @@
 "use client";
+
+import { catalogHref } from "@/lib/catalog/navigation";
+import { mapDetailsHref } from "@/lib/catalog/map-details-navigation";
+import {
+  POPULATION_MAP,
+  populationCatalogReturnHref,
+  populationSearch,
+  populationSearchSuffix,
+} from "@/lib/catalog/population-navigation";
+import {
+  populationAreaLabel,
+  POPULATION_COVERAGE,
+  POPULATION_COMPARISON,
+} from "@/lib/catalog/population-reading";
+import {
+  POVERTY_MAP,
+  povertyCatalogReturnHref,
+  povertySearchSuffix,
+} from "@/lib/catalog/poverty-navigation";
+import { zoomGeography, type MapCamera } from "@/lib/maps/zoom-geography";
 import { CENSUS_ACTIVE_YEARS_ID } from "@/lib/maps/census-active-years";
 import { isCensusProfileRate } from "@/lib/maps/census-accreditation";
 import {
@@ -12,6 +32,8 @@ import { datasetMapExport } from "@/lib/maps/export";
 import { PROFILING_BINS } from "@/lib/maps/profiling";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { formatCount, formatPct } from "@/lib/format";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -50,15 +72,18 @@ import {
   classificationDescription,
 } from "@/lib/maps/classification";
 import { bhwMapComparisonHref } from "@/lib/maps/comparison-entry";
-import { bhwOverviewReturnHref } from "@/lib/maps/catalog-return";
+import { bhwMapLocality, bhwLocalityHref, bhwOverviewReturnHref } from "@/lib/maps/catalog-return";
 import { ClassificationControls } from "./classification-controls";
 import { ValueFilterControls } from "./value-filter-controls";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { RankedMapBars } from "./ranked-map-bars";
+import { BhwPeerDistribution } from "@/components/bhw/peer-distribution";
 import { NationalMapLocator } from "./national-map-locator";
 import { SizeLegend } from "./size-legend";
 import { mapView, supportsCircles } from "@/lib/maps/symbols";
 import { clampBarangayScope } from "@/lib/maps/barangay-support";
+import { BOUNDARY_CREDIT } from "@/lib/maps/boundary-credit";
+import { readMapResponse } from "@/lib/maps/read-map-response";
 const loadDatasetCanvas = () => import("./dataset-canvas").then((m) => m.DatasetCanvas);
 const DatasetCanvas = dynamic(loadDatasetCanvas, {
   ssr: false,
@@ -74,19 +99,31 @@ export function DatasetMapCard({
   dataset,
   initial,
   expanded = false,
+  overviewPreview = false,
   onChoiceChange,
 }: {
   dataset: string;
   initial?: MapChoice;
   expanded?: boolean;
+  overviewPreview?: boolean;
   onChoiceChange?: (choice: MapChoice) => void;
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const population = dataset === POPULATION_MAP;
+  const listSearch = dataset === POVERTY_MAP ? povertySearchSuffix(searchParams) : "";
+  const [mapOnly, setMapOnly] = useState(false);
+  const [mapTableOpen, setMapTableOpen] = useState(false);
   const definition = getDatasetMap(dataset)!;
   const metrics = prototypeIndicators(dataset);
-  // Embedded previews do not own the page URL. Only the BHW map workspace
-  // records analysis edits; Next integrates native history without a server reload.
+  // Embedded previews do not own the page URL. BHW, Poverty and Population workspaces
+  // record analysis edits; Next integrates native history without a server reload.
   const historyEnabled =
-    Boolean(onChoiceChange) && (dataset === "bhw-stepzero-2026" || dataset === "bhw-2025");
+    Boolean(onChoiceChange) &&
+    (dataset === "bhw-stepzero-2026" ||
+      dataset === "bhw-2025" ||
+      dataset === POVERTY_MAP ||
+      population);
   const [choice, updateChoice] = useState(() => initial ?? initialMapChoice(dataset));
   const latestChoice = useRef(choice);
   const setChoice = useCallback(
@@ -94,15 +131,37 @@ export function DatasetMapCard({
       const previous = latestChoice.current;
       const next = typeof action === "function" ? action(previous) : action;
       if (mapHref(previous) === mapHref(next)) return;
+      if (overviewPreview && !mapOnly) {
+        const { code, level } = bhwMapLocality(next);
+        if (level && (code !== previous.code || level !== previous.level)) {
+          router.push(bhwLocalityHref({ mode: "psgc", level, code }), { scroll: false });
+          return;
+        }
+      }
       latestChoice.current = next;
-      if (historyEnabled) window.history.pushState(null, "", withBasePath(mapHref(next)));
+      if (historyEnabled)
+        window.history.pushState(
+          null,
+          "",
+          withBasePath(
+            mapHref(next) +
+              listSearch +
+              (population
+                ? populationSearchSuffix(
+                    next,
+                    populationSearch(new URLSearchParams(window.location.search), next),
+                  )
+                : ""),
+          ),
+        );
       updateChoice(next);
     },
-    [historyEnabled],
+    [historyEnabled, overviewPreview, router, mapOnly, listSearch, population],
   );
   useEffect(() => {
     onChoiceChange?.(choice);
   }, [choice, onChoiceChange]);
+  const [zoomCamera, setZoomCamera] = useState<{ scope: string; camera: MapCamera } | null>(null);
   const [trail, setTrail] = useState<MapChoice[]>([]);
   useEffect(() => {
     if (!historyEnabled) return;
@@ -113,6 +172,7 @@ export function DatasetMapCard({
       latestChoice.current = next;
       updateChoice(next);
       setTrail([]);
+      setZoomCamera(null);
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -120,7 +180,21 @@ export function DatasetMapCard({
   const [search, setSearch] = useState({ scope: "", text: "" });
   const searchStatusId = useId();
   const searchScope = `${dataset}:${choice.level}:${choice.code}`;
-  const searchText = search.scope === searchScope ? search.text : "";
+  const searchText =
+    population && expanded
+      ? populationSearch(new URLSearchParams(searchParams.toString()), choice)
+      : search.scope === searchScope
+        ? search.text
+        : "";
+  function changeAreaSearch(text: string) {
+    if (population && expanded) {
+      window.history.replaceState(
+        null,
+        "",
+        withBasePath(mapHref(choice) + populationSearchSuffix(choice, text)),
+      );
+    } else setSearch({ scope: searchScope, text });
+  }
   const [result, setResult] = useState<{ key: string; data: Result } | null>(null);
   const [geometry, setGeometry] = useState<{
     key: string;
@@ -128,10 +202,44 @@ export function DatasetMapCard({
     collection?: BoundaryCollection;
   } | null>(null);
   const [visible, setVisible] = useState(expanded);
-  const active = useMapActivity(visible && metrics.length > 0);
+
   const [notice, setNotice] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [renderAttempt, setRenderAttempt] = useState(0);
+  const [legendOpen, setLegendOpen] = useState(false);
+  const active = useMapActivity((visible || mapOnly) && metrics.length > 0);
+  const mapDialog = useRef<HTMLDialogElement>(null);
+  const mapFocusReturn = useRef<HTMLElement | null>(null);
+  const mapScrollReturn = useRef({ left: 0, top: 0 });
+  const exitMapOnly = () => {
+    mapDialog.current?.close();
+    mapDialog.current?.show();
+    setMapOnly(false);
+    requestAnimationFrame(() => {
+      const target = mapFocusReturn.current?.isConnected
+        ? mapFocusReturn.current
+        : mapDialog.current?.querySelector<HTMLElement>("[data-map-only-trigger]");
+      window.scrollTo({ ...mapScrollReturn.current, behavior: "instant" });
+      target?.focus({ preventScroll: true });
+    });
+  };
+  const enterMapOnly = () => {
+    mapScrollReturn.current = { left: window.scrollX, top: window.scrollY };
+    mapFocusReturn.current = document.activeElement as HTMLElement;
+    mapDialog.current?.close();
+    mapDialog.current?.showModal();
+    setMapOnly(true);
+  };
+  useEffect(() => {
+    if (!mapOnly) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    mapDialog.current?.querySelector<HTMLElement>("[data-map-only-exit]")?.focus();
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mapOnly]);
+
   const [capture, setCapture] = useState<{
     key: string;
     run: () => Promise<HTMLCanvasElement>;
@@ -143,6 +251,7 @@ export function DatasetMapCard({
   const query = mapHref({
     ...choice,
     selected: null,
+    view: undefined,
     valueMin: undefined,
     valueMax: undefined,
     classification: undefined,
@@ -151,17 +260,17 @@ export function DatasetMapCard({
   }).split("?")[1];
   const key = `${query}&retry=${retry}`;
   const classificationKey = `${choice.classification}:${choice.classCount}:${choice.classBreaks?.join(",")}`;
-  const exportVersion = `${key}:${choice.selected ?? ""}:${choice.valueMin ?? ""}:${choice.valueMax ?? ""}:${classificationKey}`;
+  const exportVersion = `${key}:${choice.view ?? "default"}:${choice.selected ?? ""}:${choice.valueMin ?? ""}:${choice.valueMax ?? ""}:${classificationKey}`;
   const currentExportVersion = useRef(exportVersion);
   useEffect(() => {
     currentExportVersion.current = exportVersion;
   }, [exportVersion]);
   useEffect(() => {
-    if (expanded || !ref.current) return;
+    if (expanded || mapOnly || !ref.current) return;
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
     observer.observe(ref.current);
     return () => observer.disconnect();
-  }, [expanded]);
+  }, [expanded, mapOnly]);
   useEffect(() => {
     if (!active || result?.key === key) return;
     // A visible card with a lease may load renderer code alongside its aggregate request.
@@ -170,7 +279,7 @@ export function DatasetMapCard({
       // The normal canvas load/error path remains responsible for user-facing failures.
     });
     const controller = new AbortController();
-    fetch(withBasePath(`/api/dataset-map?${query}`), { signal: controller.signal })
+    readMapResponse(withBasePath(`/api/dataset-map?${query}`), controller.signal)
       .then(async (response) => {
         if (!response.ok) throw new Error("Read failed");
         const data = await response.json();
@@ -184,7 +293,7 @@ export function DatasetMapCard({
     return () => controller.abort();
   }, [active, query, key, result?.key]);
   const data = result?.key === key && result.data.state === "available" ? result.data : null;
-  const uucRoute = dataset === "uuc-phc-2025" && choice.indicator.startsWith("uuc.route.");
+  const uucRoute = dataset.startsWith("uuc-phc-") && choice.indicator.startsWith("uuc.route.");
   const declaredAccreditation =
     dataset === "bhw-stepzero-2026" && choice.indicator === STEPZERO_ACCREDITATION_ID;
   const censusMean = dataset === "bhw-2025" && choice.indicator === CENSUS_ACTIVE_YEARS_ID;
@@ -258,7 +367,7 @@ export function DatasetMapCard({
           .map((row) => row.code)
       : [];
   const bhw = dataset === "bhw-stepzero-2026" || dataset === "bhw-2025";
-  const workspace = bhw && expanded;
+  const workspace = bhw && (expanded || overviewPreview);
   const [panel, setPanel] = useState<"map" | "areas">("map");
   const panelId = useId();
   const censusUncertainty = censusRate && !!metric?.catalogSpec?.attributes?.ciLow;
@@ -281,8 +390,10 @@ export function DatasetMapCard({
   const dashboard =
     dataset === "nhfr-2026-09"
       ? "/facilities"
-      : dataset === "uuc-phc-2025"
-        ? "/uuc-phc"
+      : dataset.startsWith("uuc-phc-")
+        ? dataset === "uuc-phc-2025"
+          ? "/uuc-phc?edition=2025"
+          : "/uuc-phc"
         : dataset === "bhw-2025" || dataset === "bhw-stepzero-2026"
           ? "/bhw"
           : profiling
@@ -379,6 +490,7 @@ export function DatasetMapCard({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function reset() {
+    setZoomCamera(null);
     setTrail([]);
     setChoice(initialMapChoice(dataset));
   }
@@ -452,9 +564,9 @@ export function DatasetMapCard({
                   }
                 >
                   {supportsCircles(choice) && (
-                    <option value="circles">Proportional circles — count by area</option>
+                    <option value="circles">Circles sized by area count</option>
                   )}
-                  <option value="choropleth">Choropleth — color by value</option>
+                  <option value="choropleth">Areas colored by value</option>
                 </select>
                 {!supportsCircles(choice) && (
                   <span className="text-muted">
@@ -573,137 +685,226 @@ export function DatasetMapCard({
               aria-label={workspace ? "Map and legend" : undefined}
               className={
                 workspace
-                  ? `${panel === "map" ? "block" : "hidden"} min-w-0 space-y-2 lg:block`
+                  ? `${panel === "map" ? "flex" : "hidden"} min-w-0 flex-col gap-2 lg:flex`
                   : "min-h-64"
               }
             >
-              {!active ? (
-                <p className="min-h-64 bg-surface p-4">
-                  Map paused. Scroll this card into view or enlarge it to explore. Your selection is
-                  retained.
-                </p>
-              ) : data ? (
-                <>
-                  {workspace && legend}
-                  <DatasetCanvas
-                    key={`${key}:render=${renderAttempt}:range=${choice.valueMin}:${choice.valueMax}:classification=${classificationKey}`}
-                    url={data.geometryUrl}
-                    rows={data.rows}
-                    bins={bins}
-                    selected={choice.selected}
-                    onSelect={(code) => setChoice((c) => ({ ...c, selected: code }))}
-                    onGeometry={(codes, collection) => setGeometry({ key, codes, collection })}
-                    onCapture={(run) => setCapture(run ? { key, run } : null)}
-                    onRetry={() => {
-                      setGeometry(null);
-                      setCapture(null);
-                      setExportError(null);
-                      setRenderAttempt((attempt) => attempt + 1);
-                    }}
-                    expanded={expanded}
-                    compact={workspace}
-                    labels={bhw}
-                    excludedCodes={excludedCodes}
-                    view={view}
-                  />
-                  {rangeKind && view === "choropleth" && (
-                    <p className="text-xs text-muted" aria-label="Effective classification">
-                      {classificationDescription(choice, bins, rangeKind ?? "count")}
-                    </p>
-                  )}
-                  {filterSummary && (
-                    <p role="status" className="rounded border border-border p-2 text-sm">
-                      {rangeLabel} range{rangeKind === "percentage" ? " (%)" : ""}:{" "}
-                      {choice.valueMin ?? "no minimum"} to {choice.valueMax ?? "no maximum"},
-                      inclusive. {filterSummary.included} included, {filterSummary.excluded}{" "}
-                      excluded, {filterSummary.unavailable} unavailable. Published{" "}
-                      {rangeKind === "percentage"
-                        ? "parent rate"
-                        : rangeKind === "years"
-                          ? "parent mean"
-                          : "total"}{" "}
-                      and complete table unchanged. White shapes with dashed outlines are excluded.{" "}
-                      {rangeKind !== "count"
-                        ? "Value filtering does not change the color breaks."
-                        : "Scales and classification use all areas."}
-                      {selected && ` Selected area: ${valueFilterState(selected, choice)}.`}
-                    </p>
-                  )}
-                  {workspace && (choice.level !== "national" || selected) && (
-                    <NationalMapLocator
-                      onLocator={trackLocator}
-                      geometry={geometry?.key === key ? geometry.collection : undefined}
-                      selected={selected?.code ?? null}
-                      name={selected?.name ?? data.area}
-                    />
-                  )}
-                  {bhw && (
-                    <p className="text-xs text-muted">
-                      Place labels adjust with zoom to avoid overlaps. Use the area selector for
-                      every name, including missing shapes.
-                    </p>
-                  )}
-                  {workspace && selected && (
-                    <p role="status" className="rounded bg-surface p-2 text-sm">
-                      Selected: {selected.name} · {selected.value ?? "Not reported"}
-                      {selected.value !== null ? ` ${metric?.unit}` : ""}. Use Areas and data for
-                      details and drill-down.
-                    </p>
-                  )}
-                  <p className="text-xs text-muted">
-                    {view === "circles"
-                      ? "Circle area is proportional to the count. Hollow markers identify reported zero; missing counts have no circle. "
-                      : navigationOnly
-                        ? income
-                          ? "Geography navigation only. Choose a region to see published LGU classes, then a province for its cities and municipalities."
-                          : "Geography navigation only. Choose a province to see published city/municipality estimates."
-                        : income
-                          ? "Published classes, not income amounts or relative quantiles. Gray indicates an unclassified or unmatched area; see the table for the reason."
-                          : poverty
-                            ? "Fixed percentage breaks across provinces. Gray means missing coverage, including excluded HUCs; it does not mean zero poverty."
-                            : accreditation
-                              ? `${choice.classification ? "Color groups use all reported child-area shares." : "Fixed percentage breaks across areas."} Gray means the published share or its denominator is unavailable, not zero percent.`
-                              : profiling
-                                ? "Fixed share breaks: 0–<25%, 25–<50%, 50–<75%, 75–<100%, and 100% or more. Missing snapshots and zero denominators have no share."
-                                : censusMean
-                                  ? "Color classification uses all reported child-area means. Gray means no reported value."
-                                  : supportsCircles(choice)
-                                    ? "Color classification uses all reported child-area counts. Gray means no reported value."
-                                    : "Quantiles relative to displayed areas. Gray means no reported value."}{" "}
-                    Missing shapes remain in the table. Use Ctrl/⌘ + scroll to zoom; two fingers to
-                    pan.
+              <dialog
+                open
+                ref={mapDialog}
+                role={mapOnly ? "dialog" : "presentation"}
+                aria-label={mapOnly ? "Map only" : undefined}
+                onCancel={(event) => {
+                  event.preventDefault();
+                  exitMapOnly();
+                }}
+                className={
+                  mapOnly
+                    ? "fixed inset-0 m-0 h-dvh w-screen max-h-none max-w-none overflow-hidden border-0 bg-background p-0 text-inherit [&>*:not([data-map-canvas]):not([data-map-only-control])]:hidden [&_.maplibregl-control-container]:hidden"
+                    : "relative m-0 flex w-full min-w-0 max-h-none max-w-none flex-col gap-2 overflow-visible border-0 bg-background p-0 text-inherit"
+                }
+              >
+                {mapOnly && (
+                  <button
+                    data-map-only-control
+                    data-map-only-exit
+                    type="button"
+                    className="absolute right-2 top-2 z-30 min-h-11 rounded border border-border bg-background px-3 text-sm"
+                    onClick={exitMapOnly}
+                  >
+                    Exit map only
+                  </button>
+                )}
+                {!active ? (
+                  <p className="min-h-64 bg-surface p-4">
+                    Map paused. Scroll this card into view or enlarge it to explore. Your selection
+                    is retained.
                   </p>
-                  {workspace && (accreditation || censusMean) && (
+                ) : data ? (
+                  <>
+                    <DatasetCanvas
+                      key={`${key}:render=${renderAttempt}`}
+                      mapOnly={mapOnly}
+                      tableOpen={mapTableOpen}
+                      onToggleTable={() => setMapTableOpen((open) => !open)}
+                      localityHref={
+                        bhw
+                          ? (code) => bhwOverviewReturnHref({ ...choice, selected: code })
+                          : undefined
+                      }
+                      onMapOnly={workspace ? enterMapOnly : undefined}
+                      unit={metric?.unit}
+                      metricLabel={[metric?.label, metric?.period].filter(Boolean).join(" · ")}
+                      geographyLabel={
+                        workspace
+                          ? `${data.childLevel === "citymun" ? "City/municipality" : data.childLevel.charAt(0).toUpperCase() + data.childLevel.slice(1)} figures`
+                          : undefined
+                      }
+                      initialCamera={
+                        zoomCamera?.scope === `${choice.level}:${choice.code}`
+                          ? zoomCamera.camera
+                          : undefined
+                      }
+                      onZoomGeography={
+                        workspace
+                          ? (camera, direction, focus) => {
+                              const next = zoomGeography(
+                                choice,
+                                data,
+                                camera.zoom,
+                                direction,
+                                focus,
+                              );
+                              if (!next) return;
+                              setZoomCamera({ scope: `${next.level}:${next.code}`, camera });
+                              setNotice(null);
+                              setChoice(next);
+                            }
+                          : undefined
+                      }
+                      url={data.geometryUrl}
+                      rows={data.rows}
+                      bins={bins}
+                      selected={choice.selected}
+                      onSelect={(code) => setChoice((c) => ({ ...c, selected: code }))}
+                      onGeometry={(codes, collection) => setGeometry({ key, codes, collection })}
+                      onCapture={(run) => setCapture(run ? { key, run } : null)}
+                      onRetry={() => {
+                        setGeometry(null);
+                        setCapture(null);
+                        setExportError(null);
+                        setRenderAttempt((attempt) => attempt + 1);
+                      }}
+                      expanded={expanded}
+                      compact={workspace}
+                      labels={bhw}
+                      excludedCodes={excludedCodes}
+                      view={view}
+                    />
+                    {workspace && (
+                      <div className="rounded border border-border p-2 text-sm lg:order-first lg:border-0 lg:p-0">
+                        <button
+                          type="button"
+                          className="min-h-11 w-full text-left lg:hidden"
+                          aria-expanded={legendOpen}
+                          aria-controls={`${panelId}-legend`}
+                          onClick={() => setLegendOpen((open) => !open)}
+                        >
+                          {legendOpen ? "Hide" : "Show"} map legend and reading guide
+                        </button>
+                        <div
+                          id={`${panelId}-legend`}
+                          className={legendOpen ? "mt-2 lg:mt-0" : "hidden lg:block"}
+                        >
+                          {legend}
+                        </div>
+                      </div>
+                    )}
+                    {rangeKind && view === "choropleth" && (
+                      <p className="text-xs text-muted" aria-label="Effective classification">
+                        {classificationDescription(choice, bins, rangeKind ?? "count")}
+                      </p>
+                    )}
+                    {filterSummary && (
+                      <p role="status" className="rounded border border-border p-2 text-sm">
+                        {rangeLabel} range{rangeKind === "percentage" ? " (%)" : ""}:{" "}
+                        {choice.valueMin ?? "no minimum"} to {choice.valueMax ?? "no maximum"},
+                        inclusive. {filterSummary.included} included, {filterSummary.excluded}{" "}
+                        excluded, {filterSummary.unavailable} unavailable. Published{" "}
+                        {rangeKind === "percentage"
+                          ? "parent rate"
+                          : rangeKind === "years"
+                            ? "parent mean"
+                            : "total"}{" "}
+                        and complete table unchanged. White shapes with dashed outlines are
+                        excluded.{" "}
+                        {rangeKind !== "count"
+                          ? "Value filtering does not change the color breaks."
+                          : "Scales and classification use all areas."}
+                        {selected && ` Selected area: ${valueFilterState(selected, choice)}.`}
+                      </p>
+                    )}
+                    {workspace && (choice.level !== "national" || selected) && (
+                      <NationalMapLocator
+                        onLocator={trackLocator}
+                        geometry={geometry?.key === key ? geometry.collection : undefined}
+                        selected={selected?.code ?? null}
+                        name={selected?.name ?? data.area}
+                      />
+                    )}
+                    {bhw && (
+                      <p className="text-xs text-muted">
+                        Place labels adjust with zoom to avoid overlaps. Use the area selector for
+                        every name, including missing shapes.
+                      </p>
+                    )}
+                    {workspace && selected && (
+                      <p role="status" className="rounded bg-surface p-2 text-sm">
+                        Selected: {selected.name} · {selected.value ?? "Not reported"}
+                        {selected.value !== null ? ` ${metric?.unit}` : ""}. Use Areas and data for
+                        details and drill-down.
+                      </p>
+                    )}
                     <p className="text-xs text-muted">
-                      Map denominator: {metric?.denominator ?? STEPZERO_ACCREDITATION_DENOMINATOR}.
-                      {censusMean
-                        ? " Missing active-year counts are excluded; contributing sample size is unavailable."
-                        : " Published shares are not averaged across places."}
+                      {view === "circles"
+                        ? "Circle area is proportional to the count. Hollow markers identify reported zero; missing counts have no circle. "
+                        : navigationOnly
+                          ? income
+                            ? "Geography navigation only. Choose a region to see published LGU classes, then a province for its cities and municipalities."
+                            : "Geography navigation only. Choose a province to see published city/municipality estimates."
+                          : income
+                            ? "Published classes, not income amounts or relative quantiles. Gray indicates an unclassified or unmatched area; see the table for the reason."
+                            : poverty
+                              ? "Fixed percentage breaks across provinces. Gray means missing coverage, including excluded HUCs; it does not mean zero poverty."
+                              : accreditation
+                                ? `${choice.classification ? "Color groups use all reported child-area shares." : "Fixed percentage breaks across areas."} Gray means the published share or its denominator is unavailable, not zero percent.`
+                                : profiling
+                                  ? "Fixed share breaks: 0–<25%, 25–<50%, 50–<75%, 75–<100%, and 100% or more. Missing snapshots and zero denominators have no share."
+                                  : censusMean
+                                    ? "Color classification uses all reported child-area means. Gray means no reported value."
+                                    : supportsCircles(choice)
+                                      ? "Color classification uses all reported child-area counts. Gray means no reported value."
+                                      : "Quantiles relative to displayed areas. Gray means no reported value."}{" "}
+                      Missing shapes remain in the table. Use Ctrl/⌘ + scroll to zoom; two fingers
+                      to pan.
                     </p>
-                  )}
-                  {!workspace && legend}
-                  {shapeCodes && data.rows.some((r) => !shapeCodes.includes(r.code)) && (
-                    <p role="status" className="rounded border border-border p-3 text-sm">
-                      {data.rows.filter((r) => !shapeCodes.includes(r.code)).length} of{" "}
-                      {data.rows.length} areas have no drawable shape. Their values remain in the
-                      total, selector and complete table. No substitute positions are inferred.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p role="status" className="min-h-64 bg-surface p-4">
-                  {result?.key !== key
-                    ? "Loading dataset map…"
-                    : result.data.state === "unavailable"
-                      ? "This dataset is unavailable. No values are shaded."
-                      : "Map data could not be loaded. This does not mean zero."}
-                </p>
-              )}
-              {result?.key === key && result.data.state === "failed" && (
-                <button type="button" className="underline" onClick={() => setRetry((r) => r + 1)}>
-                  Retry map
-                </button>
-              )}
+                    {workspace && (accreditation || censusMean) && (
+                      <p className="text-xs text-muted">
+                        Map denominator: {metric?.denominator ?? STEPZERO_ACCREDITATION_DENOMINATOR}
+                        .
+                        {censusMean
+                          ? " Missing active-year counts are excluded; contributing sample size is unavailable."
+                          : " Published shares are not averaged across places."}
+                      </p>
+                    )}
+                    {!workspace && legend}
+                    {shapeCodes && data.rows.some((r) => !shapeCodes.includes(r.code)) && (
+                      <p role="status" className="rounded border border-border p-3 text-sm">
+                        {data.rows.filter((r) => !shapeCodes.includes(r.code)).length} of{" "}
+                        {data.rows.length} areas have no drawable shape. Their values remain in the
+                        total, selector and complete table. No substitute positions are inferred.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p data-map-only-control role="status" className="min-h-64 bg-surface p-4">
+                    {result?.key !== key
+                      ? "Loading dataset map…"
+                      : result.data.state === "unavailable"
+                        ? "This dataset is unavailable. No values are shaded."
+                        : "Map data could not be loaded. This does not mean zero."}
+                  </p>
+                )}
+                {result?.key === key && result.data.state === "failed" && (
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => setRetry((r) => r + 1)}
+                  >
+                    Retry map
+                  </button>
+                )}
+              </dialog>
             </div>
             <div
               id={`${panelId}-areas`}
@@ -736,8 +937,10 @@ export function DatasetMapCard({
                     ) : accreditation ? (
                       <>
                         Reported area rate:{" "}
-                        {data.parentRate == null ? "Not reported" : `${data.parentRate}%`}.
-                        Denominator: {metric?.denominator ?? STEPZERO_ACCREDITATION_DENOMINATOR}.
+                        {data.parentRate == null
+                          ? "Not reported"
+                          : formatPct(data.parentRate, "single")}
+                        . Denominator: {metric?.denominator ?? STEPZERO_ACCREDITATION_DENOMINATOR}.
                         Published percentages are not averaged across areas.
                         {censusRate
                           ? censusUncertainty
@@ -749,6 +952,14 @@ export function DatasetMapCard({
                       "Stages are mutually exclusive current workflow states. Shares use each area’s BHW headcount, rounded to whole percentages, not pipeline totals. No regional average is calculated. Not yet encoded is the headcount minus all pipeline stages, floored at zero."
                     ) : income ? (
                       "Income classes are published for LGUs. No total or average class is calculated; barangays have no independently published class. Manila submunicipal entries reflect the city classification."
+                    ) : population ? (
+                      <>
+                        {populationAreaLabel(choice.level, choice.code)}:{" "}
+                        {data.total === null
+                          ? "Unavailable — no accepted count"
+                          : `${formatCount(data.total)} people`}
+                        . Reference year: 2024. {POPULATION_COVERAGE}
+                      </>
                     ) : poverty ? (
                       "Poverty incidence is published only for cities/municipalities. No provincial, regional or national rate is calculated here."
                     ) : (
@@ -798,7 +1009,7 @@ export function DatasetMapCard({
                     />
                   )}
                   <label className="block text-sm">
-                    Search areas by name or PSGC code
+                    Search areas by name or official place code (PSGC)
                     <input
                       type="search"
                       maxLength={100}
@@ -806,14 +1017,14 @@ export function DatasetMapCard({
                       aria-describedby={searchStatusId}
                       className="mt-1 block w-full min-w-0 rounded border border-border bg-background p-2"
                       value={searchText}
-                      onChange={(e) => setSearch({ scope: searchScope, text: e.target.value })}
+                      onChange={(e) => changeAreaSearch(e.target.value)}
                     />
                   </label>
                   {searchText && (
                     <button
                       type="button"
                       className="text-sm underline"
-                      onClick={() => setSearch({ scope: searchScope, text: "" })}
+                      onClick={() => changeAreaSearch("")}
                     >
                       Clear area search
                     </button>
@@ -824,8 +1035,9 @@ export function DatasetMapCard({
                       " The selected area is retained outside these search results."}
                   </p>
                   <p className="text-sm text-muted">
-                    Search narrows the area selector only. The map, totals, complete table and
-                    downloads stay unchanged.
+                    {population
+                      ? "Search narrows the area selector and area table only. The map, totals and downloads stay unchanged. Clear search to show every area, including unavailable counts."
+                      : "Search narrows the area selector only. The map, totals, complete table and downloads stay unchanged."}
                   </p>
                   <label className="block text-sm">
                     Select an area
@@ -858,9 +1070,20 @@ export function DatasetMapCard({
                             ? (incomeClassLabel(selected.value) ??
                               selected.note ??
                               "No matched source record")
-                            : (selected.value ?? "Not reported")}{" "}
-                        {selected.value !== null && !income ? metric?.unit : ""}
+                            : selected.value === null
+                              ? "Not reported"
+                              : population
+                                ? formatCount(selected.value)
+                                : metric?.unit === "%"
+                                  ? formatPct(selected.value)
+                                  : selected.value}{" "}
+                        {selected.value !== null && !income && metric?.unit !== "%"
+                          ? metric?.unit
+                          : ""}
                       </p>
+                      {population && selected.value !== null && (
+                        <p>{populationAreaLabel(data.childLevel, selected.code)}</p>
+                      )}
                       {comparisonHref && (
                         <div>
                           <Link href={comparisonHref} className="underline">
@@ -880,7 +1103,7 @@ export function DatasetMapCard({
                         <p>
                           Published {censusRate ? 95 : 90}% confidence interval:{" "}
                           {selected.ciLow != null && selected.ciHigh != null
-                            ? `${selected.ciLow}%–${selected.ciHigh}%`
+                            ? `${formatPct(selected.ciLow)}–${formatPct(selected.ciHigh)}`
                             : "Not available"}
                           .
                         </p>
@@ -892,6 +1115,7 @@ export function DatasetMapCard({
                           className="underline"
                           type="button"
                           onClick={() => {
+                            setZoomCamera(null);
                             setTrail([...trail, choice]);
                             setChoice({
                               ...choice,
@@ -912,10 +1136,24 @@ export function DatasetMapCard({
                               : data.childLevel === "barangay"
                                 ? "Barangays are the smallest area on this map."
                                 : "Barangay polygons are not yet validated."}{" "}
-                          {dashboard && (
+                          {dashboard && !overviewPreview && (
                             <Link
                               className="underline"
-                              href={`${dashboard === "/bhw" ? "/place" : dashboard}/citymun/${data.childLevel === "barangay" ? choice.code : selected.code}`}
+                              href={
+                                dataset === "nhfr-2026-09"
+                                  ? catalogHref(
+                                      {
+                                        mode: "psgc",
+                                        level: "citymun",
+                                        code:
+                                          data.childLevel === "barangay"
+                                            ? choice.code
+                                            : selected.code,
+                                      },
+                                      "nhfr",
+                                    )
+                                  : `${dashboard === "/bhw" ? "/place" : dashboard}/citymun/${data.childLevel === "barangay" ? choice.code : selected.code}`
+                              }
                             >
                               Open municipal dashboard and barangay information
                             </Link>
@@ -923,6 +1161,17 @@ export function DatasetMapCard({
                         </p>
                       )}
                     </div>
+                  )}
+                  {workspace && !overviewPreview && metric && (
+                    <BhwPeerDistribution
+                      data={data}
+                      unit={metric.unit}
+                      label={metric.label}
+                      period={metric.period}
+                      selected={selected?.code ?? null}
+                      range={choice}
+                      onSelect={(code) => setChoice((current) => ({ ...current, selected: code }))}
+                    />
                   )}
                   {workspace && supportsCircles(choice) && metric && (
                     <RankedMapBars
@@ -936,9 +1185,20 @@ export function DatasetMapCard({
                       onSelect={(code) => setChoice((current) => ({ ...current, selected: code }))}
                     />
                   )}
+                  {population && (
+                    <div className="space-y-2 text-sm">
+                      <p>{POPULATION_COMPARISON}</p>
+                      <p>
+                        Areas are listed alphabetically, not ranked by need. Unavailable counts are
+                        not zero. A missing map shape does not make an accepted count unavailable.
+                      </p>
+                    </div>
+                  )}
                   <details>
                     <summary className="cursor-pointer text-sm font-medium">
-                      Complete area table ({data.rows.length})
+                      {population
+                        ? `Population area table (${matchingAreas.length} of ${data.rows.length})`
+                        : `Complete area table (${data.rows.length})`}
                     </summary>
                     <div
                       className="max-h-80 overflow-auto"
@@ -966,7 +1226,14 @@ export function DatasetMapCard({
                           </tr>
                         </thead>
                         <tbody>
-                          {data.rows.map((r) => (
+                          {(population
+                            ? [...matchingAreas].sort(
+                                (a, b) =>
+                                  a.name.localeCompare(b.name, "en", { numeric: true }) ||
+                                  a.code.localeCompare(b.code),
+                              )
+                            : data.rows
+                          ).map((r) => (
                             <tr key={r.code}>
                               <th scope="row" className="py-2 font-normal">
                                 <button
@@ -976,20 +1243,43 @@ export function DatasetMapCard({
                                 >
                                   {r.name}
                                 </button>
+                                {population && (
+                                  <span className="block text-xs text-muted">
+                                    PSGC {r.code}
+                                    {r.code === selected?.code ? " · Selected place" : ""}
+                                  </span>
+                                )}
                               </th>
                               <td>
-                                {navigationOnly
-                                  ? "Not published at this level"
-                                  : income
-                                    ? (incomeClassLabel(r.value) ??
-                                      r.note ??
-                                      "No matched source record")
-                                    : (r.value ?? "Not reported")}
+                                {navigationOnly ? (
+                                  "Not published at this level"
+                                ) : income ? (
+                                  (incomeClassLabel(r.value) ??
+                                  r.note ??
+                                  "No matched source record")
+                                ) : r.value === null ? (
+                                  population ? (
+                                    "Unavailable — no accepted count"
+                                  ) : (
+                                    "Not reported"
+                                  )
+                                ) : population ? (
+                                  <>
+                                    {formatCount(r.value)}
+                                    <span className="block text-xs">
+                                      {populationAreaLabel(data.childLevel, r.code)}
+                                    </span>
+                                  </>
+                                ) : metric?.unit === "%" ? (
+                                  formatPct(r.value)
+                                ) : (
+                                  r.value
+                                )}
                               </td>
                               {(poverty || censusUncertainty) && !navigationOnly && (
                                 <td>
                                   {r.ciLow != null && r.ciHigh != null
-                                    ? `${r.ciLow}%–${r.ciHigh}%`
+                                    ? `${formatPct(r.ciLow)}–${formatPct(r.ciHigh)}`
                                     : "Not available"}
                                 </td>
                               )}
@@ -1008,6 +1298,11 @@ export function DatasetMapCard({
                         </tbody>
                       </table>
                     </div>
+                    {population && matchingAreas.length === 0 && (
+                      <p role="status">
+                        No matching areas. Clear the search or try another name or PSGC code.
+                      </p>
+                    )}
                   </details>
                   <p className="text-xs text-muted">
                     Source: {data.source}. Source date: {data.date ?? "Not provided"}. License:{" "}
@@ -1023,19 +1318,51 @@ export function DatasetMapCard({
       {metrics.length > 0 && (
         <p className="text-xs text-muted">
           Boundary context: existing self-hosted PSGC shapes, incomplete in some areas. Historical
-          boundary compatibility and a detailed basemap remain under review.
+          boundary compatibility and a detailed basemap remain under review. Boundaries: NAMRIA and
+          PSA via OCHA COD-AB (
+          <a className="underline" href={BOUNDARY_CREDIT.licenseUrl}>
+            {BOUNDARY_CREDIT.license}
+          </a>
+          ), adapted via{" "}
+          <a className="underline" href={BOUNDARY_CREDIT.supplier}>
+            faeldon/philippines-json-maps (MIT)
+          </a>
+          .
         </p>
       )}
       {exportError && <p role="status">{exportError}</p>}
       <div className="flex flex-wrap gap-4 text-sm underline">
-        <Link prefetch={false} href={mapHref(bhw ? { ...choice, view } : choice)}>
+        <Link
+          prefetch={false}
+          href={
+            mapHref(bhw ? { ...choice, view } : choice) +
+            listSearch +
+            (population ? populationSearchSuffix(choice, searchText) : "")
+          }
+        >
           {expanded ? "Share this map selection" : `Enlarge ${definition.title} map`}
         </Link>
-        {dashboard && (
+        {population && expanded && (
+          <Link href={populationCatalogReturnHref(choice, searchText)}>
+            Open Population details for this selection
+          </Link>
+        )}
+        {dataset === POVERTY_MAP && expanded && (
+          <Link href={povertyCatalogReturnHref(choice, listSearch)}>
+            Open Poverty details for this selection
+          </Link>
+        )}
+        {dashboard && !overviewPreview && (
           <Link
-            href={dashboard === "/bhw" ? (bhwOverviewReturnHref(choice) ?? dashboard) : dashboard}
+            href={
+              dataset === "nhfr-2026-09"
+                ? mapDetailsHref(choice, "nhfr")
+                : dashboard === "/bhw"
+                  ? (bhwOverviewReturnHref(choice) ?? dashboard)
+                  : dashboard
+            }
           >
-            Open dashboard
+            {dataset === "nhfr-2026-09" ? "Explore health facilities" : "Open dashboard"}
           </Link>
         )}
         {expanded && data && (

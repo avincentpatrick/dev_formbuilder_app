@@ -1,10 +1,15 @@
+import { nhfrOverviewHref, restoredNhfrMapHref } from "@/lib/catalog/nhfr-navigation";
+import { facilitySearchQuery } from "@/lib/facilities/search";
+import { restoredPopulationMapHref } from "@/lib/catalog/population-navigation";
+import { restoredPovertyMapHref } from "@/lib/catalog/poverty-navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { IconnectLogo } from "@/components/branding/iconnect-logo";
 import { parseCatalogParams, type CatalogParams } from "@/lib/catalog/navigation";
 import { CatalogContent } from "@/components/catalog/catalog-content";
-import { restoredBhwMapHref } from "@/lib/maps/catalog-return";
+import { bhwOverviewHref, restoredBhwMapHref } from "@/lib/maps/catalog-return";
 import { BhwMapReturnLink } from "@/components/bhw/map-return-link";
 import CatalogLoading from "./loading";
 
@@ -21,7 +26,27 @@ export default async function CatalogPage({
 }) {
   const params = await searchParams;
   const request = parseCatalogParams(params);
-  const returnMap = request?.dataset === "bhw" ? restoredBhwMapHref(params.mapState) : null;
+  if (request?.selection.mode === "all" && request.dataset === "bhw") {
+    // Preserve an invalid-context notice without forwarding arbitrary input.
+    redirect(
+      params.mapState !== undefined && !restoredBhwMapHref(params.mapState)
+        ? "/bhw?mapState="
+        : bhwOverviewHref(params.mapState),
+    );
+  }
+  if (request?.selection.mode === "all" && request.dataset === "nhfr") {
+    redirect(nhfrOverviewHref(params.mapState));
+  }
+  const returnMap =
+    request?.dataset === "nhfr"
+      ? restoredNhfrMapHref(params.mapState)
+      : request?.dataset === "population"
+        ? restoredPopulationMapHref(params.mapState)
+        : request?.dataset === "poverty"
+          ? restoredPovertyMapHref(params.mapState)
+          : request && (!request.dataset || request.dataset === "bhw")
+            ? restoredBhwMapHref(params.mapState)
+            : null;
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <header className="space-y-4">
@@ -35,11 +60,27 @@ export default async function CatalogPage({
         </p>
       </header>
       {params.mapState !== undefined && (
-        <BhwMapReturnLink href={returnMap} scopeNote="Catalog figures keep their own scope." />
+        <BhwMapReturnLink
+          href={returnMap}
+          datasetName={
+            request?.dataset === "nhfr"
+              ? "Health facilities"
+              : request?.dataset === "population"
+                ? "Population"
+                : request?.dataset === "poverty"
+                  ? "Poverty"
+                  : "BHW"
+          }
+          scopeNote="Catalog figures keep their own scope."
+        />
       )}
       {request ? (
         <Suspense key={JSON.stringify(request)} fallback={<CatalogLoading />}>
-          <CatalogContent request={request} />
+          <CatalogContent
+            request={request}
+            mapState={returnMap?.split("?")[1]}
+            facilitySearch={facilitySearchQuery(params.facilitySearch)}
+          />
         </Suspense>
       ) : (
         <section role="alert" className="rounded-xl border border-border bg-surface p-6">

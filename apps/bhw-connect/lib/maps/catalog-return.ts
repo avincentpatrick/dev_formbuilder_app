@@ -22,11 +22,21 @@ export function restoredBhwMapHref(raw: string | string[] | undefined): string |
   return choice && isBhw(choice) ? mapHref(choice) : null;
 }
 
-/** The overview keeps its national figures; the snapshot is only a way back to the map. */
+/** A selected map feature is the dashboard locality; otherwise use the visible scope. */
+export function bhwMapLocality(choice: MapChoice): Extract<CatalogSelection, { mode: "psgc" }> {
+  const code = choice.selected ?? choice.code;
+  const level = choice.selected
+    ? ({ 2: "region", 5: "province", 7: "citymun", 10: "barangay" } as const)[
+        code.length as 2 | 5 | 7 | 10
+      ]
+    : choice.level;
+  return { mode: "psgc", level: level ?? choice.level, code };
+}
+
+/** Open the shared dashboard at the selected map locality and preserve the full snapshot. */
 export function bhwOverviewReturnHref(choice: MapChoice): string | null {
   if (!isBhw(choice)) return null;
-  const query = new URLSearchParams({ mapState: mapHref(choice).split("?")[1] });
-  return `/bhw?${query}`;
+  return bhwLocalityHref(bhwMapLocality(choice), mapHref(choice).split("?")[1]);
 }
 
 /** Keep a validated map return snapshot when navigating back from comparison. */
@@ -50,4 +60,16 @@ export function bhwScopedCatalogHref(
 /** National methodology keeps its scope while carrying only validated return settings. */
 export function bhwNationalCatalogHref(raw?: string | string[]): string {
   return bhwScopedCatalogHref({ mode: "psgc", level: "national", code: "PH" }, raw);
+}
+
+/** Dashboard geography is explicit; map filters never change its figures. */
+export function bhwLocalityHref(
+  selection: Extract<CatalogSelection, { mode: "psgc" }>,
+  raw?: string | string[],
+): string {
+  const query = new URLSearchParams();
+  if (selection.level !== "national") query.set("location", `${selection.level}:${selection.code}`);
+  const restored = restoredBhwMapHref(raw);
+  if (restored) query.set("mapState", restored.split("?")[1]);
+  return query.size ? `/bhw?${query}` : "/bhw";
 }

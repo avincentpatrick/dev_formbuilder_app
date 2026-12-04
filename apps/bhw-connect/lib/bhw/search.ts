@@ -17,6 +17,18 @@ const aliases: Record<string, readonly string[]> = {
   "lgu accreditation": ["bhw.declared-accreditation"],
   "profile accreditation": ["bhw.profile-accreditation"],
   "years active": ["bhw.active-years"],
+  "honorarium amount": BHW_MEASURES.filter((s) => s.id.startsWith("bhw.honorarium-amount.")).map(
+    (s) => s.id,
+  ),
+  "combined honorarium": BHW_MEASURES.filter((s) =>
+    s.id.startsWith("bhw.combined-honorarium."),
+  ).map((s) => s.id),
+  "payment bands": ["bhw.combined-honorarium.bands"],
+  "training recency": BHW_MEASURES.filter((s) => s.id.startsWith("bhw.training-recency.")).map(
+    (s) => s.id,
+  ),
+  "joining waves": BHW_MEASURES.filter((s) => s.id.startsWith("bhw.cohorts.")).map((s) => s.id),
+  workload: BHW_MEASURES.filter((s) => s.id.startsWith("bhw.workload.")).map((s) => s.id),
   honorarium: BHW_MEASURES.filter((s) => s.id.includes("honorarium")).map((s) => s.id),
   training: BHW_MEASURES.filter((s) => s.id.includes(".training.")).map((s) => s.id),
   education: ["bhw.demographics.education"],
@@ -74,3 +86,11 @@ export const levelLabel: Record<GeoLevel, string> = {
   citymun: "City/Municipality",
   barangay: "Barangay",
 };
+
+/** Prefix/substring suggestions reuse the same canonical labels and aliases as full search. */
+export function suggestBhwMeasures(query: string) {
+  const text = normalize(query);
+  if (text.length < 2) return [];
+  const ids = new Set(terms.filter(([term]) => term.includes(text)).flatMap(([, ids]) => ids));
+  return BHW_MEASURES.filter((spec) => ids.has(spec.id)).slice(0, 4);
+}

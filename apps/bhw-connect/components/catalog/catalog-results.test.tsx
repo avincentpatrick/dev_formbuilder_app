@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { parseHTML } from "linkedom";
-import { CatalogDetails, CatalogResults } from "./catalog-results";
+import { CatalogDetails, CatalogResults, SourceDates } from "./catalog-results";
 import type { CatalogDataset, PublicCatalog } from "@/lib/catalog/types";
 import { summarizeCatalog } from "@/lib/catalog/summary";
 
 const dataset: CatalogDataset = {
   id: "nhfr",
-  title: "NHFR",
+  title: "Health facilities",
   category: "Facilities",
   state: "available",
   availableIndicators: 1,
@@ -191,15 +191,15 @@ it("gives each card and the dataset view its own full map, at the chosen place",
     renderToStaticMarkup(<CatalogDetails catalog={catalog([dataset])} dataset={dataset} />),
   ]) {
     const { document } = parseHTML(markup);
-    const link = document.querySelector('a[aria-label="Open full NHFR map"]');
-    expect(link?.textContent).toBe("Open full map →");
+    const link = document.querySelector('a[aria-label="Open full Health facilities map"]');
+    expect(link?.textContent).toBe(`Open full ${dataset.title} map →`);
     expect(link?.getAttribute("href")).toMatch(
       /^\/map\?dataset=nhfr-2026-09&.*level=region&code=01/,
     );
   }
 });
 
-it("opens BHW visuals from the all-location card while retaining scoped indicator links", () => {
+it("opens the same BHW visuals from national and scoped cards", () => {
   const bhw = { ...dataset, id: "bhw" as const, title: "BHW", detailHref: "/bhw" };
   const all = { ...catalog([bhw]), selection: { mode: "all" } as const };
   const national = parseHTML(
@@ -208,13 +208,54 @@ it("opens BHW visuals from the all-location card while retaining scoped indicato
   expect(national.querySelector("article h2 a")?.getAttribute("href")).toBe("/bhw");
   expect(
     [...national.querySelectorAll("article a")].some(
-      (a) => a.getAttribute("href") === "/catalog?mode=all&dataset=bhw",
+      (a) => a.textContent === "Open BHW overview →" && a.getAttribute("href") === "/bhw",
     ),
   ).toBe(true);
   const scoped = parseHTML(
     renderToStaticMarkup(<CatalogResults catalog={catalog([bhw])} locationName="Region I" />),
   ).document;
   expect(scoped.querySelector("article h2 a")?.getAttribute("href")).toContain(
-    "location=region%3A01&dataset=bhw",
+    "/bhw?location=region%3A01",
   );
+});
+
+it("reports each source license without inferring permission from missing metadata", () => {
+  const html = renderToStaticMarkup(
+    <SourceDates
+      dataset={{
+        ...dataset,
+        sources: [
+          { ...dataset.sources[0], slug: "licensed", license: "Example supplied terms" },
+          { ...dataset.sources[0], slug: "unknown", license: null },
+        ],
+      }}
+    />,
+  );
+  expect(html).toContain("License: Example supplied terms");
+  expect(html).toContain("Not supplied by source metadata");
+  expect(html).not.toContain("CC BY 4.0");
+});
+
+it("carries the original BHW map only through BHW available-card links", () => {
+  const bhw = { ...dataset, id: "bhw" as const, title: "BHW" };
+  const mapState =
+    "dataset=bhw-2025&indicator=bhw.active-years&level=region&code=07&selected=07306";
+  const document = parseHTML(
+    renderToStaticMarkup(
+      <CatalogResults
+        catalog={catalog([bhw, dataset])}
+        locationName="Region I"
+        mapState={mapState}
+      />,
+    ),
+  ).document;
+  for (const link of document.querySelectorAll('article a[href^="/catalog?"]')) {
+    const url = new URL(link.getAttribute("href")!, "https://example.test");
+    expect(url.searchParams.get("location")).toBe("region:01");
+    if (url.searchParams.get("dataset") === "bhw") {
+      expect(url.searchParams.get("mapState")).toContain("selected=07306");
+    } else {
+      expect(url.searchParams.has("mapState")).toBe(false);
+    }
+  }
 });

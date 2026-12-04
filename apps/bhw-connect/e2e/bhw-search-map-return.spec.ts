@@ -10,7 +10,7 @@ for (const width of [390, 1440]) {
     await page.goto(`bhw?${new URLSearchParams({ mapState })}`);
     const back = page.getByRole("link", { name: "Return to previous BHW map", exact: true });
     const original = await back.getAttribute("href");
-    const search = page.getByRole("searchbox", { name: "Search BHW places and indicators" });
+    const search = page.getByRole("combobox", { name: "Search BHW places and topics" });
     await search.fill("01 headcount");
     await search.press("Enter");
     await expect(page.getByRole("region", { name: "Search results" })).toBeVisible();
@@ -22,7 +22,9 @@ for (const width of [390, 1440]) {
     await search.fill("01");
     await search.press("Enter");
     await page.getByRole("link", { name: /^View BHW indicators for / }).click();
-    await expect(page.getByRole("heading", { name: "Dataset catalog", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Barangay Health Workers", exact: true }),
+    ).toBeVisible();
     await expect(back).toHaveAttribute("href", original!);
     await page.goBack();
     await search.fill("Compare 01 and 02 headcount");

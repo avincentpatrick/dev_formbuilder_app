@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { missingCebuShapes } from "./helpers/missing-cebu-shapes";
 
 test("an empty boundary collection keeps the table usable and finishes loading", async ({
   page,
@@ -61,11 +62,13 @@ for (const width of [390, 1440]) {
       "circles",
     );
     await expect(page.locator('[data-map-state="ready"]')).toBeVisible();
+    if (width < 1024)
+      await page.getByRole("button", { name: /map legend and reading guide/ }).click();
     await expect(page.getByRole("region", { name: "Circle size legend" })).toBeVisible();
     await expect(
       page.getByText("1 of 4 areas have no drawable shape.", { exact: false }),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Zoom in", exact: true }).click();
+    await page.getByRole("button", { name: "Zoom out", exact: true }).click();
     await page.getByRole("button", { name: "Reset map view", exact: true }).focus();
     await page.keyboard.press("Enter");
     await expect(page.locator(".maplibregl-ctrl-scale")).toBeVisible();
@@ -105,6 +108,7 @@ for (const width of [390, 1440]) {
 test("Region VII retains three HUCs with no shapes and scopes the return link", async ({
   page,
 }) => {
+  await missingCebuShapes(page);
   await page.route("**/api/dataset-map?**", (route) =>
     route.fulfill({
       json: {

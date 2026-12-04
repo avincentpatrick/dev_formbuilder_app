@@ -2,16 +2,12 @@ import Link from "next/link";
 import { BhwSearchForm } from "@/components/bhw/search-form";
 import { searchGeo, type GeoSearchResult } from "@/lib/db/search";
 import { bhwMeasureHref, levelLabel, parseBhwSearch } from "@/lib/bhw/search";
-import {
-  bhwOverviewHref,
-  bhwScopedCatalogHref,
-  restoredBhwMapHref,
-} from "@/lib/maps/catalog-return";
+import { bhwOverviewHref, bhwLocalityHref, restoredBhwMapHref } from "@/lib/maps/catalog-return";
 import { BhwMapReturnLink } from "@/components/bhw/map-return-link";
 import { parseComparisonSearch, publicPlace, type PlaceGroup } from "@/lib/bhw/comparison";
 import { ComparisonQueryResolver } from "@/components/compare/query-resolver";
 
-export const metadata = { title: "Search BHW places and indicators" };
+export const metadata = { title: "Search BHW places and topics" };
 
 export default async function BhwSearchPage({
   searchParams,
@@ -49,7 +45,7 @@ export default async function BhwSearchPage({
         <Link href={bhwOverviewHref(mapState)} className="underline">
           ← BHW overview
         </Link>
-        <h1 className="text-2xl font-semibold">Search BHW places and indicators</h1>
+        <h1 className="text-2xl font-semibold">Search BHW places and topics</h1>
         {returnPanel}
         <BhwSearchForm query={query} mapState={mapState} />
         <ComparisonQueryResolver
@@ -86,7 +82,7 @@ export default async function BhwSearchPage({
       <Link href={bhwOverviewHref(mapState)} className="underline">
         ← BHW overview
       </Link>
-      <h1 className="text-2xl font-semibold">Search BHW places and indicators</h1>
+      <h1 className="text-2xl font-semibold">Search BHW places and topics</h1>
       {returnPanel}
       <BhwSearchForm query={query.slice(0, 100)} mapState={mapState} />
       {intent.state === "unsupported" && (
@@ -155,7 +151,7 @@ export default async function BhwSearchPage({
                 <Link
                   prefetch={false}
                   className="underline"
-                  href={bhwScopedCatalogHref(
+                  href={bhwLocalityHref(
                     { mode: "psgc", level: place.geoLevel, code: place.geoCode },
                     mapState,
                   )}

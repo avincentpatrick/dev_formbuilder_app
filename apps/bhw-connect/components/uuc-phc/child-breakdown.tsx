@@ -1,9 +1,10 @@
-import Link from "next/link";
+import { formatPct } from "@/lib/format";
+import { EditionLink as Link } from "./edition-link";
 import { formatCount } from "@/lib/format";
 import type { UucPhcChild } from "@/lib/db/uuc-phc";
 
 function pctLabel(pct: number | null): string {
-  return pct === null ? "—" : `${pct}%`;
+  return formatPct(pct);
 }
 
 /**

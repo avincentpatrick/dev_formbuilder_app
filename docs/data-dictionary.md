@@ -580,6 +580,7 @@ Reusable single-question blueprints — carried forward as a confirmed-good reus
 | `default_hint` | `text` | Yes | `NULL` | No | — |
 | `default_config` | `jsonb` | No | `'{}'` | No | Blueprint copied onto a new `form_fields.config` row when inserted from the library. |
 | `default_validations` | `jsonb` | No | `'[]'` | No | Blueprint array of validation-rule shapes copied into new `form_field_validations` rows on insert. |
+| `default_appearance` | `varchar(60)` | Yes | `NULL` | No | Copied onto the new `form_fields.appearance` on insert, and captured from it on "save to library" — **added by `M262`** (`R-f8893952`); before it a question saved "side by side" came back one per line. Same shape as `form_fields.appearance`, no `CHECK`: an ODK appearance an XLSForm import kept is carried as stored. |
 | `usage_count` | `integer` | No | `0` | No | Incremented each time the item is inserted into a form; carried forward from legacy. |
 | `is_active` | `boolean` | No | `true` | No | Soft on/off switch, preferred over deletion so `usage_count` history/analytics survive retiring an item. |
 | `created_by` | `uuid` | Yes | `NULL` | No | FK to `users.id` (external); `NULL` for system-seeded items. |

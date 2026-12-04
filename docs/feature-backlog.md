@@ -13006,9 +13006,21 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `XlsformImportTest` asserts that `rating` comes back as `single_select`. The remedy is to move `likert_scale` into
   the summary's lossy list and say so in its table row. **Not live**. Filed by `M130`. **Tier: during-testing.**
 
-- **`nit` · Saving a question to the field library drops its appearance.** Found by `M130` while verifying
+- ✅ **CLOSED BY `M262` (2026-12-05) — ****`nit` · Saving a question to the field library drops its appearance.** Found by `M130` while verifying
   `R-6c76bed2`. `FieldLibrary::toBlueprintField()` writes `appearance` as null, so a choice question saved with a
-  layout comes back from the library one per line. **Live.** Filed by `M130`. **Tier: during-testing.**
+  layout comes back from the library one per line. **Live.** Filed by `M130`. **Tier: during-testing.** ✅ **CLOSED BY `M262` (2026-12-05) — a column, captured and given back:**
+  - **The row named half the cause.** The capture dropped it too: `fromField()` never read the serializer's `appearance`, and `field_library` had no column to keep it in. The insert half (`SchemaBlueprintMaterializer::materializeField()`) already carried one.
+  - **What changed:** `field_library.default_appearance` (migration `2026_08_17_000154`, additive, nullable `varchar(60)` like `form_fields.appearance`), captured by `fromField()` and given back by `toBlueprintField()`. A column, not a key in `default_config`, which the materializer copies into the field's `config`. An imported ODK appearance the builder does not offer is carried as stored.
+  - **Proved:** `FieldLibraryMapperTest`, 5 new cases, red first. Two mutants, each caught: `toBlueprintField()` back to `null`, and `fromField()` dropping the capture.
+  - **Not fixed, filed:** the API's library `store` takes no appearance (the row below, `before-launch`).
+
+- **`nit` · A question-library item written through the API cannot carry an appearance.** Found by `M262` while
+  closing `R-f8893952`. `FieldLibraryApiController::store()` writes the `default_*` columns from
+  `StoreFieldLibraryRequest`, which has no appearance field, so an item an integrator authors always inserts one
+  choice per line. The builder's "save to library" keeps one since `M262`. The remedy is one optional, validated field
+  in the request and the controller, plus the generated contract. **Live**: reachable by any token with
+  `write:forms` on a plan with the `field_library` feature. Filed by `M262`. **Tier: before-launch.** No tester uses the API, and the contract (`openapi.json`) is
+  edited by three held PRs (#625, #644, #645).
 
 - **`minor` · The sync manifest's `media_refs` stays empty although a form can now carry images that must be cached
   to render offline.** Found by `M130` while verifying `R-c9f50df2`. `SyncManifestResource` emits `media_refs` as
@@ -13598,13 +13610,17 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   list for the reorder rules. **Live.** It needs a refused save on one of those routes, which a length overrun reaches.
   Filed by `M146`. **Tier: during-testing.**
 
-- **`nit` · The CSV and XLSX export orders rows by `id` ascending, so a response resumed from a draft sits by when it
+- ✅ **CLOSED BY `M262` (2026-12-05) — ****`nit` · The CSV and XLSX export orders rows by `id` ascending, so a response resumed from a draft sits by when it
   was started while its Submitted column says when it was sent.** Found by `M146` while fixing the same order in the
   inbox (`R-cf423290`): `SubmissionExporter::stream()` reads `->orderBy('id')`, and a promoted draft keeps the id its
   first save minted. The inbox, the form hub's recent panel and global search now order through
   `Submission::scopeOrderBySubmitted()`; the export was left out of that row because `SubmissionExporter.php` was
   another row's file in the same batch (`D13`). The remedy is one line, `->orderBySubmitted('asc')`, which the two
-  partial indexes serve as they serve the inbox. **Live.** Filed by `M146`. **Tier: during-testing.**
+  partial indexes serve as they serve the inbox. **Live.** Filed by `M146`. **Tier: during-testing.** ✅ **CLOSED BY `M262` (2026-12-05) — the one line, plus one snapshot, without which the one line was a new defect:**
+  - **The one line alone repeats a row and drops another.** `lazy()` pages by `LIMIT … OFFSET …` under read committed, so each page takes its own snapshot. That was safe for `id`, which never moves; `submitted_at` does. Measured with two connections over a scratch table: a response sent mid-export, or a draft sent mid-export, read one draft twice and never reached another row. Under repeatable read nothing repeated or went missing.
+  - **What changed:** `->orderBySubmitted('asc')` (sent order, drafts last) and the stream's transaction opened at repeatable read, by `TemplateService`'s guard. Run once against the dev database at transaction level 1: the statement runs first and the stream reads at `repeatable read`, with 279 sent rows then 26 drafts.
+  - **"Which the two partial indexes serve" was false, and harmless.** The export includes drafts, and both indexes skip them. `EXPLAIN` gives both orders the same plan (the `(tenant_id, form_id)` index, then a sort), so nothing is lost.
+  - **Proved:** `SubmissionExportTest`, 2 new cases, red first. Two mutants, each caught: back to `orderBy('id')`, and `orderBySubmitted('desc')`. The isolation level cannot be seen under RefreshDatabase, as `TemplateSnapshotIsolationTest` records for its twin.
 
 - **`nit` · `forms-folders-axe.spec.ts`'s empty-folder case fails about one run in six locally, on a different
   project each time, waiting five seconds for "No matching forms" after the folder select.** Found by `M146` running

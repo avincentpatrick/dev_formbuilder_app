@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.30.3",
+        "title": "Saved questions keep their layout, and exports follow the order responses were sent",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A question you save to the question library now keeps its layout. A choice question set to \"Side by side\" or \"In columns\" comes back that way when you add it to a form again. Before, it always came back one choice per line."
+            },
+            {
+                "kind": "fixed",
+                "text": "When you export responses to CSV or Excel, they are now listed in the order they were sent, oldest first. A response someone finished from a saved draft sits where it was sent, not where it was started. Drafts that were never sent come last."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

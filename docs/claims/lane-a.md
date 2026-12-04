@@ -16,7 +16,366 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder)
+## HELD — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them; and `D238`, the repository policy that lets Boundary start (m261-htaccess-unproved-signed-urls) — BUILT AND HELD: PR #653, CI 47026770846 green but for the Symfony audit `M254` clears, Boundary 47028122187 green
+
+**BUILT AND HELD (2026-12-03): PR #653, cut from main, held for the next merge point and merged last, after #652.**
+- **CI:** run 47026770846 on `d588a09a`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5.
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. They run when this branch takes the trunk after #646 merges.
+  - The first run, 47018701345 on `c5f526ad`, read the same. A second, from a close and reopen, was cancelled by the push that recorded `D238`.
+  - **Boundary:** 47028122187, green (5 steps), started by an edit to the PR's description after the policy existed.
+- **Built:** every claimed file was edited, and no others. The claim was extended once, pushed to main as `73be081a` before either new file was opened for editing: `docs/claims/decisions.md` and ADR-0024, for `D238`.
+  - `public/.htaccess`: an eight-line `#` header at the top. No directive changed.
+  - `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new, 2 cases): the header and the paths it names, and a sha256 pin of the directive lines.
+  - The threat model's §6 row, `technical-architecture.md` §5 row 6 and its diagram edge, and ADR-0002's *Object storage* row: one line for one line. `AttachmentController`'s docblock: `User.php:146` became `:198`.
+  - Both rows closed. `R-0cf250fa`'s own `public/.htaccess:24` re-pointed to `:32`. Filed `staging-judge-no-status` (during-testing) and `local-disk-serve-routes` (before-launch).
+  - `D238` recorded, and a consequence added to ADR-0024. The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: the header case failed before the header existed. The pin passed before and after, as a guard.
+  - Two mutants through `scripts/mutate.php`, each caught by its own case and the file's sha256 restored:
+    - `[L,R=301]` changed to `[L,R=302]`, caught by the pin;
+    - the header's "ships unproved" clause replaced with ", AND THAT IS FINE", caught by the header case.
+  - The `/storage` routes, measured in the container: `route:list --path=storage` lists `storage.local` (`GET`) **and** `storage.local.upload` (`PUT`). An unsigned request to each answered 403 on the central host and on a workspace host, and nothing was written. `attachments.show`'s middleware was read off `route:list -v`.
+  - In the container: `tests/Feature/Deploy` and `tests/Feature/Docs`, 317 passed and 5 skipped. The 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom. After `D238`, `BacklogProvenanceTest`, `PipelineLintControlsTest` and `RetierPayloadTest`: 117 passed.
+  - On the host, all clean:
+    - bare Pint;
+    - `preflight --with-gates --with-pint`;
+    - `tracker-lint`, `pipeline-lint`;
+    - `citation-liveness-lint`: ledger tier 16 rotten, ceiling 16, unchanged;
+    - `state.php --check`;
+    - PHPStan over the changed controller: 0 errors.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**.
+  - *"Two mutants, each caught"* **held**. The second changed shape: `mutate.php` refuses an empty replacement token, so the clause was softened rather than deleted.
+  - *"Deploy and Docs stay green"*, *"host gates green"*, *"PHPStan cannot move"* and *"no Vitest or E2E reached"* all **held**. CI's E2E ran green anyway.
+  - *"CI green but the Composer audit"* **held** on both runs.
+  - **The one I most expected to be wrong, the citations, was wrong in the other direction:** nothing broke. The only line citation into `public/.htaccess` outside `docs/claims/` was in the row being closed, and it was re-pointed by hand. The ledger tier did not move.
+  - **Not predicted:**
+    - **Boundary would not start.** GitHub began enforcing a default block on `pull_request_target` in public repositories on 2026-12-02. Runs 47018701032, 47025127904 and 47026765891 ended in `startup_failure`, and a failed startup cannot be re-run. The run page's annotation named the cause.
+    - Asked as `D238`, the user chose A and added repository policy 20084 in the GitHub UI. Read back through the API, it is active, includes `.github/workflows/boundary.yml` only, and allows `pull_request_target` only. It applies to every PR from here on, held ones included.
+    - The local disk's `serve` also registers a `PUT` upload route. The plan expected only the `GET`.
+    - `mutate.php` refused a target with uncommitted changes, so the header and test were committed before the mutants ran.
+    - The background CI watcher died on one `error connecting to api.github.com`. The run itself had completed and was read directly.
+- **Extended 2026-12-04 by `M254` (`R-df832ba9`):** `c70447b3` puts `// gitleaks:allow` on the `HTACCESS_DIRECTIVES_SHA256` line. The constant is the sha256 of `public/.htaccess`'s directive lines, not a secret, and the secret scan reported it in `2ddb03a3`. Every pull request's full-history clone fetches this branch, so that one commit reddened them all, jongsky25's #654 first. `M254`'s fingerprint on the trunk covers `2ddb03a3`; this allow covers the line in this branch's squash merge, which no fingerprint can name in advance. A local gitleaks v8.21.2 scan reads `c70447b3` clean. Before its merge point the branch takes the trunk and needs a fresh run.
+
+Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-dazzling-sparrow-of-c3b3bd97-f677-4ae0-a2ef-957ab077d069.md`).
+Branch `m261-htaccess-unproved-signed-urls`, cut from origin/main at `6ba1779c`, PR into main, held green for a merge point (`D137`) and merged last, after #652.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, all Resolved or Confirmed working), so there was nothing to triage.
+Rows, the first two ready rows of the during-testing tier that no held PR closes, that need no input from the user, and whose files no held PR edits. They are grouped under `D13`: no file is edited for both.
+- `R-0cf250fa`, *"`public/.htaccess` is tracked, is read by exactly one deployment, and is exercised by no gate in any environment."*
+- `R-77d8bbff`, *"`docs/security-threat-model.md` says attachment reads go through server-generated signed URLs, and nothing about that read is signed."*
+
+Skipped ready rows above and between them:
+- Rows 1–28 of the line: as `M260`'s claim lists them, then `R-593e29cd` (held #652).
+- `R-6f7cc72f` (the first-boot steps leave `LOG_LEVEL=debug`): its premise (what the box's `.env` holds, how large the log is) and its real fix (`.env` plus `config:cache`) are both on the box, so it needs the user. It could ride the `.env` window of #645's box-switch sitting.
+- `R-7d0853f5` (a decision that re-tiers a row): its own text says it is vacuous until an open decision names a row, and there are no open decisions.
+- `R-7f042923` (the NUL byte): `useFormRuntime.ts` is edited by held #597, #610, #626 and #631.
+- `R-1c31e7cf` (a calculated question inside a repeat): `SemanticValidator` and its TypeScript twin are edited by held #597.
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 19 held branches, and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- `R-0cf250fa`:
+  - *"The local stack is nginx (`docker/nginx/default.conf`), there is no Apache in `docker-compose.yml` or anywhere under `docker/`"* — **held.** `docker/` holds `Dockerfile`, `e2e`, `nginx`, `php` and `postgres`; `docker-compose.yml` names Apache only in a comment about Laragon's own.
+  - *"`DeployMaintenanceGuardTest.php` already records that there is none in CI either"* — **held**: its header's "WHAT IS NOT GATED HERE" names the `.htaccess` arm. CI's E2E boots `php artisan serve`.
+  - *"the front-controller rule at `public/.htaccess:24`"* — **held**: `RewriteRule ^ index.php [L]`.
+  - `M217`'s amendment, *"that line is exercised, from outside and at night, by `scripts/staging-headers-judge.php`"* — **held**: `X-Content-Type-Options` is judged on `/robots.txt` and `/favicon.ico` only.
+- `R-77d8bbff`:
+  - *"The read is session authentication plus `can:view,attachment`, through a policy that resolves the attachment's kind and owner"* — **held**, plus the scan-status 409 in `AttachmentController::show()`.
+  - *"the repository holds one signed URL, for e-mail verification"* — **held**: `URL::temporarySignedRoute` in `User::sendEmailVerificationNotification()`. `app/` and `routes/` have no `temporaryUrl` and no signature check.
+  - **Next to the citation:** `AttachmentController`'s docblock places that URL at `User.php:146`. It is now at `:198`.
+
+### Premise verified
+- `R-0cf250fa`:
+  - **"Read by exactly one deployment"** — **held, with the host renamed.** The testing box's vhost (now `iconnect.com.de`, `D216`) has `AllowOverride All` on the app's public folder. After #645, only the Collection vhost will read it: the portal vhost is `AllowOverride None` in the 2026-12-01 rehearsal configuration.
+  - **"Exercised by no gate"** — **held for the rewrite rules, which is the half the row is about.**
+    - The nightly judge asserts no status. It counts a 4xx as a real measurement, and the vhost's own `X-Robots-Tag` and HSTS ride on any response. A broken front-controller rule would turn `/login` into Apache's own 404, and the judge would still pass.
+    - `deploy.ps1` has no health probe.
+- `R-77d8bbff`: **the row is a floor.** The same claim is made in three more places, none of which a held branch edits at those lines:
+  - `docs/architecture/technical-architecture.md` §5 row 6 (*"every presigned URL is generated per-request"*);
+  - the same document's diagram edge *"Stores/retrieves files via signed URLs"* (held #568 edits only §9 there);
+  - `docs/adr/0002-multi-tenancy-shared-db-rls.md`'s *Object storage* row.
+- **What really stops a guessed object URL, measured:**
+  - Attachments sit on the `local` disk, rooted at `storage/app/private`, outside the web root.
+  - Keys are `tenants/{tenant_id}/{kind}/{Ym}/{uuid}.{ext}` (`AttachmentStorageService`).
+  - That disk sets `'serve' => true`, so Laravel registers its own `/storage/{path}` route. `ServeFile` refuses an unsigned request (404 in production) unless the disk's visibility is public, and it is not. The app never mints such a URL, so the route is surface with no use. It is filed as its own row, not fixed here.
+
+### Remedy verdict
+- `R-0cf250fa`: **the row's second arm**, a header in the file saying it is unexercised and that a change ships unproved. A test makes the header hold: it pins the directive lines, so a change to them fails until someone deliberately updates the pin.
+  - The first arm (an Apache in CI) is out while held #625 edits `ci.yml`.
+  - Teaching the nightly judge a status on its PHP probes is out while held #645 edits the judge.
+  - That follow-up is filed as a row.
+- `R-77d8bbff`: the row names no remedy, and **the one its evidence implies is taken: say what the read really is.**
+  - The threat model's row is a statement of what holds today, so it is rewritten.
+  - The architecture document and ADR-0002 record a design, so each gets an in-place "not built as described" note: `D38`'s convention, in the shape of `M46`'s notes on ADR-0002.
+  - Each edit is one line for one line.
+
+Files: `public/.htaccess`, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new), `app/Http/Controllers/Tenant/AttachmentController.php` (docblock only), `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces.
+**Extended 2026-12-03, before either file was opened for editing:** `docs/claims/decisions.md` and `docs/adr/0024-second-application-under-one-host.md`, and `D238` spent (free on main and on all 19 held branches, whose highest is `D237`).
+- **Why:** CI 47018701345 on `c5f526ad` matched the prediction: every job green with real step counts (E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5), and Static analysis (32) red at the Composer audit alone, which #646 clears.
+- **Boundary would not start.** Runs 47018701032 and 47025127904 (the second after a close and reopen) both ended in `startup_failure`, with no jobs. The run page's annotation: *"GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."* GitHub's doc dates the enforcement to 2026-12-02, after #652's green Boundary run at 20:41 UTC.
+- Asked in this session as `D238`. The user chose A: a repository Actions policy that allows `pull_request_target` for the Boundary workflow only. The user adds it; this increment records the decision and an ADR-0024 consequence, then re-runs Boundary on #653.
+Prediction:
+- The new Pest file is red first (no header), then green.
+- Two mutants, each caught: one directive changed (`R=301` to `R=302`), caught by the pin; the header's "ships unproved" sentence removed, caught by the header case.
+- `tests/Feature/Deploy` and `tests/Feature/Docs` stay green, apart from the known `SuiteCollectionFloorTest` bind-mount phantom.
+- Bare Pint, the host lint gates and `state.php --check` are green.
+- PHPStan cannot move: `app/` changes only in a docblock.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears. No `VERSION` bump: no tester sees either change.
+- **Most likely to be wrong:** the citations. The header moves `public/.htaccess:24`, and the backlog may cite a threat-model or ADR-0002 line that `citation-liveness-lint` then reads differently.
+
+## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI 46966082720 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-03): PR #652, cut from main, held for the next merge point and merged last, after #651.**
+- **CI:** run 46966082720 on `4c283e60`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46966083521 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
+  - **The first run was lost to an outage.** At 17:37 UTC on 2026-12-02, githubstatus.com read Actions `major_outage` (*"Incident with Webhooks and Actions"*), and the opened event never produced a run. Three hours later GitHub read *All Systems Operational* and the PR still had no run. Closing and reopening the PR (a comment on it says why) started both workflows within seconds.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `RefreshOneConnectionJob`: a plain `?string $queuedForExpiry = null`, set from an optional `CarbonInterface` constructor argument as an ISO-8601 Zulu string to the second, and passed parsed to `refreshNow()`.
+  - `ConnectionTokenRefresher`: `refreshNow(..., ?Carbon $queuedForExpiry = null)` returns `false` when the grant's `token_expires_at` is later than the carried expiry. `sweep()` and `handOff()` pass the expiry they read.
+  - `DeliverConnectorMessageJob`: the pre-flight passes the expiry it read.
+  - `SlackConnector`: docblock only; it names `D237`.
+  - ADR-0009 §D6: an `M260` amendment after `M95`'s.
+  - `tests/Feature/Connectors/RefreshStandsDownTest.php` (new, 6 cases).
+  - Both rows closed and `D237` recorded. Two citations in `docs/feature-backlog.md` that this change moved were re-pointed (see below). The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: the 4 cases that test the change failed before it (two deliveries made 2 exchanges; the sweep and hand-off jobs each sent; the no-expiry case had no property). The 2 guards passed before and after, as designed. Then 6 of 6.
+  - `tests/Feature/Connectors` in the container: 275 passed.
+  - Five mutants through `scripts/mutate.php`, each caught and each file's sha256 restored:
+    - the stand-down removed, caught by the three stand-down cases;
+    - the comparison widened to `greaterThanOrEqualTo`, caught by both guards and the delivery case;
+    - the sweep passing `null`, caught by the sweep case only;
+    - `handOff()` passing `null`, caught by the hand-off case only;
+    - the delivery pre-flight passing `null`, caught by the delivery case only.
+  - Gates and checks:
+    - bare Pint on the host: passed;
+    - PHPStan on the host: 0 errors, with `vendor` at the lock's Laravel 13.42.0; the container run over the four changed files: OK. The container's whole-tree run reads 54, the known Larastan phantom;
+    - `job-payload-lint`: passed (35 job classes);
+    - `preflight --with-gates --with-pint`, `tracker-lint`, `pipeline-lint` and `state.php --check`: all clean;
+    - `tests/Feature/Docs` in the container: 264 passed and 5 skipped. The 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom.
+  - No Vitest or E2E is reached.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**: the 4 change cases were red, and the 2 guards were green before, as they are meant to be.
+  - *"Five mutants, each caught"* **held**, but the second mutant changed with the design (next point).
+  - **The Remedy verdict's one-second margin was wrong.** I measured `timestamptz(0)` and Postgres's rounding before the claim, and concluded that "moved forward" had to mean at least one second later. Measured after the claim, `Connection::getDateFormat()` is `Y-m-d H:i:s`: Eloquent truncates microseconds before Postgres sees a value, so a model's expiry and the stored one agree to the second, and Postgres's rounding reaches only raw-SQL writes. A plain "later" is exact, and the margin was dropped. The mutant meant to remove the margin became "the comparison widened", which the guards catch.
+  - *"PHPStan can move and stays at zero"* **held** on the host.
+  - *"No Vitest or E2E"* **held**.
+  - *"CI green but the Composer audit"* **held**, on the re-triggered run.
+  - The one I most expected to be wrong, **the delivery pre-flight case**, was **right** on the first run: `runConnectorDelivery`'s factories reach the pre-flight, and two deliveries queued two jobs.
+  - **Not predicted:**
+    - `citation-liveness-lint` went to 17 over its ceiling of 16, because the new pre-flight comment moved `DeliverConnectorMessageJob.php:382-383` onto a blank line. It was re-pointed to `:387-388`.
+    - A second citation the lint cannot see: `RefreshOneConnectionJob.php:77`, the lock, had drifted onto the new property's docblock. It was found by grepping every doc citation into the four changed files, and re-pointed to `:98`.
+    - The GitHub Actions outage, and that recovery would not replay the lost opened event: the PR needed a close and reopen.
+    - One harness slip: a `\\$id` in a double-quoted bash path made `mutate.php` abort on a missing token file before writing anything. It was re-run with forward slashes.
+
+Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-partitioned-oasis-of-672a131f-52a9-46e3-a432-e1a2d1cd4c00.md`).
+Branch `m260-refresh-stands-down`, cut from origin/main at `7eaf68c5`, PR into main, held green for a merge point (`D137`) and merged last, after #651.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, all Resolved or Confirmed working), so there was nothing to triage.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-593e29cd`, *"The token refresh re-check cannot stop a redundant rotation."*
+
+Skipped ready rows above it:
+- Rows 1–22 of the line: the twenty `M258`'s claim lists, for the reasons it gives, then `R-38ba2f94` (held #650) and `R-72af89da` (held #651).
+- `R-23f29a9e` (`ocr-printed-run-answer`): its remedy gives the reader each printed string's place, and those strings are built and passed by `PrintedFormMatcher.php`, which held #589 (`M245`) edits.
+- `R-f1871e53`: closed by held #610 (and carried by #626 and #631). `R-24ec82a6`, `R-ea0cc482` and `R-7e134c37`: closed by held #580.
+- `R-1eaa6e8d` (Slack posts twice after a lost answer): `M5` declined its fix on the merits, so its only remaining work was a disposition. Asked in this session as `D237`; the user chose to close it as accepted. It closes in this increment, with a docblock-only change to `SlackConnector.php`.
+- `R-387dd26e` (the SSO domains card): it needs new routes in `routes/tenant.php` (held #589, #625, #645) and audit labels beside `AuditLogPresenter.php` (held #625).
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 18 held branches, and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- *"`ConnectionTokenRefresher::refreshNow()` re-checks `needsRefresh()` against `connectors.refresh_lead_seconds`, which defaults to 7200 seconds"* — **held.** `config/connectors.php` defaults it to 7200, and `.env.example` sets no `CONNECTOR_REFRESH_LEAD_SECONDS`.
+- *"Google and Airtable issue one-hour access tokens"* — **held.** The factories' `googleSheets()` and `airtable()` default to 3600, and the config's own comment says so.
+- *"The hourly sweep therefore rotates every such grant on every run"* — **held**, and **by design**: `routes/console.php` runs the sweep `hourly()`, and a one-hour token renewed at one sweep is dead before the next. This increment leaves that cadence alone.
+- *"a duplicate `RefreshOneConnectionJob` rotates it once more"* — **held**: the job's lock only serialises two runs, and the second run's re-check is always true.
+- *"Airtable invalidates the previous refresh token on each renewal"* — **held**: `AirtableConnector`'s bullet 3.
+- **The row understates itself.** It names the sweep and "a duplicate". There are three dispatchers, and the third has no dedupe at all:
+  - `sweep()`, once per due grant;
+  - `handOff()` (`handOffIfDue()`, `handOffAfterRejection()`), which suppresses a repeat for 120 s through a cache key;
+  - `DeliverConnectorMessageJob`'s pre-flight, which dispatches one job **per delivery** that finds the grant inside 120 s of expiry. N deliveries queued near expiry make N jobs, and today every one of them rotates.
+
+### Premise verified
+- **Who owns it:** Meridian's connectors, in `app/`. BHW Connect has no OAuth connectors, and `apps/` is out of reach anyway.
+- **A second copy:** none. `RefreshOneConnectionJob` is the only caller of `refreshNow()` outside one test (`AirtableOAuthFlowTest`), and `refreshNow()` is the only path to a rotation.
+- **Reach on the testing server:** it needs a Google Sheets or Airtable connector configured on the box (`deployment-infrastructure.md` §4.1). Whether the box sets those keys is not visible from here. The liveness verdict stays **Live**, because any deployment that configures one reaches it.
+- **What the row carved out:** nothing, but its first sentence blames the hourly rotation, which one-hour tokens require. The redundant rotations are the ones whose grant was renewed between the judgement that it was due and the job's run.
+- **Overlap:** no held branch edits `RefreshOneConnectionJob.php`, `ConnectionTokenRefresher.php`, `DeliverConnectorMessageJob.php` or `SlackConnector.php`. Held #625 edits `docs/adr/0009-oauth-connector-token-custody.md`, but only in Context §5 and References; this increment adds a note in §D6.
+
+### Remedy verdict
+**The row's first option, "re-check against `last_refreshed_at`", taken in its exact form: the job carries the `token_expires_at` its dispatcher saw, and stands down when the grant's expiry has since moved forward. The second option, "a lead shorter than a token's life inside the job", is rejected:** a grant renewed just before a sweep would then expire before the next one, and fall to the 120 s delivery guard.
+- **Why the expiry and not `last_refreshed_at`:**
+  - The expiry is never null on a due grant, because all three dispatchers require it. `last_refreshed_at` is null on a grant that was never renewed, which would need a third "not known" state.
+  - It is the field the due-judgement reads, so it is exactly what "renewed since" means.
+  - It also catches a stale read: a delivery that loaded the row just before another job's renewal committed.
+- **Measured before the test:**
+  - `connections.token_expires_at` and `last_refreshed_at` are `timestamptz(0)` (`information_schema`, `datetime_precision` 0).
+  - Postgres **rounds** to the second: `10:00:00.7` is stored as `10:00:01`, `.4` as `10:00:00` and `.5` as `10:00:01`. An expiry held in memory with microseconds can therefore read up to half a second **earlier** than the stored one. So "moved forward" must mean **at least one second later**, never merely later.
+  - A payload queued before the deploy has no carried expiry. PHP 8.4.27 restores a property missing from the payload to its declared default, so a plain `?string $queuedForExpiry = null` (not a promoted `readonly`) comes back `null`. `SerializesModels::__unserialize` skips keys that are absent, which keeps that default. `null` means "check the lead only", today's behaviour.
+  - The value is carried as an ISO-8601 string, not a Carbon: `TenantAwareJob`'s §D5 and `scripts/job-payload-lint.php`'s R3 allow scalar payloads only.
+
+Files: `app/Jobs/Connectors/RefreshOneConnectionJob.php`, `app/Services/Connectors/ConnectionTokenRefresher.php`, `app/Jobs/Connectors/DeliverConnectorMessageJob.php`, `app/Support/Connectors/Providers/SlackConnector.php` (docblock only), `tests/Feature/Connectors/RefreshStandsDownTest.php` (new), `docs/adr/0009-oauth-connector-token-custody.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/adr/0009-oauth-connector-token-custody.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D237` (free on main and on all 18 held branches, whose highest is `D236`); nothing from the migration or ADR namespaces.
+Prediction:
+- The new Pest file is red first: two jobs for one grant make two exchanges, and no dispatcher carries an expiry. Then green.
+- Five mutants, each caught: the stand-down removed; the one-second margin dropped to zero (caught by the in-memory-microseconds case); the sweep, the delivery pre-flight and `handOff()` each passing `null`.
+- `tests/Feature/Connectors` stays green, including `ConnectorTokenRefreshTest` and `AirtableOAuthFlowTest`.
+- Bare Pint and the host lint gates are green, `job-payload-lint` among them.
+- PHPStan can move, because `app/` changes, and stays at zero errors.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears. No `VERSION` bump: no tester sees a token rotation.
+- **Most likely to be wrong:** the delivery pre-flight case. `DeliverConnectorMessageJob` reaches its pre-flight only after its own subscription, payload and lock checks, and a test that sets all of them up may find another early return first.
+
+## HELD — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume) — BUILT AND HELD: PR #651, CI 46865097316 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #651, cut from main, held for the next merge point and merged last, after #650.**
+- **CI:** run 46865097316 on `2830fd09`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46865097951 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `SuperAdminService`: `INVITATION_WINDOW_DAYS = 7`.
+    - `invitationCounts()` is one aggregate over `tenant_users`.
+    - `listTenants()` gains `invitations_recent` through `recentInvitationsByTenant()`: one transaction that adopts each workspace in turn and restores the saved pair in a `finally`.
+    - `tenantSnapshot()` gains `invitations`, read inside its adopted closure.
+  - `TenantDetailPresenter` passes `invitations: {window_days, recent, pending}`; `components/admin/types.ts` types it.
+  - `admin/TenantDetail.vue`: an Invitations subsection after "This period", outside `usage.available`. It has a note, then two compact stat tiles (`mail`, `clock`).
+  - `admin/Tenants.vue`: a sortable, end-aligned "Invited (7 days)" column.
+  - `tests/Feature/Admin/InvitationVolumeConsoleTest.php` (new, 8 cases), and two cases in `admin/tenant-detail.test.ts`.
+  - The threat model's `D33` entry now says where the count is and what it cannot see.
+  - The row closed; `R-28df7190` (`invitation-resend-uncounted`, `nit`, **before-launch**, **Live**) filed. The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: 8 of 8 failed before the change, then 8 of 8 passed. `tests/Feature/Admin` in the container: 149 passed.
+  - Vitest, `tenant-detail.test.ts`: 23 of 23.
+  - Six mutants, each caught and each file's sha256 restored:
+    - the window constant at 70 (six cases, five of them through the echoed `window_days`);
+    - the query's window alone at 70, caught by the window case only;
+    - the `status = 'invited'` filter dropped, caught by the accepted-and-declined case;
+    - `applyLocal` pinned to the first workspace, caught by the two-workspace case;
+    - the `finally` restore dropped, caught by the context-leak case only;
+    - the tiles given `v-if="usage.available"` on a throwaway branch, caught by the no-plan Vitest case only.
+  - Gates and checks:
+    - bare Pint on the host: passed;
+    - PHPStan on the host: 0 errors, with `vendor` at the lock's Laravel 13.42.0; the container run over the two changed files: OK;
+    - `vue-tsc`: clean;
+    - `preflight --with-gates --with-pint`, `tracker-lint` and `state.php --check`: all clean.
+  - E2E, local: `list-layout.spec.ts` "the console workspace page" (desktop) 1 passed. `admin-console-axe.spec.ts` was not run, because it opens only `/admin/settings` and `/admin/feedback`.
+  - Both pages were screenshotted in a real browser at 1440 and 375 through a temporary, uncommitted look spec. After the first look, the note moved above the tiles, as "This period"'s is.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**.
+  - *"Four mutants, each caught"* **held**, and became six. The window mutant reddened five more cases than the window case, through the echoed `window_days`, so a narrower query-only mutant was added; the window case alone caught it.
+  - *"PHPStan can move and stays at zero"* **held**.
+  - *"`admin-console-axe.spec.ts`"* was **wrong**: that spec never opens the tenant pages, so it was not run.
+  - *"CI green but the Composer audit"* **held** on the first run.
+  - The one I most expected to be wrong, **the list's per-workspace switch**, was **right**. It was measured before the test and then pinned by two mutants.
+  - **Not predicted:** the context-leak case's first form asserted the GUC reads `NULL` after the restore. It reads `''`, because a placeholder GUC once set in a session resets to the empty string, so the case accepts either.
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-quirky-sunbeam-of-5bf00779-fe04-403e-b496-9b7781fe6c7b.md`).
+Branch `m259-invitation-volume`, cut from origin/main at `d23c2b10`, PR into main, held green for a merge point (`D137`) and merged last, after #650.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments, so there was nothing to triage.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-72af89da`, *"`invitation-volume-unwatched` — Nothing counts invitations, so `D33`'s "watch invitation volume on the testing server" has nothing to watch with."*
+
+Skipped ready rows above it: the twenty `M258`'s claim lists, for the reasons it gives. Each still holds, and `R-38ba2f94` is now held #650 (`M258`).
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 17 held branches, because `gh pr view --json files` stops at 100 and five of them are larger.
+
+### Evidence verified
+- *"`invite()` writes no audit row (`docs/data-dictionary.md`, the K1c backfill note)"* — **held.**
+  - `TenantMembershipService::invite()` fills the `tenant_users` row, queues the mail and raises `MemberInvited`, and records nothing in `audits`.
+  - `AuditReplayMap`'s header and the data dictionary's K1c note say the same.
+- *"a count has to come from `tenant_users.invited_at`"* — **held.**
+  - `invite()` sets `invited_at` on every invitation and every re-send.
+  - `accept()` and `decline()` leave it in place.
+  - `attachMember()`, the three self-serve doors, sets it to null, so a self-registration join is rightly not an invitation.
+  - A pending invitation also carries `invite_expires_at`, seven days out.
+  - The other sources were read and rejected:
+    - `point_awards` is idempotent per address.
+    - `notifications` has one row per owner or admin who receives it.
+    - `webhook_deliveries` exists only when an endpoint subscribes.
+- *"No instrument, console line or runbook step reads it"* — **held.**
+  - The console's list (`SuperAdminService::listTenants()`) carries id, name, slug and status only.
+  - The detail page's Usage card carries the plan's quotas only.
+  - `invitation volume` appears only in `D33`, this row and the threat model.
+
+### Premise verified
+- **Who watches.** The operator is the user, signed in to the console on the box (`com.de/admin`). The console is their place, and the row names it first.
+- **How the console can read `tenant_users`.** The table is strict RLS, and the console has no bypass for it: the B2c grant on it exists only so `users`' join policy can be evaluated. The console already reads it by adopting the workspace's context (`tenantSnapshot()`, I7b), so this needs no migration, no GRANT and no new API.
+- **A second copy.**
+  - The audit spec's §1 says `tenant_users`/`created` covers "invite sent". That is false, and it is already on the audit-spec row ("The audit spec's §1 table is asserted by nothing…"), so no new row.
+  - The threat model's `D33` entry says "nothing counts invitations yet", and this increment corrects it.
+  - `D33`'s own text stays as history.
+- **Measured: the invitation route has no rate limit at all.** `route:list --name=members.invite -v` shows `web`, auth, tenancy, 2FA, impersonation and `can:` middleware, and no `throttle`. The `web` group appends none. That is filed as its own row at close-out (`invitation-resend-uncounted`), not fixed here.
+- **Not seen by testers.** Only the operator reaches `/admin`, so there is no `VERSION` bump. That follows `M251`, `M255`, `M256` and `M258`, and it stays out of #644, #645 and #649's 0.30.x chain.
+- **Overlap.**
+  - No held branch edits `SuperAdminService.php`, `TenantDetailPresenter.php`, `admin/Tenants.vue`, `admin/TenantDetail.vue`, `admin/tenant-detail.test.ts` or `components/admin/types.ts`.
+  - #625 (`M248`) edits `docs/security-threat-model.md` in §5 only; this edits the `D33` entry in a different section.
+  - Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's first option, "a line on the operator console", taken. The second, "a count in a script the operator already runs", rejected:** the census runs only at merge points, weeks apart, and `preflight.php` is held in #650.
+- **Measured before the test**, read-only, on this PC's dev database (4 workspaces). In ONE transaction, `TenantContext::applyLocal(<id>)` per workspace, then one aggregate over `tenant_users`:
+  - every pass saw exactly one `tenant_id`, its own, with 4, 1, 7 and 2 rows;
+  - outside any context, 0 rows were visible;
+  - after the saved pair was restored, the context was empty.
+  So one transaction that switches context per workspace reads each workspace's own rows. The pattern is `changeStatus()`'s.
+- `MdsDataTable` sorts two numbers as numbers (`(av - bv) * dir`), so the new column can be sortable.
+- What is built:
+  - `SuperAdminService` gets one aggregate read: `recent` = `invited_at` within the last 7 days, any status; `pending` = `status = 'invited'` and not expired. It is read inside `tenantSnapshot()`'s adopted closure, and in `listTenants()` by one transaction that adopts each workspace in turn and restores the saved pair in a `finally`.
+  - The presenter passes `invitations: {window_days, recent, pending}`.
+  - The Usage card shows two stat tiles and one note, "A re-sent invitation counts once". They sit outside `usage.available`, so they show even when no plan resolves.
+  - The list gets a sortable "Invited (7 days)" column.
+  - The threat model's `D33` entry says where the count is and what it cannot see.
+
+Files: `app/Services/Admin/SuperAdminService.php`, `app/Services/Admin/TenantDetailPresenter.php`, `resources/js/Pages/admin/Tenants.vue`, `resources/js/Pages/admin/TenantDetail.vue`, `resources/js/Pages/admin/tenant-detail.test.ts`, `resources/js/components/admin/types.ts`, `tests/Feature/Admin/InvitationVolumeConsoleTest.php` (new), `docs/security-threat-model.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/security-threat-model.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none. `token-references` and `component-import-lint` are prohibitions this respects: no primitive token, and every component the templates use is imported.
+Namespaces spent: nothing from either namespace (no migration, no ADR).
+Prediction:
+- The new Pest file is red first (no `invitations_recent`, no `invitations` prop), then green.
+- Four mutants, each caught:
+  - the window 7 → 70, by the 8-days-ago case;
+  - the `status = 'invited'` filter dropped, by the accepted and declined case;
+  - the per-workspace `applyLocal` pinned to the first workspace, by the two-workspace case;
+  - the Vue subsection moved inside the `v-else`, by the Vitest case with no plan.
+- Bare Pint and the host lint gates are green.
+- PHPStan can move, because `app/` changes, and stays at zero errors.
+- Vitest is in the container with `--pool=forks`.
+- E2E: `list-layout.spec.ts` (it opens `/admin/tenants`) and `admin-console-axe.spec.ts`.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears.
+- **Most likely to be wrong:** the list's per-workspace switch. If `SET LOCAL` and the PHP mirror ever disagree, `BelongsToTenant`'s scope and RLS read different workspaces and the counts come out as plausible zeros.
+
+## HELD — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder) — BUILT AND HELD: PR #650, CI 46841364017 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #650, cut from main, held for the next merge point and merged last, after #649.**
+- **CI:** run 46841364017 on `4023aadd`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46841364274 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `scripts/restore-drill.php` (new).
+  - `scripts/preflight.php`: a "Restore drill" section after "Testers' feedback". It passes, warns, or warns that it cannot measure, and never fails.
+  - `docs/claims/restore-drills.md` (new): `M216`'s drill as its first row.
+  - `docs/deployment-infrastructure.md` §5 item 4: the log, the reminder, who runs a drill. The date left §5 for the log.
+  - `CLAUDE.md`: one sentence under "Start every session", with no numbers (tracker-lint R8 green).
+  - `tests/Feature/Docs/RestoreDrillReminderTest.php` (new), 20 cases.
+  - The row closed, the status bullet, the line and the hand-off regenerated. No `VERSION` bump.
+- **Proved:**
+  - Red first: 20 of 20 failed before the script existed, then 20 of 20 passed.
+  - Five mutants through `scripts/mutate.php`, each caught and each file's sha256 restored:
+    - The lead from 14 to 0 was caught by the boundary case, and by the failed-drill case, whose day sits inside the lead.
+    - Dropping the "Passed" filter was caught by the failed-drill and never-passed cases.
+    - Dropping the future-date refusal was caught by its dataset row.
+    - An unclamped `+3 months` was caught by the month-end case.
+    - The preflight block appending to `$failures` was caught by the wiring case.
+  - On the host:
+    - Preflight ran both arms: `[ok] … next due 2027-02-09`, and, with the log's row back-dated to 2026-08-20 and then restored byte for byte, `[warn] … OVERDUE` with exit 0.
+    - `preflight --with-gates --with-pint` clean, tracker-lint passed, and `state.php --check` OK.
+  - In the container, `tests/Feature/Docs`: 284 passed and 5 skipped, before and after the backlog edit. The one failure is `SuiteCollectionFloorTest`, the known bind-mount phantom.
+- **How the prediction fared:**
+  - *"Red first, green after, five mutants each caught by its own case"* **held**. One mutant reddened a second case too, as noted above.
+  - *"Every job green but the Composer audit"* **held** on the first run.
+  - *"PHPStan cannot move"* **held**: the diff has no `app`, `database` or `routes` file.
+  - *"No Vitest or E2E reached"* **held**, and CI's E2E ran green anyway.
+  - The one I most expected to be wrong, **the preflight section through `cmd.exe`**, was **right** on the first run in both arms.
+  - **Not predicted, and wrong on the first try:** PowerShell twice. A commit message piped to `git commit -F -` committed nothing, and `gh pr create --body` with embedded double quotes was refused. Both were caught before anything landed; `-m` with a here-string and `--body-file` worked.
 
 Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-linear-grove-of-96a08726-7b6b-4e87-bd1d-d8127a11b64d.md`).
 Branch `m258-restore-drill-reminder`, cut from origin/main at `af383372`, PR into main, held green for a merge point (`D137`) and merged last, after #649.
@@ -250,41 +609,6 @@ Prediction:
 - Every job green. PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff is scripts and tests.
 - Both new cases go red against their mutant: a backticked `D102` in the gate sentence, and the Board restored in `next.php`.
 - **The one I most expect to be wrong:** a pipeline-lint control or `NextSectionClassTest` that reads the gate block's exact wording, which nothing found by search but a regex over a prefix could still reach.
-
-## HELD — `M254`, `R-ae22eae2`: `symfony/routing` 8.1.11 → 8.1.12, clearing CVE-2026-133746 and CVE-2026-133754, which fail `composer audit` on every Meridian CI run — and, as built, `http-kernel`, `http-foundation` and `mailer` with it (m254-symfony-routing-advisory) — BUILT AND HELD: PR #646, CI 45783901161 every job green with real step counts
-
-Taken 2026-11-26. Found by #645's run 45776980298, the first to fail on these advisories. #644's run passed the same step earlier the same day, so the advisory database changed between the two runs.
-Branch `m254-symfony-routing-advisory`, cut from origin/main at `0a11f6bd`, PR into main, held for the next merge point and merged **first** there: every held Meridian PR's static-analysis job is red until the trunk carries this.
-Row, filed and closed by this increment on its branch:
-- `R-ae22eae2`, *"symfony/routing 8.1.11 carries two advisories published 2026-11-25, so composer audit fails every Meridian CI run."*
-
-### Evidence verified
-- `composer.lock` holds `symfony/routing` v8.1.11.
-- Run 45776980298's Composer audit names PKSA-pbtx-4qgh-mmkh (CVE-2026-133746) and PKSA-2vy6-qchn-f13r (CVE-2026-133754), both affecting every version before 8.1.12, reported 2026-11-25T09:12Z.
-
-### Premise verified
-- **It is not any branch's code.** The lock on main is the same, so the trunk's next run fails too.
-- A BHW-only pull request skips Meridian's jobs, so jongsky25's merges are not blocked by it.
-- `M238` (#520) is the precedent: a framework advisory cleared by a lock-only bump, merged first at its merge point.
-
-### Remedy verdict
-**Works, measured by a dry run:** `composer update symfony/routing` moves that one package, v8.1.11 → v8.1.12, and nothing else.
-
-Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M238`'s precedent).
-Prediction:
-- `composer audit` clean, and every job green.
-- PHPStan cannot move, because the diff is the lock only.
-- **The one I most expect to be wrong:** a routing behaviour change inside the patch release, which Pest's route-group and URL tests would show.
-
-**BUILT AND HELD (2026-11-26): PR #646, cut from `origin/main` at `4ed7c4d8`, held for the next merge point and merged FIRST there.**
-- **CI:** run 45783901161 on `384c560e`, every job green with real step counts: Static analysis 33 (Composer audit clean) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45783895218 green (5).
-- **Built:** a lock-only bump of four packages. `symfony/routing`, `symfony/http-kernel` and `symfony/http-foundation` went 8.1.11 → 8.1.12, and `symfony/mailer` 8.1.1 → 8.1.12. `composer audit` is clean, and Pest over Mail, Auth, Api, Tenancy, Http and Guest passed 995.
-- **How the prediction fared:**
-  - **Wrong in scope.** The claim and its dry run named `symfony/routing` alone. Once it was bumped, the audit named the rest of the same Symfony batch: `http-kernel` (CVE-2026-133743, and it requires `http-foundation` 8.1.12) and `mailer` (CVE-2026-133751, CVE-2026-133755). The audit reports only one package's table before it fails, so a first fix is not the whole fix. Run it again after each bump.
-  - No routing behaviour changed: Pest and E2E were green on the first run.
 
 ## HELD — `M253`, `R-43038865` by `D236`: the portal at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` and iConnect Collection at `collection.iconnect.com.de` — the repository half: a shared sign-in pass that only `whoami` honours, the layout pinned by a test, the portal's redirect block generated from the route table, the BHW deploy's health URL taken from the box, a retiring service worker for the old address, ADR-0024 amended, and the runbook (m253-three-addresses) — BUILT AND HELD: PR #645, CI 45776980298 green but for Composer audit (an external advisory, cleared by `M254`)
 
@@ -1441,6 +1765,96 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
 
 ---
+
+## RELEASED — `M254`, `R-ae22eae2`, `R-c5493280` and `R-df832ba9`: four Symfony packages to 8.1.12 and `laravel/framework` 13.42.0 → 13.45.0, clearing the nineteen advisories that failed `composer audit` on every Meridian CI run, and one `.gitleaksignore` fingerprint for M261's `.htaccess` checksum, the gitleaks false positive that reddened every pull request (merged as PR #646, `9bd4086a`, alone at the merge point of 2026-12-04 on the user's word, after merging the trunk into its branch at `22a1aa35`; every required check green with real step counts on its run 47280000013 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 47307377327 green (5); the trunk's run 47307453505 on `9bd4086a` 8/8, with BHW Connect at 23)
+
+**RELEASED ALONE AT THE MERGE POINT OF 2026-12-04.** The user chose it (*"#646 alone, now"*), breaking `D137`'s *never a lone small PR* once, on purpose: no pull request could go green and nothing could deploy until the trunk carried it. The trunk's run is its first green one since 2026-11-26: Composer audit (step 23) and the secret scan (step 30) both passed. Deploy run 47312346680 backed up `deploy-20261204-100847.dump` (1,180,552 B), counted 71 tables / 54,456 rows, had nothing to migrate and held; `releases:sync` changed nothing (24 entries, newest 0.21.0), and BHW's step skipped, since no BHW path changed. From outside: `/up` answers 200, and `/login` reads `"version":"0.21.0"`.
+- **The merge point's census.** The user's census before, 2026-12-04 09:31:00 UTC, read 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74 (tenants · users · forms · form_versions · submissions · attachments · feedback_reports · notifications); the user's census after, 2026-12-04 10:38:32 UTC, after the deploy, read the same 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, so no row was lost.
+- **The squash merge.** The PR's title was corrected first to name all three rows, keeping the `M254:` prefix that `state.php`'s merged-title cross-check anchors on. That edit started a fresh Boundary run, and the first merge attempt, made while it ran, was refused by the ruleset (*"the base branch policy prohibits the merge"*). Boundary passed (5 steps), and the next attempt merged. `gh pr merge --match-head-commit` takes only a full sha: a short one is refused before anything is sent. No surgery marker: `PROGRESS.md` moved +6 −1.
+- **#654, jongsky25's.** Closed and reopened after the merge, for a fresh merge commit: run 47307513886 green, its Static analysis job running the checkout and *Secret scan (gitleaks)* (step 30) and skipping the rest, as a BHW-only pull request does; Boundary 47307513263 green (5); MERGEABLE, CLEAN. It is his to merge. The comment explaining the fix went on #654 only after the user approved it.
+- **Gate baselines** regenerated from the trunk's run 47307453505. Pest passed the same 7,620 cases but **counted 36,436 assertions, against 36,552** on the trunk's nightly run 47263678383 on `5b9dbf81`, the last before this merge, so the drop came with it. The likely cause, not measured case by case: `Illuminate\Testing\PendingCommand` was rewritten between 13.42.0 and 13.45.0 (+42 −135) to read a buffered console output instead of setting Mockery expectations, and PHPUnit counts each Mockery expectation as an assertion. E2E passed 924.
+
+### The first build (2026-11-26)
+
+Taken 2026-11-26. Found by #645's run 45776980298, the first to fail on these advisories. #644's run passed the same step earlier the same day, so the advisory database changed between the two runs.
+Branch `m254-symfony-routing-advisory`, cut from origin/main at `0a11f6bd`, PR into main, held for the next merge point and merged **first** there: every held Meridian PR's static-analysis job is red until the trunk carries this.
+Row, filed and closed by this increment on its branch:
+- `R-ae22eae2`, *"symfony/routing 8.1.11 carries two advisories published 2026-11-25, so composer audit fails every Meridian CI run."*
+
+### Evidence verified
+- `composer.lock` holds `symfony/routing` v8.1.11.
+- Run 45776980298's Composer audit names PKSA-pbtx-4qgh-mmkh (CVE-2026-133746) and PKSA-2vy6-qchn-f13r (CVE-2026-133754), both affecting every version before 8.1.12, reported 2026-11-25T09:12Z.
+
+### Premise verified
+- **It is not any branch's code.** The lock on main is the same, so the trunk's next run fails too.
+- A BHW-only pull request skips Meridian's jobs, so jongsky25's merges are not blocked by it.
+- `M238` (#520) is the precedent: a framework advisory cleared by a lock-only bump, merged first at its merge point.
+
+### Remedy verdict
+**Works, measured by a dry run:** `composer update symfony/routing` moves that one package, v8.1.11 → v8.1.12, and nothing else.
+
+Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M238`'s precedent).
+Prediction:
+- `composer audit` clean, and every job green.
+- PHPStan cannot move, because the diff is the lock only.
+- **The one I most expect to be wrong:** a routing behaviour change inside the patch release, which Pest's route-group and URL tests would show.
+
+**BUILT AND HELD (2026-11-26): PR #646, cut from `origin/main` at `4ed7c4d8`, held for the next merge point and merged FIRST there.**
+- **CI:** run 45783901161 on `384c560e`, every job green with real step counts: Static analysis 33 (Composer audit clean) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45783895218 green (5).
+- **Built:** a lock-only bump of four packages. `symfony/routing`, `symfony/http-kernel` and `symfony/http-foundation` went 8.1.11 → 8.1.12, and `symfony/mailer` 8.1.1 → 8.1.12. `composer audit` is clean, and Pest over Mail, Auth, Api, Tenancy, Http and Guest passed 995.
+- **How the prediction fared:**
+  - **Wrong in scope.** The claim and its dry run named `symfony/routing` alone. Once it was bumped, the audit named the rest of the same Symfony batch: `http-kernel` (CVE-2026-133743, and it requires `http-foundation` 8.1.12) and `mailer` (CVE-2026-133751, CVE-2026-133755). The audit reports only one package's table before it fails, so a first fix is not the whole fix. Run it again after each bump.
+  - No routing behaviour changed: Pest and E2E were green on the first run.
+
+### Reopened and widened (2026-12-04)
+
+Taken 2026-12-04, on jongsky25's request on #654 (his BHW-only PR, red at the secret scan alone), relayed by the user. Its first build is the `HELD — M254` record further down this file. That record and this claim become one `RELEASED` record at the close-out.
+Branch `m254-symfony-routing-advisory` (PR #646), which takes the trunk first. Not stacked.
+⛔ **The user chose, 2026-12-04, to merge #646 alone, now, as a merge point of one PR** (*"#646 alone, now"*), census before and after. This breaks `D137`'s *never a lone small PR* once, on purpose: no pull request can go green and nothing can deploy until the trunk carries this. The other held PRs stay held, and each takes the trunk afterwards.
+Rows, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2`:
+- `R-c5493280`, *"laravel/framework 13.42.0 carries fourteen advisories published 2026-12-03 and 2026-12-04, so composer audit still fails every Meridian CI run once the Symfony batch is cleared."*
+- `R-df832ba9`, *"M261's `.htaccess` checksum is a gitleaks false positive, and because every pull request's scan reads every branch, it reddens all of them, jongsky25's BHW-only ones included."*
+
+### Evidence verified
+- `R-c5493280`: `composer audit --locked` on #646's lock (Symfony already at 8.1.12) reports 14 advisories in `laravel/framework` v13.42.0 alone. 13 of them are fixed in 13.43.0 and one (GHSA-c25c-x5r7-2v5m, high, numeric validation) in 13.44.1. They were reported 2026-12-03T00:16Z to 2026-12-04T00:07Z. On main's lock the same audit reports 19: these 14, plus #646's five Symfony advisories.
+- `R-df832ba9`: run 47253295525, job 144774293056 (#654's Static analysis) fails at step 30, *Secret scan (gitleaks)*, alone. Every other step is skipped by design for a BHW-only pull request. Reproduced locally with gitleaks v8.21.2 (the image CI's binary is built from) on a fresh full clone: 3,221 commits, **1 leak**, fingerprint `2ddb03a3c9b7178bbf59ca0486539fa700c6df76:tests/Feature/Deploy/HtaccessUnprovedTest.php:generic-api-key:28`, the line `HTACCESS_DIRECTIVES_SHA256 = '…'`.
+- **It is not a secret:** the sha256 recomputed from `public/.htaccess` on the M261 branch (directive lines, trimmed, comments and blanks dropped, joined with `\n`) equals the constant, `66190543…7a25`. It is a checksum of a public file.
+
+### Premise verified
+- **The commit is only on our held branch** (`git branch -r --contains 2ddb03a3` → `origin/m261-htaccess-unproved-signed-urls` alone), not on main. The scan reaches it anyway, because the static-analysis checkout is full history, which fetches every branch, and `gitleaks detect` reads all of them. So **every** pull request's scan fails, jongsky25's included, until a fingerprint on main covers it.
+- **Our own held PRs hid it.** Composer audit (step 23) fails first on every Meridian run, and the job stops there, so M261's own run never reached the scan. A BHW-only PR skips the audit and reaches the scan, which is why jongsky25 met it first.
+- **Neither fix can merge alone.** A PR with only the fingerprint is red at the audit; a PR with only the bump is red at the scan. So both go in #646.
+- **A plain re-run of #654 cannot pass.** A re-run reuses the original merge commit, whose `.gitleaksignore` is the old main's. #654 needs a fresh merge commit (a close and reopen, as `M260` did for #652) after #646 is on the trunk.
+- **The fingerprint does not cover M261's own squash merge.** That merge writes the same line in a new commit, so the M261 branch also takes `// gitleaks:allow` on the line. `.gitleaksignore`'s own header: the fingerprint is the historical instrument, the inline allow the working-tree one, and both are needed.
+- **jongsky25 declined to edit either file**, correctly: both are Meridian's (`.github/CODEOWNERS`).
+- `M238` (#520) and `M254`'s first build are the precedent: a framework advisory cleared by a lock-only bump, no `VERSION` bump.
+
+### Remedy verdict
+- `R-c5493280`: **the plan's `--with-dependencies` is wrong**, measured by a dry run: it moves 58 packages, among them Symfony 8.1 → 8.2 and `brick/math` 0.18 → 1.0. **`composer update laravel/framework` alone works**, measured by a dry run: one package, v13.42.0 → v13.45.0, and nothing else.
+- `R-df832ba9`: **works, measured both ways** on the full clone with gitleaks v8.21.2. Without the fingerprint: 1 leak, exit 1. With the one line appended to `.gitleaksignore`: no leaks, exit 0. A fingerprint names one commit, file, rule and line, so a new leak anywhere still fails.
+
+Files: `composer.lock`, `.gitleaksignore`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block); on the M261 branch, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (one inline `// gitleaks:allow`).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+Prediction:
+- `composer audit` clean, the scan clean, and every job green on #646.
+- PHPStan can move this time, because Larastan reads the framework's types and the framework moved. I expect it not to.
+- **The one I most expect to be wrong:** a Pest case that leaned on behaviour a validation advisory fixed. Eleven of the fourteen change validation (eight), Blade attribute escaping (two) or the mass-assignment guard (one), and a twelfth changes the Markdown mail encoding `M57` relies on.
+
+**BUILT, WIDENED AND MERGED (2026-12-04).**
+- **Built:** `composer update laravel/framework` alone, a lock-only bump of one package, v13.42.0 → v13.45.0; `composer.json` unchanged. One fingerprint appended to `.gitleaksignore` under a comment that names the string and says why it is not a secret, as the file's own rule asks. On the M261 branch, `c70447b3`: `// gitleaks:allow` on the line, recorded on `M261`'s claim. Both rows filed and closed, the status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved locally:** `composer audit` clean. gitleaks v8.21.2 on a fresh full clone: 1 leak without the fingerprint, none with it, over 3,221 commits; `c70447b3` reads clean, `2ddb03a3` still reads 1. Pest in the container, 1,806 passed over 150 files: `Mail`, `Auth`, `Api`, `Tenancy`, `Http`, `Guest`, `Security`, `Sso`, `Public`, `Submissions`, plus `BuilderRoutesTest`, `FormScopeAssignmentTest`, `FormShareTest`, `ScopeNodePathTest` and `Unit/Mail/MailAttributeTest`. On the host: bare Pint, `tracker-lint`, `pipeline-lint`, PHPStan 0.
+- **How the prediction fared:**
+  - *"`composer audit` clean, the scan clean, and every job green on #646"* **held**, on the first run, 47280000013.
+  - *"PHPStan can move; I expect it not to"* **held**: CI's Static analysis passed it. Locally, the container's run reported 54 errors that do not exist and then ran out of memory at 128M, the known container trap, so the host run (0 errors) stood in.
+  - **The one I most expected to be wrong, a Pest case leaning on behaviour a validation advisory fixed, was not:** nothing failed, locally or in CI.
+  - **Wrong, and caught by measuring before building:** the plan's `--with-dependencies` would have moved 58 packages, among them Symfony 8.1 → 8.2.
+  - **Not predicted:** the assertion count fell by 116 with the framework (above); the title edit's Boundary run blocked the first merge attempt; the short sha was refused.
+  - **Filed at the close-out:** `R-75b15e4a` (`next-increment-ignores-held`, during-testing). `state.php` derives the next increment from RELEASED headings alone, so the regenerated hand-off moved from `next=M242` to `next=M255`, a number held #647 carries.
 
 ## RELEASED — `M240`, `builder-copy-section`: copy a section, or ticked questions, with every condition, rule, formula and piped answer inside the copy pointing at the copies (merged as PR #526, `eaa3a39b`, fifth and last at the merge point of 2026-11-15, after merging the trunk into its branch at `6536ce35`; every required check green with real step counts on its run 43744913438 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 43744910857 green (5); the trunk's run 43749147828 on `eaa3a39b` 8/8, with BHW Connect at 23)
 

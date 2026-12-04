@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D237`, the last filed, was asked and answered on 2026-12-03 in the planning of `M260`. A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+### D237 — When Slack never answers a post, the delivery is retried and the message can appear twice in the channel (`R-1eaa6e8d`). `M5` declined the fix on its merits, because preventing it means reading the channel's history. What happens to the row? **A — close it as accepted.**
+
+**Asked and answered 2026-12-03 (user decision, in chat), in the planning of `M260`.**
+
+It was asked because the row sat `ready` in the during-testing tier with nothing left to build: `M5` filed it as a residual it had declined, and `SlackConnector::deliver()`'s docblock gives the reasons. Every session walking the line would otherwise pass over it.
+
+The options:
+- **A — close it as accepted (chosen, the session's recommendation).** A repeated chat message is noise a person ignores in the channel it arrived in. It never changes a count the way a repeated spreadsheet row does, and that difference is why `M5` guarded the two tabular writes and not this one. Preventing it would mean asking for a history-reading scope this connector should not hold.
+- **B — never re-send a Slack post whose answer was lost.** No repeats, but a message that really did not arrive stays missing and shows as failed. That would be a row of its own.
+- **C — leave it open.** It stays in the line, and every session keeps skipping it.
+
+**What it creates:** nothing filed. `M260` closes `R-1eaa6e8d` as accepted, and `SlackConnector::deliver()`'s docblock names `D237` instead of the row.
+
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**

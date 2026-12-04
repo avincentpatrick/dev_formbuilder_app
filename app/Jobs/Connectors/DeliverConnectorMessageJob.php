@@ -171,8 +171,13 @@ final class DeliverConnectorMessageJob extends TenantAwareJob
         // provider stayed rotated, and the next sweep got `invalid_grant` — terminal, killing the whole
         // connection. {@see RefreshOneConnectionJob} carries the rotation in a transaction of its own; this
         // delivery defers one ladder step and arrives with a token that is real.
+        //
+        // ⚠️ M260: EVERY DELIVERY THAT GETS HERE QUEUES ITS OWN JOB, WITH NO DEDUPE. N deliveries in the last two
+        // minutes before expiry make N jobs, and each one used to rotate the grant again (`R-593e29cd`). The
+        // expiry this delivery judged due travels with the job, so every job after the first finds the grant
+        // renewed since and stands down.
         if ($connection->needsRefresh(Carbon::now(), (int) config('connectors.delivery_refresh_lead_seconds', 120))) {
-            RefreshOneConnectionJob::dispatch($this->tenantId, (string) $connection->getKey());
+            RefreshOneConnectionJob::dispatch($this->tenantId, (string) $connection->getKey(), $connection->token_expires_at);
 
             $this->finishDeferredForRefresh($delivery, $attemptNumber, (int) round((microtime(true) - $startedAt) * 1000));
 

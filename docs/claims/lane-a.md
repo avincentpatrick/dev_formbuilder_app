@@ -1854,6 +1854,7 @@ Prediction:
   - **The one I most expected to be wrong, a Pest case leaning on behaviour a validation advisory fixed, was not:** nothing failed, locally or in CI.
   - **Wrong, and caught by measuring before building:** the plan's `--with-dependencies` would have moved 58 packages, among them Symfony 8.1 → 8.2.
   - **Not predicted:** the assertion count fell by 116 with the framework (above); the title edit's Boundary run blocked the first merge attempt; the short sha was refused.
+  - **Filed at the close-out:** `R-75b15e4a` (`next-increment-ignores-held`, during-testing). `state.php` derives the next increment from RELEASED headings alone, so the regenerated hand-off moved from `next=M242` to `next=M255`, a number held #647 carries.
 
 ## RELEASED — `M240`, `builder-copy-section`: copy a section, or ticked questions, with every condition, rule, formula and piped answer inside the copy pointing at the copies (merged as PR #526, `eaa3a39b`, fifth and last at the merge point of 2026-11-15, after merging the trunk into its branch at `6536ce35`; every required check green with real step counts on its run 43744913438 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 43744910857 green (5); the trunk's run 43749147828 on `eaa3a39b` 8/8, with BHW Connect at 23)
 

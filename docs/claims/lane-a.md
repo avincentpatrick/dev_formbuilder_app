@@ -18,6 +18,8 @@ Standing Rule 7(b-bis).
 
 ## HELD — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them; and `D238`, the repository policy that lets Boundary start (m261-htaccess-unproved-signed-urls) — BUILT AND HELD: PR #653, CI 47026770846 green but for the Symfony audit `M254` clears, Boundary 47028122187 green
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #653's merge `384d6cfe` holds main at `89d6efca`; CI 47357082720 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47357078049 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 **BUILT AND HELD (2026-12-03): PR #653, cut from main, held for the next merge point and merged last, after #652.**
 - **CI:** run 47026770846 on `d588a09a`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5.
   - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. They run when this branch takes the trunk after #646 merges.
@@ -128,6 +130,8 @@ Prediction:
 
 ## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI 46966082720 green but for the Symfony audit `M254` clears
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #652's merge `9f745dbe` holds main at `89d6efca`; CI 47356760645 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47356751877 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 **BUILT AND HELD (2026-12-03): PR #652, cut from main, held for the next merge point and merged last, after #651.**
 - **CI:** run 46966082720 on `4c283e60`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46966083521 is green (5).
   - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
@@ -229,6 +233,8 @@ Prediction:
 - **Most likely to be wrong:** the delivery pre-flight case. `DeliverConnectorMessageJob` reaches its pre-flight only after its own subscription, payload and lock checks, and a test that sets all of them up may find another early return first.
 
 ## HELD — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume) — BUILT AND HELD: PR #651, CI 46865097316 green but for the Symfony audit `M254` clears
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #651's merge `67fd98bd` holds main at `89d6efca`; CI 47356429507 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47356425339 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 **BUILT AND HELD (2026-12-02): PR #651, cut from main, held for the next merge point and merged last, after #650.**
 - **CI:** run 46865097316 on `2830fd09`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46865097951 is green (5).
@@ -346,6 +352,8 @@ Prediction:
 
 ## HELD — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder) — BUILT AND HELD: PR #650, CI 46841364017 green but for the Symfony audit `M254` clears
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #650's merge `f5c1fd75` holds main at `89d6efca`; CI 47356102585 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47356094705 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 **BUILT AND HELD (2026-12-02): PR #650, cut from main, held for the next merge point and merged last, after #649.**
 - **CI:** run 46841364017 on `4023aadd`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46841364274 is green (5).
   - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
@@ -438,6 +446,8 @@ Prediction:
 
 ## HELD — `M257`, `R-c1eaa8b5`: the builder canvas's question labels line up whatever the question type, and on a narrow canvas the type sits on its own line above the question (m257-canvas-type-column) — BUILT AND HELD: PR #649, CI 46820295543 green but for the Symfony audit `M254` clears
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #649's merge `8b0788bc` holds main at `89d6efca`; CI 47355656845 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47355651009 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 **BUILT AND HELD (2026-12-02): PR #649, cut from main, held for the next merge point and merged last, after #648.**
 - **CI:** run 46820295543 on `862e71a5`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46820297725 green (5; a second Boundary run, started by the PR description edit, was cancelled as superseded).
   - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
@@ -495,6 +505,8 @@ Prediction:
 - **The one I most expect to be wrong:** the measured `em` width — CI's Chromium could draw a label wider than the local probe; the catalogue case is there to catch it.
 
 ## HELD — `M256`, `R-5e7551aa`: the E2E fixture's expiring grants (Google Sheets, Airtable) cannot lapse, so the drift scan passes on a long-lived database (m256-e2e-grants-cannot-lapse) — BUILT AND HELD: PR #648, CI 46655241252 green but for the Symfony audit `M254` clears
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #648's merge `80020410` holds main at `89d6efca`; CI 47355168102 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47355161419 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 **BUILT AND HELD (2026-12-01): PR #648, cut from main, held for the next merge point and merged last, after #647.**
 - **CI:** run 46655241252 on `32bdce7d`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46655241373 green (5).
@@ -556,6 +568,8 @@ Prediction:
 
 ## HELD — `M255`, `R-2ca49f19`: the line, the hand-off and `state.php` stop sending the user to the Decision Board, and name the channel decisions really use — chat, in the session that files them (`D102`) (m255-decision-channel) — BUILT AND HELD: PR #647, CI 46588440905 green but for the Symfony audit `M254` clears
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #647's merge `2882f804` holds main at `89d6efca`; CI 47354654140 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47354645938 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 **BUILT AND HELD (2026-12-01): PR #647, cut from main, held for the next merge point and merged last, after #645.**
 - **CI:** run 46588440905 on `485b8cf6`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46588440845 green (5).
   - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. Steps 1–22 passed first, among them Pint, PHPStan, tracker lint and pipeline lint. The seven steps after the audit (npm audit, the staging headers, gitleaks) were skipped. They run when this branch takes the trunk after #646 merges.
@@ -611,6 +625,8 @@ Prediction:
 - **The one I most expect to be wrong:** a pipeline-lint control or `NextSectionClassTest` that reads the gate block's exact wording, which nothing found by search but a regex over a prefix could still reach.
 
 ## HELD — `M253`, `R-43038865` by `D236`: the portal at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` and iConnect Collection at `collection.iconnect.com.de` — the repository half: a shared sign-in pass that only `whoami` honours, the layout pinned by a test, the portal's redirect block generated from the route table, the BHW deploy's health URL taken from the box, a retiring service worker for the old address, ADR-0024 amended, and the runbook (m253-three-addresses) — BUILT AND HELD: PR #645, CI 45776980298 green but for Composer audit (an external advisory, cleared by `M254`)
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #645's merge `cc82cc0b` holds main at `89d6efca`; CI 47354170680 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47354163940 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-26, from the same approved plan as `M252` (Part 2).
 Branch `m253-three-addresses`, **stacked on #644** (cut from `m252-iconnect-rename` at `2d6bcd60`), PR into main, so its diff shows #644 until #644 merges. It is held green for the next merge point (`D137`) and merges straight after #644, in the same sitting as the box switch (the plan, Part 3).
@@ -781,6 +797,8 @@ Prediction:
 
 ## HELD — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename) — BUILT AND HELD: PR #644, CI 45772526551 every job green with real step counts
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #644's merge `bbec5ca0` holds main at `89d6efca`; CI 47353667010 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47353661361 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 Taken 2026-11-26, from the plan the user approved in chat the same day (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`).
 Branch `m252-iconnect-rename`, cut from origin/main at `6de682a8`, PR into main, held green for the next merge point (`D137`) and merged after #640.
 Row, filed by this increment on its branch, tier `during-testing`:
@@ -856,6 +874,8 @@ Prediction:
   - Pest, Contract and E2E were green on the first run, as predicted.
 
 ## HELD — `M251`, `R-e6e340c0`, `R-a3918bf4` and `R-5e9f620f`: what this repository says about the testing box is checked against the box — a read-only probe of its Apache configuration and a judge that rules on the probe's output, the port-80 site sends `X-Robots-Tag` too, and the runbook stops saying what the off-repo checklist contains (m251-testing-box-config) — BUILT AND HELD: PR #640, CI 45525334810 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #640's merge `dcc2a06a` holds main at `89d6efca`; CI 47353171968 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47353167359 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-23, from the plan the user approved in chat the same day (`~/.claude/plans/read-claude-md-run-the-curious-nest-of-c59a74b7-149e-4cf2-8ea4-b0ab96bb50ad.md`).
 Branch `m251-testing-box-config`, cut from origin/main at `ddbeb485`, PR into main, held green for a merge point (`D137`) and merged last, after #631. It touches none of the held chain's product files.
@@ -997,6 +1017,8 @@ Prediction:
 
 ## HELD — `M250`, `R-d39d73e4` (`agreement-report`): the Data Explorer lists how far respondents agree — per question, or per row of a question table, the share giving the same answer (or the answers a report counts as agreeing) out of those who gave a view, with chosen answers such as "No view or opinion" left out, a threshold and a minimum number of views, the short list first and the rest most-disagreed first, downloadable as CSV or Excel (m250-agreement-report) — BUILT AND HELD: PR #631, CI 45147143459 every job green with real step counts
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #631's merge `a4d6577e` holds main at `89d6efca`; CI 47352588583 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47352581017 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 Taken 2026-11-23, from the plan the user approved in chat the same day (`~/.claude/plans/plan-nhete-recommendation-7-prancy-rocket-of-26d345ab-6ce1-4fff-90ed-fcd5390f0633.md`). NHETE recommendation 7, the last of the NHETE plan's seven (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
 Branch `m250-agreement-report`, cut from `origin/m249-chapters-dropdown-labels` at `e9c9652c`, so it is **stacked on #626** (and through it on #610 and #597): the report reads a question table's cells, and `GridRowsSource`, `MatrixColumns`, `GridRules::NOT_NEEDED` and NHETE's TABLE layout exist only there; #626 is last in the held order, so the chain stays linear. `origin/main` is merged in for the claim files. PR into main, held after #626 at the next merge point on the user's word (`D137`). **A change a tester sees: `VERSION` 0.28.0 → 0.29.0 (a feature) with its release notes**, kept on top when the held PRs merge first.
 Row: `R-d39d73e4` (filed by `M237`), *"There is no report of how far respondents agree, leaving out "No view or opinion", with a minimum number of views."*
@@ -1063,6 +1085,8 @@ Prediction:
 
 
 ## HELD — `M249`, `R-ee5e000c` (`progress-chapters`) and `R-359ddb99` (`dropdown-placeholder`): pages grouped into named chapters on the progress bar with a short progress label per page, a dropdown's own placeholder that an optional answer can be cleared back to, and a short label a closed dropdown shows (m249-chapters-dropdown-labels) — BUILT AND HELD: PR #626, CI 45097921825 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #626's merge `41178b37` holds main at `89d6efca`; CI 47352117064 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47352106293 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-23, from the plan the user approved in chat the same day (`~/.claude/plans/plan-nhete-recommendation-6b-lively-cloud-of-d7c3a361-1918-4eb3-8b28-2b58cd22945b.md`). NHETE recommendation 6b, the other half of recommendation 6 after `M248` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
 Branch `m249-chapters-dropdown-labels`, cut from `origin/m247-grid-wide-sticky-explorer` at `67b6ce99`, so it is **stacked on #610** (and through it on #597): `page_width` sits on the very lines a section's new columns take — the serializer's `$layout`, the materializer, `updateSection`, `EncodeFormPresenter`, `toRenderSection` and the section settings in `ConfigPanel` — and NHETE's TABLE layout, whose dropdown columns take a short label, exists only there. `origin/main` is merged in for the claim files. PR into main, held after #625 at the next merge point on the user's word (`D137`). **A change a tester sees: `VERSION` 0.26.0 → 0.28.0 (a feature) with its release notes**, kept on top when the held PRs merge first.
@@ -1133,6 +1157,8 @@ Prediction:
 - **Changed from the plan, said here:** no new `public-runtime-axe` case — the walk's axe pages (welcome, the first indicator page with the drawn label, in both themes at three widths) cover the chapter bar and the short label without a second seeded form moving `E2eSeederIdempotencyTest`'s count; the Kobo dialect's ten chapters are asserted on the workbook, since the whole module imports only after #580; `short_label::<lang>` is not exported (`xlsform-short-label-translations`).
 
 ## HELD — `M248`, `R-8881210a`, `R-d37a38f9`, `R-e07273d1` (`respondent-edit-after-submit`) and `R-aec84b42`: reopening a form's link on the same device offers "Continue where you left off" or "Start over"; a form's "After submitting" setting offers another response, "Change my answers" until the form closes, or one response only (m248-respondent-keeps-answers) — BUILT AND HELD: PR #625, CI 44922909203 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #625's merge `52c3475f` holds main at `89d6efca`; CI 47351507157 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47351499891 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-21, from the plan the user approved in chat the same day (`~/.claude/plans/continue-with-nhete-recommenda-staged-stonebraker-of-a595e0ed-3d64-4d67-ab8f-df866cda2ed3.md`). NHETE recommendation 6a, the NHETE plan's next item after `M247` (`~/.claude/plans/this-is-a-working-composed-ripple.md`). Its other half, 6b (`progress-chapters`, `dropdown-placeholder`), is not taken: it overlaps #610 and #568 and is planned in its own session as `M249`.
 Branch `m248-respondent-keeps-answers`, cut from origin/main at `1bf3bb87`, PR into main, held for a merge point on the user's word (`D137`). Not stacked: nothing here needs a held PR. **A change a tester sees: `VERSION` 0.21.0 → 0.27.0 (a feature) with its release notes**, kept on top when #545, #568, #580, #589, #597 and #610 merge first.
@@ -1278,6 +1304,8 @@ Prediction:
 
 ## HELD — `M247`, `grid-wide-sticky-explorer` and the grid half of `explorer-unchartable-questions`: a section can make its page wide, a long grid keeps its header row and first column in view, and the Data Explorer charts a grid by row (m247-grid-wide-sticky-explorer) — BUILT AND HELD: PR #610, CI 44669259929 every job green with real step counts
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #610's merge `d6f63b55` holds main at `89d6efca`; CI 47350918630 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47350910488 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 Taken 2026-11-20, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-5a-vivid-floyd.md`, rewritten for 5b). NHETE recommendation 5b, the NHETE plan's next item after `M246` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
 Branch `m247-grid-wide-sticky-explorer`, cut from `origin/m246-grid-question-table` at `7ab0cc8d`, so it is **stacked on #597**: NHETE's tables (`NhetePlan`'s TABLE layout) and `MatrixGrid.vue`'s M246 rework exist only there, as `M240` stacked on #521. `origin/main` is merged in for the claim files. PR into main (CI runs only on pull requests into main), held after #597 at the next merge point on the user's word (`D137`). **A change a tester sees: `VERSION` 0.25.0 → 0.26.0 (a feature) with its release notes.**
 Rows: `grid-wide-sticky-explorer` (filed by `M237`), *"A wide table cannot be drawn on a respondent's page, nothing is sticky, and grid answers cannot be charted."*, and the grid half of `explorer-unchartable-questions` (filed by `M236`), whose text loses grids.
@@ -1347,6 +1375,8 @@ Prediction:
   - the first positive-control run failed for an unrelated reason — a compose run launched from Python recreated the app container, and Playwright fell back to a web server its image lacks — and was rerun once the app answered.
 
 ## HELD — `M246`, `grid-question-table` and `R-ffd10da2`: a grid becomes a real question table — a row shown only when an answer calls for it, a cell "Not needed" or required only when its row says so, a column shown only when an answer calls for it, a long-text column, details under a row's label — and conditions, calculations and piped text can read a grid's cell (m246-grid-question-table) — BUILT AND HELD: PR #597, CI 44355204759 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #597's merge `299066a1` holds main at `89d6efca`; CI 47350408065 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47350399187 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-18, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-5a-vivid-floyd.md`). NHETE recommendation 5a, the NHETE plan's next item after `M245` (`~/.claude/plans/this-is-a-working-composed-ripple.md`); 5b (`grid-wide-sticky-explorer`) is not taken.
 Branch `m246-grid-question-table`, cut from origin/main at `0b80093f`, PR into main. **A change a tester sees: `VERSION` 0.21.0 → 0.25.0 (a feature) with its release notes.** `M242` (#545, 0.21.1), `M243` (#568, 0.22.0), `M244` (#580, 0.23.0) and `M245` (#589, 0.24.0) are held too; at the merge point they go first, and this branch then takes the trunk and keeps 0.25.0 on top. Held green for a merge point on the user's word (`D137`).
@@ -1422,6 +1452,8 @@ Prediction:
   - `E2eSeeder` keeps an existing form by title, so the local scan first ran against the old showcase; retitled and re-seeded, it passed (CI seeds fresh).
 
 ## HELD — `M245`, `note-details-block`, `form-glossary`, the lists half of the rich-text table item, and `R-c083b711`: a note gains bullet and numbered lists, a "details" section collapsed by default, and glossary words that open their meaning; a form gains a glossary; paper and PDF print a note's content and end with the glossary (m245-note-lists-details-glossary) — BUILT AND HELD: PR #589, CI 44236514591 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #589's merge `97eef42d` holds main at `89d6efca`; CI 47349820387 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47349816210 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-18, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-4-rustling-ocean.md`). NHETE recommendation 4, note content and glossary, the NHETE plan's next item after `M244` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
 Branch `m245-note-lists-details-glossary`, cut from origin/main at `e3e1a4a7`, PR into main. **A change a tester sees: `VERSION` 0.21.0 → 0.24.0 (a feature) with its release notes.** `M242` (#545, 0.21.1), `M243` (#568, 0.22.0) and `M244` (#580, 0.23.0) are held too; at the merge point they go first, and this branch takes the trunk and keeps 0.24.0 on top. Held green for a merge point on the user's word (`D137`).
@@ -1499,6 +1531,8 @@ Prediction:
   - the route test's own printed-form check first counted 0 of 35 summaries, because its `</p>` sat inside the `e()` call — the test, not the paper.
 
 ## HELD — `M244`, `xlsform-import-long-label` and seven more: a Kobo or ODK workbook imports its long and formatted notes, its formulas, "required when", its language and its pictures' names, and our own export keeps note content and "Required when…" (m244-kobo-import-hardening) — BUILT AND HELD: PR #580, CI 44039244826 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #580's merge `afdd8b83` holds main at `89d6efca`; CI 47349278705 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47349275347 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-17, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-3-nifty-parrot.md`). NHETE recommendation 3, harden Kobo import, the NHETE plan's next item after `M243` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
 Branch `m244-kobo-import-hardening`, cut from origin/main at `e98039ea`, PR into main. **A change a tester sees: `VERSION` 0.21.0 → 0.23.0 (a feature) with its release notes.** `M242` (#545, 0.21.1) and `M243` (#568, 0.22.0) are held too; at the merge point they go first, and this branch takes the trunk and keeps 0.23.0 on top. Held green for a merge point on the user's word (`D137`).
@@ -1612,6 +1646,8 @@ The one most likely wrong: the whole Kobo module's import and publish fit the ex
 
 ## HELD — `M243`, `R-1da063f4`: word limits with a live count, "choose at most N" that stops a further tick, and an "only answer" choice that clears and locks the rest (m243-answer-rules-words-choices) — BUILT AND HELD: PR #568, CI 43902209107 every job green with real step counts
 
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #568's merge `14b187e4` holds main at `89d6efca`; CI 47348751284 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47348747517 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
 Taken 2026-11-16, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-2-streamed-book.md`). NHETE recommendation 2, answer rules, the NHETE plan's next item after `M242` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
 Branch `m243-answer-rules-words-choices`, cut from origin/main at `af2ad500`, PR into main. **A change a tester sees: `VERSION` 0.21.0 → 0.22.0 (a feature) with its release notes.** `M242` (#545, 0.21.1) is held too, so at the merge point it goes first and this branch takes the trunk and keeps 0.22.0 on top. Held green for a merge point on the user's word (`D137`).
 Row: `answer-rules-words-choices` (`R-1da063f4`), *"No word limit, no "choose at most N" and no "only answer" choice exist as settings; each needs a hand-written rule that shows an error after the fact."*
@@ -1691,6 +1727,8 @@ The one most likely wrong: `nhete-walk.spec.ts` ticks each multi-select's first 
 **What the claim did not cover, said rather than smoothed.** The Files list named a new `app/Support/Forms/WordCount.php`; the word count lives in a new `AnswerLimits.php` beside the bound reader instead. And these were edited **without a claim extension pushed first**, which Standing Rule 7 requires: `app/Models/FormField.php` (`answerLimits()`, the one reader the gate, the encode presenter and the tests share), `resources/js/components/builder/field-conversion.ts` (the dialog's sentences), `resources/js/components/submissions/answer-limits.ts` (new), and `resources/public-runtime/engine/index.ts` (the exports). Each sits beside a file the claim named, and no other claim existed to collide with; the breach is the order, not the scope.
 
 ## HELD — `M242`, `R-ade0b598`: a renamed key carries every condition, formula and piped answer that names it (m242-key-rename-carries-references) — BUILT AND HELD: PR #545, CI 43778856251 every job green with real step counts
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #545's merge `0d4c0000` holds main at `89d6efca`; CI 47348101877 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47348101825 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
 Taken 2026-11-16, from the plan the user approved in chat the same day (`~/.claude/plans/record-the-census-after-cosmic-hare.md`), taken straight after `M240` by `D226` **A**, on `M240`'s `KeyReferenceRewriter`.
 Branch `m242-key-rename-carries-references`, cut from origin/main at `dd275c3b`, PR into main. **A change a tester sees: `VERSION` 0.21.0 → 0.21.1 (a fix) with its release notes.** Held green for a merge point on the user's word (`D137`).

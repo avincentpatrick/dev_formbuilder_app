@@ -1203,8 +1203,10 @@ class E2eSeeder extends Seeder
      * `native_connectors` is available).
      *
      * Grants go through the FACTORY, not ConnectionService: a real grant can only come from an OAuth exchange,
-     * and there is no provider to call in e2e. That is also why nothing here triggers an outbound request —
-     * the channel picker only calls Slack when a human opens the rule modal, which the specs never do.
+     * and there is no provider to call in e2e. The channel picker only calls Slack when a human opens the rule
+     * modal, which the specs never do. ⚠️ That does NOT mean nothing here reaches a provider: the active rules
+     * below deliver for every event a spec fires, and one such delivery revoked "Acme HQ" in a dev database
+     * (`R-f60a79f5`).
      *
      * Two workspaces so both connection-status badges render (`active` and the amber "Reconnect needed"), and
      * a rule spread that covers active / form-scoped / breaker-paused plus every delivery-status badge.
@@ -1262,9 +1264,15 @@ class E2eSeeder extends Seeder
         // grant can only come from an OAuth exchange and there is no provider to call in e2e. Nothing here
         // triggers an outbound request either — the sheet sidecars fire only when a human opens the rule
         // modal, which no spec does.
+        // ⚠️ AN EXPIRY YEARS AHEAD, NOT THE FACTORY'S HOUR (M256, `R-5e7551aa`). The hourly refresh sweep looks two
+        // hours ahead, so a one-hour token was due at the dev scheduler's FIRST sweep: the refresh reached Google
+        // with a fake token, `markDead()` followed, and responsive-axe's drift scan of the rule below lost its
+        // Review columns card on every local database older than an hour. CI runs no scheduler, so only a local run failed. The refresh token
+        // stays, so the grant keeps a real one's shape (ConnectionFactory::googleSheets() says why that matters).
         $sheets = Connection::factory()->googleSheets()->create([
             'status' => ConnectionStatus::Active,
             'connected_by' => $owner->id,
+            'token_expires_at' => now()->addYears(10),
         ]);
 
         $sheetsMapping = [
@@ -1325,9 +1333,11 @@ class E2eSeeder extends Seeder
         // sees a rules table carrying all three at once. Deliberately NOT given a drifted twin: the reason
         // card it would render is byte-identical to the Sheets one above, and a second scan of the same
         // markup buys nothing — the H16b note on `responsive-axe.spec.ts` makes that argument already.
+        // Years ahead for the reason the Sheets grant above gives: the same first sweep killed this one too.
         $airtable = Connection::factory()->airtable()->create([
             'external_account_label' => 'Airtable',
             'connected_by' => $owner->id,
+            'token_expires_at' => now()->addYears(10),
         ]);
 
         ConnectionSubscription::factory()->forConnection($airtable)->create([

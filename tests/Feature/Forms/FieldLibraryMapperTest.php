@@ -135,3 +135,59 @@ it('round-trips a field through the library and back into a draft', function ():
         ->and($inserted->config)->toEqual(['options' => [['value' => 'f', 'label' => 'Female'], ['value' => 'm', 'label' => 'Male']]])
         ->and($inserted->key)->not->toBe('sex'); // fresh unique key (sex is taken by the original)
 });
+
+/*
+| M262 (`R-f8893952`) — a question's appearance survives the library. Before it, `fromField()` never read the
+| serializer's `appearance` and `toBlueprintField()` wrote `null`, so a choice question saved "side by side" came
+| back one per line. The insert half (`materializeField()`) already carried an appearance; only the library dropped it.
+*/
+
+it('captures a question\'s appearance into the library (M262, R-f8893952)', function (): void {
+    $sex = addFormField($this->draft, $this->user, 'sex', FieldType::SingleSelect, 0, [
+        'config' => ['options' => [['value' => 'f', 'label' => 'Female'], ['value' => 'm', 'label' => 'Male']]],
+        'appearance' => 'columns',
+    ]);
+
+    expect(FieldLibrary::fromField($sex->refresh(), [])['default_appearance'])->toBe('columns');
+});
+
+it('gives a library item\'s appearance back to the blueprint (M262, R-f8893952)', function (): void {
+    $item = FieldLibrary::create([
+        'tenant_id' => $this->tenant->id, 'name' => 'Sex', 'field_type' => 'single_select',
+        'default_label' => 'Sex', 'default_config' => ['options' => [['value' => 'f', 'label' => 'Female']]],
+        'default_validations' => [], 'default_appearance' => 'columns-pack',
+        'is_active' => true, 'usage_count' => 0,
+    ]);
+
+    expect($item->refresh()->toBlueprintField()['appearance'])->toBe('columns-pack');
+});
+
+it('round-trips a question\'s appearance through the library, an imported one the builder does not offer included (M262, R-f8893952)', function (string $appearance): void {
+    $original = addFormField($this->draft, $this->user, 'tick', FieldType::MultiSelect, 0, [
+        'config' => ['options' => [['value' => 'a', 'label' => 'A'], ['value' => 'b', 'label' => 'B']]],
+        'appearance' => $appearance,
+    ]);
+
+    $item = FieldLibrary::create(array_merge(FieldLibrary::fromField($original->refresh(), []), [
+        'tenant_id' => $this->tenant->id, 'is_active' => true, 'usage_count' => 0,
+    ]));
+
+    $inserted = app(SchemaBlueprintMaterializer::class)
+        ->materializeField($this->draft, $item->refresh()->toBlueprintField(), null, $this->user);
+
+    expect($inserted->refresh()->appearance)->toBe($appearance);
+})->with([
+    'a layout the builder offers' => ['columns-pack'],
+    // `FieldAppearance`: an ODK appearance stored verbatim by XLSForm import is not invalid data, and is kept.
+    'an imported appearance, kept as stored' => ['likert'],
+]);
+
+it('leaves an item saved without an appearance with none (M262, R-f8893952)', function (): void {
+    $plain = addFormField($this->draft, $this->user, 'plain', FieldType::SingleSelect, 0, [
+        'config' => ['options' => [['value' => 'a', 'label' => 'A']]],
+    ]);
+
+    $attrs = FieldLibrary::fromField($plain->refresh(), []);
+
+    expect($attrs['default_appearance'])->toBeNull();
+});

@@ -17,10 +17,12 @@ use App\Models\User;
 use App\Services\Forms\FormService;
 use App\Services\Forms\PublishService;
 use App\Support\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\TestCase;
 
 uses(RefreshDatabase::class);
 
@@ -401,4 +403,70 @@ it('heads a column the current version no longer asks "removed from the form in 
     $byName = collect($rows)->slice(1)->keyBy(fn (array $r): string => $r[array_search('Full name', $header, true)]);
     expect($byName['Before'][$retired])->toBe('Blue')
         ->and($byName['After'][$retired])->toBe('');
+});
+
+/*
+| M262 (`R-565abf19`) — the export lists responses in the order they were SENT, as the inbox does since M146.
+| It read `->orderBy('id')`, and a promoted draft keeps the uuidv7 id its first save minted, so a response resumed from
+| a week-old draft sat a week up the sheet while its Submitted column said today. Drafts, never sent, come last.
+|
+| ⚠️ The stream also reads in ONE snapshot now, and this file cannot see that half: RefreshDatabase's outer transaction
+| has already run a statement, so the exporter's `set transaction isolation level repeatable read` correctly declines
+| here, as `TemplateSnapshotIsolationTest` records for its twin. Why it is needed — offset paging over a key that moves
+| duplicates a row and drops another — was measured with two connections, and is in `M262`'s claim.
+|
+| Helpers are prefixed `exportOrder*`: Pest loads every test file into one process.
+*/
+
+/**
+ * The column of Submission IDs, data rows only, in the order the export wrote them.
+ *
+ * @return list<string>
+ */
+function exportOrderIds(TestCase $test, User $owner, Form $form): array
+{
+    $rows = csvRows($test->actingAs($owner)
+        ->get("http://acme.meridian.test/forms/{$form->id}/submissions/export?format=csv")
+        ->assertOk()
+        ->streamedContent());
+
+    $idCol = array_search('Submission ID', $rows[0], true);
+
+    return array_values(array_map(static fn (array $row): string => $row[$idCol], array_slice($rows, 1)));
+}
+
+it('lists a response finished from a draft by when it was sent, not when it was started (M262, R-565abf19)', function (): void {
+    $tenant = inboxTenant();
+    $owner = User::factory()->create();
+    enterTenant($tenant->id, $owner->id);
+    makeActiveMember($owner, 'owner');
+    $form = publishedInboxForm($tenant, $owner);
+
+    // B is started first, so its id is older; A is sent at 10:00; B is sent at 10:01 — the write
+    // `SubmissionDraftService::promote()` makes on the same row.
+    $t0 = CarbonImmutable::parse('2026-08-01 10:00:00');
+    $b = seedCountableAt($form, $t0->subHour(), SubmissionStatus::Draft);
+    $a = seedCountableAt($form, $t0);
+    $b->forceFill(['status' => SubmissionStatus::Submitted, 'submitted_at' => $t0->addMinute(), 'draft_expires_at' => null])->save();
+
+    // Anti-vacuity: an order by id would put B first.
+    expect(strcmp((string) $b->id, (string) $a->id) < 0)->toBeTrue();
+
+    expect(exportOrderIds($this, $owner, $form))->toBe([(string) $a->id, (string) $b->id]);
+});
+
+it('lists a draft that was never sent after every sent response (M262, R-565abf19)', function (): void {
+    $tenant = inboxTenant();
+    $owner = User::factory()->create();
+    enterTenant($tenant->id, $owner->id);
+    makeActiveMember($owner, 'owner');
+    $form = publishedInboxForm($tenant, $owner);
+
+    $t0 = CarbonImmutable::parse('2026-08-01 10:00:00');
+    $draft = seedCountableAt($form, $t0->subHour(), SubmissionStatus::Draft);
+    $later = seedCountableAt($form, $t0->addMinute());
+    $earlier = seedCountableAt($form, $t0);
+
+    expect($draft->submitted_at)->toBeNull()
+        ->and(exportOrderIds($this, $owner, $form))->toBe([(string) $earlier->id, (string) $later->id, (string) $draft->id]);
 });

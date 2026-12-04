@@ -35,3 +35,12 @@ ace89cb4d6a4686b59f216019b133236f41ab395:PROGRESS.md:generic-api-key:82
 
 # The same fixture again, in the archived copy of that hand-off.
 c94ba813e9516237da451a91036f7b8624a75439:PROGRESS_ARCHIVE.md:generic-api-key:2468
+
+# M254 (R-df832ba9, 2026-12-04). HTACCESS_DIRECTIVES_SHA256 in M261's HtaccessUnprovedTest, in the commit
+# that wrote it. NOT A SECRET: it is the sha256 of public/.htaccess's own directive lines, a public file,
+# recomputed from the file and equal to the constant. The test pins the file with it. The rule matched the
+# constant's NAME plus a 64-hex value. The commit is on the M261 branch, not on main, and the scan still
+# reaches it, because a full-history checkout fetches every branch. So it reddened every pull request,
+# jongsky25's BHW-only #654 first, because our own runs stop earlier, at the Composer audit. The line
+# itself carries `// gitleaks:allow` from M261's next commit on, so its squash merge does not need a line here.
+2ddb03a3c9b7178bbf59ca0486539fa700c6df76:tests/Feature/Deploy/HtaccessUnprovedTest.php:generic-api-key:28

@@ -156,6 +156,7 @@ design — not a page inside Meridian's shell.
   - Two more limits, read from `scripts/boundary-check.php` rather than measured: the author it judges is the pull
     request's opener, so a commit one owner pushes onto the other's open pull request passes as the opener's; and an
     admin bypasses the ruleset.
+  - ⚠️ **The trigger now needs a repository setting (`D238`, `M261`, 2026-12-03).** From 2026-12-02, GitHub blocks `pull_request_target` on public repositories unless an Actions policy allows it. Without one, Boundary ends in `startup_failure` with no jobs, and every pull request is stuck behind the required check. A repository policy under Settings → Actions → Policies allows the event for `.github/workflows/boundary.yml` only. A repository that is moved, re-created or set up from scratch needs it again.
 
 **Rejected:** a subdomain; two repositories; a second PostgreSQL instance; staying on Supabase; direct
 Postgres queries; npm workspaces; moving Meridian to `apps/meridian/`; "require review from code owners";

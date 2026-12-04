@@ -1,3 +1,11 @@
+# NOTHING EXERCISES THE REWRITE RULES BELOW, SO A CHANGE TO THEM SHIPS UNPROVED (R-0cf250fa, M261).
+# Only the testing box's Apache reads this file: the vhost that serves the app sets AllowOverride All on
+# this folder. The local stack is nginx (docker/nginx/default.conf), and CI's E2E job runs
+# php artisan serve, so neither ever reads it. From outside, scripts/staging-headers-judge.php judges only the
+# X-Content-Type-Options block at the bottom, on two static files, and asserts no status: with the
+# front-controller rule broken, every page would be Apache's own 404 and that judge would still pass.
+# The rewrite rules are Laravel's stock set. Try any change against an Apache (the testing box) before
+# it merges. tests/Feature/Deploy/HtaccessUnprovedTest.php pins them and fails until the pin is updated.
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

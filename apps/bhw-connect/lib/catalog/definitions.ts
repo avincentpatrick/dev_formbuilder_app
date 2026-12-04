@@ -20,7 +20,8 @@ export type CatalogTable =
   | "fact_fhsis_indicator"
   | "fact_fhsis_workforce"
   | "agg_population"
-  | "agg_poverty";
+  | "agg_poverty"
+  | "agg_poverty_official";
 export type IndicatorSpec = {
   id: string;
   label: string;
@@ -71,10 +72,13 @@ export const ACCEPTED_RELEASES = {
   bhw: "bhw-2025",
   stepzero: "bhw-stepzero-2026",
   nhfr: "nhfr-2026-09",
-  uuc: "uuc-phc-2025",
+  // The newest UUC for PHC edition. Where it is not loaded (CI, the local copy) the catalog reader
+  // falls back to the edition before it — see UUC_FALLBACK in ./reader.ts.
+  uuc: "uuc-phc-2026",
   fhsis: "fhsis-2025",
   population: "psa-popcen-2024",
   poverty: "psa-sae-poverty-2023",
+  povertyOfficial: "psa-official-poverty-2023-r2",
 } as const;
 const R = ACCEPTED_RELEASES;
 
@@ -394,7 +398,7 @@ export const CATALOG: readonly DatasetSpec[] = [
   },
   {
     id: "nhfr",
-    title: "NHFR",
+    title: "Health facilities",
     category: "Health facilities",
     detailRoot: "/facilities",
     indicators: make(R.nhfr, "agg_nhfr_counts", "nhfr", [
@@ -495,6 +499,19 @@ export const CATALOG: readonly DatasetSpec[] = [
     category: "Socioeconomic conditions",
     detailRoot: null,
     indicators: [
+      {
+        id: "poverty.official-incidence",
+        label: "PSA official 2023 population poverty incidence (r2)",
+        unit: "%",
+        source: R.povertyOfficial,
+        table: "agg_poverty_official",
+        column: "poverty_incidence",
+        levels: AREA_LEVELS,
+        filters: { reference_year: 2023 },
+        locationPrivacy: true,
+        suppression: "is_suppressed",
+        attributes: { ciLow: "ci_low", ciHigh: "ci_high" },
+      },
       {
         id: "poverty.incidence",
         label: "PSA SAE 2023 poverty incidence",

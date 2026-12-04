@@ -16,7 +16,1337 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M246`, `grid-question-table` and `R-ffd10da2`: a grid becomes a real question table — a row shown only when an answer calls for it, a cell "Not needed" or required only when its row says so, a column shown only when an answer calls for it, a long-text column, details under a row's label — and conditions, calculations and piped text can read a grid's cell (m246-grid-question-table)
+## HELD — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them; and `D238`, the repository policy that lets Boundary start (m261-htaccess-unproved-signed-urls) — BUILT AND HELD: PR #653, CI 47026770846 green but for the Symfony audit `M254` clears, Boundary 47028122187 green
+
+**BUILT AND HELD (2026-12-03): PR #653, cut from main, held for the next merge point and merged last, after #652.**
+- **CI:** run 47026770846 on `d588a09a`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5.
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. They run when this branch takes the trunk after #646 merges.
+  - The first run, 47018701345 on `c5f526ad`, read the same. A second, from a close and reopen, was cancelled by the push that recorded `D238`.
+  - **Boundary:** 47028122187, green (5 steps), started by an edit to the PR's description after the policy existed.
+- **Built:** every claimed file was edited, and no others. The claim was extended once, pushed to main as `73be081a` before either new file was opened for editing: `docs/claims/decisions.md` and ADR-0024, for `D238`.
+  - `public/.htaccess`: an eight-line `#` header at the top. No directive changed.
+  - `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new, 2 cases): the header and the paths it names, and a sha256 pin of the directive lines.
+  - The threat model's §6 row, `technical-architecture.md` §5 row 6 and its diagram edge, and ADR-0002's *Object storage* row: one line for one line. `AttachmentController`'s docblock: `User.php:146` became `:198`.
+  - Both rows closed. `R-0cf250fa`'s own `public/.htaccess:24` re-pointed to `:32`. Filed `staging-judge-no-status` (during-testing) and `local-disk-serve-routes` (before-launch).
+  - `D238` recorded, and a consequence added to ADR-0024. The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: the header case failed before the header existed. The pin passed before and after, as a guard.
+  - Two mutants through `scripts/mutate.php`, each caught by its own case and the file's sha256 restored:
+    - `[L,R=301]` changed to `[L,R=302]`, caught by the pin;
+    - the header's "ships unproved" clause replaced with ", AND THAT IS FINE", caught by the header case.
+  - The `/storage` routes, measured in the container: `route:list --path=storage` lists `storage.local` (`GET`) **and** `storage.local.upload` (`PUT`). An unsigned request to each answered 403 on the central host and on a workspace host, and nothing was written. `attachments.show`'s middleware was read off `route:list -v`.
+  - In the container: `tests/Feature/Deploy` and `tests/Feature/Docs`, 317 passed and 5 skipped. The 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom. After `D238`, `BacklogProvenanceTest`, `PipelineLintControlsTest` and `RetierPayloadTest`: 117 passed.
+  - On the host, all clean:
+    - bare Pint;
+    - `preflight --with-gates --with-pint`;
+    - `tracker-lint`, `pipeline-lint`;
+    - `citation-liveness-lint`: ledger tier 16 rotten, ceiling 16, unchanged;
+    - `state.php --check`;
+    - PHPStan over the changed controller: 0 errors.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**.
+  - *"Two mutants, each caught"* **held**. The second changed shape: `mutate.php` refuses an empty replacement token, so the clause was softened rather than deleted.
+  - *"Deploy and Docs stay green"*, *"host gates green"*, *"PHPStan cannot move"* and *"no Vitest or E2E reached"* all **held**. CI's E2E ran green anyway.
+  - *"CI green but the Composer audit"* **held** on both runs.
+  - **The one I most expected to be wrong, the citations, was wrong in the other direction:** nothing broke. The only line citation into `public/.htaccess` outside `docs/claims/` was in the row being closed, and it was re-pointed by hand. The ledger tier did not move.
+  - **Not predicted:**
+    - **Boundary would not start.** GitHub began enforcing a default block on `pull_request_target` in public repositories on 2026-12-02. Runs 47018701032, 47025127904 and 47026765891 ended in `startup_failure`, and a failed startup cannot be re-run. The run page's annotation named the cause.
+    - Asked as `D238`, the user chose A and added repository policy 20084 in the GitHub UI. Read back through the API, it is active, includes `.github/workflows/boundary.yml` only, and allows `pull_request_target` only. It applies to every PR from here on, held ones included.
+    - The local disk's `serve` also registers a `PUT` upload route. The plan expected only the `GET`.
+    - `mutate.php` refused a target with uncommitted changes, so the header and test were committed before the mutants ran.
+    - The background CI watcher died on one `error connecting to api.github.com`. The run itself had completed and was read directly.
+- **Extended 2026-12-04 by `M254` (`R-df832ba9`):** `c70447b3` puts `// gitleaks:allow` on the `HTACCESS_DIRECTIVES_SHA256` line. The constant is the sha256 of `public/.htaccess`'s directive lines, not a secret, and the secret scan reported it in `2ddb03a3`. Every pull request's full-history clone fetches this branch, so that one commit reddened them all, jongsky25's #654 first. `M254`'s fingerprint on the trunk covers `2ddb03a3`; this allow covers the line in this branch's squash merge, which no fingerprint can name in advance. A local gitleaks v8.21.2 scan reads `c70447b3` clean. Before its merge point the branch takes the trunk and needs a fresh run.
+
+Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-dazzling-sparrow-of-c3b3bd97-f677-4ae0-a2ef-957ab077d069.md`).
+Branch `m261-htaccess-unproved-signed-urls`, cut from origin/main at `6ba1779c`, PR into main, held green for a merge point (`D137`) and merged last, after #652.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, all Resolved or Confirmed working), so there was nothing to triage.
+Rows, the first two ready rows of the during-testing tier that no held PR closes, that need no input from the user, and whose files no held PR edits. They are grouped under `D13`: no file is edited for both.
+- `R-0cf250fa`, *"`public/.htaccess` is tracked, is read by exactly one deployment, and is exercised by no gate in any environment."*
+- `R-77d8bbff`, *"`docs/security-threat-model.md` says attachment reads go through server-generated signed URLs, and nothing about that read is signed."*
+
+Skipped ready rows above and between them:
+- Rows 1–28 of the line: as `M260`'s claim lists them, then `R-593e29cd` (held #652).
+- `R-6f7cc72f` (the first-boot steps leave `LOG_LEVEL=debug`): its premise (what the box's `.env` holds, how large the log is) and its real fix (`.env` plus `config:cache`) are both on the box, so it needs the user. It could ride the `.env` window of #645's box-switch sitting.
+- `R-7d0853f5` (a decision that re-tiers a row): its own text says it is vacuous until an open decision names a row, and there are no open decisions.
+- `R-7f042923` (the NUL byte): `useFormRuntime.ts` is edited by held #597, #610, #626 and #631.
+- `R-1c31e7cf` (a calculated question inside a repeat): `SemanticValidator` and its TypeScript twin are edited by held #597.
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 19 held branches, and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- `R-0cf250fa`:
+  - *"The local stack is nginx (`docker/nginx/default.conf`), there is no Apache in `docker-compose.yml` or anywhere under `docker/`"* — **held.** `docker/` holds `Dockerfile`, `e2e`, `nginx`, `php` and `postgres`; `docker-compose.yml` names Apache only in a comment about Laragon's own.
+  - *"`DeployMaintenanceGuardTest.php` already records that there is none in CI either"* — **held**: its header's "WHAT IS NOT GATED HERE" names the `.htaccess` arm. CI's E2E boots `php artisan serve`.
+  - *"the front-controller rule at `public/.htaccess:24`"* — **held**: `RewriteRule ^ index.php [L]`.
+  - `M217`'s amendment, *"that line is exercised, from outside and at night, by `scripts/staging-headers-judge.php`"* — **held**: `X-Content-Type-Options` is judged on `/robots.txt` and `/favicon.ico` only.
+- `R-77d8bbff`:
+  - *"The read is session authentication plus `can:view,attachment`, through a policy that resolves the attachment's kind and owner"* — **held**, plus the scan-status 409 in `AttachmentController::show()`.
+  - *"the repository holds one signed URL, for e-mail verification"* — **held**: `URL::temporarySignedRoute` in `User::sendEmailVerificationNotification()`. `app/` and `routes/` have no `temporaryUrl` and no signature check.
+  - **Next to the citation:** `AttachmentController`'s docblock places that URL at `User.php:146`. It is now at `:198`.
+
+### Premise verified
+- `R-0cf250fa`:
+  - **"Read by exactly one deployment"** — **held, with the host renamed.** The testing box's vhost (now `iconnect.com.de`, `D216`) has `AllowOverride All` on the app's public folder. After #645, only the Collection vhost will read it: the portal vhost is `AllowOverride None` in the 2026-12-01 rehearsal configuration.
+  - **"Exercised by no gate"** — **held for the rewrite rules, which is the half the row is about.**
+    - The nightly judge asserts no status. It counts a 4xx as a real measurement, and the vhost's own `X-Robots-Tag` and HSTS ride on any response. A broken front-controller rule would turn `/login` into Apache's own 404, and the judge would still pass.
+    - `deploy.ps1` has no health probe.
+- `R-77d8bbff`: **the row is a floor.** The same claim is made in three more places, none of which a held branch edits at those lines:
+  - `docs/architecture/technical-architecture.md` §5 row 6 (*"every presigned URL is generated per-request"*);
+  - the same document's diagram edge *"Stores/retrieves files via signed URLs"* (held #568 edits only §9 there);
+  - `docs/adr/0002-multi-tenancy-shared-db-rls.md`'s *Object storage* row.
+- **What really stops a guessed object URL, measured:**
+  - Attachments sit on the `local` disk, rooted at `storage/app/private`, outside the web root.
+  - Keys are `tenants/{tenant_id}/{kind}/{Ym}/{uuid}.{ext}` (`AttachmentStorageService`).
+  - That disk sets `'serve' => true`, so Laravel registers its own `/storage/{path}` route. `ServeFile` refuses an unsigned request (404 in production) unless the disk's visibility is public, and it is not. The app never mints such a URL, so the route is surface with no use. It is filed as its own row, not fixed here.
+
+### Remedy verdict
+- `R-0cf250fa`: **the row's second arm**, a header in the file saying it is unexercised and that a change ships unproved. A test makes the header hold: it pins the directive lines, so a change to them fails until someone deliberately updates the pin.
+  - The first arm (an Apache in CI) is out while held #625 edits `ci.yml`.
+  - Teaching the nightly judge a status on its PHP probes is out while held #645 edits the judge.
+  - That follow-up is filed as a row.
+- `R-77d8bbff`: the row names no remedy, and **the one its evidence implies is taken: say what the read really is.**
+  - The threat model's row is a statement of what holds today, so it is rewritten.
+  - The architecture document and ADR-0002 record a design, so each gets an in-place "not built as described" note: `D38`'s convention, in the shape of `M46`'s notes on ADR-0002.
+  - Each edit is one line for one line.
+
+Files: `public/.htaccess`, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (new), `app/Http/Controllers/Tenant/AttachmentController.php` (docblock only), `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/security-threat-model.md`, `docs/architecture/technical-architecture.md`, `docs/adr/0002-multi-tenancy-shared-db-rls.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces.
+**Extended 2026-12-03, before either file was opened for editing:** `docs/claims/decisions.md` and `docs/adr/0024-second-application-under-one-host.md`, and `D238` spent (free on main and on all 19 held branches, whose highest is `D237`).
+- **Why:** CI 47018701345 on `c5f526ad` matched the prediction: every job green with real step counts (E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5), and Static analysis (32) red at the Composer audit alone, which #646 clears.
+- **Boundary would not start.** Runs 47018701032 and 47025127904 (the second after a close and reopen) both ended in `startup_failure`, with no jobs. The run page's annotation: *"GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."* GitHub's doc dates the enforcement to 2026-12-02, after #652's green Boundary run at 20:41 UTC.
+- Asked in this session as `D238`. The user chose A: a repository Actions policy that allows `pull_request_target` for the Boundary workflow only. The user adds it; this increment records the decision and an ADR-0024 consequence, then re-runs Boundary on #653.
+Prediction:
+- The new Pest file is red first (no header), then green.
+- Two mutants, each caught: one directive changed (`R=301` to `R=302`), caught by the pin; the header's "ships unproved" sentence removed, caught by the header case.
+- `tests/Feature/Deploy` and `tests/Feature/Docs` stay green, apart from the known `SuiteCollectionFloorTest` bind-mount phantom.
+- Bare Pint, the host lint gates and `state.php --check` are green.
+- PHPStan cannot move: `app/` changes only in a docblock.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears. No `VERSION` bump: no tester sees either change.
+- **Most likely to be wrong:** the citations. The header moves `public/.htaccess:24`, and the backlog may cite a threat-model or ADR-0002 line that `citation-liveness-lint` then reads differently.
+
+## HELD — `M260`, `R-593e29cd`: a queued token refresh stands down when its grant was renewed after it was queued, so a duplicate can no longer rotate an Airtable grant again; and `R-1eaa6e8d` closed as accepted by `D237` (m260-refresh-stands-down) — BUILT AND HELD: PR #652, CI 46966082720 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-03): PR #652, cut from main, held for the next merge point and merged last, after #651.**
+- **CI:** run 46966082720 on `4c283e60`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46966083521 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
+  - **The first run was lost to an outage.** At 17:37 UTC on 2026-12-02, githubstatus.com read Actions `major_outage` (*"Incident with Webhooks and Actions"*), and the opened event never produced a run. Three hours later GitHub read *All Systems Operational* and the PR still had no run. Closing and reopening the PR (a comment on it says why) started both workflows within seconds.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `RefreshOneConnectionJob`: a plain `?string $queuedForExpiry = null`, set from an optional `CarbonInterface` constructor argument as an ISO-8601 Zulu string to the second, and passed parsed to `refreshNow()`.
+  - `ConnectionTokenRefresher`: `refreshNow(..., ?Carbon $queuedForExpiry = null)` returns `false` when the grant's `token_expires_at` is later than the carried expiry. `sweep()` and `handOff()` pass the expiry they read.
+  - `DeliverConnectorMessageJob`: the pre-flight passes the expiry it read.
+  - `SlackConnector`: docblock only; it names `D237`.
+  - ADR-0009 §D6: an `M260` amendment after `M95`'s.
+  - `tests/Feature/Connectors/RefreshStandsDownTest.php` (new, 6 cases).
+  - Both rows closed and `D237` recorded. Two citations in `docs/feature-backlog.md` that this change moved were re-pointed (see below). The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: the 4 cases that test the change failed before it (two deliveries made 2 exchanges; the sweep and hand-off jobs each sent; the no-expiry case had no property). The 2 guards passed before and after, as designed. Then 6 of 6.
+  - `tests/Feature/Connectors` in the container: 275 passed.
+  - Five mutants through `scripts/mutate.php`, each caught and each file's sha256 restored:
+    - the stand-down removed, caught by the three stand-down cases;
+    - the comparison widened to `greaterThanOrEqualTo`, caught by both guards and the delivery case;
+    - the sweep passing `null`, caught by the sweep case only;
+    - `handOff()` passing `null`, caught by the hand-off case only;
+    - the delivery pre-flight passing `null`, caught by the delivery case only.
+  - Gates and checks:
+    - bare Pint on the host: passed;
+    - PHPStan on the host: 0 errors, with `vendor` at the lock's Laravel 13.42.0; the container run over the four changed files: OK. The container's whole-tree run reads 54, the known Larastan phantom;
+    - `job-payload-lint`: passed (35 job classes);
+    - `preflight --with-gates --with-pint`, `tracker-lint`, `pipeline-lint` and `state.php --check`: all clean;
+    - `tests/Feature/Docs` in the container: 264 passed and 5 skipped. The 1 failure is `SuiteCollectionFloorTest`, the known bind-mount phantom.
+  - No Vitest or E2E is reached.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**: the 4 change cases were red, and the 2 guards were green before, as they are meant to be.
+  - *"Five mutants, each caught"* **held**, but the second mutant changed with the design (next point).
+  - **The Remedy verdict's one-second margin was wrong.** I measured `timestamptz(0)` and Postgres's rounding before the claim, and concluded that "moved forward" had to mean at least one second later. Measured after the claim, `Connection::getDateFormat()` is `Y-m-d H:i:s`: Eloquent truncates microseconds before Postgres sees a value, so a model's expiry and the stored one agree to the second, and Postgres's rounding reaches only raw-SQL writes. A plain "later" is exact, and the margin was dropped. The mutant meant to remove the margin became "the comparison widened", which the guards catch.
+  - *"PHPStan can move and stays at zero"* **held** on the host.
+  - *"No Vitest or E2E"* **held**.
+  - *"CI green but the Composer audit"* **held**, on the re-triggered run.
+  - The one I most expected to be wrong, **the delivery pre-flight case**, was **right** on the first run: `runConnectorDelivery`'s factories reach the pre-flight, and two deliveries queued two jobs.
+  - **Not predicted:**
+    - `citation-liveness-lint` went to 17 over its ceiling of 16, because the new pre-flight comment moved `DeliverConnectorMessageJob.php:382-383` onto a blank line. It was re-pointed to `:387-388`.
+    - A second citation the lint cannot see: `RefreshOneConnectionJob.php:77`, the lock, had drifted onto the new property's docblock. It was found by grepping every doc citation into the four changed files, and re-pointed to `:98`.
+    - The GitHub Actions outage, and that recovery would not replay the lost opened event: the PR needed a close and reopen.
+    - One harness slip: a `\\$id` in a double-quoted bash path made `mutate.php` abort on a missing token file before writing anything. It was re-run with forward slashes.
+
+Taken 2026-12-03, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-partitioned-oasis-of-672a131f-52a9-46e3-a432-e1a2d1cd4c00.md`).
+Branch `m260-refresh-stands-down`, cut from origin/main at `7eaf68c5`, PR into main, held green for a merge point (`D137`) and merged last, after #651.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, all Resolved or Confirmed working), so there was nothing to triage.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-593e29cd`, *"The token refresh re-check cannot stop a redundant rotation."*
+
+Skipped ready rows above it:
+- Rows 1–22 of the line: the twenty `M258`'s claim lists, for the reasons it gives, then `R-38ba2f94` (held #650) and `R-72af89da` (held #651).
+- `R-23f29a9e` (`ocr-printed-run-answer`): its remedy gives the reader each printed string's place, and those strings are built and passed by `PrintedFormMatcher.php`, which held #589 (`M245`) edits.
+- `R-f1871e53`: closed by held #610 (and carried by #626 and #631). `R-24ec82a6`, `R-ea0cc482` and `R-7e134c37`: closed by held #580.
+- `R-1eaa6e8d` (Slack posts twice after a lost answer): `M5` declined its fix on the merits, so its only remaining work was a disposition. Asked in this session as `D237`; the user chose to close it as accepted. It closes in this increment, with a docblock-only change to `SlackConnector.php`.
+- `R-387dd26e` (the SSO domains card): it needs new routes in `routes/tenant.php` (held #589, #625, #645) and audit labels beside `AuditLogPresenter.php` (held #625).
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 18 held branches, and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- *"`ConnectionTokenRefresher::refreshNow()` re-checks `needsRefresh()` against `connectors.refresh_lead_seconds`, which defaults to 7200 seconds"* — **held.** `config/connectors.php` defaults it to 7200, and `.env.example` sets no `CONNECTOR_REFRESH_LEAD_SECONDS`.
+- *"Google and Airtable issue one-hour access tokens"* — **held.** The factories' `googleSheets()` and `airtable()` default to 3600, and the config's own comment says so.
+- *"The hourly sweep therefore rotates every such grant on every run"* — **held**, and **by design**: `routes/console.php` runs the sweep `hourly()`, and a one-hour token renewed at one sweep is dead before the next. This increment leaves that cadence alone.
+- *"a duplicate `RefreshOneConnectionJob` rotates it once more"* — **held**: the job's lock only serialises two runs, and the second run's re-check is always true.
+- *"Airtable invalidates the previous refresh token on each renewal"* — **held**: `AirtableConnector`'s bullet 3.
+- **The row understates itself.** It names the sweep and "a duplicate". There are three dispatchers, and the third has no dedupe at all:
+  - `sweep()`, once per due grant;
+  - `handOff()` (`handOffIfDue()`, `handOffAfterRejection()`), which suppresses a repeat for 120 s through a cache key;
+  - `DeliverConnectorMessageJob`'s pre-flight, which dispatches one job **per delivery** that finds the grant inside 120 s of expiry. N deliveries queued near expiry make N jobs, and today every one of them rotates.
+
+### Premise verified
+- **Who owns it:** Meridian's connectors, in `app/`. BHW Connect has no OAuth connectors, and `apps/` is out of reach anyway.
+- **A second copy:** none. `RefreshOneConnectionJob` is the only caller of `refreshNow()` outside one test (`AirtableOAuthFlowTest`), and `refreshNow()` is the only path to a rotation.
+- **Reach on the testing server:** it needs a Google Sheets or Airtable connector configured on the box (`deployment-infrastructure.md` §4.1). Whether the box sets those keys is not visible from here. The liveness verdict stays **Live**, because any deployment that configures one reaches it.
+- **What the row carved out:** nothing, but its first sentence blames the hourly rotation, which one-hour tokens require. The redundant rotations are the ones whose grant was renewed between the judgement that it was due and the job's run.
+- **Overlap:** no held branch edits `RefreshOneConnectionJob.php`, `ConnectionTokenRefresher.php`, `DeliverConnectorMessageJob.php` or `SlackConnector.php`. Held #625 edits `docs/adr/0009-oauth-connector-token-custody.md`, but only in Context §5 and References; this increment adds a note in §D6.
+
+### Remedy verdict
+**The row's first option, "re-check against `last_refreshed_at`", taken in its exact form: the job carries the `token_expires_at` its dispatcher saw, and stands down when the grant's expiry has since moved forward. The second option, "a lead shorter than a token's life inside the job", is rejected:** a grant renewed just before a sweep would then expire before the next one, and fall to the 120 s delivery guard.
+- **Why the expiry and not `last_refreshed_at`:**
+  - The expiry is never null on a due grant, because all three dispatchers require it. `last_refreshed_at` is null on a grant that was never renewed, which would need a third "not known" state.
+  - It is the field the due-judgement reads, so it is exactly what "renewed since" means.
+  - It also catches a stale read: a delivery that loaded the row just before another job's renewal committed.
+- **Measured before the test:**
+  - `connections.token_expires_at` and `last_refreshed_at` are `timestamptz(0)` (`information_schema`, `datetime_precision` 0).
+  - Postgres **rounds** to the second: `10:00:00.7` is stored as `10:00:01`, `.4` as `10:00:00` and `.5` as `10:00:01`. An expiry held in memory with microseconds can therefore read up to half a second **earlier** than the stored one. So "moved forward" must mean **at least one second later**, never merely later.
+  - A payload queued before the deploy has no carried expiry. PHP 8.4.27 restores a property missing from the payload to its declared default, so a plain `?string $queuedForExpiry = null` (not a promoted `readonly`) comes back `null`. `SerializesModels::__unserialize` skips keys that are absent, which keeps that default. `null` means "check the lead only", today's behaviour.
+  - The value is carried as an ISO-8601 string, not a Carbon: `TenantAwareJob`'s §D5 and `scripts/job-payload-lint.php`'s R3 allow scalar payloads only.
+
+Files: `app/Jobs/Connectors/RefreshOneConnectionJob.php`, `app/Services/Connectors/ConnectionTokenRefresher.php`, `app/Jobs/Connectors/DeliverConnectorMessageJob.php`, `app/Support/Connectors/Providers/SlackConnector.php` (docblock only), `tests/Feature/Connectors/RefreshStandsDownTest.php` (new), `docs/adr/0009-oauth-connector-token-custody.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/adr/0009-oauth-connector-token-custody.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D237` (free on main and on all 18 held branches, whose highest is `D236`); nothing from the migration or ADR namespaces.
+Prediction:
+- The new Pest file is red first: two jobs for one grant make two exchanges, and no dispatcher carries an expiry. Then green.
+- Five mutants, each caught: the stand-down removed; the one-second margin dropped to zero (caught by the in-memory-microseconds case); the sweep, the delivery pre-flight and `handOff()` each passing `null`.
+- `tests/Feature/Connectors` stays green, including `ConnectorTokenRefreshTest` and `AirtableOAuthFlowTest`.
+- Bare Pint and the host lint gates are green, `job-payload-lint` among them.
+- PHPStan can move, because `app/` changes, and stays at zero errors.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears. No `VERSION` bump: no tester sees a token rotation.
+- **Most likely to be wrong:** the delivery pre-flight case. `DeliverConnectorMessageJob` reaches its pre-flight only after its own subscription, payload and lock checks, and a test that sets all of them up may find another early return first.
+
+## HELD — `M259`, `R-72af89da` `invitation-volume-unwatched`: the operator console counts invitations — an "Invited (7 days)" column on the workspace list, and invited / awaiting an answer on each workspace's Usage card (m259-invitation-volume) — BUILT AND HELD: PR #651, CI 46865097316 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #651, cut from main, held for the next merge point and merged last, after #650.**
+- **CI:** run 46865097316 on `2830fd09`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46865097951 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. 24 steps passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after the audit were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `SuperAdminService`: `INVITATION_WINDOW_DAYS = 7`.
+    - `invitationCounts()` is one aggregate over `tenant_users`.
+    - `listTenants()` gains `invitations_recent` through `recentInvitationsByTenant()`: one transaction that adopts each workspace in turn and restores the saved pair in a `finally`.
+    - `tenantSnapshot()` gains `invitations`, read inside its adopted closure.
+  - `TenantDetailPresenter` passes `invitations: {window_days, recent, pending}`; `components/admin/types.ts` types it.
+  - `admin/TenantDetail.vue`: an Invitations subsection after "This period", outside `usage.available`. It has a note, then two compact stat tiles (`mail`, `clock`).
+  - `admin/Tenants.vue`: a sortable, end-aligned "Invited (7 days)" column.
+  - `tests/Feature/Admin/InvitationVolumeConsoleTest.php` (new, 8 cases), and two cases in `admin/tenant-detail.test.ts`.
+  - The threat model's `D33` entry now says where the count is and what it cannot see.
+  - The row closed; `R-28df7190` (`invitation-resend-uncounted`, `nit`, **before-launch**, **Live**) filed. The status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved:**
+  - Red first: 8 of 8 failed before the change, then 8 of 8 passed. `tests/Feature/Admin` in the container: 149 passed.
+  - Vitest, `tenant-detail.test.ts`: 23 of 23.
+  - Six mutants, each caught and each file's sha256 restored:
+    - the window constant at 70 (six cases, five of them through the echoed `window_days`);
+    - the query's window alone at 70, caught by the window case only;
+    - the `status = 'invited'` filter dropped, caught by the accepted-and-declined case;
+    - `applyLocal` pinned to the first workspace, caught by the two-workspace case;
+    - the `finally` restore dropped, caught by the context-leak case only;
+    - the tiles given `v-if="usage.available"` on a throwaway branch, caught by the no-plan Vitest case only.
+  - Gates and checks:
+    - bare Pint on the host: passed;
+    - PHPStan on the host: 0 errors, with `vendor` at the lock's Laravel 13.42.0; the container run over the two changed files: OK;
+    - `vue-tsc`: clean;
+    - `preflight --with-gates --with-pint`, `tracker-lint` and `state.php --check`: all clean.
+  - E2E, local: `list-layout.spec.ts` "the console workspace page" (desktop) 1 passed. `admin-console-axe.spec.ts` was not run, because it opens only `/admin/settings` and `/admin/feedback`.
+  - Both pages were screenshotted in a real browser at 1440 and 375 through a temporary, uncommitted look spec. After the first look, the note moved above the tiles, as "This period"'s is.
+- **How the prediction fared:**
+  - *"Red first, then green"* **held**.
+  - *"Four mutants, each caught"* **held**, and became six. The window mutant reddened five more cases than the window case, through the echoed `window_days`, so a narrower query-only mutant was added; the window case alone caught it.
+  - *"PHPStan can move and stays at zero"* **held**.
+  - *"`admin-console-axe.spec.ts`"* was **wrong**: that spec never opens the tenant pages, so it was not run.
+  - *"CI green but the Composer audit"* **held** on the first run.
+  - The one I most expected to be wrong, **the list's per-workspace switch**, was **right**. It was measured before the test and then pinned by two mutants.
+  - **Not predicted:** the context-leak case's first form asserted the GUC reads `NULL` after the restore. It reads `''`, because a placeholder GUC once set in a session resets to the empty string, so the case accepts either.
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-quirky-sunbeam-of-5bf00779-fe04-403e-b496-9b7781fe6c7b.md`).
+Branch `m259-invitation-volume`, cut from origin/main at `d23c2b10`, PR into main, held green for a merge point (`D137`) and merged last, after #650.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments, so there was nothing to triage.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-72af89da`, *"`invitation-volume-unwatched` — Nothing counts invitations, so `D33`'s "watch invitation volume on the testing server" has nothing to watch with."*
+
+Skipped ready rows above it: the twenty `M258`'s claim lists, for the reasons it gives. Each still holds, and `R-38ba2f94` is now held #650 (`M258`).
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 17 held branches, because `gh pr view --json files` stops at 100 and five of them are larger.
+
+### Evidence verified
+- *"`invite()` writes no audit row (`docs/data-dictionary.md`, the K1c backfill note)"* — **held.**
+  - `TenantMembershipService::invite()` fills the `tenant_users` row, queues the mail and raises `MemberInvited`, and records nothing in `audits`.
+  - `AuditReplayMap`'s header and the data dictionary's K1c note say the same.
+- *"a count has to come from `tenant_users.invited_at`"* — **held.**
+  - `invite()` sets `invited_at` on every invitation and every re-send.
+  - `accept()` and `decline()` leave it in place.
+  - `attachMember()`, the three self-serve doors, sets it to null, so a self-registration join is rightly not an invitation.
+  - A pending invitation also carries `invite_expires_at`, seven days out.
+  - The other sources were read and rejected:
+    - `point_awards` is idempotent per address.
+    - `notifications` has one row per owner or admin who receives it.
+    - `webhook_deliveries` exists only when an endpoint subscribes.
+- *"No instrument, console line or runbook step reads it"* — **held.**
+  - The console's list (`SuperAdminService::listTenants()`) carries id, name, slug and status only.
+  - The detail page's Usage card carries the plan's quotas only.
+  - `invitation volume` appears only in `D33`, this row and the threat model.
+
+### Premise verified
+- **Who watches.** The operator is the user, signed in to the console on the box (`com.de/admin`). The console is their place, and the row names it first.
+- **How the console can read `tenant_users`.** The table is strict RLS, and the console has no bypass for it: the B2c grant on it exists only so `users`' join policy can be evaluated. The console already reads it by adopting the workspace's context (`tenantSnapshot()`, I7b), so this needs no migration, no GRANT and no new API.
+- **A second copy.**
+  - The audit spec's §1 says `tenant_users`/`created` covers "invite sent". That is false, and it is already on the audit-spec row ("The audit spec's §1 table is asserted by nothing…"), so no new row.
+  - The threat model's `D33` entry says "nothing counts invitations yet", and this increment corrects it.
+  - `D33`'s own text stays as history.
+- **Measured: the invitation route has no rate limit at all.** `route:list --name=members.invite -v` shows `web`, auth, tenancy, 2FA, impersonation and `can:` middleware, and no `throttle`. The `web` group appends none. That is filed as its own row at close-out (`invitation-resend-uncounted`), not fixed here.
+- **Not seen by testers.** Only the operator reaches `/admin`, so there is no `VERSION` bump. That follows `M251`, `M255`, `M256` and `M258`, and it stays out of #644, #645 and #649's 0.30.x chain.
+- **Overlap.**
+  - No held branch edits `SuperAdminService.php`, `TenantDetailPresenter.php`, `admin/Tenants.vue`, `admin/TenantDetail.vue`, `admin/tenant-detail.test.ts` or `components/admin/types.ts`.
+  - #625 (`M248`) edits `docs/security-threat-model.md` in §5 only; this edits the `D33` entry in a different section.
+  - Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's first option, "a line on the operator console", taken. The second, "a count in a script the operator already runs", rejected:** the census runs only at merge points, weeks apart, and `preflight.php` is held in #650.
+- **Measured before the test**, read-only, on this PC's dev database (4 workspaces). In ONE transaction, `TenantContext::applyLocal(<id>)` per workspace, then one aggregate over `tenant_users`:
+  - every pass saw exactly one `tenant_id`, its own, with 4, 1, 7 and 2 rows;
+  - outside any context, 0 rows were visible;
+  - after the saved pair was restored, the context was empty.
+  So one transaction that switches context per workspace reads each workspace's own rows. The pattern is `changeStatus()`'s.
+- `MdsDataTable` sorts two numbers as numbers (`(av - bv) * dir`), so the new column can be sortable.
+- What is built:
+  - `SuperAdminService` gets one aggregate read: `recent` = `invited_at` within the last 7 days, any status; `pending` = `status = 'invited'` and not expired. It is read inside `tenantSnapshot()`'s adopted closure, and in `listTenants()` by one transaction that adopts each workspace in turn and restores the saved pair in a `finally`.
+  - The presenter passes `invitations: {window_days, recent, pending}`.
+  - The Usage card shows two stat tiles and one note, "A re-sent invitation counts once". They sit outside `usage.available`, so they show even when no plan resolves.
+  - The list gets a sortable "Invited (7 days)" column.
+  - The threat model's `D33` entry says where the count is and what it cannot see.
+
+Files: `app/Services/Admin/SuperAdminService.php`, `app/Services/Admin/TenantDetailPresenter.php`, `resources/js/Pages/admin/Tenants.vue`, `resources/js/Pages/admin/TenantDetail.vue`, `resources/js/Pages/admin/tenant-detail.test.ts`, `resources/js/components/admin/types.ts`, `tests/Feature/Admin/InvitationVolumeConsoleTest.php` (new), `docs/security-threat-model.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/security-threat-model.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none. `token-references` and `component-import-lint` are prohibitions this respects: no primitive token, and every component the templates use is imported.
+Namespaces spent: nothing from either namespace (no migration, no ADR).
+Prediction:
+- The new Pest file is red first (no `invitations_recent`, no `invitations` prop), then green.
+- Four mutants, each caught:
+  - the window 7 → 70, by the 8-days-ago case;
+  - the `status = 'invited'` filter dropped, by the accepted and declined case;
+  - the per-workspace `applyLocal` pinned to the first workspace, by the two-workspace case;
+  - the Vue subsection moved inside the `v-else`, by the Vitest case with no plan.
+- Bare Pint and the host lint gates are green.
+- PHPStan can move, because `app/` changes, and stays at zero errors.
+- Vitest is in the container with `--pool=forks`.
+- E2E: `list-layout.spec.ts` (it opens `/admin/tenants`) and `admin-console-axe.spec.ts`.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears.
+- **Most likely to be wrong:** the list's per-workspace switch. If `SET LOCAL` and the PHP mirror ever disagree, `BelongsToTenant`'s scope and RLS read different workspaces and the counts come out as plausible zeros.
+
+## HELD — `M258`, `R-38ba2f94` `restore-drill-no-owner`: the quarterly restore drill comes up on its own — a drill log, a script that dates the next one, and a preflight warning that never blocks (m258-restore-drill-reminder) — BUILT AND HELD: PR #650, CI 46841364017 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #650, cut from main, held for the next merge point and merged last, after #649.**
+- **CI:** run 46841364017 on `4023aadd`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5. Boundary 46841364274 is green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended.
+  - `scripts/restore-drill.php` (new).
+  - `scripts/preflight.php`: a "Restore drill" section after "Testers' feedback". It passes, warns, or warns that it cannot measure, and never fails.
+  - `docs/claims/restore-drills.md` (new): `M216`'s drill as its first row.
+  - `docs/deployment-infrastructure.md` §5 item 4: the log, the reminder, who runs a drill. The date left §5 for the log.
+  - `CLAUDE.md`: one sentence under "Start every session", with no numbers (tracker-lint R8 green).
+  - `tests/Feature/Docs/RestoreDrillReminderTest.php` (new), 20 cases.
+  - The row closed, the status bullet, the line and the hand-off regenerated. No `VERSION` bump.
+- **Proved:**
+  - Red first: 20 of 20 failed before the script existed, then 20 of 20 passed.
+  - Five mutants through `scripts/mutate.php`, each caught and each file's sha256 restored:
+    - The lead from 14 to 0 was caught by the boundary case, and by the failed-drill case, whose day sits inside the lead.
+    - Dropping the "Passed" filter was caught by the failed-drill and never-passed cases.
+    - Dropping the future-date refusal was caught by its dataset row.
+    - An unclamped `+3 months` was caught by the month-end case.
+    - The preflight block appending to `$failures` was caught by the wiring case.
+  - On the host:
+    - Preflight ran both arms: `[ok] … next due 2027-02-09`, and, with the log's row back-dated to 2026-08-20 and then restored byte for byte, `[warn] … OVERDUE` with exit 0.
+    - `preflight --with-gates --with-pint` clean, tracker-lint passed, and `state.php --check` OK.
+  - In the container, `tests/Feature/Docs`: 284 passed and 5 skipped, before and after the backlog edit. The one failure is `SuiteCollectionFloorTest`, the known bind-mount phantom.
+- **How the prediction fared:**
+  - *"Red first, green after, five mutants each caught by its own case"* **held**. One mutant reddened a second case too, as noted above.
+  - *"Every job green but the Composer audit"* **held** on the first run.
+  - *"PHPStan cannot move"* **held**: the diff has no `app`, `database` or `routes` file.
+  - *"No Vitest or E2E reached"* **held**, and CI's E2E ran green anyway.
+  - The one I most expected to be wrong, **the preflight section through `cmd.exe`**, was **right** on the first run in both arms.
+  - **Not predicted, and wrong on the first try:** PowerShell twice. A commit message piped to `git commit -F -` committed nothing, and `gh pr create --body` with embedded double quotes was refused. Both were caught before anything landed; `-m` with a here-string and `--body-file` worked.
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-linear-grove-of-96a08726-7b6b-4e87-bd1d-d8127a11b64d.md`).
+Branch `m258-restore-drill-reminder`, cut from origin/main at `af383372`, PR into main, held green for a merge point (`D137`) and merged last, after #649.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-38ba2f94`, *"`restore-drill-no-owner` — The quarterly restore drill §5 prescribes has no reminder and no owner."*
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+- `R-2ca49f19`: held #647 (`M255`).
+- `R-0ceefbb4`: closed by held #580 (`M244`).
+- `R-5e7551aa`: held #648 (`M256`).
+- `R-c1eaa8b5`: held #649 (`M257`).
+- `R-0e83f0e3`, `R-db5a14dd`: each needs bake-off samples before a rule is chosen.
+- `R-5413902d`: its remedy is the user's, in the Google Cloud console.
+- `R-95dffd45`, `R-ddbf337d`, `R-7b52d58b`: they edit `XlsformExporter.php`, `Builder.vue` or `useBuilderStore.ts`, which held PRs also edit.
+- `R-0c5e4422`: `BlankFormPrintPresenter.php` (held #589–#631).
+- `R-ed3b1699`, `R-4b2ff279`: `FormBuilderService.php` (held #545–#631), and `ConfigPanel.vue` for the first.
+- `R-c260bb0b`: `XlsformImportParser.php` (held #568–#631).
+- `R-27ec4043`, `R-f0663272`: `.github/workflows/ci.yml` (held #625).
+
+### Evidence verified
+- `docs/deployment-infrastructure.md` §5 item 4: *"a full restore to a fresh instance **quarterly** … The testing site's last drill was on 2026-11-09 (`M216` …, all 70 tables restored). Nothing yet reminds anyone when the next is due (`R-38ba2f94`)."* — **held.**
+- `M216`'s record (`## RELEASED — M216 …`): the drill restored the nightly dump into scratch `meridian_restoretest` with `pg_restore --no-owner`, exit 0, and *"`R-38ba2f94` keeps only its reminder half"* — **held.** The row is the reminder and the owner, not the drill.
+- §8.2 step 12's *"Prove it before trusting it"* block is the drill's procedure (restore the newest dump into a scratch database, compare row counts) — **held.**
+- No script, hook in the repository, or line of `preflight.php`, `state.php` or `next.php` reads a drill date today — **held** (searched `scripts/` for the row's id, "drill" and any date-relative check: none).
+
+### Premise verified
+- **Who owns the drill.** The box's steps are the user's, guided step by step in chat (the server-setup practice); the session prepares and records. That is the owner the row says is missing, and it is the one every other box step already has.
+- **A second copy.** BHW Connect's own drill (`M214`, `bhw_connect_restoretest`) is its owner's under `D210` and stays out. The off-repo Testing Server Checklist is not this repository's to describe (`M251`). No other document names `R-38ba2f94`.
+- **The reminder's reach.** `CLAUDE.md` runs `preflight` at every session start, so a check there is read by whoever opens the next session. If no session runs for weeks, nothing reminds anyone — accepted, and stated in the runbook.
+- **Where a drill is logged.** `docs/claims/**` is in `ci.yml`'s `paths-ignore` and in `scripts/pre-push-guard.php`'s `PROTOCOL_PATHS`, so a drill logged there lands on the trunk as one commit with no CI run and no deploy outside a merge point. Any other `docs/` path would run CI and deploy on the trunk.
+- **`git` is not installed in the app container** (`ci.yml`'s note on `citation-liveness-lint`), so the script must read a file, not a ref, for Pest to test every arm.
+- **Overlap:** no held PR edits `scripts/preflight.php` or `CLAUDE.md`. #640 and #645 edit `docs/deployment-infrastructure.md` only from line 36 and line 408 onward, never §5.
+- `R-91237328` (`nightly-backup-silent-failure`) might also land in `preflight.php`; under `D13` it cannot share that file in this increment, so it stays in the line.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's third option, "a check of the last drill's date", taken; the other two rejected.** A dated row has nothing to fire it, because the line has no dates. A scheduled reminder outside the repository is the user's configuration and is not tested.
+- **Measured before the test:** on this host's PHP 8.4.14, `(new DateTimeImmutable('2026-11-30'))->modify('+3 months')` gives **2027-03-02** and `2026-08-31` gives **2026-12-01**. So "quarterly" is computed as three calendar months **clamped to the month's last day**.
+- A log `docs/claims/restore-drills.md` (one table, the 2026-11-09 drill its first row; the date moves there from §5 item 4, so one copy remains).
+- `scripts/restore-drill.php`: no `vendor/`, no git. It reads the newest row whose Result starts with "Passed", so a failed drill never resets the clock. It works out the due date and warns from 14 days before it. Exit `0` not due · `1` due, overdue or never passed · `2` cannot measure (no log, no rows, an impossible or future date) · `3` usage.
+- `preflight` gets a never-blocking "Restore drill" section that runs it.
+- §5 item 4 names the log, the reminder and who does what.
+- `CLAUDE.md` gets one phrase, with no numbers.
+
+Files: `scripts/restore-drill.php` (new), `scripts/preflight.php`, `docs/claims/restore-drills.md` (new), `docs/deployment-infrastructure.md`, `CLAUDE.md`, `tests/Feature/Docs/RestoreDrillReminderTest.php` (new), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/deployment-infrastructure.md`, `docs/claims/restore-drills.md` (new), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Prediction:
+- The new Pest file is red first (no script), then green.
+- Five mutants, each caught by its own case: the lead 14 → 0, no "Passed" filter, no future-date refusal, an unclamped `+3 months`, and the preflight block appending to `$failures`.
+- Bare Pint and the host lint gates are green.
+- PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff has none.
+- No Vitest or E2E is reached.
+- CI: every job green with real step counts but the Composer audit, which held #646 clears.
+- No `VERSION` bump: no tester sees it.
+- **Most likely to be wrong:** the preflight section's output on this host. `sh()` runs through `cmd.exe`, and a path or an argument quoted for one shell has bitten this repository before.
+
+## HELD — `M257`, `R-c1eaa8b5`: the builder canvas's question labels line up whatever the question type, and on a narrow canvas the type sits on its own line above the question (m257-canvas-type-column) — BUILT AND HELD: PR #649, CI 46820295543 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-02): PR #649, cut from main, held for the next merge point and merged last, after #648.**
+- **CI:** run 46820295543 on `862e71a5`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46820297725 green (5; a second Boundary run, started by the PR description edit, was cancelled as superseded).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. The 22 steps before it passed, among them Pint, PHPStan, tracker lint and pipeline lint; the 7 after were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** every claimed file was edited, and no others; the claim was not extended to a new file.
+  - `BuilderCanvas.vue`: `.canvas__field-type` is a `12em` column (`nowrap`, a backstop ellipsis, and a `title` with its type name); `html[data-dyslexia-font='true']` widens it to `18.5em`; `.canvas__fields` is the `canvas-fields` inline-size container, and below `30em` (`35em` under the dyslexia font) the type takes its own line above the label and may wrap there.
+  - `tests/e2e/builder-canvas-type-column.spec.ts` (new): at all three projects, in both body fonts — one left edge for every label; every catalogue type name drawn whole in a real row's column, at one width, on one line beside a label; beside a type a question keeps at least 128px, and at 375px the type is always above it.
+  - `VERSION` 0.30.2 and its What's new entry; the row closed; `R-8d8a4929` filed (`minor`, during-testing, **Live**); the status bullet, the line and the hand-off regenerated.
+- **Proved:**
+  - Red first on the unchanged CSS: 7 of 9 (the left edge and the catalogue at every width, the layout at mobile).
+  - Four mutants, each committed on a throwaway branch and rebuilt (`scripts/mutate.php` drives Pest only), each caught by its own case: the 84px floor (left edge + catalogue, desktop, default font); the default narrow rule off (layout, mobile); the dyslexia column off (catalogue, tablet); the dyslexia narrow rule off (layout, desktop: 118px of room). The first build, without the wrap, was caught at mobile by the catalogue case ("Cascading select (133px in 127px)").
+  - Locally: the new spec 18/18; `builder-axe` + `builder-structure` at three projects, 87 passed; the whole Vitest suite, 292 files and 4,652 tests; Pest docs + release tests (154, then 124 after the second change); bare Pint; preflight `--with-gates --with-pint` clean.
+- **How the prediction fared:**
+  - *"Red first, green after, each mutant caught by its own case"* **held**, for two mutants and then four.
+  - *"Every job green but the Composer audit"* was **wrong on the first run** (46807906499): Frontend failed at `truncation-title.test.ts`, a source sweep refusing an ellipsis with no `title`. I had run only the touched Vitest files, against the harness memory's own warning. The rerun: 46820295543, every job green but the Composer audit.
+  - *"PHPStan cannot move"* **held**: the diff has no PHP.
+  - The one I most expected to be wrong, **the measured `em` width**, was right for the default font in CI's Chromium, and **wrong for a font I had not measured**: under the dyslexia-friendly font "Cascading select" is 17.21em, so the 12em column would have cut it short. Found only because the `title` fix sent me to measure that font. The first measurement read the default font's widths, because `forcePersonalization()` returns before the face is fetched; that is `R-8d8a4929`.
+  - **Not predicted either:** the row understated the phone (31px of label at 375px), and at 375px even a name on its own line overflowed by 6px, so it wraps there.
+
+Taken 2026-12-02, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-snappy-thacker-of-3e8f3ed5-b348-47fa-8927-13e9c749b806.md`).
+Branch `m257-canvas-type-column`, cut from origin/main at `2a6bd2a5`, PR into main, held green for a merge point (`D137`) and merged last, after #648.
+Row, the first ready row of the during-testing tier that no held PR closes, that needs no input from the user, and whose files no held PR edits:
+- `R-c1eaa8b5`, *"The builder canvas's question labels start at different points, because the type label before each one is wider than its 84px column for the longer types."*
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+- `R-2ca49f19`: held #647 (`M255`).
+- `R-0ceefbb4`: closed by held #580 (`M244`).
+- `R-5e7551aa`: held #648 (`M256`).
+- `R-0e83f0e3`, `R-db5a14dd`: each needs bake-off samples before a rule is chosen.
+- `R-95dffd45`, `R-ddbf337d`, `R-7b52d58b`: they edit `XlsformExporter.php`, `Builder.vue` or `useBuilderStore.ts`, which six held PRs also edit.
+
+### Evidence verified
+- `resources/js/components/builder/BuilderCanvas.vue`, `.canvas__field-type`: `flex-shrink: 0; min-width: 84px`, a 12px caption, uppercase, `--mds-tracking-wide` (0.06em) — **held.**
+- The labels: `FieldType::label()` → `BuilderPresenter::palette()` → `Builder.vue`'s `fieldTypeLabels` → `typeLabel()`. The longest are "Cascading select" (16 characters), "Multiple choice" and "Decimal number", each far wider than 84px in that style — **held.**
+
+### Premise verified
+- **One consumer.** Nothing else in `resources/js` uses the 84px pattern, and no test pins it; one comment cites it (the editing branch's *"at 375px its 84px floor left the input about 50px wide"*).
+- **The row understates the phone case.** At 375px the row's chrome (grip, tick, three 32px action buttons, paddings) leaves type and label about 127px together, so today's 84px column already leaves a label about 30px, and a column as wide as "CASCADING SELECT" would leave it nothing. The row's first remedy works only where the canvas has room.
+- **Every group's rows are one width.** Sections and the ungrouped list all render `.canvas__fields` with the same left padding, inside a column-flex `.canvas__group` that stretches it, so one width rule lines up every label on the canvas, not only within a section.
+- **The container goes on `.canvas__fields`, not `.canvas`.** `.canvas`'s own comment records that it deliberately opens no stacking context, and containment would open one; `.canvas__fields` holds no positioned node, and its width comes from its parent, so `inline-size` containment cannot collapse it.
+- **Overlap:** no held PR (#545–#648) edits `BuilderCanvas.vue` or adds a spec of this name. `VERSION`, `releases.json` and the tracker files are the usual merge-point conflicts.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's first option, completed for narrow widths:** a type column as wide as the longest label in the catalogue, in `em` so it follows the type scale (measured in the real browser before the test is written), and below a measured container width the type takes its own line above the label. The row's second option (the type after the label as a badge) is not taken: on a phone the badge still takes the label's room.
+
+Files: `resources/js/components/builder/BuilderCanvas.vue`, `tests/e2e/builder-canvas-type-column.spec.ts` (new), `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), `tests/e2e/builder-canvas-type-column.spec.ts` (new).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. `VERSION` 0.30.2, on top of held #645's 0.30.1.
+Prediction:
+- The new spec is red on the unchanged CSS (the shared left edge and the catalogue fit at all three widths, the stacked layout at `mobile`), green after, and each of the two mutants (the 84px floor restored; the container rule removed) reddens its own case.
+- Every CI job green except Static analysis at **Composer audit alone**, until held #646 (`M254`) is on the trunk. PHPStan cannot move: the diff has no PHP in `app`, `database` or `routes`.
+- **The one I most expect to be wrong:** the measured `em` width — CI's Chromium could draw a label wider than the local probe; the catalogue case is there to catch it.
+
+## HELD — `M256`, `R-5e7551aa`: the E2E fixture's expiring grants (Google Sheets, Airtable) cannot lapse, so the drift scan passes on a long-lived database (m256-e2e-grants-cannot-lapse) — BUILT AND HELD: PR #648, CI 46655241252 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-01): PR #648, cut from main, held for the next merge point and merged last, after #647.**
+- **CI:** run 46655241252 on `32bdce7d`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46655241373 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories that fail every Meridian run until held #646 (`M254`) is on the trunk. Steps 1–22 passed first, among them Pint, PHPStan level 8, tracker lint and pipeline lint. The seven steps after the audit were skipped; they run when this branch takes the trunk after #646 merges.
+- **Built:** all claimed files were edited, and no others.
+  - `E2eSeeder::seedConnections()`: the Google Sheets and Airtable grants take `token_expires_at` ten years ahead as a `create()` attribute, keeping their refresh tokens; the docblock's *"nothing here triggers an outbound request"* now says the opposite and points at `R-f60a79f5`.
+  - `tests/Feature/Seeders/E2eConnectorFixtureTest.php` (new): a year after seeding, each grant is active, refreshable and due at neither lead; the sweep hands off nothing; the drift rule's card conditions hold.
+  - The drift scan asserts the reconnect notice is absent before it waits on **Review columns**, with a sentence naming a lapsed database.
+  - The row is closed in `docs/feature-backlog.md`, `R-f60a79f5` is filed (`minor`, during-testing, **Live**), and the status bullet, the line and the hand-off are regenerated.
+- **Proved:**
+  - Red first on the unchanged seeder, at the Sheets grant's sweep assertion, after the anti-vacuity check passed (4 assertions); green after (12).
+  - 2 of 2 mutants caught through `scripts/mutate.php`, each failing on its own grant's line: the Sheets override (red after 4 assertions), the Airtable override (red after 8, the Sheets lines passing first).
+  - Pest: the three files that run `E2eSeeder` (15 passed) and the four docs tests that read the backlog and the line (119 passed). Preflight `--with-gates --with-pint` clean.
+  - Local E2E, `responsive-axe.spec.ts -g "drift"` only, against this box's database seeded 2026-08-25: all six cases fail with the new sentence — the intended local red. The database was NOT re-seeded; CI's fresh seed ran the scan green.
+- **How the prediction fared:**
+  - *"Red first, green after, each override caught"* **held**.
+  - *"Every job green but the Composer audit"* **held**.
+  - *"PHPStan can move and will not"* **held in CI** (level 8 passed). Locally the container reported one error on a trunk line outside the diff (`data_sharing_enabled`) and the host reported none: the container's known phantoms, not this change.
+  - The one I most expected to be wrong, **a vacuous travelled read**, did not happen: the anti-vacuity assertion passed on the red run, so the red was real.
+  - **Not predicted:** the first local E2E attempt never reached a test ("config.webServer … Exit code: 127"): the compose run had recreated `app` and `postgres`, the trap the harness memory records. The rerun, once `/login` answered 200, ran.
+
+Taken 2026-12-01, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-curious-aurora-of-c91ebaf4-aaf9-4be3-a298-fe823eefffeb.md`).
+Branch `m256-e2e-grants-cannot-lapse`, cut from origin/main at `a836c356`, PR into main, held green for a merge point (`D137`) and merged last, after #647.
+Row, the first ready row of the during-testing tier that no held PR closes and that needs no input from the user:
+- `R-5e7551aa`, *"Two `responsive-axe.spec.ts` scans fail on a local run against a long-lived dev database, because they need seeded state that the database loses."* `M130` fixed the audit half; this takes the drift half.
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+- `R-2ca49f19`: held #647 (`M255`).
+- `R-0ceefbb4`: closed by held #580 (`M244`).
+
+### Evidence verified
+- `tests/e2e/responsive-axe.spec.ts`, the *Sheets rule detail — drift* scan: it opens the "responses sheet" rule and waits for the **Review columns** button — **held.**
+- `RuleShow.vue`: **Review columns** renders only inside the paused-rule notice, which renders only when `grantLive` (connection present, not disconnected, status `active`); otherwise the page shows *"This workspace needs to be reconnected before anything is delivered"* — **held**, the exact sentence the row quotes.
+- `E2eSeeder::seedConnections()`: the Sheets grant is `Connection::factory()->googleSheets()`, the Airtable grant `->airtable()`, each a one-hour token with a refresh token (`ConnectionFactory`) — **held.**
+- **The mechanism, measured read-only in the dev database** (seeded 2026-08-25 16:10 UTC): `google_sheets` → `refresh_failed` (`invalid_grant`) at 17:00, `airtable` → `refresh_failed` (`invalid_client`) at 17:00. `ConnectionTokenRefresher::sweep()` is hourly with a 2-hour lead (`connectors.refresh_lead_seconds` 7200), so a one-hour grant is due at the scheduler's FIRST sweep; the refresh reaches the provider with a fake token and `markDead()` follows. CI runs no scheduler, which is why CI stays green.
+
+### Premise verified
+- **Lapse is the only local cause.** A Google 401 on delivery is retryable, never `credentialRejected` (`GoogleSheetsConnector`'s docblock), so a delivery cannot kill the Sheets grant; only a refresh can. Airtable's connector says the same of its 401.
+- **The scanned markup does not depend on the expiry.** The 7-day notice is config (`ConnectionPresenter::providerNotice()`), and no page renders `token_expires_at`.
+- **A re-seed does not repair a lapsed database.** `seedConnections()` returns early once "Acme HQ" exists, so a database seeded before this fix keeps its dead grants until it is seeded fresh; the spec will say so.
+- **The row understates itself, by one grant:** the Airtable grant beside it lapses identically. No scan waits on it, but a local scan renders it "Reconnect needed" where CI renders it active, so it is taken too.
+- **Next to it, and NOT this row:** the live Slack grant "Acme HQ" is `revoked` in the dev database by `[invalid_auth] Slack rejected the message.` — a real delivery reached slack.com with the fixture's token. No scan fails on it, but the seeder's docblock says *"nothing here triggers an outbound request"*, which is false. Filed as its own row at close-out; the false sentence is corrected here to point at it.
+- **Overlap:** #589, #597, #610, #626 and #631 edit `E2eSeeder.php`, in hunks near lines 59, 555–750 and 2522 — none near the connection block. No held PR touches the spec, the refresher, `ConnectionFactory`, or `tests/Feature/Seeders/` other than #625's `NheteE2eSeederTest`.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's own option works:** *"a fixture connection that cannot lapse"* — the two expiring grants seeded with a far-future `token_expires_at`, as a `create()` attribute, so `ConnectionFactory` keeps tests on realistic one-hour tokens. Measured before the test: the sweep's due query is `token_expires_at <= now + 7200s`, and the delivery pre-flight's lead is 120s, so an expiry years ahead is due for neither. Its second option ("say in the spec that both need a fresh seed") is taken as well, as a diagnostic: the scan asserts the reconnect notice is absent first, so a lapsed local database fails with a sentence that names state, not a regression.
+
+Files: `database/seeders/E2eSeeder.php`, `tests/Feature/Seeders/E2eConnectorFixtureTest.php` (new), `tests/e2e/responsive-axe.spec.ts`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), `tests/e2e/responsive-axe.spec.ts`.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M251`, `M255`).
+Prediction:
+- The new Pest case is red on the unchanged seeder (the sweep hands off 2), green after, and each override's removal through `scripts/mutate.php` reddens it.
+- Every CI job green except Static analysis at **Composer audit alone**, which stays red until held #646 (`M254`) is on the trunk. PHPStan CAN move here (`database/` is in its scope), and I expect it not to.
+- **The one I most expect to be wrong:** the travelled, tenant-scoped read in the new test comes back empty and passes vacuously; the anti-vacuity count and the red-first run are there for it.
+
+## HELD — `M255`, `R-2ca49f19`: the line, the hand-off and `state.php` stop sending the user to the Decision Board, and name the channel decisions really use — chat, in the session that files them (`D102`) (m255-decision-channel) — BUILT AND HELD: PR #647, CI 46588440905 green but for the Symfony audit `M254` clears
+
+**BUILT AND HELD (2026-12-01): PR #647, cut from main, held for the next merge point and merged last, after #645.**
+- **CI:** run 46588440905 on `485b8cf6`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5, and Boundary 46588440845 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: the five Symfony advisories (http-kernel, mailer, routing) that fail every Meridian run until held #646 (`M254`) is on the trunk. Steps 1–22 passed first, among them Pint, PHPStan, tracker lint and pipeline lint. The seven steps after the audit (npm audit, the staging headers, gitleaks) were skipped. They run when this branch takes the trunk after #646 merges.
+- **Built:** all claimed files were edited, and no others.
+  - The four generator sites: a decision row's blocker reads `user: answer Dn in chat`, and the `Waiting on you:` line, `next.php` and `state.php` name chat.
+  - The two fixture copies in `PipelineLintControlsTest`.
+  - Two cases in `TestingGateNotifiedContractTest`: the line's prose adds no decision id that `state.php` would read as waiting, and no generator prints the Board.
+  - The row is closed in `docs/feature-backlog.md`, with the status bullet, the line and the hand-off regenerated.
+- **Proved:**
+  - 2 of 2 mutants were caught through `scripts/mutate.php`, each turning only its own case red: a backticked `D102` in the published line, and the Board restored in `next.php`.
+  - A throwaway open decision, rendered at both tiers and then restored byte for byte, showed the three sentences and the blocker reading "in chat", and `state.php` reading exactly the one listed decision.
+  - Locally, Pest passed `TestingGateNotifiedContractTest`, `PipelineLintControlsTest`, `NextSectionClassTest` and `BacklogProvenanceTest` (121), and preflight `--with-gates --with-pint` was clean.
+- **How the prediction fared:**
+  - *"Every job green"* was **wrong**, and it should not have been: #645's run had already met the same audit, and #646 is held to clear it. Nothing in this diff caused it.
+  - *"Both new cases go red against their mutant"* **held**.
+  - *"PHPStan cannot move"* **held**: it passed on the trunk's scope.
+  - The one I most expected to be wrong, a control reading the gate block's exact wording, **did not happen**: pipeline lint, `NextSectionClassTest` and Pest were green on the first run.
+
+Taken 2026-12-01, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-warm-horizon-of-e6903d06-0917-4445-a003-56c45f527409.md`).
+Branch `m255-decision-channel`, cut from origin/main at `7f4651e9`, PR into main, held green for a merge point (`D137`) and merged last, after #645. No held branch touches its three scripts (each of the thirteen diffed against the trunk).
+Row, the first ready row of the during-testing tier that no held PR closes and that needs no input from the user:
+- `R-2ca49f19`, *"The Decision Board has drifted from `docs/claims/decisions.md` in both directions, and the line sends the user to it for decisions it does not hold."*
+
+Skipped ready rows above it, and why:
+- `R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`: closed by held #640 (`M251`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list).
+
+### Evidence verified
+- `scripts/pipeline.php`, `read_decisions()`: a decision row's blocker is `user: answer <id> on the Decision Board` — **held.**
+- `scripts/pipeline.php`, `render_testing_gate()`: `Waiting on you: … — questions answered on the Decision Board.` — **held**, and it is on the trunk's `docs/pipeline.md` now.
+- `scripts/next.php`, the testing-gate sentence: `— ask on the Decision Board and never idle on one.` — **held.**
+- `scripts/state.php`, the testing-gate summary: `— answered on the Decision Board` — **held.**
+- `tests/Feature/Docs/PipelineLintControlsTest.php`: two fixture copies of the blocker (the open-decision fixture rows and the P7b case) — **held.** No assertion reads either string.
+- The row's first half, the Board's own cards against `decisions.md`: **not measurable here** — the Board is not in this repository.
+
+### Premise verified
+- **The Board is not the channel any more, and the repository never said what is.** `D102` (2026-10-08) makes a decision asked in chat in the session that files it, and every answer since is recorded "(user decision, in chat)". The Board's role was written only in a session's memory, which also calls it stale. `M123` found the premise had moved this way and left the row for a session that could edit three hubs.
+- **Nothing else parses these sentences.** `state.php` reads the `Waiting on you:` line by its prefix and takes the backticked decision ids from it — anywhere on the line. So the new prose must carry **no** backticked decision id, or it invents a decision waiting on the user. No script matches `user: answer`; no test pins any of the four sentences.
+- **No second copy elsewhere:** no other script, `CLAUDE.md`, `PROGRESS.md` or other document sends the user to the Board. `docs/backlog-triage.md` quotes the row's title in its dated census, which is history.
+- **The Board-side drift is not taken.** Pushing cards for open decisions would read the board at the user, which `D102` forbids. `D40`'s note (the pilot's name stays in the Board's note, never in this public repository) is untouched by a change to generator sentences.
+- Ownership: the three scripts and the test are Meridian's, outside `apps/`.
+
+### Remedy verdict
+**The row's alternative works:** *"a blocker sentence that stops naming it"* — the four sites name chat, in the session that files the decision. Its first remedy (a sync plus a two-store check) is **not applicable**: one store is off-repo and retired as a channel. The one trap, measured from `state.php`'s parser: a backticked decision id in the new prose would be read as a decision waiting on the user, so the gate pins that the prose adds none.
+
+Files: `scripts/pipeline.php`, `scripts/next.php`, `scripts/state.php`, `tests/Feature/Docs/PipelineLintControlsTest.php`, `tests/Feature/Docs/TestingGateNotifiedContractTest.php`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M251`'s precedent).
+Prediction:
+- Every job green. PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff is scripts and tests.
+- Both new cases go red against their mutant: a backticked `D102` in the gate sentence, and the Board restored in `next.php`.
+- **The one I most expect to be wrong:** a pipeline-lint control or `NextSectionClassTest` that reads the gate block's exact wording, which nothing found by search but a regex over a prefix could still reach.
+
+## HELD — `M253`, `R-43038865` by `D236`: the portal at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` and iConnect Collection at `collection.iconnect.com.de` — the repository half: a shared sign-in pass that only `whoami` honours, the layout pinned by a test, the portal's redirect block generated from the route table, the BHW deploy's health URL taken from the box, a retiring service worker for the old address, ADR-0024 amended, and the runbook (m253-three-addresses) — BUILT AND HELD: PR #645, CI 45776980298 green but for Composer audit (an external advisory, cleared by `M254`)
+
+Taken 2026-11-26, from the same approved plan as `M252` (Part 2).
+Branch `m253-three-addresses`, **stacked on #644** (cut from `m252-iconnect-rename` at `2d6bcd60`), PR into main, so its diff shows #644 until #644 merges. It is held green for the next merge point (`D137`) and merges straight after #644, in the same sitting as the box switch (the plan, Part 3).
+Row, filed by `M252` on #644's branch, tier `during-testing`:
+- `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."*
+
+### Evidence verified
+Measured at `2d6bcd60`.
+- **`iconnect.com.de/` is Collection's workspace itself, held.** Runbook §8.3: `CENTRAL_DOMAIN=com.de`, `domains` label `iconnect`, and the console at `com.de/admin` through the box's hosts file only.
+- **BHW sits under it at `/bhw-connect`, held.** §8.4's `ProxyPass` sits in Collection's own `*:443` vhost, with `basePath` from `NEXT_PUBLIC_BASE_PATH`.
+- **Collection's session cookie is host-only, held:** `SESSION_DOMAIN=null` (`config/session.php`; §8.2 step 3 "⛔ Keep it"; ADR-0009, ADR-0019, ADR-0012).
+- **`whoami` is reachable by a session alone, held.** It sits in `routes/api.php`'s Group A behind `auth` (the `web` guard), and BHW forwards `meridian-session` by name.
+
+### Premise verified
+- **Collection cannot live under a path** (`D46`), so it takes a host. A workspace host is exactly one label plus `CENTRAL_DOMAIN`: `SubdomainLabel` refuses a dot, and `PlatformHost::subdomainLabel()` reads one label. So `collection.iconnect.com.de` means `CENTRAL_DOMAIN=iconnect.com.de` with the label `collection`. The central host is then the portal's own host, and the console moves to `iconnect.com.de/admin`. That is box-only today (`com.de` is not ours), and it stays box-only: Apache serves `/admin` there to loopback alone.
+- **A middleware "before `auth`" cannot be relied on.** `auth` is in `bootstrap/app.php`'s priority list and is pulled ahead of every non-priority middleware written before it (`routes/tenant.php`'s own note). So the pass is a **second guard**, `auth:web,signin-pass`, on `whoami` alone, not a pre-auth middleware.
+- **The configuration judge is `M251`'s, held in #640, and is not on main.** This branch cannot edit it. Its three-name extension is filed as a row by this increment, for after #640 merges and the switch gives a real report to fixture (`M251`'s own method).
+- **ADR numbering:** held #625 adds ADR 0026, so a new ADR here would need a reservation in `state.php`, and that reservation breaks the moment #625 merges first (`state.php` refuses a recorded gap that no longer exists). So ADR-0024 is **amended in place**, as 0005 and 0023 were. `D236`'s "ADR 0027" line is corrected in this push.
+- **What jongsky25's app needs is his** (`D210`, the user's answer to `D236`'s third question). The message is drafted for the user to send, and none of it is a row in our line.
+- **Stacked on #644** because `R-43038865` and `config('app.analytics_url')` exist only on that branch, and the two merge in that order in one sitting.
+
+### Remedy verdict
+The plan's Part 2 works as prescribed, with two changes measured above:
+- the configuration judge part becomes a row for after the switch;
+- the new ADR becomes an amendment to ADR-0024.
+
+Files:
+- `config/session.php`, `config/auth.php`
+- new `app/Support/Auth/SignInPass.php`, `app/Http/Middleware/IssueSignInPass.php`, `app/Listeners/Auth/ForgetSignInPass.php` (or the provider's closure)
+- `app/Providers/AppServiceProvider.php`, `routes/api.php`, `routes/tenant.php`
+- new `app/Console/Commands/PortalRedirectsCommand.php`, new `public/sw-retire.js`
+- `.github/workflows/deploy.yml`, `.github/workflows/bhw-settings.yml`, `scripts/staging-headers-judge.php`, `scripts/feedback-pull.php` (its docblock), `deploy.ps1` (one comment)
+- `.env.example`
+- tests: new `SignInPassTest`, `CollectionLayoutTest`, `PortalRedirectsCommandTest`; `WhoamiTest`, `DeployWorkflowTest`, the headers judge's test
+- `docs/adr/0024-second-application-under-one-host.md`, `docs/deployment-infrastructure.md`, `docs/working-agreement.md`
+- `VERSION`, `database/data/releases.json`
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: `.github/workflows/deploy.yml` with `bhw-settings.yml` (the same BHW step, `DeployWorkflowTest` pins both).
+Namespaces spent: none. There is no migration (the pass is checked against the existing `sessions` table) and no new ADR (ADR-0024 is amended). `VERSION` becomes 0.30.1, the number it holds after #644, following `M235`'s precedent that a new address is the last number.
+Prediction:
+- Pest green with the new cases.
+- PHPStan on the host at 0.
+- `DeployWorkflowTest` reddens on the literal deploy-bhw call until it is updated with the health URL.
+- **The one I most expect to be wrong:** the second guard. Every `RequestGuard` resolves its user once per request, and the `rls_aware` provider reads `users` on its own connection, so the pass's user lookup may need that provider rather than `User::find()`.
+
+**BUILT AND HELD (2026-11-26): PR #645, stacked on #644 (cut from `m252-iconnect-rename` at `2d6bcd60`), held for the same merge point and merged straight after #644, in the sitting that runs the switch (runbook §8.5).**
+- **CI:** run 45776980298 on `04caa64e`. Every job is green with real step counts except one: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 45776977939 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: two `symfony/routing` advisories (CVE-2026-133746, CVE-2026-133754, affecting every version before 8.1.12) reached the advisory database between #644's run and this one. They fail every Meridian run from now on, the trunk's included, and none of it is this branch's code.
+  - Filed and taken as `M254`, which merges first at the merge point. Then this branch takes the trunk and re-runs.
+- **Built:**
+  - The sign-in pass (`SignInPass`, `IssueSignInPass`, the `signin-pass` guard on `whoami` alone, cleared at sign-out): `SignInPassTest`, 14 cases, 6 of 6 mutants caught.
+  - `CollectionLayoutTest`; `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught, one only after a case for a domain-bound route under a new name was added).
+  - `public/sw-retire.js`; BHW's health URL from the box's base path in both workflows (exercised in Windows PowerShell on four `.env` shapes, and caught as a mutant); the headers judge on `collection.`.
+  - ADR-0024 amended in place; runbook §8.5; the working agreement §8.
+  - Rows: `R-43038865` closed for its repository half. Filed: `R-e4a70045` (the switch), `R-ce9a5f2d` (the configuration judge for three names), `R-93e358f2` (the headers judge for the portal and Analytics).
+- **A design correction while building, recorded in §8.5:** the console stays on the portal's name through a **loopback-only** vhost (`127.0.0.1:443`). The first design would have redirected the console's own `/login` away from it.
+- **How the prediction fared:**
+  - **Right about the guard being the risk, wrong about why.** The `users` provider was right first time, because it is named in the guard's closure. What was wrong was the TEST: Laravel's client sends no cookie with a JSON request without `withCredentials()`, so every refusal case was vacuously green and only the positive case was red. A scratch probe of `userFrom()` found it.
+  - `DeployWorkflowTest` needed its new case rather than a changed one (the literal call still matches as a prefix), and Pest's `toContain()` read a message as a second needle until it was removed.
+  - PHPStan stayed at 0 on the host.
+
+### Follow-up claim (2026-12-01): runbook §8.5's Apache half rehearsed on the PC, on #645's branch
+
+Taken 2026-12-01, by the user's request ("rehearse runbook §8.5's Apache config on Laragon, ahead of the merge point"). This
+is the precondition row `R-e4a70045` names, *"Rehearse the Apache half on the PC's Laragon Apache first"*. It stays
+`M253`'s: the text it corrects exists only on #645's branch, so the corrections are commits on that branch after it takes the
+trunk (claim files only). The row stays open: the box has not switched.
+
+#### Evidence verified
+- **§8.5, held.** At `04caa64e`, step 4 lists the four vhosts as prose plus a few exact lines. The portal's routing is what
+  `php artisan portal:redirects` prints.
+- **Today's `*:443` vhost, held: the box's `conf\extra\meridian.conf`, all 65 lines.** The D216 session printed it in full,
+  at 2026-11-13 03:50, with SHA-256 `E96A66540C8DFF43…`. The `M251` probe measured the same hash on 2026-11-25
+  (`tests/fixtures/staging-config/measured.txt`, on #640's branch). So the text the rehearsal starts from is the box's own,
+  and no box step is needed.
+
+#### Premise verified
+- **Laragon's Apache 2.4.65 serves the user's other local sites on 80 and 443,** with `mod_php` and no proxy, md or fcgi
+  modules loaded. The rehearsal therefore runs Laragon's binaries under a box-shaped configuration of its own, in the
+  scratchpad. It touches none of Laragon's files, and stops Laragon's Apache only while it runs.
+- **The box runs 2.4.66.** The rehearsal runs 2.4.65.
+- **A hosts file cannot rehearse the split §8.5 depends on.** It gives one name one address. The design needs
+  `iconnect.com.de` to reach the public vhost from outside and the loopback vhost from the box. `curl --resolve` sends each
+  name to 127.0.0.1 or to the LAN address in turn, and leaves the PC's view of the real testing site alone.
+- **The PC must never contact Let's Encrypt for these names.** The rehearsal-only `MDCertificateAuthority` points at an
+  unreachable local URL. It lives in the rehearsal's `httpd.conf`, never in `meridian.conf`.
+- **BHW forwards only `meridian-session` to `whoami`,** so the pass cannot be rehearsed through BHW until jongsky25's change
+  (`D210`). It is rehearsed against `whoami` directly.
+- **The held PRs may add routes,** so the portal block rehearsed here comes from #645's route table. On the box it is
+  regenerated after the deploy, as §8.5 already says.
+- **A host `npm run build` fails,** because the root `node_modules` holds Linux binaries. The assets are built in the node
+  container at the same commit.
+- **A native PostgreSQL 18 holds 5432.** The rehearsal's database is a throwaway PostGIS container on 5433.
+
+#### Remedy verdict
+The row's remedy works, with two changes:
+- its "three names in the PC's hosts file" is replaced by `--resolve`, for the reason above;
+- the rehearsal writes §8.5's vhosts as exact text, which the merge-point session pastes. A PC copy differs from the box
+  copy by three path prefixes only, and a diff proves it.
+
+Files:
+- `docs/deployment-infrastructure.md` (§8.5);
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block);
+- `app/Support/Platform/PortalRedirects.php` and `tests/Feature/Platform/PortalRedirectsTest.php`, only if the run proves
+  the generated block wrong.
+- **Extended mid-build (2026-12-01), comment-only, before the files are opened for editing:**
+  - `app/Support/Platform/PortalRedirects.php`, `app/Console/Commands/PortalRedirectsCommand.php` and
+    `tests/Feature/Tenancy/CollectionLayoutTest.php` cite "runbook §8.3" for the section that is §8.5.
+  - `PortalRedirects`' note on `STAYS` reads as if the central callbacks were served on the portal. The
+    rehearsal measured that from outside they reach BHW (`R-64a5c6e2`, filed on #645's branch).
+  - No line of code changes.
+
+**DONE, STILL HELD WITH #645 (2026-12-01): §8.5 rehearsed on the PC's Apache, its text corrected on #645's branch at `e8dbeddf`.**
+- **CI:** run 46555413955 on `e8dbeddf`: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 46555409224 green (5). Static analysis (32 steps) is red at Composer audit alone: five Symfony advisories in `http-kernel`, `mailer` and `routing`, the batch `M254` (#646) clears when it merges first (run 45776980298 named only the two in `routing`). The rest of the job passed.
+- **Ran:** Laragon's httpd 2.4.65 under a box-shaped configuration in the scratchpad (`MDCertificateAuthority` at a dead
+  local address, `MDStoreDir` there).
+  - The app: this app at `04caa64e` in a detached worktree, with `CENTRAL_DOMAIN=iconnect.com.de`, the label
+    `collection` and DemoSeeder data. It ran behind two `php-cgi` processes on 9000/9001, with its assets built in the
+    node container at the same commit.
+  - The database: a throwaway PostGIS container on 5433.
+  - BHW: built with an empty base path, run as the box runs it (`.next/standalone`), on 3100.
+  - Probes: `curl --resolve` sent each name to 127.0.0.1 and to the LAN address. `mod_md`'s per-name decisions were
+    read at `LogLevel md:debug`.
+  - States measured:
+    - §8.5 as written;
+    - the corrected text;
+    - the state after step 3 as first written (a three-name `<MDomain>` over today's vhost alone);
+    - the corrected "alongside" state.
+- **The PC copy differed from the box text** by three path prefixes and the contact address only, which a script
+  checked line by line. The runbook's two blocks were then checked equal to the rehearsed text.
+- **Teardown:** Laragon's Apache restarted as it ran, and its three local sites answered. The container, the
+  worktree and Docker Desktop were stopped or removed, as found. Nothing touched the box, DNS or a hosts file.
+- **Filed:** `R-64a5c6e2`, `before-launch`, latent.
+- **The extension:** comment-only section numbers in three files, and the `STAYS` note.
+- **How the prediction fared:**
+  - **Right on all five named defects.** `Protocols` was missing; the portal had no `<Directory>` (`/sw.js` 403); the
+    loopback copy carried dead `/bhw-connect` lines; 127.0.0.1 lands on the loopback vhost for every name; the
+    central callbacks reach BHW.
+  - **Worse than predicted on the first.** `mod_md`'s own check for `iconnect.com.de` was satisfied by the loopback
+    copy, which carries the line, while Let's Encrypt would reach the public portal, which does not. So `mod_md`
+    would have attempted a validation bound to fail.
+  - **Wrong about which `mod_md` behaviour was the risk.** One `<MDomain>` over an IP-specific vhost and three
+    wildcard ones held: no 503, no complaint. The real `mod_md` defect was one I did not predict: the step order.
+    The `<MDomain>` change came a restart before the vhosts it needs (`AH10168`), so step 3's wait for `AH10059`
+    would never have ended. The fix is `D216`'s own pattern: the new names are certified alongside, and the old name
+    switches inside the window.
+  - **Unpredicted traps on the PC, recorded in memory:**
+    - Laragon's `openssl.exe` will not start from Git Bash.
+    - Git Bash's curl is Schannel and needs `--ssl-no-revoke` with a private CA.
+    - Apache loads OpenSSL 3.0.16 DLLs, where its build expects 3.5.1 (`AH01882`).
+    - The first `next build` stopped on a check inside the Next.js CLI, and the second completed.
+    - The worktree's BHW `node_modules` was too deep for `git worktree remove`.
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+
+Prediction:
+- §8.5 as written lacks `Protocols http/1.1 acme-tls/1` on the new analytics, portal and loopback vhosts.
+- The portal vhost has no `<Directory>` grant, so `/sw.js` answers 403.
+- A loopback "copy of today's" carries dead `/bhw-connect` lines.
+- A connection to 127.0.0.1 for `collection.` lands on the loopback vhost.
+- The central callbacks `/auth/google/*` and `/oauth/*` reach BHW from outside.
+- **The one I most expect to be wrong:** how `mod_md` treats one `<MDomain>` spread across an IP-specific vhost and three
+  wildcard ones, while it has no certificate yet.
+
+## HELD — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename) — BUILT AND HELD: PR #644, CI 45772526551 every job green with real step counts
+
+Taken 2026-11-26, from the plan the user approved in chat the same day (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`).
+Branch `m252-iconnect-rename`, cut from origin/main at `6de682a8`, PR into main, held green for the next merge point (`D137`) and merged after #640.
+Row, filed by this increment on its branch, tier `during-testing`:
+- `R-54516e0c`, *"The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection."*
+
+**Forward queue, which is part of this claim:** `M253`, `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."* It covers the portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`, and the sign-in pass (`D236`), plus ADR 0027. Its branch is cut from origin/main once this PR is held, and it merges straight after this one, in the same sitting as the box switch. The box steps and the message to jongsky25 are in the plan, Parts 3 and 4.
+
+### Evidence verified
+Measured at `6de682a8`.
+- **The display name has one partial source.** `APP_NAME=Meridian` (`.env.example`) reaches:
+  - the three Blade `<title>`s (`app.blade.php`, `public-runtime.blade.php`, `partials/maintenance-page.blade.php`);
+  - email's brand through `BrandPalette::product()`;
+  - the Welcome page's `appName` (`PlatformLandingController`);
+  - the authenticator-app issuer, and the Inertia title through `VITE_APP_NAME` (`resources/js/app.ts`).
+  The shared page data (`HandleInertiaRequests`) carries `app.version` and no name.
+- **19 hard-coded Vue/TS sites, held:**
+  - the shell wordmarks: `TopNav`, `AdminLayout`, `AuthLayout` ×2, the `AppLayout` footer;
+  - `Welcome`'s version line;
+  - `Settings/Index` ×2 and `admin/Settings` ×2;
+  - `MaintenanceCard`, `Templates` ×2 and `LibraryPicker`;
+  - `WhatsNewModal` and `whats-new/Index`;
+  - `integrationsClient`, and `mapping-model` ×2.
+- **6 hard-coded PHP strings, held:** `WelcomeNotification` ×2, `PlatformSettings` (the default maintenance message), `TabularDestinationDirectory`, `ConnectionPresenter`, and `GoogleSheetsDirectory` (the fallback Drive title).
+- **The links to BHW, held:** `AppLayout.vue`'s footer link and `AccountMenu.vue`'s `BHW_CONNECT_HREF` plus its label.
+
+### Premise verified
+- **Renaming is not one setting, and that is the sentence most likely to be wrong in a reader's head.** `APP_NAME` also names three things:
+  - the session cookie (`config/session.php`, `Str::slug(APP_NAME).'-session'`);
+  - the cache prefix (`config/cache.php`);
+  - the Redis prefix (`config/database.php`).
+  None is pinned in `.env.example`. BHW forwards the cookie **by that name**, as `MERIDIAN_SESSION_COOKIE = "meridian-session"` in `apps/bhw-connect/lib/db/meridian-identity-cookie.ts`. So changing `APP_NAME` alone would sign everyone out, break BHW's admin sign-in, and orphan every cache key, `queue:restart`'s signal included.
+- **The identifiers named `meridian` stay.** IndexedDB `meridian-offline` holds unsent answers on testers' devices. The `meridian:*` storage keys, `X-Meridian-Challenge`, the `#meridian` XLSForm markers in exported workbooks, the `_meridian-*` DNS records, the database roles and `C:\meridian\…` are each read back by something already deployed or already in a user's hands.
+- **`apps/bhw-connect/` is jongsky25's** (`.github/CODEOWNERS`), and `D236` gives his app's own name to him. This PR changes only the text of Meridian's two links to his app.
+- **The box's `.env` is not in the repository.** `deploy.ps1` copies it into the build stage, and `VITE_APP_NAME` is compiled in. So the title must come from the shared page data, and then the box's `APP_NAME` edit at the sitting needs no rebuild.
+
+### Remedy verdict
+No row prescribed a fix, because the row is new. `D236`'s answers prescribe three things: the name, an "iC" icon, and "iConnect" alone in the phone-size top bar.
+- **Measured:** `TopNav.vue`'s own note says the wordmark has about 31 px to spare at 375 px, and "iConnect Collection" is eleven characters longer than "Meridian". The short name below the phone breakpoint is therefore required, not cosmetic.
+- **Works:** pinning the three names as literal defaults in `config/` keeps them independent of `APP_NAME`, whatever the box's `.env` says.
+
+Files:
+- `config/session.php`, `config/cache.php`, `config/database.php`, `config/app.php`, `config/scramble.php`, `.env.example`
+- `app/Http/Middleware/HandleInertiaRequests.php`, `resources/js/app.ts`, one new composable
+- the 14 Vue/TS files and 5 PHP files above
+- `openapi.json`, `public/icons/*`, `public/favicon.ico`, one new icon generator under `scripts/`
+- the tests that assert the name
+- `VERSION`, `database/data/releases.json`
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
+
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `openapi.json`, `PROGRESS.md` (own block), `tests/e2e/whats-new.spec.ts`.
+Paired files taken: `openapi.json` with `config/scramble.php`, re-exported together.
+Namespaces spent: nothing from either namespace. `D236` is recorded with this claim. `VERSION` becomes 0.30.0, the number it holds once the held chain's 0.29.0 is merged.
+Prediction:
+- Pest, Vitest and Contract are green once the listed tests are updated.
+- PHPStan does not move, because only strings and config defaults change in `app/`.
+- **The one I most expect to be wrong:** a test the inventory missed that asserts "Meridian", most likely an e2e spec or a `truncation-title` case on the longer wordmark at 375 px.
+
+**BUILT AND HELD (2026-11-26): PR #644, cut from `origin/main` at `6de682a8`, held for the next merge point and merged after #640, with #645 (`M253`) straight after it.**
+- **CI:** run 45772526551 on `2d6bcd60`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45777017005 green (5).
+  - The first run, 45765805430, was red on Frontend alone. Two Vitest files the local run had not covered failed. `letter-spacing-tokens.test.ts`'s allow-list only shrinks, and the first build had changed the wordmarks' letting. `MaintenanceCard.test.ts`'s Inertia mock had no `usePage`. Fixed in `2d6bcd60`. The whole suite was then green locally: 292 of 292 files, 4,654 tests.
+- **Built:**
+  - The cookie and both cache prefixes are literals now (`ProductNameTest`, 3 of 3 mutants caught).
+  - The name is `config('app.name')` and `app.short_name`, shared with every page and read through `useAppName()`. The tab title is read from the props, not `VITE_APP_NAME`. 19 Vue/TS and 6 PHP strings read it.
+  - The icon is drawn by `scripts/generate-app-icons.php`. The links to BHW read "iConnect Analytics", pointed by `ANALYTICS_URL`.
+- **Measured in a browser** at 375, 481, 768, 1025 and 1280 px:
+  - The full name needs 177–183 px, so "iConnect" shows up to the 1024 px band. On phones the bar's gap is halved and the wordmark is one step smaller.
+  - The search field now takes the squeeze (`flex-basis: 0`); at 481 px the name used to get only 56 px. The old uppercase MERIDIAN needed 94 px on a phone and was cut off there too.
+  - E2E `whats-new` and `search-nav` at three widths: 28 passed, 2 skipped (desktop-only by design).
+- **How the prediction fared:**
+  - The test it named was right in kind: `truncation-title` did need its wordmark entry, which was removed, not changed, because the wordmark now carries a `title`.
+  - But the miss was elsewhere: two Vitest files the inventory could not see, because neither asserts the name. Each reacts to an edit made for the rename.
+  - PHPStan: 0 on the host (the container's 54 are `M193`'s known phantoms).
+  - Pest, Contract and E2E were green on the first run, as predicted.
+
+## HELD — `M251`, `R-e6e340c0`, `R-a3918bf4` and `R-5e9f620f`: what this repository says about the testing box is checked against the box — a read-only probe of its Apache configuration and a judge that rules on the probe's output, the port-80 site sends `X-Robots-Tag` too, and the runbook stops saying what the off-repo checklist contains (m251-testing-box-config) — BUILT AND HELD: PR #640, CI 45525334810 every job green with real step counts
+
+Taken 2026-11-23, from the plan the user approved in chat the same day (`~/.claude/plans/read-claude-md-run-the-curious-nest-of-c59a74b7-149e-4cf2-8ea4-b0ab96bb50ad.md`).
+Branch `m251-testing-box-config`, cut from origin/main at `ddbeb485`, PR into main, held green for a merge point (`D137`) and merged last, after #631. It touches none of the held chain's product files.
+Rows, the first three ready rows of the during-testing tier:
+- `R-e6e340c0`, *"This repository asserts what the off-repo Testing Server Checklist says, in prose no gate can check, and one such assertion was false for at least one increment."*
+- `R-a3918bf4`, *"Everything this repository knows about the testing box's Apache configuration is prose no gate can read, and `M102` added four more sentences of it."*
+- `R-5e9f620f`, *"The testing site's port-80 vhost is outside the crawl-protection gate's reach entirely, and this repository recorded it as having no listener at all."*
+
+**Three rows in one PR: the first use of `D235`** (asked and answered in chat on 2026-11-23, while planning this increment): while merges wait for a merge point, rows whose fixes edit the same hub file may share one PR. All three rewrite `docs/deployment-infrastructure.md` §8.3, a hub. Split, three PRs would each edit it and conflict with one another at the merge point. The user first allowed the batch as a `D13` exception, but it would have been the third for the merge-point reason (after #9 and #10), and #10 says a third calls for an answer instead. So `D235` was asked, and there is no #11. Clause 1 holds: the rows share no non-hub file, because `R-5e9f620f`'s fix is a box edit and the judge `R-a3918bf4` adds is a new file.
+
+Skipped ready rows of the tier, and why:
+- `R-0ceefbb4`: already closed by held #580 (`M244`).
+- `R-4b57090b`: its missing input is a read of the box's access log (on the user's optional list), and no remedy can be chosen before it.
+- `R-2ca49f19`: it edits other hub files (`scripts/pipeline.php`, `next.php`, `state.php`), which `D235` does not let it share with §8.3.
+- `R-0e83f0e3`, `R-db5a14dd`: each needs bake-off samples before a rule is chosen.
+- `R-95dffd45`, `R-ddbf337d`, `R-7b52d58b`: they edit `XlsformExporter.php`, `Builder.vue` or `useBuilderStore.ts`, which six held PRs also edit. Taken after the merge point, they add no conflicts.
+
+### Evidence verified
+**`R-e6e340c0`**
+- *"`R-0855052e` and `docs/deployment-infrastructure.md` §8.3 both stated that the checklist tells the operator to read `md-status`"*: **moved.** `M101` corrected §8.3, which now says the reverse, and in doing so asserts what the checklist does contain (*"it already prescribes `(Get-ScheduledTask …).LastTaskResult` and `Get-Content …\certificate-activation.log -Tail 5`"*). That is the same kind of claim.
+- *"Thirty tracked prose references to it exist"*: **moved.** 44 tracked lines in 12 files name it today, and only **two passages** assert what it contains: §8.2 step 10 (*"the Testing Server Checklist's "remove the hosts entry" step is wrong and is corrected there too"*) and §8.3's `md-status` paragraph. The rest are the obligation to send it (`CLAUDE.md`, the notice lines in `scripts/state.php`, `pipeline.php` and `next.php`, the `testing-server-notified` marker in `PROGRESS.md`) or dated records in the ledger, the claim files, the archive and `decisions.md`, which are not rewritten (`M40`).
+
+**`R-a3918bf4`**
+- `M102`'s four sentences in §8.3: **three held, one gone.**
+  - On the tree: the location of `X-Robots-Tag` (`conf\extra\meridian.conf` at `:22`, inside the `*:443` vhost that opens at `:13`), and the global `ServerName localhost`.
+  - On the tree without its line number: the `*:80` vhost's `Redirect permanent` with no `Header` (its `:47` is gone).
+  - No longer in §8.3: the sentence saying the four includes are explicit filenames.
+- *"`git ls-files` returns exactly two web-server files"*: **held.** They are `docker/nginx/default.conf` and `public/.htaccess`, and no tracked file outside `apps/` holds a `VirtualHost`.
+- *"`scripts/staging-headers-judge.php` deliberately measures the RESPONSE"*: **held.**
+
+**`R-5e9f620f`**
+- `Listen 80`, and a `*:80` vhost in `conf\extra\httpd-vhosts.conf` that is a bare `Redirect permanent` with no `Header`: **held in §8.3** (the `*:80` paragraph and the HSTS section). `M102` measured it on 2026-09-19, and nobody has measured it since `D216`, whose step 4 re-pointed that redirect.
+- *"`scripts/staging-headers-judge.php` probes only `https://` URLs"*: **held.** It builds every probe as `'https://'.STAGING_HOST.$probe`.
+
+### Premise verified
+**`R-e6e340c0`: moved, further than the row knew.** The checklist (`claude.ai/code/artifact/f49fc4a0-3b24-4938-b4aa-3230510fe838`, read 2026-11-23 at version `1794203935-cdf8`) still describes `staging.pitahc.gov.ph`: the testers' address, the `pitahc.gov.ph/admin` console, `CENTRAL_DOMAIN=pitahc.gov.ph`, and `<MDomain staging.pitahc.gov.ph>` in B6. Its last edit was `M216`'s backup note (2026-11-09). `D216` moved the site on 2026-11-13 and left the page alone, so the page is no longer the operator's live surface either; §8 is. That the page lives outside the repository and no gate reads it: held.
+
+**`R-a3918bf4`: moved, and the row is worth more now.**
+- `D216` added a second `*:443` vhost, removed the old one and re-pointed the `*:80` redirect, so nobody has verified the line numbers §8.3 cites since 2026-11-13.
+- §8.3's three traps that take the site down or stop renewal are prose that nothing checks: `MDPrivateKeys secp256r1`, no `MDCertificateFile` inside `<MDomain>`, and keeping the vhost's certificate pair.
+- That the only instrument is a human pasting console output: held. The box is still the user's to drive, one guarded block at a time.
+
+**`R-5e9f620f`: held.**
+- Inbound 80 is still closed from outside: §8.2 says *"Inbound 80 stays closed"*, and `D216` forwarded only 443 to `121.58.210.233`.
+- The network does not hairpin (`M100`), so today only the box itself reaches the `*:80` vhost, through its hosts entries.
+- The exposure stays latent, and *"the day the firewall opens"* still describes when it becomes real.
+
+### Remedy verdict
+**`R-e6e340c0`: option (b) works, extended by the user's choice.**
+- The runbook stops asserting the checklist's contents. One sentence cites it by link, version and read date as the ungated record of the September 2026 build, with §8 as the runbook.
+- The page says the same about itself in a dated banner. In planning, the user chose a banner rather than a rewrite. It is added by `M98`'s method, so the page's two copies of its body stay identical.
+- Option (a), a version beside every claim, would keep claims that nobody re-reads.
+
+**`R-a3918bf4`: works as prescribed.**
+- `scripts/staging-config-probe.ps1` does the fetching, read-only, and `scripts/staging-config-judge.php` rules on its pasted output.
+- The judge uses the headers judge's three-way contract: 0 holds, 1 drifted, 2 not measured.
+- It recognises its input positively, by a signature line and an end count, so a truncated or foreign paste exits 2 rather than giving a false red or green.
+- Its expectations sit in constants, and its Pest floor has fixtures that a mutation can drive.
+- The expectations are §8.3's:
+  - the crawl header and HSTS where they belong;
+  - the three certificate traps;
+  - the `<MDomain>` name and its challenge type;
+  - the global `ServerName`;
+  - explicit includes;
+  - the `*:80` redirect.
+
+**`R-5e9f620f`: arm 2 cannot measure anything; arm 1 is the fix.**
+- An `http://` probe from CI would hit the closed port 80 and report "not measured" every night.
+- Arm 1 adds `Header always set X-Robots-Tag "noindex, nofollow, noarchive"` to the `*:80` vhost: the user backs the file up, runs `httpd -t` and restarts Apache. Both vhosts are then protected the same way.
+- The config judge above asserts the new line, and it is the only instrument that can see that vhost.
+
+Files:
+- **New:** `scripts/staging-config-probe.ps1`, `scripts/staging-config-judge.php`, `tests/Feature/Docs/StagingConfigJudgeTest.php`, `tests/fixtures/staging-config/*`.
+- **Docs:** `docs/deployment-infrastructure.md` (§8.2 step 10, §8.3), `docs/feature-backlog.md` (the three rows closed, plus the row `D235` files), `docs/pipeline.md` (regenerated), `docs/claims/decisions.md` (`D235`), `PROGRESS.md` (own block only).
+- **Off the repository:** one line in the box's `conf\extra\httpd-vhosts.conf`, run by the user, and the banner on the checklist artifact.
+
+Shared artefacts taken: the `docs/**` files above, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: `M251`, `D235`, nothing from the migration or ADR namespaces. No `VERSION` bump: no tester sees any of it.
+
+Prediction:
+- The first paste from the box is judged (exit 1), and the only drift is the `*:80` vhost's missing `X-Robots-Tag`. After the one-line change, the judge exits 0.
+  ⚠️ **The prediction most likely to be wrong:** the first paste is not judged at all (exit 2), because a console that wraps long lines, or a byte-order mark, breaks the format. Then the probe takes a second round.
+- `D216` moved the lines §8.3 cites, so `:22` and `:13` are no longer where the header and the vhost sit.
+- The `*:80` vhost still carries `ServerName staging.pitahc.gov.ph`, or none, because `D216`'s step 4 changed only its redirect.
+- Pest: the new file passes, and a committed mutation catches every family of expectations. PHPStan cannot move, because the diff is scripts and tests only. CI is green on the first run.
+
+**BUILT AND HELD (2026-11-25): PR #640, cut from `origin/main` at `a5c8ff7e` (rebased over jong's BHW-only merges, which touch no file of ours), held for the next merge point and merged last, after #631.**
+- **CI:** run 45525334810 on `d2adf157`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45525331475 green (5). Pest 7,654 passed, 1 skipped, which is main's run 45427862328 (7,620) plus the 34 new cases; its 2 warnings are `StructuredRuleEvaluatorTest`'s deliberate bad regex, on main too. E2E 924 passed, 84 skipped, in 32.7 min.
+- **The probe**, `scripts/staging-config-probe.ps1`, is read-only and ASCII. It prints `meridian-config-probe|v2|`, the root, each live file's sha256 and line count, the directives the judge reads (`MDContactEmail` as `<redacted>`), every section line, `x|` for an `X-Robots-Tag` line in a file no `Include` names, `httpd -S`'s map, and `end|<count>`.
+- **The judge**, `scripts/staging-config-judge.php`, uses the 0 · 1 · 2 contract.
+  - It reads only from the signature to the end line, with the count checked. It handles a byte-order mark and UTF-16.
+  - It rules by the block `httpd -S` names for each port, which must be in the report with that address. A second block claiming the name is a finding.
+  - A directive counts for a vhost only when no narrowing section sits between them (`<IfModule>` and its kin are transparent unless negated).
+  - It holds sixteen expectations.
+- **The floor**, `tests/Feature/Docs/StagingConfigJudgeTest.php`, is 34 cases over 26 fixtures.
+  - `measured.txt` is the box's report of 2026-11-25, verbatim. `v1.txt` is the first real report.
+  - Each BLOCKED fixture is one line-level edit, asserted to fail exactly one expectation.
+  - It also checks UTF-8 with a byte-order mark, UTF-16, and a console prompt after the end line.
+  - The probe is pinned read-only, ASCII, on the judge's signature, and redacting the contact address. No fixture holds an `@`.
+- **Mutants: 9 of 9 caught** through `mutate.php`, each restored by byte comparison:
+  - the port-80 header no longer required;
+  - scope ignored;
+  - trap 1 dropped;
+  - trap 2 half-dropped;
+  - trap 3 half-dropped;
+  - the end count unchecked;
+  - a second vhost ignored;
+  - the probe piping to `Set-Clipboard`;
+  - the probe's signature bumped to v3.
+- **The box, 2026-11-25 ~08:54.**
+  - One guarded block (`& { … }`) backed up `conf\extra\httpd-vhosts.conf` to `.before-m251.20261125-085402` and inserted `Header always set X-Robots-Tag "noindex, nofollow, noarchive"` under the `*:80` redirect.
+  - `httpd -t` printed Syntax OK, and Apache was restarted once.
+  - `http://iconnect.com.de/` answered `301` to `https://iconnect.com.de/` with the header.
+  - The probe re-ran, and the judge exited 0.
+  - `staging-headers-judge.php` over fresh captures: 6 of 6 measured, exit 0.
+- **The runbook.**
+  - §8.3 is restated from the report without line numbers: the `*:80` vhost, where the crawl line lives, and HSTS's judge.
+  - It gains *Checking the configuration* and a step 5 for a change of name, and it corrects a trap number in the `D216` steps (3, not 2).
+  - §8.2 step 10 and §8.3 no longer assert what the checklist contains.
+- **The checklist**, `claude.ai/code/artifact/f49fc4a0-3b24-4938-b4aa-3230510fe838`, is version `1795568688-426f`: a dated banner opens its lede, and an amber chip leads its facts.
+  - It was rebuilt from its own data model. A control run first reproduced the live body byte for byte (86,252 characters).
+  - All 34 of 34 ticks are kept, and the page was read back after publishing.
+- **Rows.** Closed `R-e6e340c0`, `R-a3918bf4` and `R-5e9f620f`. Filed `R-2732f192` (`during-testing`), the row `D235` created, which its record now cites by id.
+
+**How the prediction fared.**
+- *The first paste is judged exit 1, the only drift the `*:80` header, and exit 0 after the change:* **held.** The first real report (v1, 2026-11-24) failed on that header alone, judged through a relabelled copy, and the v2 report after the change judged 0.
+- *Most likely wrong — exit 2 from a wrapping console or a byte-order mark:* **wrong in kind.** The first failure was earlier: `| Set-Clipboard` on the box returned nothing at all. Saving the script from Notepad and reading the report back through `Out-File` and Notepad worked first time, and the judge strips the byte-order mark that route writes.
+- *`D216` moved `:22` and `:13`:* **wrong.** The header is still at `meridian.conf:22` inside the `*:443` vhost at `:13`, and `*:80` is still at `httpd-vhosts.conf:47`. The runbook drops the numbers anyway, because an edit moves them.
+- *The `*:80` vhost still names `staging.pitahc.gov.ph`, or nothing:* **wrong.** It names `iconnect.com.de`, with `ServerAlias www.iconnect.com.de`. That name has no DNS record (measured 2026-11-25), so it is inert, and §8.3 says so.
+- *Pest passes, a committed mutation catches every family, PHPStan cannot move, CI green first time:* **held, with two corrections.**
+  - The first local Docs run went red on my own test: a negated `toContain` given a message, which `NegatedContainArgumentsTest` refuses. It was fixed before the push.
+  - The mutations were not committed: these tests read the files themselves, not a diff, so the reason `CLAUDE.md` gives for committing does not apply.
+- **Changed from the plan, said here:**
+  - The probe went to v2 (every section line) once the judge needed scope, and the judge refuses v1.
+  - The box change was one guarded block that rolls itself back, not separate steps.
+  - The checklist got an amber chip as well as the banner.
+  - The `D235` row is `R-2732f192`, a ledger row, because `docs/claims/` carries no pipeline markers.
+
+## HELD — `M250`, `R-d39d73e4` (`agreement-report`): the Data Explorer lists how far respondents agree — per question, or per row of a question table, the share giving the same answer (or the answers a report counts as agreeing) out of those who gave a view, with chosen answers such as "No view or opinion" left out, a threshold and a minimum number of views, the short list first and the rest most-disagreed first, downloadable as CSV or Excel (m250-agreement-report) — BUILT AND HELD: PR #631, CI 45147143459 every job green with real step counts
+
+Taken 2026-11-23, from the plan the user approved in chat the same day (`~/.claude/plans/plan-nhete-recommendation-7-prancy-rocket-of-26d345ab-6ce1-4fff-90ed-fcd5390f0633.md`). NHETE recommendation 7, the last of the NHETE plan's seven (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
+Branch `m250-agreement-report`, cut from `origin/m249-chapters-dropdown-labels` at `e9c9652c`, so it is **stacked on #626** (and through it on #610 and #597): the report reads a question table's cells, and `GridRowsSource`, `MatrixColumns`, `GridRules::NOT_NEEDED` and NHETE's TABLE layout exist only there; #626 is last in the held order, so the chain stays linear. `origin/main` is merged in for the claim files. PR into main, held after #626 at the next merge point on the user's word (`D137`). **A change a tester sees: `VERSION` 0.28.0 → 0.29.0 (a feature) with its release notes**, kept on top when the held PRs merge first.
+Row: `R-d39d73e4` (filed by `M237`), *"There is no report of how far respondents agree, leaving out "No view or opinion", with a minimum number of views."*
+
+The user's answers in planning (2026-11-23), recorded on this branch as `D234`:
+- **What "agree" means: the top answer, or the answers a report marks as agreeing.** An item's share is the people giving its most common answer, out of those who gave a view; a report may also name answers that count together as agreeing (Agree + Strongly agree), and an item offering any of them uses them instead.
+- **The list leaves the app as a spreadsheet only** (CSV or Excel, on the export quota); a printable one-page PDF is filed as `agreement-report-pdf`.
+
+### Evidence verified
+- *"The explorer counts a choice question's answers and can exclude a value (`AnswersSource`)"*: **held** — "is none of" (`ExplorerCompiler::membership()`) keeps blanks; values are count, distinct, sum, average, minimum, maximum and median only; `ExplorerResultShaper::order` sorts by value or label.
+- *"for top-level questions only"*: **moved** — `M247` (#610, held) added "Rows of a grid" (`GridRowsSource`), so a grid's rows can be counted too; still one form and one grid per chart, and still no share.
+- *"no agreement share, no threshold and no list across questions"*: **held** — nothing in `app/Services/Explorer/` computes a share, a threshold, a minimum number or a disagreement order, and nothing in the explorer downloads (`explorer-export`).
+
+### Premise verified
+- NHETE's rule, from the real text (session `3df65fc6`'s scratchpad, never committed): answers counted per question, "No view or opinion" left out, short list at ≥ 75% agreeing with ≥ 6 views, the rest discussed most-disagreed first, a one-page summary two working days before the meeting: **held, and wider than the row** — most NHETE items are not agree/disagree (the big choices; the indicator table's Include/Compare/Test only/Defer/Drop), so "agree" there can only mean "gave the same answer" — `D234` answer 1.
+- Answers are one jsonb document per response (`submission_answers.answers`); a not-shown row, a "Not needed" cell and a blank are all **absent** after finalize, so none of them can be counted as a view: **held** (`SemanticValidator` prunes; `GridRowsSource` relies on it).
+- `explorer_charts.definition` stores a declaration as jsonb, and `ExplorerQuery` added `grid` as a member "stored only when set" without a schema bump (ADR 0025 §D2 note): **held**, so a report needs no migration.
+- The explorer is behind `advanced_analytics`; its policy reads `dashboard.org.view` / `dashboard.form.view`, and the answers it reads need `submissions.view`; downloading responses elsewhere needs `submissions.export`: **held** — the export follows `submissions.export`.
+- No NHETE test submits varied responses (every scenario answer is `agree` / `include` but two): **held**, so the suite gains a tally over varied guest responses.
+- Nothing under `apps/` is read or edited, and `.github/` is not touched: **held.**
+
+### Remedy verdict
+**Works, with these corrections to the row's sketch:**
+1. *"each one's share agreeing"* is per **item**, not per question: a question table's choice column is one pick that expands to one item per row (35 indicator rows are one pick, not 35), "Not needed" rows dropped.
+2. The share is the **most common answer**'s, unless the report names answers that count as agreeing and the item offers one (`D234` answer 1); a multi-select's is "ticked the most common choice".
+3. Status is decided in whole numbers (`agreeing × 100 ≥ threshold × views`), and the share shown is rounded down, so an item to discuss never reads 75.0%.
+4. *"exports the list"* is a spreadsheet of a **saved** report (a GET, like every export here), metered, on `submissions.export`; the PDF is filed (`D234` answer 2).
+5. All items are counted in **two statements** — answers split once per response and joined to the bound pick list — never one statement per item; measured on NHETE before the tests are written.
+
+Files:
+- **Server:** `app/Enums/ExplorerChartType.php`; `app/Support/Explorer/ExplorerQuery.php`, new `ExplorerAgreement.php`; `app/Exceptions/Explorer/InvalidExplorerQueryException.php`; `app/Services/Explorer/` `ExplorerCatalog.php`, `ExplorerQueryRunner.php`, `ExplorerPresenter.php`, `Sources/ExplorerSource.php`, `Sources/AbstractExplorerSource.php`, new `Sources/AgreementSource.php`, new `Agreement/` (`AgreementItem.php`, `AgreementShaper.php`, `AgreementReportRunner.php`, `AgreementExporter.php`); `app/Policies/ExplorerChartPolicy.php`; new `app/Http/Requests/Tenant/ExplorerExportRequest.php`, `app/Http/Controllers/Tenant/ExplorerExportController.php`; `routes/explorer.php`; `database/seeders/E2eSeeder.php`.
+- **Page:** `resources/js/Pages/explore/Chart.vue`; `resources/js/components/explore/` `types.ts`, `definition.ts`, `ExploreResult.vue`, `ExploreTile.vue`, new `agreement-view.ts`, `ExploreAgreementControls.vue`, `ExploreAgreementTable.vue`.
+- **Tests:** new `tests/Unit/Explorer/ExplorerAgreementTest.php`, `tests/Feature/Explorer/ExplorerAgreementTest.php`, `ExplorerAgreementExportTest.php`; `ExplorerPageTest.php`, `ExplorerChartWebTest.php`; `tests/Feature/Forms/Nhete/NheteTableRouteTest.php`, new `tests/Support/Nhete/NheteAgreementTally.php`; the Vitest files beside each page file; `tests/e2e/explore-axe.spec.ts`; seeder tests the new chart moves.
+- **Release and docs:** `VERSION`, `database/data/releases.json`, `docs/adr/0025-data-explorer.md` (§D10), `docs/ACCESS-MATRIX.md`, `docs/data-dictionary.md`, `docs/TESTING-GUIDE.md`, `docs/feature-backlog.md` (including `box-c-drive-small`'s measurements of 2026-11-20/21, owed on this PR), `docs/pipeline.md`, `docs/claims/decisions.md` (`D234`), `PROGRESS.md` (own block only).
+
+Shared artefacts taken: `docs/**` above, `tests/e2e/explore-axe.spec.ts`, `PROGRESS.md` (own block only).
+Paired files taken: none of the 7(b-bis) entries by design. `component-import-lint` and `token-references` read every changed `.vue` file and are run before push.
+Namespaces spent: `M250`; `D234`; ADR 0025 §D10 (an amendment, no new ADR number); no migration.
+
+Prediction:
+- Every gate is green on the first CI run, apart from churn in tests that pin the explorer's lists (the sources per role and their count, the chart-type count, the route names) and the E2E seeder's chart count.
+- Every existing chart's result is unchanged: `ExplorerQueryRunnerTest` passes untouched.
+- NHETE's tally over eight varied guest responses equals the report item for item, and the four `cut` picks give 29 items.
+- The one most likely wrong: the statement's speed on a large form — the jsonb split per response is measured, not assumed, and `explorer-answers-scale` is the row it lands on if it is slow.
+
+**BUILT AND HELD (2026-11-23): PR #631, stacked on #626.**
+- **Version.** `VERSION` 0.29.0 with its notes. Held after #545, #568, #580, #589, #597, #610, #625 and #626; the PR body lists the merge-time conflicts (the usual files only; no migration).
+- **CI:** run 45147143459 on `38b795e1`, every job green with real step counts — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5; Boundary 45147142098 green (5). Pest 7,815 passed, 1 skipped; Vitest 301 of 301 files (the disk count), 4,843 tests; E2E 945 passed, 84 skipped, in 42.8 min.
+- **The declaration.** `ExplorerChartType::Agreement`; `ExplorerAgreement` (picks `answer:{key}`, `grid:{key}:{column}`, `grid:{key}`; leave out; agreeing; threshold 50–100, default 75; minimum views 1–1000, default 6) on `ExplorerQuery` only when set, so `SCHEMA_VERSION` stays 1 and no migration is needed. `ExplorerSource::charts()`, checked by the catalogue (`chart_not_allowed`).
+- **The source and the count.** `AgreementSource` composes `AnswersSource` (rows, filters, reach, `submissions.view`); its catalogue merges questions, table rows and columns across versions and drops a column's "Not needed" rows. `AgreementReportRunner`: two statements whatever the item count, every key and value bound as `jsonb_to_recordset` data; refused past 20,000 (item, answer) pairs. `AgreementShaper`: basis, whole-number status, rounded-down share, order. Measured on NHETE (1,000 responses): 30 picks 192 ms, 100 picks (254 items) 487 ms — ADR-0025 §D10.
+- **The download.** `GET /explore/charts/{chart}/export` (`ExplorerChartPolicy::export` = an agreement list + `SubmissionPolicy::export` on its form), `AgreementExporter` metered before the stream with the context restored inside it.
+- **The page.** The Agreement card (`ExploreAgreementControls`) in place of the Chart card; `ExploreAgreementTable` (tiles, the rule, a captioned `MdsDataTable`, a compact tile); Download CSV/Excel on a saved list, off while there are unsaved changes; the in-app manual.
+- **NHETE.** `NheteTableRouteTest` step 9: eight varied guest responses; the list equals `NheteAgreementTally`'s plain-PHP count item by item over the agreement grids, the four tables' use and cut-off columns (29 cut-off rows) and nine questions; the CSV matches line for line.
+- **Local runs.** Pest: `tests/Feature/Explorer`, `tests/Unit/Explorer`, the NHETE table test, `tests/Feature/Seeders`. Vitest: explore 6 of 6 files (240 tests), help 1 of 1. vue-tsc, bare Pint, every lint gate, `preflight --with-gates --with-pint`. PHPStan in the container on the changed files: clean but for `E2eSeeder.php:2339`'s known container-only `property.notFound`, not this branch's line. E2E: `explore-axe.spec.ts` 39 of 39 after one fix, `responsive-axe.spec.ts --grep Explore` 12 of 12.
+- **Mutants: 4 of 4 caught** through `mutate.php`: `>=` → `>` in the status; views counted without leaving answers out; "Not needed" rows kept; `applyLocal` dropped from the exporter.
+- **Rows.** Closed `R-d39d73e4`; filed `agreement-report-pdf`; amended `explorer-export`, `explorer-grid-row-order` and `box-c-drive-small` (the box's 2026-11-20/21 measurements, owed on this PR since 2026-11-21). One ledger citation an inserted ACCESS-MATRIX row moved drops its number; the ceiling stays 15.
+
+**How the prediction fared.**
+- *Green on the first CI run, apart from churn in the tests pinning the explorer's lists and the seeder's chart count:* **held, narrower** — the first run was green; the churn was the sources per role and their count, the chart-type count, the route list and a chart's `can` block (it gained `export`); the seeder tests compare two runs, so the new chart moved nothing.
+- *Every existing chart's result unchanged, `ExplorerQueryRunnerTest` untouched:* **held.**
+- *NHETE's tally equals the list item for item, and 29 cut-off rows:* **held**, first run.
+- *Most likely wrong — the statement's speed:* **wrong guess.** 254 items over 1,000 responses took under half a second. What actually broke was all in my own tests and tools: a role I named `editor` (it is `form_editor`), a stat tile's text read label-first (it renders the value first), the E2E case ticking a checkbox the design system draws its box over (now ticked by its label, as a person does), PHPStan's `arrayValues.list` on `charts()`, and the ledger citation above.
+- **Changed from the plan, said here:** a pick that has gone is refused whole, as §D8 already does, rather than read tolerantly; no statement timeout (as planned); the Vitest cases went into a new `agreement.test.ts` beside the existing files; the spreadsheet carries Column and Responses as well.
+
+
+## HELD — `M249`, `R-ee5e000c` (`progress-chapters`) and `R-359ddb99` (`dropdown-placeholder`): pages grouped into named chapters on the progress bar with a short progress label per page, a dropdown's own placeholder that an optional answer can be cleared back to, and a short label a closed dropdown shows (m249-chapters-dropdown-labels) — BUILT AND HELD: PR #626, CI 45097921825 every job green with real step counts
+
+Taken 2026-11-23, from the plan the user approved in chat the same day (`~/.claude/plans/plan-nhete-recommendation-6b-lively-cloud-of-d7c3a361-1918-4eb3-8b28-2b58cd22945b.md`). NHETE recommendation 6b, the other half of recommendation 6 after `M248` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
+Branch `m249-chapters-dropdown-labels`, cut from `origin/m247-grid-wide-sticky-explorer` at `67b6ce99`, so it is **stacked on #610** (and through it on #597): `page_width` sits on the very lines a section's new columns take — the serializer's `$layout`, the materializer, `updateSection`, `EncodeFormPresenter`, `toRenderSection` and the section settings in `ConfigPanel` — and NHETE's TABLE layout, whose dropdown columns take a short label, exists only there. `origin/main` is merged in for the claim files. PR into main, held after #625 at the next merge point on the user's word (`D137`). **A change a tester sees: `VERSION` 0.26.0 → 0.28.0 (a feature) with its release notes**, kept on top when the held PRs merge first.
+Rows: `R-ee5e000c` (filed by `M237`), *"The progress bar cannot group pages into named chapters, and a page's progress label is always its section title"*; `R-359ddb99` (filed by `M237`), *"A dropdown always shows "Select an option" and its full choice text when closed"*. Two rows are filed and closed by this increment, each found in planning beside a cited line: `dropdown-cannot-clear` and `progress-title-unpiped` (below).
+
+The user's answers in planning (2026-11-23), recorded on this branch as `D233`:
+- **A chapter is started, not repeated**: "Starts a chapter" is ticked and named on the page that begins one, and the pages after it belong to it until the next. A Kobo or ODK outer group made only of groups imports as one.
+- **The short closed label is drawn over the box**: the phone's own dropdown stays; the open list and screen readers get the full text; Windows high-contrast mode shows the full text.
+- **It works for dropdown questions and for a question table's dropdown columns.**
+- **With chapters on, the bar shows the chapters and the current chapter's own page dots.** A form with no chapter keeps today's bar exactly.
+
+### Evidence verified
+- `R-ee5e000c`: **held** — `ProgressIndicator.vue` draws one numbered dot per visible step under "Step X of N" and the step's title (`stepTitle()` in `useFormRuntime.ts`); `form_sections` has no parent column and no second label. Neither file is touched by any held branch.
+- `R-359ddb99`: **held** — `FieldInput.vue`'s select arm hard-codes `placeholder="Select an option"` (the cascade selects do the same), and a choice is `{value, label, label_translations?}`.
+
+### Premise verified
+- *"NHETE has 10 named stops over about 45 screens, each screen with its own small progress label"*: **held, sharper** — the real text (session `3df65fc6`'s scratchpad, never committed) has 10 stops over 49 screens, and 44 screens open with a heading of up to 83 characters under a screen name of at most 36. The heading is the page's title; the screen name is its progress label. **The fixture cannot show it today:** `D221`'s scrambling gave each screen's copy of its stop name its own text, so the fixture's 49 `stop` values are all different, and `NheteBuilderDriver` drops `stop`.
+- *"`FieldInput.vue` hard-codes the empty option's text"*: **held**, and the question's own placeholder already exists — `form_fields.placeholder`, edited for every type in `ConfigPanel`, piped by both runtimes, and ignored only by the select arm. No migration is needed for it.
+- The design system's dropdown is a native `<select>` on purpose (`MdsSelect`'s docblock; `docs/ux/design-system-reference.md` argues against a combobox primitive): **held**, so a closed label different from the open list's text cannot come from the select itself — `D233` answer 2.
+- `MdsSelect` draws its placeholder as a **disabled** option, so an answered optional dropdown can never be emptied again: **found in planning, filed as `dropdown-cannot-clear`**. The grid's own select already offers a selectable "Select…".
+- The progress line, the screen-reader announcement and the welcome-back banner read `step.title`, which is resolved for the locale but not piped, while the section heading pipes: **found in planning, filed as `progress-title-unpiped`**.
+- `NheteE2eSeeder` builds through XLSForm import, which carries no placeholder for any type: **held**, so the seeder sets placeholders (and progress labels, which XLSForm has no column for) after import, as `M248`'s seeder set its mode.
+- Nothing under `apps/` is read or edited, and `.github/` is not touched: **held.**
+
+### Remedy verdict
+**Works, with these corrections to the rows' sketches:**
+1. `progress-chapters`'s *"an optional chapter name on a section"* becomes a name on the section that **starts** a chapter (`D233` answer 1); grouping is computed over every section in order and only then filtered to the visible steps, so a hidden first page still names its chapter.
+2. The progress label has no translations: in another language it is used only when the section title has no translation there, so a short default-language word never sits beside a translated page. Chapter names carry translations, filled only by XLSForm import, as section labels are.
+3. Every new snapshot key is emitted **only when set**, so no published form's checksum, paper stamp or offline drift check moves.
+4. `dropdown-placeholder`'s placeholder half is one line; its short-label half cannot be done by the select alone and is the overlay (`D233` answer 2), measured in a real browser before its test is written; it reaches the grid's dropdown columns too (answer 3). Every other surface keeps the full label — paper above all, because the scan reader matches printed labels.
+
+Files:
+- **Data and server:** new `database/migrations/2026_08_17_000153_add_chapter_and_progress_label_to_form_sections_table.php`; `app/Models/FormSection.php`; `app/Http/Requests/Forms/UpdateSectionRequest.php`, `UpdateFieldRequest.php`; `app/Services/Forms/` `FormBuilderService.php`, `BuilderPresenter.php`, `SchemaSnapshotSerializer.php`, `SchemaBlueprintMaterializer.php`, `VersionComparison.php`, `DraftCopier.php`, `FieldTypeConversion.php`; `app/Services/Submissions/EncodeFormPresenter.php`; `app/Enums/FieldType.php`; `app/Support/Forms/MatrixColumns.php`.
+- **XLSForm:** `app/Services/Xlsform/` `XlsformImportParser.php`, `XlsformImporter.php`, `XlsformExporter.php`, `Dto/SectionSpec.php`.
+- **Respondent page:** `resources/public-runtime/` `lib/types.ts`, `lib/schema-mapping.ts`, new `lib/chapters.ts`, `composables/useFormRuntime.ts`, `components/ProgressIndicator.vue`, `StepView.vue`, `WelcomeBackBanner.vue`, `RuntimeSession.vue`, `FieldControl.vue`, `InstanceField.vue`.
+- **Shared and design system:** `resources/js/components/submissions/FieldInput.vue`, `MatrixGrid.vue`; `packages/design-system/src/components/Select/` `Select.vue`, its story and a new unit test.
+- **Builder:** `resources/js/components/builder/` `ConfigPanel.vue`, `ChoicesEditor.vue`, `GridOptionList.vue`, `types.ts`, `useBuilderStore.ts`, `draft-snapshot.ts`, `conflict-diff.ts`, `PreviewRuntime.vue`, `field-save-errors.ts`; `resources/js/components/help/manual.ts`.
+- **Tests:** the Pest, Vitest and unit files beside each of the above; new `tests/Feature/Forms/SectionChapterTest.php`, `tests/Feature/Xlsform/XlsformChaptersTest.php`, `XlsformShortLabelTest.php`; `tests/fixtures/nhete/nhete-shape.json` (stop names only); `tests/Support/Nhete/`, `tests/Feature/Forms/Nhete/`; `database/seeders/NheteE2eSeeder.php` and `tests/Feature/Seeders/`; `tests/e2e/` `nhete-walk.spec.ts`, `public-runtime-axe.spec.ts`.
+- **Release and docs:** `VERSION`, `database/data/releases.json`, `docs/data-dictionary.md`, `docs/xlsform-interop-spec.md`, `docs/ux/design-system-reference.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D233`), `PROGRESS.md` (own block only).
+
+Shared artefacts taken: `docs/**` above, the two `tests/e2e/*.spec.ts` above, `PROGRESS.md` (own block only).
+Paired files taken: none of the 7(b-bis) entries by design. `component-import-lint` and `token-references` read every changed `.vue` file and are run before push.
+Namespaces spent: `M249`; migration prefix `2026_08_17_000153`, taken by hand — `state.php` on this branch reports `000152`, which #625 holds; `D233`; no ADR.
+
+Prediction:
+- Every gate is green on the first CI run, apart from churn in tests that pin the section shape (the `RawSection` member floor, the section-settings lists, the extract-column string), the field save's display names, and the NHETE suite's counts once two heading-only notes leave it.
+- A form with no chapter renders today's progress bar byte for byte; the existing progress tests stay untouched.
+- NHETE's walk names the right chapter and progress label on all 49 pages at three widths, shows "Choose…" and the short word on an indicator page, and never overflows.
+- The one most likely wrong: the overlay's transparent select text under the axe scans (Storybook and the guest page) and in browsers whose open list inherits the select's colour — the reason `option` gets its own colour, measured before the test.
+
+**BUILT AND HELD (2026-11-23): PR #626, stacked on #610.**
+- **Version.** `VERSION` 0.28.0 with its notes. Held after #545, #568, #580, #589, #597, #610 and #625; the PR body lists the merge-time steps (recheck the migration prefix, the expected conflicts, and once #580 lets the whole Kobo-dialect module import, assert its ten chapters).
+- **CI:** run 45097921825 on `e9c9652c`, every job green with real step counts — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5; Boundary 45097917824 green (5); E2E 939 passed, 84 skipped, in 33.1 min. The run for the previous commit was cancelled when the status bullet superseded it.
+- **Chapters and progress labels.** Migration `2026_08_17_000153` (additive): `form_sections.chapter`, `chapter_translations`, `progress_label`. Saved trimmed, blank as none, `${…}` and >60 refused in words; snapshotted only when set; templates and the library keep them; a copied section never starts a chapter (`DraftCopier`). The builder's section Basics gain Progress label and Starts a chapter (the name seeded from the title without piped answers); the preview names the chapter.
+- **Respondent page.** `lib/chapters.ts` (`chaptersOf`, `chapterName`, `chapterOfStep`); `progressTextFor()` on the runtime, read by the bar, `StepView`'s announcer and the welcome-back banner (`progress-title-unpiped`); `resolveShort()` for both short forms beside a translated text. `ProgressIndicator` draws the chapter view; with no chapter its markup is unchanged.
+- **Dropdowns.** `MdsSelect` gains `clearable` and an option's `shortLabel` (overlay, its own option colours, `forced-colors` fallback, a title for the ellipsis rule; Storybook ShortLabel, ShortLabelDark, Clearable; its first unit test). `FieldInput` uses the question's placeholder and the live required marker; `ChoicesEditor` (by the server's `short_label_types`) and `GridOptionList` (single-choice columns and the cell choices) take short labels; the three adapters carry them.
+- **XLSForm.** A pure outer group imports as a chapter (cut at 60 with a warning); export writes each chapter as `ch_<key>`; `short_label` both ways, `short_label::<lang>` on import only.
+- **NHETE.** The fixture's 39 renamed stop lines (same bytes, grouping proven against the real file) and a scrambled `ph_dropdown`; `NhetePlan` gives 10 chapters, 48 progress labels and the "use" short labels; driver, workbook (both dialects nest groups; only ours writes `short_label`) and seeder carry them; route, import, seeder and walk tests assert them through the builder, a template and export → re-import.
+- **Local runs.** Pest: Forms, Xlsform, Docs, Tenancy, Submissions, Seeders and Unit, 3,690 passed with only `SuiteCollectionFloorTest` red (the bind-mount truncation; CI is the authority); every other Feature folder, 3,079 passed. Vitest: 300 of 300 files, green after two fixes below. Type-check, Pint, every lint gate and `preflight --with-gates --with-pint` on the host. PHPStan in the container: 19 "undefined property" errors on the changed files, all on columns this branch did not add (the known container-only set). E2E: the NHETE walk at all three widths (2.8 min); `psgc-cascade`, `public-runtime-axe`, `nhete-builder-block` and `public-runtime-offline` on desktop.
+- **Mutants: 5 of 5 caught.** Through `mutate.php`: the snapshot emitting `chapter` unconditionally; a conditional outer group folding into a chapter; a copied section keeping its chapter. Through a byte-restoring Vitest harness: `chaptersOf` grouping over the visible pages only; a short label shown beside a translated text.
+- **Rows.** Closed `R-ee5e000c` and `R-359ddb99`; filed and closed `dropdown-cannot-clear`, `progress-title-unpiped`; filed `xlsform-progress-label`, `xlsform-placeholder`, `xlsform-short-label-translations`, `chapters-paper-encode`, `placeholder-shown-for-choice-buttons`, `xlsform-nested-group-relevance`. The citation ledger's ceiling ratcheted 16 → 15.
+
+**How the prediction fared.**
+- *Green on the first CI run:* **held** — the first run to finish was green. *Churn in tests pinning the section shape:* **held, narrower** — only the `RawSection` member floor and the extract-column string moved; the field save's display names and the NHETE counts did not (they are derived).
+- *A form with no chapter renders today's bar; the progress tests untouched:* **held.**
+- *The walk names every page's chapter and label at three widths, shows the placeholder and the short word, never overflows:* **held**, first local run.
+- *Most likely wrong — the overlay under axe:* **wrong guess.** Storybook's and the walk's axe scans passed first time. What actually broke: `PreviewPane.test.ts`'s runtime double has no `locale` (42 Vitest failures, one cause); `truncation-title` requires an ellipsis-cut span to bind `:title`; two guest specs counted the now-enabled placeholder of an optional dropdown; four ledger citations went blank under the insertions; and NHETE has **48** progress labels, not the 44 planned — the plan builds a heading for its four parts screens too.
+- **Changed from the plan, said here:** no new `public-runtime-axe` case — the walk's axe pages (welcome, the first indicator page with the drawn label, in both themes at three widths) cover the chapter bar and the short label without a second seeded form moving `E2eSeederIdempotencyTest`'s count; the Kobo dialect's ten chapters are asserted on the workbook, since the whole module imports only after #580; `short_label::<lang>` is not exported (`xlsform-short-label-translations`).
+
+## HELD — `M248`, `R-8881210a`, `R-d37a38f9`, `R-e07273d1` (`respondent-edit-after-submit`) and `R-aec84b42`: reopening a form's link on the same device offers "Continue where you left off" or "Start over"; a form's "After submitting" setting offers another response, "Change my answers" until the form closes, or one response only (m248-respondent-keeps-answers) — BUILT AND HELD: PR #625, CI 44922909203 every job green with real step counts
+
+Taken 2026-11-21, from the plan the user approved in chat the same day (`~/.claude/plans/continue-with-nhete-recommenda-staged-stonebraker-of-a595e0ed-3d64-4d67-ab8f-df866cda2ed3.md`). NHETE recommendation 6a, the NHETE plan's next item after `M247` (`~/.claude/plans/this-is-a-working-composed-ripple.md`). Its other half, 6b (`progress-chapters`, `dropdown-placeholder`), is not taken: it overlaps #610 and #568 and is planned in its own session as `M249`.
+Branch `m248-respondent-keeps-answers`, cut from origin/main at `1bf3bb87`, PR into main, held for a merge point on the user's word (`D137`). Not stacked: nothing here needs a held PR. **A change a tester sees: `VERSION` 0.21.0 → 0.27.0 (a feature) with its release notes**, kept on top when #545, #568, #580, #589, #597 and #610 merge first.
+Rows: `R-8881210a` (filed by `M170`, `D118` A), *"Reopening a public form's link on the same device starts a blank form"*; `R-d37a38f9` (filed by `M170`), *"A respondent who pauses for more than ten minutes and then keeps typing loses every answer on the next reload"*; `R-e07273d1` (filed by `M237`), *"A respondent cannot change their answers after Submit, even while the form is still open"*; `R-aec84b42` (filed by `M130`, tier `before-launch`, taken early by `D232` — not a retier), *"The single-response-only form that `docs/ux/form-filling-ux-flow.md` §9 specifies is not built"*. The user's "Continue with NHETE recommendation 6" is the explicit signal for the two not-live request rows.
+
+The user's answers in planning (2026-11-21), recorded on this branch as `D232`:
+- **The way back to a submitted response is the device plus a link**: reopening the form's link on that device offers "Change my answers", and the thank-you page gives a link to copy or email, which anyone holding can use, as "Save and finish later" links are.
+- **One form setting, "After submitting", with three choices**: another response (the default, as today), "Change my answers" until the form closes, or one response only. The last two hold for one device only.
+- **Only before review**: a respondent changes a response only while it is `submitted`.
+- **Continue carries on the same saved draft**, so a "Save and finish later" link and the device stay in step — on a shared phone the next person pressing Continue can change it too, extending `D118`'s accepted cost.
+
+### Evidence verified
+- `R-8881210a` and `R-d37a38f9`: **held** — the visit id is in `sessionStorage` (`lib/respondent-session.ts`); `useAutosave.restore()` and `App.vue`'s resume read both refuse a row `draftBelongsToVisit()` says another visit wrote, and leave it for the next save to overwrite. A reload after an idle visit mints a new id, so the respondent's own row reads as a stranger's.
+- `R-e07273d1`: **held** — `SubmissionAnswerEditService` takes a `User`; the guest draft save answers 409 `draft_already_finalized`, the resume read 404, and the submit is idempotent or 409 on a final row.
+- `R-aec84b42`: **held** — `ConfirmationScreen.vue` renders "Submit another response" unconditionally; no form column or setting names a single response.
+
+### Premise verified
+- The kiosk-mode row `R-968816fe` (`after-launch`) still exists as `D118`'s named off-switch for a shared device: **held**.
+- `DraftRow` carries no `client_submission_uuid`, baseline or resume token, so Continue cannot carry a server draft without new (un-indexed, no Dexie version bump) members: **held**, and `D232` answer 4 decides it.
+- The service worker has no `localStorage` and replays queued submits itself, so device memory of a sent response belongs in Dexie, not `localStorage`: **held**.
+- `/f/resume/{token}` exists as a reserved first segment (`FormSlug::RESERVED = ['resume']`); `/f/amend/{token}` takes `amend` the same way. A live form already named `amend` would lose only its manifest URL to the new route; this cannot be measured from the repository, so the route refuses that one value and the slug is reserved for new forms.
+- Guest API routes are in `routes/api.php`, under their own token-verifying middleware (`EstablishGuestDraftContext` for resume): **held**.
+- Nothing under `apps/` is read or edited, and `.github/` is not touched: **held.**
+
+### Remedy verdict
+**Works, with these corrections to the rows' sketches:**
+1. `D118`'s choice must be asked in `App.vue` before `RuntimeSession` mounts: autosave's watcher and backstop start at creation and would overwrite the row first.
+2. "Start over" deletes nothing; the row is left for the first save to overwrite, as today, because a second tab or a parked submission may still reference its media.
+3. "Edit after Submit" reuses `SubmissionAnswerEditService` with a respondent actor, a separate one-state set (`submitted`) checked before the work and again under the lock, the stored `submitted_at` as the validation clock on both sides, and a 409 mapping for its refusals (an uncaught one is a 500 today).
+4. The amend link must never be cached under its token URL by the service worker (the `M140` resume-shell defect, one route over).
+
+Files:
+- **Migration and settings:** new `database/migrations/2026_08_17_000152_add_after_submit_to_forms_and_respondent_amended_at_to_submissions.php`; `app/Models/Form.php`, `Submission.php`; `app/Services/Forms/FormService.php`; a new after-submit request and controller; `app/Services/Forms/FormSettingsPresenter.php`; `routes/tenant.php`.
+- **Amend:** `app/Support/Guest/GuestShareTokenService.php`, `config/guest.php`, new `app/Http/Middleware/EstablishGuestAmendContext.php`, new `app/Http/Controllers/Public/GuestAmendController.php`, `GuestSubmissionController.php`, `GuestFormController.php`, `app/Services/Submissions/` `SubmissionAnswerEditService.php`, `FormAcceptanceGuard.php`, `PublicFormPresenter.php`, `SubmissionEditException.php` (wherever it lives), `app/Events/SubmissionUpdated.php`, `app/Services/Audit/` presenter and exporter, `app/Providers/AppServiceProvider.php`, `bootstrap/app.php`, `app/Support/Forms/FormSlug.php`, `routes/api.php`.
+- **Guest page:** `resources/public-runtime/` `App.vue`, `components/RuntimeSession.vue`, `ConfirmationScreen.vue`, new `ContinueOrStartOver.vue`, new `AlreadyAnswered.vue`, `FieldControl.vue`; `lib/` `db.ts`, `bootstrap.ts`, `api-client.ts`, `error-normalizer.ts`, `types.ts`, `resume-shell.ts`, `brand-cache.ts`, `replay.ts`, `outbox.ts`; `composables/useAutosave.ts`; `sw.ts`; `resources/views/public-runtime.blade.php`; `resources/js/components/submissions/FieldInput.vue` (respondent wording only).
+- **Builder and staff:** `resources/js/components/forms/FormSettingsSections.vue` and a new panel; `resources/js/pages/submissions/Show.vue`; `resources/js/components/help/manual.ts`.
+- **Tests:** the Pest, Vitest and unit files beside each of the above; new `tests/Feature/Guest/GuestAmendSubmissionTest.php`, `tests/Feature/Forms/AfterSubmitSettingTest.php`; `tests/Support/Nhete/` and `tests/Feature/Forms/Nhete/`; `database/seeders/NheteE2eSeeder.php` and `tests/Feature/Seeders/`; `tests/e2e/` `nhete-walk.spec.ts`, `public-runtime-axe.spec.ts`.
+- **Release and docs:** `VERSION`, `database/data/releases.json`, `openapi.json`, `docs/adr/` new `0026-…` and `0021-respondent-scoped-device-outbox.md` (a dated amendment), `docs/security-threat-model.md`, `docs/ux/form-filling-ux-flow.md`, `docs/data-dictionary.md`, `docs/webhook-integration-design.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D232`), `PROGRESS.md` (own block only).
+
+Shared artefacts taken: `docs/**` above, `openapi.json`, the two `tests/e2e/*.spec.ts` above, `PROGRESS.md` (own block only).
+Paired files taken: none of the 7(b-bis) entries by design. `component-import-lint` and `token-references` read every changed `.vue` file and are run before push.
+Namespaces spent: `M248`; migration prefix `2026_08_17_000152`, taken by hand — `state.php` on this main-cut branch reports `000150`, which #589 holds, and #610 holds `000151`; ADR `0026`; `D232`.
+
+Prediction:
+- Every gate is green on the first CI run, apart from churn in tests that pin the guest submit's body, the webhook envelope's `edited_by`, the confirmation screen's buttons and the service worker's cached prefixes.
+- NHETE's walk closes and reopens its page, continues, submits, changes an answer and sees it kept.
+- The one most likely wrong: the amend session's validation clock and version pinning — a respondent whose form was republished after they sent it, or whose answers fail a date check against "today", is where client and server can disagree. Also at risk: `resume-boot.test.ts`, which mounts the whole app and will meet the new device-memory read.
+
+**BUILT AND HELD (2026-11-22): PR #625, cut from `origin/main`.**
+- **Version.** `VERSION` 0.27.0 with its notes.
+- **Merge order.** Held after #545, #568, #580, #589, #597 and #610, which go first at the merge point. The PR body lists the merge-time steps:
+  - recheck the migration prefix after #589's `000150` and #610's `000151`;
+  - the expected conflicts;
+  - re-export `openapi.json`;
+  - recheck the cache-prefix gate's `f/` list.
+
+- **CI:** run 44922909203 on `a6a66e90`, every job green with real step counts:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5;
+  - Boundary 44922907385 green (5);
+  - E2E 930 passed in 33.5 min.
+
+  Three earlier runs each found something, fixed before this one (below).
+
+- **The setting.** Migration `2026_08_17_000152` (additive) adds `forms.after_submit` (`another` | `amend` | `once`, CHECK, default `another`) and `submissions.respondent_amended_at`.
+  - `App\Enums\AfterSubmit`; the column is not fillable.
+  - Written by `PATCH /forms/{form}/after-submit` → `FormService::setAfterSubmit()`, locked and audited.
+  - Read by both presenters; the builder's "After submitting" panel; the manual.
+  - The enum's three TypeScript mirrors are registered with the drift gate.
+
+- **Changing a sent response.**
+  - **Token:** `GuestShareTokenService::mintAmend()`/`verifyAmend()`, signed with a key derived from the resume key, 365 days at most. The server decides live; the token decides nothing.
+  - **Context:** `EstablishGuestAmendContext`.
+  - **Routes:** `GET`/`PUT api/v1/public/submissions/amend/{amendToken}`, outside every cached prefix, and the `/f/amend/{amendToken}` page. The page's token pattern keeps `/f/amend/manifest.webmanifest` on the manifest route. `amend` is reserved as a slug.
+  - **Rules:** `RespondentAmendService` requires a guest row on its own form, the mode on, guests allowed and the form open; `FormAcceptanceGuard::assertCanAmend()` enforces those.
+  - **Write:** `SubmissionAnswerEditService::amendAsRespondent()` uses a separate `RESPONDENT_AMENDABLE` set (`submitted` alone). The status and the form are re-checked under the lock. The audit row has no actor (`AuditLogger` `withoutActor`) and carries `by: respondent`, which the log names "Respondent". It stamps `respondent_amended_at` and consumes no capacity.
+  - **Event:** `SubmissionUpdated` gains `edited_by_respondent`, and no points are awarded.
+  - **Submit response:** the guest submit returns `amend` (token, url, until).
+
+- **Guest page.**
+  - **Continue or Start over** is asked in `App.vue` before `RuntimeSession` mounts (`earlierVisitDraft()`, `adoptDraft()`). Autosave writes the server draft's uuid, baseline and resume token, so Continue resumes that draft through the resume read.
+  - **Device memory** of a sent response sits in Dexie `app_state` (`lib/answered.ts`), written by the page and by the service worker's replay. `AlreadyAnswered.vue` shows it.
+  - **Amend mode:**
+    - the response's own version, its sent day as the clock;
+    - autosave, the outbox, "Save and finish later", the paper upload and URL prefill all off;
+    - sent media read-only, with respondent wording;
+    - Submit as a PUT whose refusals are sentences (error kind `amend`, never a re-mint).
+  - **Thank-you page** by mode; no countdown while the link shows.
+  - `sw.ts` leaves `/f/amend/` to the network.
+
+- **NHETE.**
+  - The seeder sets amend and a closing date a month out, and converges an older seed.
+  - The walk closes its tab on the first indicator page and continues there, then changes `s1a` after Submit through "Change my answers" and finds the change kept, at all three widths. The change part takes about 49 s at 1440 px.
+  - The route test changes a sent response through the token. It is refused by the word cap, once under review and once closed.
+
+- **Docs.**
+  - ADR `0026-respondent-changes-own-response.md`, and a dated amendment to `0021`.
+  - The threat model's amend-link row, the UX flow §9 and the webhook doc.
+  - The data dictionary, `openapi.json` and `D232`.
+  - The four rows closed and four filed.
+  - ADR `0009-oauth-connector-token-custody.md`'s stale `routes/api.php` line cite became the group's name, and six ledger citations this branch's insertions moved are re-pointed.
+
+- **Local runs.**
+  - **Pest:**
+    - Guest, Submissions, Audit, Gamification, Webhooks and Unit: 3,118 passed;
+    - every other Feature folder: 3,553 passed, 6 skipped, and only `SuiteCollectionFloorTest` red — the bind-mount truncation, 79 files unseen locally, which CI runs;
+    - the NHETE suite.
+  - **Vitest:** all 295 files.
+  - **Static checks:** the type-check; Pint, every lint gate and `preflight --with-gates --with-pint` on the host.
+  - **PHPStan** in the container reports 54 "undefined property" errors, the identical set on `origin/main` in the same container; CI's static analysis is green.
+  - **E2E:** NHETE and the new guest axe cases at all three widths; `public-runtime-axe`, `public-runtime-offline` and `form-settings-axe` on desktop.
+
+- **Mutants: 9 of 9 caught.**
+  - Six through `mutate.php`:
+    - the status re-check under the lock;
+    - the form re-read under the lock;
+    - guest rows only;
+    - the limiter's `{amendToken}` key;
+    - the audit's `by: respondent`;
+    - the amend-mode gate.
+  - Three in Vitest through a byte-restoring harness:
+    - Continue's adopt;
+    - the service worker's amend exclusion;
+    - the earlier-visit predicate.
+
+**How the prediction fared.**
+- **Churn in tests that pin the guest submit body, the webhook envelope's `edited_by`, the confirmation screen's buttons and the service worker's cached prefixes: right, and it was wider.**
+  - The ones I ran locally were updated before the first push: the envelope, the cache-prefix gate, the submitted event's arguments, the boot object's shape and the settings rail's count.
+  - CI found five more in folders I had not run:
+    - `OpenApiContractTest` twice — the guest body's keys, and a request docblock that Scramble published with an increment mark;
+    - `FormSettingsLockingTest` (a new writer must be listed and staged);
+    - `FormSettingsPageTest`'s pinned builder keys;
+    - my own page case, which needed `withoutVite()` on CI.
+  - Its E2E found the settings rail pinned in `form-settings-axe.spec.ts`.
+- **NHETE's walk closes, continues, submits, changes and keeps: right first time** once the dev database was seeded (locally the e2e setup seeds nothing; CI seeds it as a step).
+- **The one most likely wrong — the amend session's validation clock and version pinning: right.** The sent-day clock and the response's own version were built in from the start, and a republish case pins the version. What actually went wrong was elsewhere:
+  - **The audit's actor.** NHETE's route test is signed in as its admin when it changes the response, and `AuditLogger`'s `Auth::id()` fallback credited the admin. It is fixed with `withoutActor` and pinned by its own case.
+  - **The guest mint limit.** Every E2E spec opens guest links from one address, at 30 mints a minute. The new axe cases first met a 429 themselves (run 44914567216), then pushed `repeat-table.spec.ts` into one (run 44918997179). The cases now scan both themes on one page and wait out a 429, and CI's E2E job sets `GUEST_MINT_PER_IP: 600`. So **`.github/workflows/ci.yml` WAS touched** — one env line in the E2E job — contrary to this claim's premise; `.github/` is ours (CODEOWNERS), and the boundary map asks a label only of jongsky25.
+- **What it did not see:**
+  - **Windows tooling:** Python on Windows writes CRLF unless told otherwise (two models were converted back); the tool layer collapses an escaped quote inside a heredoc (twice); the Windows console's encoding killed the Vitest harness until it printed UTF-8.
+  - **Docker:** Docker Desktop was stopped at the session's start.
+  - **Interception:** `page.route()` cannot see a request a service worker makes, so the amend axe case blocks workers.
+  - **Insertions moved citations:** the branch's insertions moved six ledger citations past the citation lint's ceiling of 16, and they were re-pointed.
+
+## HELD — `M247`, `grid-wide-sticky-explorer` and the grid half of `explorer-unchartable-questions`: a section can make its page wide, a long grid keeps its header row and first column in view, and the Data Explorer charts a grid by row (m247-grid-wide-sticky-explorer) — BUILT AND HELD: PR #610, CI 44669259929 every job green with real step counts
+
+Taken 2026-11-20, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-5a-vivid-floyd.md`, rewritten for 5b). NHETE recommendation 5b, the NHETE plan's next item after `M246` (`~/.claude/plans/this-is-a-working-composed-ripple.md`).
+Branch `m247-grid-wide-sticky-explorer`, cut from `origin/m246-grid-question-table` at `7ab0cc8d`, so it is **stacked on #597**: NHETE's tables (`NhetePlan`'s TABLE layout) and `MatrixGrid.vue`'s M246 rework exist only there, as `M240` stacked on #521. `origin/main` is merged in for the claim files. PR into main (CI runs only on pull requests into main), held after #597 at the next merge point on the user's word (`D137`). **A change a tester sees: `VERSION` 0.25.0 → 0.26.0 (a feature) with its release notes.**
+Rows: `grid-wide-sticky-explorer` (filed by `M237`), *"A wide table cannot be drawn on a respondent's page, nothing is sticky, and grid answers cannot be charted."*, and the grid half of `explorer-unchartable-questions` (filed by `M236`), whose text loses grids.
+
+The user's answers in planning (2026-11-20), recorded on this branch as `D231`:
+- **A wide page is set per section.** While a section ticked "Wide page" is on screen the whole page widens, reusing the scanned-paper view's `wide` mode; phones are unchanged; in single-page mode the page is wide when any shown section is.
+- **A grid is charted by row.** A "Rows of a grid" source counts each answered row of each response once, with Row and each column as fields.
+
+### Evidence verified
+- *"`RuntimeShell.vue` caps every respondent page at 44rem"*: **held** — `.runtime__column { max-width: 44rem }`, and its only widening is the `wide` prop (90rem), set today only for the scanned-paper split (`RuntimeSession.vue`'s `:wide="paperPages !== null"`).
+- *"Neither grid component uses `position: sticky`"*: **held** — no `sticky` in `MatrixGrid.vue` or `RepeatTableFrame.vue`.
+- *"The explorer cannot chart a grid"*: **held** — `AnswersSource::questionField()` maps every other shape to `default => null`, and its page note names grids.
+
+### Premise verified
+- A section has **no settings jsonb**: every section attribute is its own column (`repeat_layout`, migration `2026_08_17_000145`), so "Wide page" is one additive nullable column, `page_width`, with a check constraint. `2026_08_17_000150` is #589's glossary table, invisible to `state.php` from main, so this takes `000151`.
+- `SchemaSnapshotSerializer` adds a section key only when it differs from the default, so old versions' checksums do not move; `page_width` follows it.
+- `RuntimeShell.vue` may gain **no `position`** (it is in the clipped-node-containment test's `KNOWN_UNGUARDED`, which may only shrink): the wide mode is a class it already has, so the file is not edited.
+- In table mode `.mds-grid__scroll` has `overflow-x: auto`, which makes it the sticky scrollport in **both** axes: a sticky first column works as it is, but a sticky header sticks only if that box has a height cap.
+- The explorer reads `submission_answers.answers` directly (no rollup, ADR 0025 §D3), and a saved chart stores `ExplorerQuery::toArray()`; a new optional key emitted only when set leaves every stored chart byte-identical.
+- CI runs only on pull requests **into main** (`ci.yml`'s `pull_request: branches: [main]`), so a stacked PR still targets main and shows #597's commits until #597 merges.
+- Nothing under `apps/` is read or edited, and `.github/` is not touched: **held.**
+
+### Remedy verdict
+**Works, with these corrections to the row's sketch:**
+1. Wide is per section (`D231`), not per form, and reuses the existing wide column rather than adding a second width.
+2. The header sticks only in a height-capped scroll box, and only for a grid with more than eight shown rows on a screen at least 40rem tall; the first column sticks whenever the table scrolls sideways. The box takes `tabindex=0`, `role=group` and the question's label when it overflows (`MdsDataTable`'s pattern), and scroll padding keeps a focused cell clear of the sticky cells.
+3. "One explorer row per grid row" is a new grid-scoped source; `ExplorerQuery` gains an optional `grid`, and `SCHEMA_VERSION` stays 1.
+
+Files:
+- **Section setting:** new `database/migrations/2026_08_17_000151_add_page_width_to_form_sections_table.php`; `app/Models/FormSection.php`, `app/Http/Requests/Forms/UpdateSectionRequest.php`, `app/Services/Forms/` `FormBuilderService.php`, `SchemaSnapshotSerializer.php`, `BuilderPresenter.php`, `SchemaBlueprintMaterializer.php`, `VersionComparison.php` (wherever each lives).
+- **Runtime and encode:** `resources/public-runtime/` `lib/types.ts`, `lib/schema-mapping.ts`, new `lib/page-width.ts`, `components/RuntimeSession.vue`, `App.vue`; `resources/js/Pages/submissions/Encode.vue` (wherever it lives).
+- **Builder:** `resources/js/components/builder/` `ConfigPanel.vue`, `types.ts`, `draft-snapshot.ts`, `conflict-diff.ts`; `resources/js/stores/useBuilderStore.ts` (wherever it lives); `resources/js/components/help/manual.ts`.
+- **Grid:** `resources/js/components/submissions/MatrixGrid.vue`.
+- **Explorer:** `app/Support/Explorer/ExplorerQuery.php`, `app/Services/Explorer/` `ExplorerCatalog.php`, `ExplorerPresenter.php`, `Sources/AnswersSource.php`, new `Sources/AnswerFieldMapper.php`, `Sources/GridScopedSource.php`, `Sources/GridRowsSource.php`; `app/Exceptions/…/InvalidExplorerQueryException.php`; `app/Http/Controllers/…/ExplorerQueryController.php`; `resources/js/Pages/explore/Chart.vue`, `resources/js/components/explore/` (`types.ts`, `definition.ts`, the client).
+- **Tests:** the unit, feature and Vitest files beside each of the above; new `tests/Feature/Explorer/GridRowsSourceTest.php`; `tests/Pest.php`; `tests/Support/Nhete/` (`NhetePlan.php`, `NheteBuilderDriver.php`); `tests/Feature/Forms/Nhete/NheteTableRouteTest.php`; `database/seeders/E2eSeeder.php` and `tests/Feature/Seeders/`; `tests/e2e/` new `grid-wide-table.spec.ts`, `public-runtime-axe.spec.ts`, `explore-axe.spec.ts`, `nhete-builder-block.spec.ts`.
+- **Release and docs:** `VERSION`, `database/data/releases.json`, `docs/data-dictionary.md`, `docs/adr/0025-data-explorer.md` (a dated section), `docs/ux/design-system-reference.md` (as-built notes), `docs/TESTING-GUIDE.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D231`), `PROGRESS.md` (own block only).
+
+Shared artefacts taken: `docs/**` above, the four `tests/e2e/*.spec.ts` above, `PROGRESS.md` (own block only). `openapi.json` is taken if the explorer's documented endpoints move (the fields endpoint gains a `grid` parameter).
+Paired files taken: none of the 7(b-bis) entries by design. `component-import-lint` and `token-references` read every changed `.vue` file and are run before push.
+Namespaces spent: migration prefix `2026_08_17_000151` (rechecked at the merge point, after #589's `000150`); `D231`. No ADR: ADR 0025 gains a dated section.
+
+Prediction:
+- Every gate is green on the first CI run, apart from churn in tests that pin a section's settings payload, the snapshot's keys and the explorer's sources list.
+- NHETE's indicator chart, counted by row, equals what `NheteAnswers::scenario` implies, and its total equals the answered rows.
+- The one most likely wrong: the sticky header in a height-capped box at 834–1440 px — the threshold or the scroll padding may need tuning. Also at risk: axe on the focusable scroll box in dark mode, and `E2eSeederIdempotencyTest`'s count of seeded published forms.
+
+**BUILT AND HELD (2026-11-20): PR #610, stacked on #597.** `VERSION` 0.26.0 with its notes. Held after #545, #568, #580, #589 and #597, which go first at the merge point; until #597 merges this PR's diff includes it. The PR body lists the merge-time steps (recheck the migration prefix after #589's `000150`; the expected overlaps and conflicts).
+- **CI:** run 44669259929 on `67b6ce99`: every job green with real step counts — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5 — and Boundary 44669257611 green (5). Pest 7,754 passed and 1 skipped; E2E 939 passed and 84 skipped in 32.6 min. The first run, 44669201316 on `4f493fc9`, was cancelled by the status-bullet push, as M244–M246's were.
+- **Section setting.** `form_sections.page_width` (migration `2026_08_17_000151`, additive, `CHECK` allows only `wide`), saved by `UpdateSectionRequest`/`FormBuilderService`, presented by `BuilderPresenter`, carried by templates and the library (`SchemaBlueprintMaterializer`) and by copies (`replicate()`), compared by `VersionComparison`, snapshotted only when `wide` (old checksums unchanged, tested), and handed to the encode page's blocks.
+- **Runtime and builder.** `page-width.ts`'s `pageIsWide`/`stepsOnScreen` hand `RuntimeShell` its existing `wide` column (the shell is untouched) and App.vue's banner widens with it; the encode page lifts its 45rem column unless a scanned paper is beside it; the section Advanced tab's "Wide page — for big tables", saved, projected into the preview schema, named in a save conflict; the manual.
+- **Sticky grid.** `MatrixGrid` in table mode: the row label pinned to the inline start, header cells to the top, opaque, on layers local to the scroll box (`isolation`), separate borders; `mds-grid--long` (>8 shown rows) caps the box at 75dvh on a screen at least 40rem tall; an overflowing box is a focusable group named by the question; a ResizeObserver sets scroll padding to the pinned header's height and first column's width.
+- **Explorer.** `ExplorerQuery.grid` (stored only when set; `SCHEMA_VERSION` stays 1); `GridScopedSource` and `ExplorerCatalog::resolve`'s grid checks (`grid_required`, `grid_unavailable`, `grid_not_allowed`); `GridRowsSource` (lateral `jsonb_each`, answered rows only, Row + typed columns, Likert Rating and Rating-as-number, withholding as D6); `AnswerSql` (moved unchanged from `AnswersSource`); the presenter's `grids`, the controller's `grid`, `Chart.vue`'s Grid select; ADR 0025 §D9 with notes under D2 and D6.
+- **NHETE.** The table layout's 8 indicator and parts screens are wide; `NheteTableRouteTest` checks the snapshot carries exactly those and that domain A's indicators, charted by Keep, equal the stored answers.
+- **Local runs.** Pest 3,393 over Forms, Explorer, Submissions, Docs, Seeders, Releases and Unit (only `SuiteCollectionFloorTest`, red on any partial-folder run), the NHETE suite, Explorer 158; Vitest 4,768 of 4,770 (the two design-system token scans time out under load, 4/4 alone); type-check, Pint, PHPStan 0 on the host, every lint gate, `preflight --with-gates --with-pint`. E2E at one worker, all three widths, 63 green: the new `grid-wide-table.spec.ts`, all of `explore-axe`, the field-types scan, the question-table test and all of `builder-preview-authoring`.
+- **Mutants: 6 of 6 caught**, plus a CSS positive control — 5 through `mutate.php` (the snapshot always writing `page_width`, the answered-row predicate dropped, the column-name pattern removed, the personal/sensitive check removed, the catalogue accepting a grid on any source), 1 in Vitest by hand (`stepsOnScreen` ignoring the current step); the sticky rules removed turned `grid-wide-table` red at its first pin check, restored byte-exact and green.
+
+**How the prediction fared.**
+- Every gate green on the first CI run, apart from churn in tests that pin a section's payload, the snapshot's keys and the explorer's sources list: **right.** The run that finished was green throughout; the predicted churn was updated locally before the push.** The churn was `ExplorerPageTest`'s pinned source lists (five roles and the builder's 8 → 9 sources), `DraftProjectionMirrorDriftTest`'s `RawSection` floor (11 → 12) and `E2eSeederIdempotencyTest`'s published count (13 → 14) — all updated locally.
+- NHETE's indicator chart, counted by row, equals what the scenario implies: **right** — checked against the stored answers rather than recomputed from the scenario, which is the stronger form of the same claim.
+- The one most likely wrong — the sticky header in a height-capped box at 834–1440 px: **right first time.** The pin checks passed at both widths without tuning, and the positive control proves the check can fail. Axe on the focusable box in dark mode: clean. `E2eSeederIdempotencyTest`: moved, as predicted.
+- What it did not see:
+  - Docker Desktop stopped early in the build, taking every container down; it was started again and the stack brought back up;
+  - a Pint failure (a fully-qualified `@see` in a docblock) was committed because the commit was not gated on Pint's exit status, and was fixed in the next commit; every later commit was gated with `&&`, which then caught an unordered import before it was committed;
+  - the plan's separate `GridRowsSourceTest.php` became cases in `ExplorerQueryRunnerTest.php`, because Pest's helpers there are global functions a second file cannot redeclare;
+  - the seeded "Wide Table" form has no responses, so `/analytics`' pinned counts do not move; its explorer tile shows the empty state, and the counting is proved in Pest (12 cases) and by NHETE;
+  - the builder spec's new steps needed the Structure pane for "Add section", and the label rather than the hidden native input to tick the design-system checkbox;
+  - the first positive-control run failed for an unrelated reason — a compose run launched from Python recreated the app container, and Playwright fell back to a web server its image lacks — and was rerun once the app answered.
+
+## HELD — `M246`, `grid-question-table` and `R-ffd10da2`: a grid becomes a real question table — a row shown only when an answer calls for it, a cell "Not needed" or required only when its row says so, a column shown only when an answer calls for it, a long-text column, details under a row's label — and conditions, calculations and piped text can read a grid's cell (m246-grid-question-table) — BUILT AND HELD: PR #597, CI 44355204759 every job green with real step counts
 
 Taken 2026-11-18, from the plan the user approved in chat the same day (`~/.claude/plans/take-nhete-recommendation-5a-vivid-floyd.md`). NHETE recommendation 5a, the NHETE plan's next item after `M245` (`~/.claude/plans/this-is-a-working-composed-ripple.md`); 5b (`grid-wide-sticky-explorer`) is not taken.
 Branch `m246-grid-question-table`, cut from origin/main at `0b80093f`, PR into main. **A change a tester sees: `VERSION` 0.21.0 → 0.25.0 (a feature) with its release notes.** `M242` (#545, 0.21.1), `M243` (#568, 0.22.0), `M244` (#580, 0.23.0) and `M245` (#589, 0.24.0) are held too; at the merge point they go first, and this branch then takes the trunk and keeps 0.25.0 on top. Held green for a merge point on the user's word (`D137`).
@@ -69,6 +1399,27 @@ Prediction:
 - Every gate is green on the first CI run, apart from churn in tests that pin the grid editor's controls and the readiness table.
 - NHETE's table layout publishes, takes the default answers, and refuses the same ten things at their cell addresses; both workbooks stay byte-identical.
 - The one most likely wrong: that the builder's existing condition and reference pickers take grid → row → column without a new component. Also at risk: axe `target-size` and the 375 px card layout with a long-text cell.
+
+**BUILT AND HELD (2026-11-19): PR #597.** `VERSION` 0.25.0 with its notes. Held after #545 (`M242`, 0.21.1), #568 (`M243`, 0.22.0), #580 (`M244`, 0.23.0) and #589 (`M245`, 0.24.0), which go first at the merge point; this branch then takes the trunk and keeps 0.25.0 on top. The PR body lists each merge-time step (#545's carrier reads a grid's own rule sites; #580's translator and this branch's cell flattener both stay; #589's glossary-word check walks row details).
+- **CI:** run 44355204759 on `7ab0cc8d`: every job green with real step counts — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5 — and Boundary 44355201582 green (5). Pest 7,735 passed and 1 skipped; E2E 927 passed and 84 skipped in 35.9 min. The first run, 44355083597 on `20b28aa8`, was cancelled by the status-bullet push, as `M244`'s and `M245`'s were.
+- **Engines.** `CellRef`/`RowCellRef` tokens, `CellReferenceNode`/`RowCellReferenceNode` (TS `cell`/`row_cell`), `GridCells` and `grid-cells.ts`; masks in `processComposites` over the settled answers, `SemanticResult.gridRelevance`. Golden vectors: expressions 403 (`cells.json` 33), template holes with paths, validation `grid_rules.json` 14.
+- **Server.** `GridRules` (a grid's own rule sites, read by the gate's ordering, `ConversionCensus`, `KeyReferenceRewriter`, `StepGraphInspector`; the row-details bounds), `GridRowDetails`; `ExpressionValidationGate::gridViolations()` (paths, always-asked, own grid, `${.x}` left only, default values, repeats); sourced rows refused in `StructuralValidationGate`; `AutomationCondition` refuses a cell; `PrunedAnswerReport::gridDrops()`; XLSForm's flattener, per-cell `relevant`/`required` and name-clash refusal; paper's conditional marks, greyed "Not needed" and long-text lines.
+- **Front end.** `MatrixGrid` draws only what the rules ask, "Not needed", long text, row details and each cell's own error; `GridRowRules`/`GridColumnRules` in the Grid tab; cells join the condition catalogue and the reference picker as "Grid — Row — Column".
+- **NHETE.** `NhetePlan`'s TABLE layout is the default (one grid per agreement block, per domain, and per indicator's parts); BLOCKS stays for both workbooks, copy-equivalence and the walk. `NheteTableRouteTest` publishes it in under 900 requests (the blocks take 1,560) and refuses its six table rules at the cell.
+- **Docs and rows.** The data dictionary, the piping design, the XLSForm spec, ADR 0011's citation by name, the manual; `grid-question-table` and `R-ffd10da2` closed, ten `during-testing` rows filed; `D230` recorded.
+- **Local runs.** Pest on the touched folders (3,217 passed), the whole NHETE suite, the expression/validation/template golden runners (982) and `tests/Feature/Seeders` (19, as `E2eSeeder` changed); Vitest 4,323 of 4,326, the other three load timeouts that pass alone (21/21), and the engine suite again after the list fix (866); type-check, Pint (bare, with the probe), every `scripts/*-lint.php`, `state.php --check`, `preflight --with-gates --with-pint`, and PHPStan 0 on the HOST. E2E at one worker, all three widths: every `public-runtime-axe` test, the new question-table test in `nhete-builder-block`, and all of `builder-preview-authoring` — green after two fixes (the palette's "Adv" badge in the spec, and the tablet overlap below); the older indicator-block test shares the changed palette helper and is left to CI's E2E job.
+- **Mutants: 12 of 12 caught** — 9 through `mutate.php` (a cell's key in `referencedKeys`, the key rewriter, "Not needed" in required, `required_when`, the always-asked rule, `${.x}` left only, the XLSForm flattener, the name-clash check, the not-needed column check) and 3 in Vitest by hand with a byte-exact restore (`condition-model` modelling a cell as its grid; lists refused; plain `hasOwn` on lists). A fourth hand mutant, `hasOwn` → `in`, was equivalent for plain objects and is what exposed the list drift below.
+
+**How the prediction fared.**
+- Every gate green on the first CI run, apart from churn in tests that pin the grid editor's controls and the readiness table: **right.** The run that finished was green throughout; the predicted churn was updated locally before the push, so CI never saw it. Locally the churn was where predicted — `MatrixEditor`'s type list, `BlankFormPrintPresenterTest`'s marker, `field-readiness.json` — plus two browser tests this branch wrote.
+- NHETE's table layout publishes, takes the default answers, and refuses the same ten things at their cell addresses, both workbooks byte-identical: **right, with one correction.** Six of the ten are table rules and are refused at their cells; the other four (a word cap, a choice cap, an exclusive choice, consent) sit on ordinary questions the layout does not change. Both workbooks read the block layout and are unchanged.
+- The one named most likely wrong — that the existing pickers take grid → row → column without a new component: **right, not wrong.** Cells join the existing catalogue and reference picker as flat "Grid — Row — Column" entries. A grid's OWN rules needed two new editors (`GridRowRules`, `GridColumnRules`) in `GridOptionList`'s existing details slot. A cell that is not always asked is left out of the picker rather than greyed with a reason; publish names the reason if one is typed.
+- Also at risk, axe `target-size` and the 375 px card with a long-text cell: **the risk was layout, but not there.** The phone passed; the TABLET builder overlapped — the row settings' details heading shared a legend class whose `flex: 1 0 100%` is a height basis in a column, so at 834 px it grew to 186 px and pushed the details editor over the next row. Found by the local E2E run and fixed before push.
+- What it did not see:
+  - a real PHP ⇄ TS drift — TS read an array's own `length` as a cell, PHP as blank. Refusing lists in PHP would have broken a grid whose rows are named 0 and 1 (`json_decode` makes those a list), so TS now reads an array as the map of its canonical indexes; three vectors hold it;
+  - a long-text question has no character cap, so "cap a long-text cell as the question is capped" had nothing to copy; word limits are #568's, and `grid-column-answer-limits` is filed;
+  - the plan's `ExpressionSites` became `GridRules::sites()` / `FormField::gridRuleSites()` (a grid's own rules are the only new sites); `NheteLayoutEquivalenceTest` became `NheteTableRouteTest`; `OperandKind`/`ExpressionOperandJudge` were not made cell-aware (`grid-cell-operand-judge` filed); `PipingEligibility`/`TemplateScopeResolver` stayed, `TemplateValidationGate::cellSources()` admits cells; `ContentBlocks` stayed, `GridRules::detailsProblem()` walks any nesting; `calculation-presets.ts` fails safe unchanged (its recogniser matches only `field` nodes);
+  - `E2eSeeder` keeps an existing form by title, so the local scan first ran against the old showcase; retitled and re-seeded, it passed (CI seeds fresh).
 
 ## HELD — `M245`, `note-details-block`, `form-glossary`, the lists half of the rich-text table item, and `R-c083b711`: a note gains bullet and numbered lists, a "details" section collapsed by default, and glossary words that open their meaning; a form gains a glossary; paper and PDF print a note's content and end with the glossary (m245-note-lists-details-glossary) — BUILT AND HELD: PR #589, CI 44236514591 every job green with real step counts
 
@@ -414,6 +1765,96 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
 
 ---
+
+## RELEASED — `M254`, `R-ae22eae2`, `R-c5493280` and `R-df832ba9`: four Symfony packages to 8.1.12 and `laravel/framework` 13.42.0 → 13.45.0, clearing the nineteen advisories that failed `composer audit` on every Meridian CI run, and one `.gitleaksignore` fingerprint for M261's `.htaccess` checksum, the gitleaks false positive that reddened every pull request (merged as PR #646, `9bd4086a`, alone at the merge point of 2026-12-04 on the user's word, after merging the trunk into its branch at `22a1aa35`; every required check green with real step counts on its run 47280000013 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 47307377327 green (5); the trunk's run 47307453505 on `9bd4086a` 8/8, with BHW Connect at 23)
+
+**RELEASED ALONE AT THE MERGE POINT OF 2026-12-04.** The user chose it (*"#646 alone, now"*), breaking `D137`'s *never a lone small PR* once, on purpose: no pull request could go green and nothing could deploy until the trunk carried it. The trunk's run is its first green one since 2026-11-26: Composer audit (step 23) and the secret scan (step 30) both passed. Deploy run 47312346680 backed up `deploy-20261204-100847.dump` (1,180,552 B), counted 71 tables / 54,456 rows, had nothing to migrate and held; `releases:sync` changed nothing (24 entries, newest 0.21.0), and BHW's step skipped, since no BHW path changed. From outside: `/up` answers 200, and `/login` reads `"version":"0.21.0"`.
+- **The merge point's census.** The user's census before, 2026-12-04 09:31:00 UTC, read 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74 (tenants · users · forms · form_versions · submissions · attachments · feedback_reports · notifications); the user's census after, 2026-12-04 10:38:32 UTC, after the deploy, read the same 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, so no row was lost.
+- **The squash merge.** The PR's title was corrected first to name all three rows, keeping the `M254:` prefix that `state.php`'s merged-title cross-check anchors on. That edit started a fresh Boundary run, and the first merge attempt, made while it ran, was refused by the ruleset (*"the base branch policy prohibits the merge"*). Boundary passed (5 steps), and the next attempt merged. `gh pr merge --match-head-commit` takes only a full sha: a short one is refused before anything is sent. No surgery marker: `PROGRESS.md` moved +6 −1.
+- **#654, jongsky25's.** Closed and reopened after the merge, for a fresh merge commit: run 47307513886 green, its Static analysis job running the checkout and *Secret scan (gitleaks)* (step 30) and skipping the rest, as a BHW-only pull request does; Boundary 47307513263 green (5); MERGEABLE, CLEAN. It is his to merge. The comment explaining the fix went on #654 only after the user approved it.
+- **Gate baselines** regenerated from the trunk's run 47307453505. Pest passed the same 7,620 cases but **counted 36,436 assertions, against 36,552** on the trunk's nightly run 47263678383 on `5b9dbf81`, the last before this merge, so the drop came with it. The likely cause, not measured case by case: `Illuminate\Testing\PendingCommand` was rewritten between 13.42.0 and 13.45.0 (+42 −135) to read a buffered console output instead of setting Mockery expectations, and PHPUnit counts each Mockery expectation as an assertion. E2E passed 924.
+
+### The first build (2026-11-26)
+
+Taken 2026-11-26. Found by #645's run 45776980298, the first to fail on these advisories. #644's run passed the same step earlier the same day, so the advisory database changed between the two runs.
+Branch `m254-symfony-routing-advisory`, cut from origin/main at `0a11f6bd`, PR into main, held for the next merge point and merged **first** there: every held Meridian PR's static-analysis job is red until the trunk carries this.
+Row, filed and closed by this increment on its branch:
+- `R-ae22eae2`, *"symfony/routing 8.1.11 carries two advisories published 2026-11-25, so composer audit fails every Meridian CI run."*
+
+### Evidence verified
+- `composer.lock` holds `symfony/routing` v8.1.11.
+- Run 45776980298's Composer audit names PKSA-pbtx-4qgh-mmkh (CVE-2026-133746) and PKSA-2vy6-qchn-f13r (CVE-2026-133754), both affecting every version before 8.1.12, reported 2026-11-25T09:12Z.
+
+### Premise verified
+- **It is not any branch's code.** The lock on main is the same, so the trunk's next run fails too.
+- A BHW-only pull request skips Meridian's jobs, so jongsky25's merges are not blocked by it.
+- `M238` (#520) is the precedent: a framework advisory cleared by a lock-only bump, merged first at its merge point.
+
+### Remedy verdict
+**Works, measured by a dry run:** `composer update symfony/routing` moves that one package, v8.1.11 → v8.1.12, and nothing else.
+
+Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes (`M238`'s precedent).
+Prediction:
+- `composer audit` clean, and every job green.
+- PHPStan cannot move, because the diff is the lock only.
+- **The one I most expect to be wrong:** a routing behaviour change inside the patch release, which Pest's route-group and URL tests would show.
+
+**BUILT AND HELD (2026-11-26): PR #646, cut from `origin/main` at `4ed7c4d8`, held for the next merge point and merged FIRST there.**
+- **CI:** run 45783901161 on `384c560e`, every job green with real step counts: Static analysis 33 (Composer audit clean) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45783895218 green (5).
+- **Built:** a lock-only bump of four packages. `symfony/routing`, `symfony/http-kernel` and `symfony/http-foundation` went 8.1.11 → 8.1.12, and `symfony/mailer` 8.1.1 → 8.1.12. `composer audit` is clean, and Pest over Mail, Auth, Api, Tenancy, Http and Guest passed 995.
+- **How the prediction fared:**
+  - **Wrong in scope.** The claim and its dry run named `symfony/routing` alone. Once it was bumped, the audit named the rest of the same Symfony batch: `http-kernel` (CVE-2026-133743, and it requires `http-foundation` 8.1.12) and `mailer` (CVE-2026-133751, CVE-2026-133755). The audit reports only one package's table before it fails, so a first fix is not the whole fix. Run it again after each bump.
+  - No routing behaviour changed: Pest and E2E were green on the first run.
+
+### Reopened and widened (2026-12-04)
+
+Taken 2026-12-04, on jongsky25's request on #654 (his BHW-only PR, red at the secret scan alone), relayed by the user. Its first build is the `HELD — M254` record further down this file. That record and this claim become one `RELEASED` record at the close-out.
+Branch `m254-symfony-routing-advisory` (PR #646), which takes the trunk first. Not stacked.
+⛔ **The user chose, 2026-12-04, to merge #646 alone, now, as a merge point of one PR** (*"#646 alone, now"*), census before and after. This breaks `D137`'s *never a lone small PR* once, on purpose: no pull request can go green and nothing can deploy until the trunk carries this. The other held PRs stay held, and each takes the trunk afterwards.
+Rows, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2`:
+- `R-c5493280`, *"laravel/framework 13.42.0 carries fourteen advisories published 2026-12-03 and 2026-12-04, so composer audit still fails every Meridian CI run once the Symfony batch is cleared."*
+- `R-df832ba9`, *"M261's `.htaccess` checksum is a gitleaks false positive, and because every pull request's scan reads every branch, it reddens all of them, jongsky25's BHW-only ones included."*
+
+### Evidence verified
+- `R-c5493280`: `composer audit --locked` on #646's lock (Symfony already at 8.1.12) reports 14 advisories in `laravel/framework` v13.42.0 alone. 13 of them are fixed in 13.43.0 and one (GHSA-c25c-x5r7-2v5m, high, numeric validation) in 13.44.1. They were reported 2026-12-03T00:16Z to 2026-12-04T00:07Z. On main's lock the same audit reports 19: these 14, plus #646's five Symfony advisories.
+- `R-df832ba9`: run 47253295525, job 144774293056 (#654's Static analysis) fails at step 30, *Secret scan (gitleaks)*, alone. Every other step is skipped by design for a BHW-only pull request. Reproduced locally with gitleaks v8.21.2 (the image CI's binary is built from) on a fresh full clone: 3,221 commits, **1 leak**, fingerprint `2ddb03a3c9b7178bbf59ca0486539fa700c6df76:tests/Feature/Deploy/HtaccessUnprovedTest.php:generic-api-key:28`, the line `HTACCESS_DIRECTIVES_SHA256 = '…'`.
+- **It is not a secret:** the sha256 recomputed from `public/.htaccess` on the M261 branch (directive lines, trimmed, comments and blanks dropped, joined with `\n`) equals the constant, `66190543…7a25`. It is a checksum of a public file.
+
+### Premise verified
+- **The commit is only on our held branch** (`git branch -r --contains 2ddb03a3` → `origin/m261-htaccess-unproved-signed-urls` alone), not on main. The scan reaches it anyway, because the static-analysis checkout is full history, which fetches every branch, and `gitleaks detect` reads all of them. So **every** pull request's scan fails, jongsky25's included, until a fingerprint on main covers it.
+- **Our own held PRs hid it.** Composer audit (step 23) fails first on every Meridian run, and the job stops there, so M261's own run never reached the scan. A BHW-only PR skips the audit and reaches the scan, which is why jongsky25 met it first.
+- **Neither fix can merge alone.** A PR with only the fingerprint is red at the audit; a PR with only the bump is red at the scan. So both go in #646.
+- **A plain re-run of #654 cannot pass.** A re-run reuses the original merge commit, whose `.gitleaksignore` is the old main's. #654 needs a fresh merge commit (a close and reopen, as `M260` did for #652) after #646 is on the trunk.
+- **The fingerprint does not cover M261's own squash merge.** That merge writes the same line in a new commit, so the M261 branch also takes `// gitleaks:allow` on the line. `.gitleaksignore`'s own header: the fingerprint is the historical instrument, the inline allow the working-tree one, and both are needed.
+- **jongsky25 declined to edit either file**, correctly: both are Meridian's (`.github/CODEOWNERS`).
+- `M238` (#520) and `M254`'s first build are the precedent: a framework advisory cleared by a lock-only bump, no `VERSION` bump.
+
+### Remedy verdict
+- `R-c5493280`: **the plan's `--with-dependencies` is wrong**, measured by a dry run: it moves 58 packages, among them Symfony 8.1 → 8.2 and `brick/math` 0.18 → 1.0. **`composer update laravel/framework` alone works**, measured by a dry run: one package, v13.42.0 → v13.45.0, and nothing else.
+- `R-df832ba9`: **works, measured both ways** on the full clone with gitleaks v8.21.2. Without the fingerprint: 1 leak, exit 1. With the one line appended to `.gitleaksignore`: no leaks, exit 0. A fingerprint names one commit, file, rule and line, so a new leak anywhere still fails.
+
+Files: `composer.lock`, `.gitleaksignore`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block); on the M261 branch, `tests/Feature/Deploy/HtaccessUnprovedTest.php` (one inline `// gitleaks:allow`).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+Prediction:
+- `composer audit` clean, the scan clean, and every job green on #646.
+- PHPStan can move this time, because Larastan reads the framework's types and the framework moved. I expect it not to.
+- **The one I most expect to be wrong:** a Pest case that leaned on behaviour a validation advisory fixed. Eleven of the fourteen change validation (eight), Blade attribute escaping (two) or the mass-assignment guard (one), and a twelfth changes the Markdown mail encoding `M57` relies on.
+
+**BUILT, WIDENED AND MERGED (2026-12-04).**
+- **Built:** `composer update laravel/framework` alone, a lock-only bump of one package, v13.42.0 → v13.45.0; `composer.json` unchanged. One fingerprint appended to `.gitleaksignore` under a comment that names the string and says why it is not a secret, as the file's own rule asks. On the M261 branch, `c70447b3`: `// gitleaks:allow` on the line, recorded on `M261`'s claim. Both rows filed and closed, the status bullet, the line and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved locally:** `composer audit` clean. gitleaks v8.21.2 on a fresh full clone: 1 leak without the fingerprint, none with it, over 3,221 commits; `c70447b3` reads clean, `2ddb03a3` still reads 1. Pest in the container, 1,806 passed over 150 files: `Mail`, `Auth`, `Api`, `Tenancy`, `Http`, `Guest`, `Security`, `Sso`, `Public`, `Submissions`, plus `BuilderRoutesTest`, `FormScopeAssignmentTest`, `FormShareTest`, `ScopeNodePathTest` and `Unit/Mail/MailAttributeTest`. On the host: bare Pint, `tracker-lint`, `pipeline-lint`, PHPStan 0.
+- **How the prediction fared:**
+  - *"`composer audit` clean, the scan clean, and every job green on #646"* **held**, on the first run, 47280000013.
+  - *"PHPStan can move; I expect it not to"* **held**: CI's Static analysis passed it. Locally, the container's run reported 54 errors that do not exist and then ran out of memory at 128M, the known container trap, so the host run (0 errors) stood in.
+  - **The one I most expected to be wrong, a Pest case leaning on behaviour a validation advisory fixed, was not:** nothing failed, locally or in CI.
+  - **Wrong, and caught by measuring before building:** the plan's `--with-dependencies` would have moved 58 packages, among them Symfony 8.1 → 8.2.
+  - **Not predicted:** the assertion count fell by 116 with the framework (above); the title edit's Boundary run blocked the first merge attempt; the short sha was refused.
+  - **Filed at the close-out:** `R-75b15e4a` (`next-increment-ignores-held`, during-testing). `state.php` derives the next increment from RELEASED headings alone, so the regenerated hand-off moved from `next=M242` to `next=M255`, a number held #647 carries.
 
 ## RELEASED — `M240`, `builder-copy-section`: copy a section, or ticked questions, with every condition, rule, formula and piped answer inside the copy pointing at the copies (merged as PR #526, `eaa3a39b`, fifth and last at the merge point of 2026-11-15, after merging the trunk into its branch at `6536ce35`; every required check green with real step counts on its run 43744913438 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 43744910857 green (5); the trunk's run 43749147828 on `eaa3a39b` 8/8, with BHW Connect at 23)
 

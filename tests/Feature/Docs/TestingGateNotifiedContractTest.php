@@ -125,3 +125,75 @@ it('keys both imperative copies on the notified fact, and neither on the zero al
                 .'which is exactly what it did for four increments after M95 sent the real one.');
     }
 });
+
+/*
+|--------------------------------------------------------------------------
+| The `Waiting on you:` line is the same seam, and its prose must add no question (M255).
+|--------------------------------------------------------------------------
+| `R-2ca49f19`: the line sent the user to "the Decision Board" for decisions it did not hold. Since
+| `D102` a decision is asked in chat, in the session that files it, and the line now says so. The
+| rewording has one trap, and this pins it: `scripts/state.php` takes EVERY backticked decision id on
+| this line as one waiting on the user, not only the ones `render_testing_gate()` lists before its
+| dash. A sentence that cited its own authority in backticks would invent a question in every
+| `state.php` run and every generated hand-off. As above, the parser's pattern is read out of its
+| source, never restated.
+*/
+
+/** The pattern `scripts/state.php` takes the waiting decision ids from that line with. */
+function waitingIdsPatternFromState(): string
+{
+    $source = (string) file_get_contents(base_path('scripts/state.php'));
+
+    preg_match_all("/preg_match_all\\('([^']+)', \\\$waiting,/", $source, $found);
+
+    expect($found[1])->toHaveCount(1, 'scripts/state.php should read the waiting decision ids out of the '
+        .'Waiting on you line with exactly one preg_match_all over $waiting. Extraction found '
+        .count($found[1]).', so this test can no longer read the parser it is meant to pin.');
+
+    return $found[1][0];
+}
+
+function pipelineWaitingLine(): string
+{
+    $lines = explode("\n", (string) file_get_contents(base_path('docs/pipeline.md')));
+    $matches = array_values(array_filter($lines, static fn (string $l): bool => str_starts_with($l, 'Waiting on you: ')));
+
+    expect($matches)->toHaveCount(1, 'docs/pipeline.md should carry exactly one line-start `Waiting on you: ` '
+        .'line, published by render_testing_gate(). Found '.count($matches).' — regenerate it with '
+        .'php scripts/pipeline.php.');
+
+    return $matches[0];
+}
+
+it('publishes a Waiting on you line whose prose adds no decision state.php would read as waiting', function (): void {
+    $pattern = waitingIdsPatternFromState();
+    $line = pipelineWaitingLine();
+
+    // The ids are what render_testing_gate() lists before its first spaced dash; the rest is prose.
+    $dash = mb_strpos($line, ' — ');
+    expect($dash)->not->toBeFalse('The Waiting on you line no longer separates its ids from its prose with " — ".');
+
+    preg_match_all($pattern, $line, $all);
+    preg_match_all($pattern, mb_substr($line, 0, (int) $dash), $listed);
+
+    expect($all[1])->toBe($listed[1], 'state.php reads '.json_encode($all[1]).' as waiting on the user from '
+        .'docs/pipeline.md, but the line lists only '.json_encode($listed[1]).'. The prose after the dash '
+        .'carries a backticked decision id, so every state.php run and hand-off invents a question.');
+});
+
+it('sends the user to no Decision Board from any generator', function (): void {
+    // String literals only: the scripts' comments may name the Board to say why it is gone. What
+    // reaches the user is what a script prints, and every printed sentence is built from literals.
+    foreach (['scripts/pipeline.php', 'scripts/next.php', 'scripts/state.php'] as $path) {
+        $printed = array_filter(
+            token_get_all((string) file_get_contents(base_path($path))),
+            static fn ($token): bool => is_array($token)
+                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)
+                && stripos($token[1], 'decision board') !== false
+        );
+
+        expect($printed)->toBe([], $path.' prints a sentence naming the Decision Board (line '
+            .implode(', ', array_map(static fn (array $token): int => $token[2], $printed)).'). Decisions are '
+            .'asked in chat, in the session that files them (D102); the Board is not in this repository.');
+    }
+});

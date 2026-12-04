@@ -36,7 +36,7 @@ CI (test/build) is unchanged (`docs/testing-strategy.md` §6, Linux runners). **
 2. **Action**: the workflow invokes **`deploy.ps1`** (committed at the repo root) against the live application directory. Every native step **fails fast**: a non-zero exit stops the script and turns the run red. It first refuses a host where the worker service named by `MERIDIAN_WORKER_SERVICE` (default `meridian-worker`) is not installed, or where `<app path>\.deploy-stage` exists but is not its own git worktree, then:
    - `git fetch`, then `-Ref`, which defaults to `origin/<branch>` (`main`), resolved to one commit — and **nothing more** when that commit is already live, the site is up and `storage\framework\deployed-sha` names it, so a CI run that changed nothing opens no window,
    - **and no window either when every path changed since the deployed commit is one the site does not load** — `docs/`, `tests/`, `scripts/`, `.github/` and the four top-level markdown files — in which case the checkout is fast-forwarded, `storage\framework\deployed-sha` is rewritten, and the site is never taken down. This is what stops an increment's close-out push, which regenerates `docs/pipeline.md`, from interrupting testers to ship a markdown file. It denies by default: one unrecognised path, one unreadable diff, a live build that is missing or a checkout that is not where `deployed-sha` says, and the full deploy runs. `tests/Feature/Deploy/DeploySkipAllowlistTest.php` pins the list's shape from both sides,
-   - **with the site still up**, `git worktree prune` and that commit checked out into `<app path>\.deploy-stage` (created on the first run, inside the tree), the live `.env` copied in because the build reads `VITE_APP_NAME` and `ASSET_URL`, and there `composer install --no-dev --optimize-autoloader`,
+   - **with the site still up**, `git worktree prune` and that commit checked out into `<app path>\.deploy-stage` (created on the first run, inside the tree), the live `.env` copied in because the build reads `ASSET_URL` (and read `VITE_APP_NAME` until `M252` took the name from the page data), and there `composer install --no-dev --optimize-autoloader`,
    - `npm ci` + design-system deps + `npm run ds:tokens` + `npm run build` (compiled assets), still in the stage, so live traffic keeps the old `vendor\` and `public\build`; then a half-done swap left by an earlier run is moved back and stale `.prev` copies are deleted,
    - `php artisan down --render=deploy-window` (the maintenance window — see §3.1; the page is prerendered, so a browser gets it without PHP loading `vendor\`, and since M99 `public/maintenance-guard.php` answers the requests the framework's stub hands onwards — anything expecting JSON, and Inertia visits — above the autoloader, because those used to fall through and boot the framework mid-swap), then `git reset --hard` to the commit and the renames: live `vendor\` and `public\build` aside to `.prev` and the staged ones in, each retried for about ten seconds while a process holds a file open inside, and — **once the site is down and before anything is replaced — the data guard (M176, `R-a11cc78a`, `D137`):** `php artisan deploy:backup` (a custom-format `pg_dump` with the privileged connection, the password in the child's environment only, into `MERIDIAN_DEPLOY_BACKUP_DIR`, default `storage\app\deploy-backups` in the live checkout, keeping its newest 10) and `php artisan deploy:census --write=…` (every base table's row count). If either fails nothing has changed yet: the site is brought back **up on the old code** and the run stops red with *"Refused to migrate"*,
    - the old `bootstrap\cache` config, services, packages, routes and events caches deleted and `php artisan package:discover`, then `php artisan migrate --force` (backward-compatible / additive-first migrations, so old code tolerates the new schema), then `php artisan psgc:sync` (M186, `R-70c7673a`, `D131`: the committed Philippine places in `database/data/psgc/` copied into `psgc_places` — places added and corrected, none ever deleted, a quarter older than the one loaded refused — BEFORE the count, so the count measures it too; a release older than the command skips it with a warning, and ⚠️ a changed `deploy.ps1` runs one deploy late, so the first copy on the testing server is the deploy after M186's), then `php artisan deploy:census --compare=…`: **a table holding fewer rows than before the migration, or gone, fails the window and the site is LEFT DOWN on purpose** (`D144`), the backup's path printed above it in the run's log — restore from it (§5) before bringing the site up (the tables that empty themselves by design, such as `jobs` and `sessions`, are listed with their reasons in `config/deploy.php`),
@@ -462,6 +462,9 @@ refuse to create an account without a console.
 
 ### 8.3 The testing site as built — Apache, `mod_md`, and the activation task Windows requires
 
+⚠️ **At the switch to three addresses (`D236`) this layout changes: see §8.5.** Until that switch runs, this
+section is what is on the box.
+
 **This is the runbook for the testing site, `iconnect.com.de` since `D216` and `staging.pitahc.gov.ph`
 before it (`D46`, `D49`), and until `M100` none of it was written down anywhere in this repository.** It lived as configuration on the box and as chat history, which is why
 `§8` described a server that does not exist for four increments. Everything below was read off the box or
@@ -730,6 +733,9 @@ testers send it before the switch.
 
 ### 8.4 A second application under the same host — BHW Connect (ADR-0024)
 
+⚠️ **At the switch to three addresses (`D236`) BHW leaves `/bhw-connect` for the root of
+`analytics.iconnect.com.de`: see §8.5.** Until that switch runs, this section is what is on the box.
+
 **MEASURED ON THE BOX.** `M192` wrote this as a design, before anything was on the box. Each part has since
 been built, measured, and rewritten from what was measured, by the phase named in brackets:
 - `bhw-p1-box`: the app and Apache (`M194`), then the wired deploy and the scheduled jobs (`M209`);
@@ -899,6 +905,360 @@ on the box, never from the box itself.
 **What can take which down.** BHW cannot take Meridian down through a deploy: it runs outside the
 checkout, from its own database, behind its own service. Only a bad Apache line can, which `httpd -t`
 prevents. Meridian cannot take BHW down through a deploy either; a PostgreSQL restart affects both.
+
+### 8.5 Three addresses — the portal, iConnect Analytics, iConnect Collection (`D236`, `M253`)
+
+**NOT YET ON THE BOX.** This is the switch the user decided on 2026-11-26 (`D236`), written before it is run.
+It changes §8.3's layout and §8.4's prefix. It runs at a merge point, after `M252` (#644) and `M253` are live,
+between the user's census before and after, one guarded block per step as `D216`'s move did. A bad line stops
+Apache and takes all three addresses down, so `httpd -t` comes before every restart.
+
+✅ **The Apache half was rehearsed on the PC on 2026-12-01.** It ran on Laragon's httpd 2.4.65 (the box runs
+2.4.66) under a configuration shaped like the box's, with:
+- this app at `CENTRAL_DOMAIN=iconnect.com.de` and the label `collection`, behind two `php-cgi` backends;
+- BHW built with an empty base path on 3100;
+- a certificate for the three names from a local CA, and `mod_md` pointed at a CA address nothing answers, so
+  nothing reached Let's Encrypt.
+
+Each name was sent to 127.0.0.1 or to the PC's LAN address with `curl --resolve`. A hosts file gives a name only
+one address, and the layout below needs two. **The configuration at the end of this section is the text that
+ran.** The PC's copy differed from it only by three path prefixes and the contact address, a difference a
+script checked line by line. The rehearsal found five defects in this section's first draft, which are listed at
+the end and fixed in the steps.
+
+**The layout after it.**
+
+| Host | Serves | Vhost |
+|---|---|---|
+| `iconnect.com.de` | **the portal**, BHW's home page (`apps/bhw-connect/app/page.tsx`) | public `*:443`: the block `php artisan portal:redirects` prints, then the proxy to 3100 |
+| `analytics.iconnect.com.de` | **iConnect Analytics** (BHW Connect), at the root; `/` goes to the portal | public `*:443`: a proxy to 3100 |
+| `collection.iconnect.com.de` | **iConnect Collection** (this app's workspace) | public `*:443`: today's `iconnect.com.de` vhost, renamed |
+| `iconnect.com.de` (from the box only) | this app's central host: the console `/admin`, sign-in for it | **loopback** `127.0.0.1:443`, reached through the hosts file |
+
+A workspace host is one label plus `CENTRAL_DOMAIN` (`SubdomainLabel`, `PlatformHost`), so Collection on
+`collection.iconnect.com.de` means `CENTRAL_DOMAIN=iconnect.com.de`. The central host is then the portal's
+name. From outside, the public vhost serves no page of this app: every old path of it redirects to
+`collection.`. On the box, the loopback vhost serves this app whole on that name, so the console and its
+sign-in work exactly as `com.de` did. Apache picks the `127.0.0.1:443` vhost for a connection to that
+address before any `*:443` one, **whatever name the connection asks for**. The rehearsal measured this:
+- `collection.` and `analytics.` sent to 127.0.0.1 were both answered by the loopback vhost, according to its
+  own access log.
+- So BHW's server, whose `whoami` call reaches `collection.` through the hosts entry, is answered by the
+  loopback copy. That copy serves this app whole and finds the workspace from the `Host` header; `whoami` with
+  the pass alone answered 200.
+- Nothing on the box reaches `analytics.` through 127.0.0.1, and nothing should.
+
+`CollectionLayoutTest` pins this app's half.
+
+**The sign-in pass.** Collection's session cookie stays host-only (§8.2 step 3, unchanged). Collection also
+sets `iconnect-signin` for `iconnect.com.de` when `SIGNIN_PASS_DOMAIN` is set, and `whoami` alone honours
+it (ADR-0024 §D5 as amended, `App\Support\Auth\SignInPass`). BHW reads it once jongsky25 changes one cookie
+name (the message the user sends him). Until then, Analytics' admin sign-in is down after the switch; its
+public pages are not affected.
+
+**The steps.** Each runs on the box unless it says otherwise.
+1. **DNS (the user, Cloudflare):** `A analytics` and `A collection` to `121.58.210.233`, **DNS only**
+   (grey), as `D216`'s record. Check each with `nslookup` before going on.
+2. **Hosts file:** add `127.0.0.1 collection.iconnect.com.de`, which BHW's server uses for `whoami`. The
+   loopback vhost answers it (see *The layout after it*). Keep `127.0.0.1 iconnect.com.de` for the console.
+   `com.de` goes last (step 7).
+3. **The certificate, alongside, before the window. Testers are unaffected.**
+   - Back up `conf\extra\meridian.conf` and `conf\extra\httpd-vhosts.conf`.
+   - In `meridian.conf`:
+     - replace the `<MDomain>` line with the three-name one from *The configuration, as rehearsed* below;
+     - keep today's `*:443` vhost **exactly as it is and first**, because it stays the default server and is
+       what the testers reach;
+     - add the `analytics.` and `collection.` vhosts from below after it.
+   - In `httpd-vhosts.conf`, add the two new `*:80` vhosts after today's.
+   - Keep §8.3's three traps: `MDPrivateKeys secp256r1`, no `MDCertificateFile` inside `<MDomain>`, and the
+     certificate pair in every vhost.
+   - ⛔ **The two vhosts go in with the `<MDomain>` change, in the same restart.**
+     - The rehearsal measured why. `mod_md` decides name by name whether tls-alpn-01 is possible, by finding
+       a vhost for the name that allows `acme-tls/1`. It drops a name with no vhost (`AH10168`) or without
+       the protocol (`AH10169`), and both messages appear only at `LogLevel md:debug`.
+     - The three names are one order, so with either message the order never completes and `AH10059`
+       never comes.
+     - `mod_md` can also be satisfied by the loopback vhost for `iconnect.com.de` while Let's Encrypt
+       reaches the public one. That is why every vhost below carries `Protocols http/1.1 acme-tls/1`, and
+       why the probe from outside is the check that counts.
+   - Run `httpd -t`, restart, wait for `AH10059`, then restart again.
+   - Run the activation task with `-Domain iconnect.com.de` (its default). The managed domain keeps that
+     name, as the rehearsal measured.
+   - **Check from outside, before going on:**
+     - `openssl s_client -connect 121.58.210.233:443 -servername <each name> -alpn acme-tls/1` prints
+       `ALPN protocol: acme-tls/1` for all three names;
+     - after the second restart, `-servername <each name>` shows Let's Encrypt and the three names in the
+       certificate's alternative names.
+   - Until the window, nobody is sent to either new address:
+     - `analytics.` answers BHW's 404s, because its build still has the `/bhw-connect` base path;
+     - `collection.` is this app under a name it does not yet know.
+4. **The switch window** (`artisan down --render=deploy-window`). Back up `.env`, then set:
+   - `CENTRAL_DOMAIN=iconnect.com.de`
+   - `APP_URL=https://iconnect.com.de`
+   - `APP_NAME="iConnect Collection"`
+   - `SIGNIN_PASS_DOMAIN=iconnect.com.de`
+   - `ANALYTICS_URL=https://analytics.iconnect.com.de/`
+   - `MAIL_EHLO_DOMAIN=iconnect.com.de`
+
+   Change the workspace's `domains` value `iconnect` to `collection`, the way `D216` changed `staging` to
+   `iconnect`. Then `config:cache`, `route:cache`, `view:cache`, `event:cache` and `queue:restart`.
+
+   **Then Apache, still inside the window:**
+   - Run `php artisan portal:redirects`. It runs after `route:cache`, so it reads the live route table.
+   - In `meridian.conf`, replace today's `*:443` vhost with the portal vhost from below, pasting the command's
+     output at its marker, and add the loopback vhost.
+   - Run `httpd -t`, restart once, then `artisan up`.
+5. **BHW (§8.4):** until its new build swaps in, about a minute (§8.4's measurement), the portal and Analytics
+   answer the old build's 404s.
+   - In `C:\meridian\bhw\.env`, set `NEXT_PUBLIC_BASE_PATH=` (empty),
+     `NEXT_PUBLIC_SITE_URL=https://analytics.iconnect.com.de`,
+     `MERIDIAN_INTERNAL_URL=https://collection.iconnect.com.de` and
+     `BHW_ANALYSIS_WORKER_URL=http://127.0.0.1:3100/api/analysis/worker`.
+   - Move `deployed-sha` aside: a release already built for a commit is reused, and `NEXT_PUBLIC_` values
+     are compiled in. Then run `deploy-bhw.ps1 -AppPath <app> -HealthUrl http://127.0.0.1:3100/`. The
+     workflows read the base path themselves from now on (`M253`).
+   - Re-register `bhw-connect-precompute` and `bhw-connect-regression-replay` against
+     `http://127.0.0.1:3100`: `register-cron-tasks.ps1` still defaults to the old prefix until jongsky25
+     changes it.
+6. **Check.** Each of these passed in the rehearsal:
+   - `openssl s_client` lists the three names.
+   - The headers judge's six probes pass on `collection.` (its host since `M253`).
+   - The portal answers `/sw.js` with 200 and the bytes of `public/sw-retire.js`.
+   - An old `iconnect.com.de/api/v1/…` path answers 308.
+   - **The clicks:**
+     - the portal, and every link on it (the rehearsal followed all 27 on the portal's own name);
+     - `analytics.iconnect.com.de/ask-the-data`;
+     - an old `iconnect.com.de/f/<form>` link and an old `iconnect.com.de/bhw-connect/explore` link, each
+       landing on its new address;
+     - signing in on `collection.` and then opening Analytics' admin, once BHW reads the pass;
+     - the console from the box.
+   - Then the census after, which must equal the census before.
+7. **After.**
+   - Point `%USERPROFILE%\.meridian\feedback-pull.json` at `https://collection.iconnect.com.de`.
+   - Refresh the floor: copy the three-name certificate from `md\domains\iconnect.com.de\` into
+     `conf\certs\iconnect.com.de-{chain,key}.pem` (§8.3's move, its step 4). That way the pair every vhost
+     falls back to covers all three names. Then `httpd -t` and restart.
+   - Send the tester notice the user approves: the new addresses, sign in again, send any offline answers
+     BEFORE the switch, and reinstall a form added to a home screen.
+   - Remove the `com.de` hosts entry last.
+
+**Rollback.**
+- **Before the window (step 3):** restore `meridian.conf` and `httpd-vhosts.conf` from their backups, run
+  `httpd -t` and restart.
+- **From the window until step 7:**
+  - restore the `.env` backup and the `domains` value;
+  - put §8.3's and §8.4's vhost back from the step-3 backup;
+  - restore BHW's `.env`, and run `deploy-bhw.ps1 -Rollback`.
+
+**Owed after the switch, filed as rows:**
+- The configuration probe and judge (`M251`, #640) know one site name, and the headers judge fetches one
+  host. Each is extended to three from the box's real report, as `M251` built its fixtures.
+- Google sign-in's and the connectors' callbacks on the central host reach BHW from outside (`R-64a5c6e2`,
+  latent unless the box sets their client ids).
+
+**The configuration, as rehearsed** (box paths). `conf\extra\meridian.conf` in full:
+- `MDContactEmail` keeps the box's own line.
+- The portal's routing is pasted at its marker from `php artisan portal:redirects`, run on the box, never
+  copied from here.
+- The vhosts come in this order, and the order is load-bearing: the first `*:443` vhost is the default
+  for a name no vhost carries, and it is the portal.
+
+```apache
+# Certificate: Apache's mod_md renews it over port 443 (tls-alpn-01). Port 80 is closed from the internet.
+# The vhost's SSLCertificateFile pair is a permanent floor: mod_md appends its own certificate after it
+# and wins once it has one, but the site can never be left with no certificate at a restart.
+MDContactEmail <the box's own line, unchanged>
+MDCertificateAgreement accepted
+MDCAChallenges tls-alpn-01
+MDPrivateKeys secp256r1
+<MDomain iconnect.com.de analytics.iconnect.com.de collection.iconnect.com.de>
+    MDMembers manual
+    MDRenewMode always
+</MDomain>
+
+# The portal (iconnect.com.de from outside): BHW Connect's home page, and a redirect for every old address (runbook 8.5).
+<VirtualHost *:443>
+    ServerName iconnect.com.de
+    DocumentRoot "C:/meridian/test-app/public"
+
+    SSLEngine on
+    SSLCertificateFile    "C:/Apache24/conf/certs/iconnect.com.de-chain.pem"
+    SSLCertificateKeyFile "C:/Apache24/conf/certs/iconnect.com.de-key.pem"
+    Protocols http/1.1 acme-tls/1
+
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set Strict-Transport-Security "max-age=300"
+
+    # Only the retiring service worker is served from this folder; no PHP runs in this vhost.
+    <Directory "C:/meridian/test-app/public">
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    # >>> the output of `php artisan portal:redirects`, run on the box after the deploy (regenerate, never edit)
+    # <<< end of `php artisan portal:redirects`
+
+    ErrorLog "logs/portal-error.log"
+    CustomLog "logs/portal-access.log" common
+</VirtualHost>
+
+# iConnect Analytics (BHW Connect at the root, served by the bhw-connect service on 127.0.0.1:3100).
+<VirtualHost *:443>
+    ServerName analytics.iconnect.com.de
+
+    SSLEngine on
+    SSLCertificateFile    "C:/Apache24/conf/certs/iconnect.com.de-chain.pem"
+    SSLCertificateKeyFile "C:/Apache24/conf/certs/iconnect.com.de-key.pem"
+    Protocols http/1.1 acme-tls/1
+
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set Strict-Transport-Security "max-age=300"
+
+    RewriteEngine On
+    RewriteRule "^/$" "https://iconnect.com.de/" [R=302,L]
+    RewriteRule "^/login$" "https://collection.iconnect.com.de/login" [R=302,L]
+
+    ProxyPass /maps !
+    Alias /maps/ "C:/meridian/bhw/maps/"
+    <Directory "C:/meridian/bhw/maps/">
+        Options -Indexes
+        AllowOverride None
+        Require all granted
+        Header set Cache-Control "public, max-age=31536000, immutable"
+        SetEnv no-gzip 1
+    </Directory>
+    ProxyPreserveHost On
+    ProxyPass / http://127.0.0.1:3100/ retry=0 timeout=120
+    ProxyPassReverse / http://127.0.0.1:3100/
+    RequestHeader set X-Forwarded-Proto "https"
+
+    ErrorLog "logs/analytics-error.log"
+    CustomLog "logs/analytics-access.log" common
+</VirtualHost>
+
+# iConnect Collection: today's vhost with its name changed and without its BHW lines.
+<VirtualHost *:443>
+    ServerName collection.iconnect.com.de
+    DocumentRoot "C:/meridian/test-app/public"
+
+    SSLEngine on
+    SSLCertificateFile    "C:/Apache24/conf/certs/iconnect.com.de-chain.pem"
+    SSLCertificateKeyFile "C:/Apache24/conf/certs/iconnect.com.de-key.pem"
+    Protocols http/1.1 acme-tls/1
+
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set Strict-Transport-Security "max-age=300"
+
+    <Directory "C:/meridian/test-app/public">
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        CGIPassAuth On
+        DirectoryIndex index.php
+        Require all granted
+    </Directory>
+
+    <Proxy "balancer://meridian-php/">
+        BalancerMember "fcgi://127.0.0.1:9000"
+        BalancerMember "fcgi://127.0.0.1:9001"
+    </Proxy>
+    <FilesMatch "[.]php$">
+        SetHandler "proxy:balancer://meridian-php/"
+    </FilesMatch>
+    ProxyFCGIBackendType GENERIC
+    # Windows: mod_proxy_fcgi sends a balancer's script path as /C:/..., which php-cgi cannot open.
+    ProxyFCGISetEnvIf "true" SCRIPT_FILENAME "%{DOCUMENT_ROOT}%{reqenv:SCRIPT_NAME}"
+
+    LimitRequestBody 31457280
+
+    ErrorLog "logs/meridian-error.log"
+    CustomLog "logs/meridian-access.log" common
+</VirtualHost>
+
+# The loopback copy: this app whole on iconnect.com.de, for the box alone (the console). Every connection to
+# 127.0.0.1:443 lands here, whatever name it asks for, because an exact address beats *:443.
+<VirtualHost 127.0.0.1:443>
+    ServerName iconnect.com.de
+    DocumentRoot "C:/meridian/test-app/public"
+
+    SSLEngine on
+    SSLCertificateFile    "C:/Apache24/conf/certs/iconnect.com.de-chain.pem"
+    SSLCertificateKeyFile "C:/Apache24/conf/certs/iconnect.com.de-key.pem"
+    Protocols http/1.1 acme-tls/1
+
+    Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+    Header always set Strict-Transport-Security "max-age=300"
+
+    <Directory "C:/meridian/test-app/public">
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        CGIPassAuth On
+        DirectoryIndex index.php
+        Require all granted
+    </Directory>
+
+    <Proxy "balancer://meridian-php/">
+        BalancerMember "fcgi://127.0.0.1:9000"
+        BalancerMember "fcgi://127.0.0.1:9001"
+    </Proxy>
+    <FilesMatch "[.]php$">
+        SetHandler "proxy:balancer://meridian-php/"
+    </FilesMatch>
+    ProxyFCGIBackendType GENERIC
+    # Windows: mod_proxy_fcgi sends a balancer's script path as /C:/..., which php-cgi cannot open.
+    ProxyFCGISetEnvIf "true" SCRIPT_FILENAME "%{DOCUMENT_ROOT}%{reqenv:SCRIPT_NAME}"
+
+    LimitRequestBody 31457280
+
+    ErrorLog "logs/loopback-error.log"
+    CustomLog "logs/loopback-access.log" common
+</VirtualHost>
+```
+
+`conf\extra\httpd-vhosts.conf`: today's `*:80` vhost stays as it is, with the two new ones after it.
+
+```apache
+<VirtualHost *:80>
+ServerName analytics.iconnect.com.de
+Redirect permanent / https://analytics.iconnect.com.de/
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+</VirtualHost>
+
+<VirtualHost *:80>
+ServerName collection.iconnect.com.de
+Redirect permanent / https://collection.iconnect.com.de/
+Header always set X-Robots-Tag "noindex, nofollow, noarchive"
+</VirtualHost>
+```
+
+**What the rehearsal found in this section's first draft.** Each item was measured on the first draft as
+written, then on the text above.
+
+1. **`Protocols http/1.1 acme-tls/1` was missing** on the analytics, portal and loopback vhosts.
+   - From outside, `iconnect.com.de` and `analytics.` negotiated no ALPN, so Let's Encrypt's tls-alpn-01
+     check would have failed for both.
+   - `mod_md` logged `AH10169` for `analytics.`, so the three-name certificate would never have been issued.
+2. **The `<MDomain>` change came one restart before the vhosts it needs** (`AH10168` for `analytics.` and
+   `collection.`), so step 3's wait for `AH10059` would not have ended. Step 3 now adds both together,
+   alongside today's vhost.
+3. **The portal had a `DocumentRoot` but no `<Directory>` grant,** so `/sw.js` and `/sw-retire.js`
+   answered 403 and no old form page's worker could retire.
+4. **The loopback "copy of today's" carried the `/bhw-connect` proxy and alias,** dead once BHW's base path
+   is empty: `/bhw-connect/explore` there reached BHW's 404. They are dropped.
+5. **Step 2 said BHW's `whoami` goes to `collection.`'s vhost.** It goes to the loopback one, as *The layout
+   after it* now says. It works because both serve this app.
+
+What held as written:
+- `portal:redirects`' block: every old path reached its new address, `/api/v1` with 308.
+- The bare `/explore` and `/feedback` stayed the portal's.
+- Analytics' root and `/login` redirects, and its `/maps/` alias with its long cache.
+- Each `*:80` redirect, which keeps the path and query and carries `X-Robots-Tag`.
+- `X-Robots-Tag` and `max-age=300` on every response of every vhost.
+- Two vhosts each defining `balancer://meridian-php/`.
+- A three-name `<MDomain>` over four vhosts with no 503 from any of them while it had no certificate (§8.3's
+  trap 3).
+- The sign-in pass: `Domain=iconnect.com.de; Secure; HttpOnly; SameSite=Lax`; `whoami` accepts it alone and
+  `/dashboard` does not.
 
 ---
 

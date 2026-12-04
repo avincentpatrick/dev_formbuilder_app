@@ -16363,6 +16363,52 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** — any form imported from a Kobo or ODK workbook on the testing server today. Filed by `M239`. **Tier: during-testing.**
 
+- ✅ **CLOSED BY `M252` (2026-11-26) — `minor` · The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection.**
+  Found by `M252` (2026-11-26), from the user's request in chat, decided as `D236`.
+  - The name came from `APP_NAME` in only some places: the tab titles, email, the Welcome page and the authenticator-app label. It was written out as "Meridian" in 19 places in the pages (the shell's wordmarks, Settings, What's new, the integrations editor) and in 6 PHP strings (the welcome email, the default maintenance message, two connector messages, a Drive title).
+  - ⚠️ `APP_NAME` also named the session cookie and both cache prefixes. Renaming the product by setting alone would have signed everyone out, broken BHW Connect's admin sign-in (its server forwards the cookie by its name, `meridian-session`), and orphaned every cache key.
+  - The identifiers that say `meridian` stay, because something already deployed or already on a tester's device reads each one back: IndexedDB `meridian-offline`, the `meridian:*` storage keys, `X-Meridian-Challenge`, the `#meridian` XLSForm markers, the `_meridian-*` DNS records, the database roles.
+
+  **Live** — every page of the testing server says Meridian today. Filed by `M252`. **Tier: during-testing.** ✅ **CLOSED BY `M252` (2026-11-26):** the cookie and both cache prefixes are literals (`config/session.php`, `config/cache.php`, `config/database.php`), and `ProductNameTest` loads each under a different `APP_NAME` (3 of 3 mutants caught). The name is `config('app.name')` and `app.short_name`, shared with every page and read through `useAppName()`, and the 25 strings read it. The top bar shows "iConnect" alone in the phone band. The icon is an "iC", drawn by `scripts/generate-app-icons.php`. The box's `APP_NAME` changes at the merge point.
+
+- ✅ **CLOSED BY `M253` (2026-11-26) — `minor` · Collection, Analytics and the portal still share one address, though the user gave each its own.**
+  Found by `M252` (2026-11-26), from the user's request in chat, decided as `D236`: the portal (today's BHW home page) at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` with no `/bhw-connect`, and iConnect Collection at `collection.iconnect.com.de`.
+  - Collection's session cookie is host-only (`SESSION_DOMAIN=null`, ADR-0009, ADR-0019), so Analytics' admin sign-in, which reads that cookie today, needs the shared sign-in pass `D236` chose.
+  - The remedy, planned in full in the approved plan (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`, Part 2): the pass; a layout test for `CENTRAL_DOMAIN=iconnect.com.de` with the label `collection`; the portal vhost's routing generated from the route table; the probe and both judges for three names; the BHW deploy's health URL taken from the box's base path; a retiring `/sw.js` on the old address; ADR 0027; the runbook. Then the box switch (Part 3) at the merge point, and the message to jongsky25 (Part 4), whose steps are his (`D210`).
+
+  **Live** — one address serves both apps today. Filed by `M252`. **Tier: during-testing.** ✅ **CLOSED BY `M253` (2026-11-26), its repository half:** the sign-in pass (`App\Support\Auth\SignInPass`, issued last in the workspace group, honoured by `whoami` alone through `auth:web,signin-pass`, checked against the live session row; `SignInPassTest`, 6 of 6 mutants caught). The layout is pinned by `CollectionLayoutTest`. The portal vhost's routing comes from `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught). The retiring `public/sw-retire.js` is in, and BHW's health URL is taken from the box's own base path in both workflows. The headers judge probes `collection.`. ADR-0024 §D2 and §D5 are amended, the runbook gains §8.5, and the working agreement §8. The box switch itself is the row below.
+
+- **`minor` · The switch to three addresses has not run on the box.**
+  Found by `M253` (2026-11-26). The repository half is built (`R-43038865`). The box steps are runbook §8.5: the two DNS records, the hosts entry, one `<MDomain>` for three names, the vhosts (the portal's block from `php artisan portal:redirects`, and a loopback vhost for the console), the switch window, and BHW's settings and rebuild. They run at a merge point the user names, after #644 and `M253`'s PR are live, between the census before and after. ✅ **The Apache half was rehearsed on the PC's Apache on 2026-12-01** (`M253`'s follow-up). Its result:
+  - §8.5 now carries the exact configuration that ran, with box paths. It found five defects in the first draft:
+    - `Protocols http/1.1 acme-tls/1` was missing on three vhosts, so the certificate would never have been issued.
+    - The `<MDomain>` change came a restart before the vhosts it needs.
+    - The portal had no `<Directory>` grant, so `/sw.js` answered 403.
+    - The loopback copy carried dead `/bhw-connect` lines.
+    - Step 2's `whoami` reason named the wrong vhost.
+  - The steps are reordered so the certificate for three names is won alongside, before the window, as `D216`'s was.
+  - One finding is filed as its own row: the central callbacks reach BHW.
+
+  **Latent** — nothing on the box has changed; it becomes work at the merge point. Filed by `M253`. **Tier: during-testing.**
+
+- **`nit` · The configuration probe and judge know one site name, and the box will serve three after the switch.**
+  Found by `M253` (2026-11-26). `scripts/staging-config-judge.php` (`M251`, held in #640) holds `CONFIG_SITE = 'iconnect.com.de'` and requires exactly one vhost per port for it. After §8.5 runs, the box serves `iconnect.com.de` (public and loopback), `analytics.` and `collection.`, each with the crawl header, `D54`'s HSTS and the certificate pair, and each `*:80` vhost redirecting to its own name. The remedy: extend the probe and the judge to the three names and the loopback vhost, with fixtures from the box's real report after the switch, as `M251` built its own. **Latent** — the box has one name until the switch. Filed by `M253`. **Tier: during-testing.**
+
+- **`nit` · The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.**
+  Found by `M253` (2026-11-26). `scripts/staging-headers-judge.php` probes six paths on `STAGING_HOST`, which `M253` set to `collection.iconnect.com.de`. The portal (`iconnect.com.de`) and iConnect Analytics (`analytics.iconnect.com.de`) are served by BHW through the proxy and carry `X-Robots-Tag` only from their own vhosts, so a lost line there is invisible to the nightly run. The remedy: give the judge a probe on each of the two hosts, judged for `X-Robots-Tag` and HSTS. **Latent** — neither host exists until the switch. Filed by `M253`. **Tier: during-testing.**
+
+- **`minor` · Google sign-in and the OAuth connectors call back to the central host, and after the switch that host's public vhost hands those paths to BHW.**
+  Found by `M253`'s rehearsal of runbook §8.5 (2026-12-01), measured on the PC's Apache.
+  - **The callbacks.** Google sign-in's redirect URI is `https://<CENTRAL_DOMAIN>/auth/google/callback` (`config/services.php`, ADR-0019). Every OAuth connector's is `https://<CENTRAL_DOMAIN>/oauth/<provider>/callback` (ADR-0009). Each is one URI for every workspace.
+  - **What the switch does to them.** After §8.5, `CENTRAL_DOMAIN=iconnect.com.de`, and that name's public vhost is the portal. `PortalRedirects::STAYS` keeps `auth` and `oauth` out of the redirects, so the block's proxy line sends them to BHW. BHW answered `/auth/google/redirect` and `/oauth/google_sheets/callback` with its own 404.
+  - **Only the loopback vhost serves them,** and Google sends the browser, never the box.
+  - **It is not a regression.** Since `D216` the central host has been `com.de`, someone else's website from outside, so a sign-in or connector configured on the box cannot complete today either.
+  - **The remedy, when taken, is a choice of which host owns the central callbacks.** Either:
+    - carve `/auth/google/` and `/oauth/` out of the portal vhost's proxy into this app (a PHP handler on those paths alone, with `PortalRedirects` and its test changed with them); or
+    - make the callbacks a workspace host's and register that.
+
+  **Latent** — it matters only if the box's `.env` sets `GOOGLE_CLIENT_ID` or a connector's client id, which the merge-point session reads without printing a value. Filed by `M253`. **Tier: before-launch.**
+
 - ✅ **CLOSED BY `M254` (2026-11-26) — `minor` · symfony/routing 8.1.11 carries two advisories published 2026-11-25, so composer audit fails every Meridian CI run.**
   Found by `M254` (2026-11-26), on #645's run 45776980298, the first to fail on them. #644's run passed the same step hours earlier, so the advisory database changed between the two. `symfony/routing` v8.1.11 is behind CVE-2026-133746 and CVE-2026-133754 (fixed in 8.1.12). Once that was bumped, the audit named the rest of the same Symfony batch: `symfony/http-kernel` v8.1.11 (CVE-2026-133743) and `symfony/mailer` v8.1.1 (CVE-2026-133751, CVE-2026-133755). Every Meridian pull request's static-analysis job is red until the trunk carries the fix, the held ones included. BHW-only pull requests skip that job.
 

@@ -1,4 +1,44 @@
 import { expect, test } from "@playwright/test";
+for (const catalog of [false, true])
+  test(`reset clears section filters and URL list search (${catalog ? "catalog" : "legacy"})`, async ({
+    page,
+  }) => {
+    const area = catalog
+      ? "catalog?mode=psgc&location=citymun%3A0102801&dataset=nhfr"
+      : "facilities/citymun/0102801";
+    await page.goto(`${area}${catalog ? "&" : "?"}facilitySearch=no-synthetic-match`);
+    const card = page.getByTestId("barangay-explorer");
+    const list = card.getByRole("region", { name: "Facilities", exact: true });
+    await expect(list).toContainText("0 matching facilities");
+    await card.getByLabel("Ownership", { exact: true }).selectOption("Private");
+    await card.getByLabel("Order barangays", { exact: true }).selectOption("highest");
+    await card
+      .getByRole("region", { name: "Exact barangay figures", exact: true })
+      .locator("tbody button")
+      .first()
+      .click();
+    await card.getByLabel("Search barangays", { exact: true }).fill("no-synthetic-match");
+    await card.getByRole("button", { name: "Reset map and list filters", exact: true }).click();
+    await expect(page).not.toHaveURL(/facilitySearch=/);
+    await expect(card.getByLabel("Search facilities by name, type or barangay")).toHaveValue("");
+    await expect(card.getByLabel("Ownership", { exact: true })).toHaveValue("");
+    await expect(card.getByLabel("Search barangays", { exact: true })).toHaveValue("");
+    await expect(card.getByLabel("Order barangays", { exact: true })).toHaveValue("name");
+    await expect(card.getByRole("button", { name: "Clear barangay", exact: true })).toHaveCount(0);
+    await expect(list).toContainText("3 matching facilities of 3 loaded");
+    const href = await card
+      .getByRole("link", { name: "Download matching facilities (CSV)", exact: true })
+      .getAttribute("href");
+    const params = new URL(href!, "http://localhost").searchParams;
+    expect(params.get("search")).toBe("");
+    expect(params.get("barangay")).toBe("");
+    expect(params.get("ownership")).toBe("");
+    if (catalog) {
+      const url = new URL(page.url());
+      expect(url.searchParams.get("dataset")).toBe("nhfr");
+      expect(url.searchParams.get("location")).toBe("citymun:0102801");
+    } else await expect(page).toHaveURL(/\/facilities\/citymun\/0102801$/);
+  });
 for (const width of [320, 390, 768, 1440])
   test(`barangay filters, selection, dialogs and exports at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

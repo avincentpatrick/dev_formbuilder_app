@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { readFacilityView, type FacilityView } from "@/lib/facilities/record-navigation";
 import dynamic from "next/dynamic";
 import { exploreFacilities, type ExplorationInput } from "@/lib/facilities/exploration";
 import { pointRadius } from "@/lib/geo/facility-points";
@@ -12,21 +14,32 @@ const PointMap = dynamic(() => import("@/components/maps/point-map").then((m) =>
   loading: () => <p role="status">Loading map… The barangay table is available below.</p>,
 });
 const button = "min-h-11 rounded border border-border px-3 text-sm";
-export function BarangayExplorer({
+type ExplorerProps = { input: ExplorationInput | null; query: string; areaHref: string };
+export function BarangayExplorer(props: ExplorerProps) {
+  const raw = useSearchParams()?.get("facilityView") ?? "";
+  return <Explorer key={raw} {...props} initialView={readFacilityView(raw)} />;
+}
+function Explorer({
   input,
   query,
   areaHref,
-}: {
-  input: ExplorationInput | null;
-  query: string;
-  areaHref: string;
-}) {
-  const [types, setTypes] = useState<string[]>([]);
-  const [ownership, setOwnership] = useState("");
-  const [selected, setSelected] = useState("");
-  const [search, setSearch] = useState("");
-  const [order, setOrder] = useState("name");
-  const [page, setPage] = useState(0);
+  initialView,
+}: ExplorerProps & { initialView: FacilityView }) {
+  const router = useRouter();
+  const [types, setTypes] = useState<string[]>(() =>
+    initialView.types.filter((t) => input?.facilities.some((f) => f.facilityType === t)),
+  );
+  const [ownership, setOwnership] = useState(() =>
+    input?.facilities.some((f) => f.ownershipMajor === initialView.ownership)
+      ? initialView.ownership
+      : "",
+  );
+  const [selected, setSelected] = useState(() =>
+    input?.barangays.some((b) => b.geoCode === initialView.selected) ? initialView.selected : "",
+  );
+  const [search, setSearch] = useState(initialView.search);
+  const [order, setOrder] = useState<FacilityView["order"]>(initialView.order);
+  const [page, setPage] = useState(initialView.page);
   const [mode, setMode] = useState<"inline" | "maximize" | "present">("inline");
   if (!input)
     return (
@@ -114,6 +127,9 @@ export function BarangayExplorer({
               setSearch("");
               setPage(0);
               setOrder("name");
+              // The list search lives in the URL, independently of the section's state.
+              if (query || JSON.stringify(initialView) !== JSON.stringify(readFacilityView(null)))
+                router.push(areaHref, { scroll: false });
             }}
           >
             Reset map and list filters
@@ -215,7 +231,7 @@ export function BarangayExplorer({
               value={order}
               className={`${button} bg-background`}
               onChange={(e) => {
-                setOrder(e.target.value);
+                setOrder(e.target.value as FacilityView["order"]);
                 setPage(0);
               }}
             >
@@ -320,6 +336,7 @@ export function BarangayExplorer({
         query={query}
         areaHref={areaHref}
         filtered
+        view={{ ...initialView, types, ownership, selected, search, order, page: currentPage }}
       />
     </div>
   );

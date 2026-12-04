@@ -16,6 +16,68 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M262`, `R-f8893952` and `R-565abf19`: a question saved to the library keeps its layout, and the CSV/XLSX export lists responses in the order they were sent, read from one snapshot (m262-library-appearance-export-order)
+
+Taken 2026-12-05, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-tender-finch-of-bae90ea3-0e61-4955-a330-5d35fb988393.md`).
+Branch `m262-library-appearance-export-order`, cut from origin/main at `7f95d26e`, PR into main, held green for a merge point (`D137`) and merged last, after #653.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M262`, not the `M255` `state.php` prints:** `M255`–`M261` are this file's HELD headings (PRs #647–#653), and `state.php` reads RELEASED headings only — `R-75b15e4a`, which edits `state.php`, a file held #647 also edits. Merged PR titles agree on `M254` as the highest released.
+Rows, the first two ready rows of the during-testing tier that no held PR closes, that need no input from the user, and whose files no held PR edits. They are grouped under `D13`: no file is edited for both, and neither touches a hub.
+- `R-f8893952`, *"Saving a question to the field library drops its appearance."*
+- `R-565abf19`, *"The CSV and XLSX export orders rows by `id` ascending, so a response resumed from a draft sits by when it was started while its Submitted column says when it was sent."*
+
+Skipped ready rows above and between them:
+- Rows 1–37 of the line: as `M261`'s claim lists them, then `R-0cf250fa` and `R-77d8bbff` (held #653).
+- `R-2133ab3c` (appearance tokens on import): `XlsformTypeMap.php`, which held #568 edits.
+- `R-0924ab3b` (`media_refs`): the content images, which held #589 edits, and `openapi.json` (#625, #644, #645).
+- `R-157257e5` (CI proves no service worker): `public-runtime-offline.spec.ts` (#626, #631) and `ci.yml` (#625).
+- `R-8f5d178d` (a preset theme stops at the guest page): its encode half is `EncodeFormPresenter` and `Encode.vue` (five held PRs), and it names no remedy.
+- `R-dd2779ab`, `R-5bd493cf`, `R-0da15930`: `condition-model.ts`, `AutomationCondition` and its test, `blank-form.blade.php` — each edited by held PRs.
+- `R-d4653a0c` (OCR joins a paragraph's lines): its pinned case is in `PrintedFormMatcherTest.php`, which held #589 edits.
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for all 19 held branches (1,300 entries), and closures from each branch's own `docs/pipeline.md`.
+
+### Evidence verified
+- `R-f8893952`: *"`FieldLibrary::toBlueprintField()` writes `appearance` as null"* — **held**: it is a literal `'appearance' => null`. And the capture side is the cause, which the row does not say: `fromField()` never reads `snapshotField()`'s `appearance`, and `field_library` has no column to keep it in.
+- `R-565abf19`: *"`SubmissionExporter::stream()` reads `->orderBy('id')`"* — **held**. *"`Submission::scopeOrderBySubmitted()`"* — **held**: `submitted_at`, then `id`, either direction. *"a promoted draft keeps the id its first save minted"* — **held**: the scope's own docblock records `SubmissionDraftService::promote()` finalizing the same row.
+
+### Premise verified
+- `R-f8893952`:
+  - **The insert half already carries it:** `SchemaBlueprintMaterializer::materializeField()` reads `$field['appearance']`, so the materializer (edited by held #589, #610, #626, #631) is not touched.
+  - `BlueprintValidator::validateField()` checks no appearance, so an imported appearance the type no longer offers is carried as stored, as the builder keeps it.
+  - **A second copy:** the API. `FieldLibraryResource` is deliberately light (no config), so it needs nothing; `FieldLibraryApiController::store()` takes no appearance, and adding one means `openapi.json` (held #625, #644, #645). Filed as a row, not fixed.
+  - **Shared files:** `TenantExtractColumnDriftTest.php` is edited by five held PRs, on its `form_sections`, glossary, `forms` and `submissions` census lines only; the `field_library` line sits apart and merges clean. `docs/data-dictionary.md` is edited by six, none in §11.
+- `R-565abf19`:
+  - **"which the two partial indexes serve as they serve the inbox" — false, and harmless.** The export includes drafts unless filtered, and both indexes are `WHERE status <> 'draft'`. `EXPLAIN` on the dev database's largest form (375 responses): today's `ORDER BY id` is a Bitmap Heap Scan on `submissions_tenant_id_form_id_index` then a Sort, and `ORDER BY submitted_at, id` is the same plan with a different sort key — also with the status filter set. No index is spent and none is lost, so nothing is filed.
+  - **Drafts sort last** under ascending order (Postgres puts nulls last): sent responses in the order sent, then drafts in the order started. Intended.
+  - **The export pages by OFFSET.** `lazy()` issues `LIMIT 1000 OFFSET n` per chunk, and the stream's transaction is READ COMMITTED, so every chunk takes its own snapshot. That was safe for an immutable key and is not for a mutable one (next field).
+
+### Remedy verdict
+- `R-f8893952`: **none offered; taken as one nullable column.** `field_library.default_appearance`, `varchar(60)` like `form_fields.appearance`, captured by `fromField()` and emitted by `toBlueprintField()`. A column rather than a key inside `default_config`, which the materializer copies into the field's `config` verbatim.
+- `R-565abf19`: **the prescribed one line is incomplete: alone, it makes the export duplicate one row and drop another when a response arrives or a draft is sent mid-export.** Measured before the test, in the container, with two connections over a scratch table in a throwaway database (`m262_scratch`, created and dropped): six sent rows and four drafts, read in pages of three, with the other connection acting after the third page.
+
+  | order | isolation | a response arrives | a draft is sent |
+  |---|---|---|---|
+  | `id` (today) | read committed | no duplicate, the new one read last | no duplicate |
+  | `submitted_at, id` | read committed | `d3` twice, the new one never | `d3` twice, `d4` never |
+  | `submitted_at, id` | repeatable read | no duplicate | no duplicate |
+
+  **Taken: the one line plus one snapshot for the stream**, by the precedent `TemplateService::useSnapshotIsolation()`: `set transaction isolation level repeatable read` as the transaction's first statement when `DB::transactionLevel() === 1`, before `TenantContext::applyLocal()`. The transaction writes nothing, so it cannot raise a serialization failure. Under RefreshDatabase the guard declines (the outer transaction has run), so the suite cannot see the level — the same stated gap as `TemplateSnapshotIsolationTest`; the measurement above stands in for it.
+
+Files: `database/migrations/2026_08_17_000154_add_default_appearance_to_field_library_table.php` (new), `app/Models/FieldLibrary.php`, `tests/Feature/Forms/FieldLibraryMapperTest.php`, `tests/Feature/Tenancy/TenantExtractColumnDriftTest.php`, `docs/data-dictionary.md`, `app/Services/Submissions/SubmissionExporter.php`, `tests/Feature/Submissions/SubmissionExportTest.php`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block), and the generated hand-off.
+Shared artefacts taken: `docs/data-dictionary.md` (§11 only), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: migration prefix `2026_08_17_000154` — `state.php` prints `000150` from main, but held #589 (`000150`), #610 (`000151`), #625 (`000152`) and #626 (`000153`) spend those; `000154` is free on main and on all 19 held branches. Nothing from the ADR or decision namespaces.
+Prediction:
+- Red first: the new library cases fail on a `null` appearance (and on the missing column), and the export case reads the draft-then-sent response before the other. Then green.
+- Four mutants, each caught by its own case: `toBlueprintField()` back to `null`; `fromField()` dropping the capture; the export back to `orderBy('id')`; the export to `orderBySubmitted('desc')`. The isolation guard's mutant is not catchable in the suite, and is declared so rather than run as a fake gate.
+- `TenantExtractColumnDriftTest` goes red on the new column until its census line is updated; `FieldLibraryBuilderTest`, `FieldLibraryApiTest`, `PlatformFieldLibrarySeedTest`, the rest of `SubmissionExportTest`, `tests/Feature/Migrations` and `tests/Feature/Docs` stay green (bar the known `SuiteCollectionFloorTest` bind-mount phantom).
+- Bare Pint and the host lint gates green; PHPStan can move (`app/`, `database/`) and stays at 0.
+- No Vitest or E2E is reached.
+- CI: every required job green with real step counts. `VERSION` 0.30.3 on top of #649's 0.30.2.
+- **Most likely to be wrong:** the export test's draft. It has to be created as a draft and promoted after another response is sent, and the factories or `promote()` may stamp `submitted_at` from something other than the clock the test controls.
+
+---
+
 ## HELD — `M261`, `R-0cf250fa` and `R-77d8bbff`: `public/.htaccess` says in its own header that no gate exercises its rewrite rules and a test stops a change to them, and every document that says attachment reads go through signed URLs says what really guards them; and `D238`, the repository policy that lets Boundary start (m261-htaccess-unproved-signed-urls) — BUILT AND HELD: PR #653, CI 47026770846 green but for the Symfony audit `M254` clears, Boundary 47028122187 green
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #653's merge `384d6cfe` holds main at `89d6efca`; CI 47357082720 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47357078049 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**

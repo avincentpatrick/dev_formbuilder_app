@@ -24,9 +24,9 @@ import type { GeoLevel } from "@/lib/filters/schema";
  * derives a "% licensed" figure — the denominator that would need is not knowable from this
  * export. See `licensingLabel()`.
  *
- * **Sulu is filed where its code says, not where its name does.** The source names all 177 Sulu
- * facilities under Region IX while its codes straddle two vintages; the load resolves both onto
- * `dim_geo`'s BARMM placement, so these rollups report Sulu under BARMM. The section's
+ * **Sulu is filed under Region IX.** The source names all 177 Sulu facilities under Region IX while
+ * its codes straddle two vintages; the load resolves both onto `dim_geo`'s Sulu, which migration
+ * 20261123100000 moved from BARMM to Region IX, so these rollups report Sulu there. The section's
  * methodology page says so.
  */
 export type NhfrCounts = {
@@ -44,7 +44,7 @@ export type NhfrCounts = {
   nBarangaysWithFacility: number;
   /** Barangays in this area in total, from dim_geo — the coverage denominator. */
   nBarangays: number;
-  /** `nBarangaysWithFacility` as a rounded % of `nBarangays`, or null when there is no denominator. */
+  /** `nBarangaysWithFacility` as an unrounded % of `nBarangays`, or null when there is no denominator. */
   coveragePct: number | null;
   /** Coverage as a share of the bar (0..1). 0 when the denominator is 0. */
   coverageFraction: number;
@@ -115,11 +115,7 @@ export function nhfrAreaHref(geoLevel: GeoLevel, geoCode: string): string {
  * How a licensing status renders. The source's blank is the common case and it is not a verdict,
  * so it never renders as "unlicensed" — it renders as what it is.
  */
-export function licensingLabel(status: string | null): string {
-  if (status === "With License") return "Licensed";
-  if (status === "Without License") return "No current licence recorded";
-  return "Licence status not stated";
-}
+export { licensingLabel } from "@/lib/facilities/licensing-label";
 
 /**
  * The cross-dataset context chip's sentence for `/place/*` and `/explore`, or null when there is
@@ -140,7 +136,9 @@ export function nhfrContextSentence(counts: NhfrCounts | null): string | null {
     return `No health facilities are on the DOH registry for this area (${NHFR_SNAPSHOT_LABEL})`;
   }
   const facilities =
-    counts.nFacilities === 1 ? "1 health facility is" : `${counts.nFacilities.toLocaleString()} health facilities are`;
+    counts.nFacilities === 1
+      ? "1 health facility is"
+      : `${counts.nFacilities.toLocaleString()} health facilities are`;
   if (counts.nBarangays <= 0) {
     return `${facilities} on the DOH registry for this area (${NHFR_SNAPSHOT_LABEL})`;
   }
@@ -188,7 +186,7 @@ export function toNhfrCounts(row: Row): NhfrCounts {
     totalBedCapacity: row.total_bed_capacity,
     nBarangaysWithFacility: covered,
     nBarangays: total,
-    coveragePct: total <= 0 ? null : Math.round((100 * covered) / total),
+    coveragePct: total <= 0 ? null : (100 * covered) / total,
     // Clamped: coverage above 1 is impossible by construction, but a bar that can overflow its
     // track is worth making impossible too (toUucPhcCounts's precedent).
     coverageFraction: total <= 0 ? 0 : Math.min(1, covered / total),
@@ -218,6 +216,11 @@ export const getNhfrCounts = cache(
   },
 );
 
+/** Request-local roster shared by the breakdown and its completeness check. */
+export const getNhfrChildGeos = cache((parentCode: string, parentLevel: GeoLevel) =>
+  getChildGeos(parentCode, parentLevel),
+);
+
 /**
  * The child units of `parentCode` one level down, each with its counts, for the breakdown table.
  * Ordered as `getChildGeos` orders them (by name), joined in memory rather than by a nested
@@ -232,7 +235,7 @@ export const getNhfrChildren = cache(
     const datasetId = await getDatasetIdBySlug(DATASET_SLUGS.nhfr);
     if (datasetId === null) return [];
 
-    const children = await getChildGeos(parentCode, parentLevel);
+    const children = await getNhfrChildGeos(parentCode, parentLevel);
     if (children.length === 0) return [];
 
     const supabase = createSupabaseServerClient();
@@ -261,14 +264,14 @@ export const getNhfrChildren = cache(
 /**
  * The facility-type breakdown for one area, most common first.
  *
- * `agg_nhfr_by_type` is sparse — a row exists only where the count is non-zero — so an empty
- * array means "no facilities here", which `getNhfrCounts` states as an explicit 0. The two are
+ * `agg_nhfr_by_type` is sparse — a row exists only where the count is non-zero — so a successful empty
+ * array means zero only when `getNhfrCounts` also states an explicit 0. Null means unavailable. The two are
  * read together on every page that renders this.
  */
 export const getNhfrTypes = cache(
-  async (geoCode: string, geoLevel: GeoLevel): Promise<NhfrTypeCount[]> => {
+  async (geoCode: string, geoLevel: GeoLevel): Promise<NhfrTypeCount[] | null> => {
     const datasetId = await getDatasetIdBySlug(DATASET_SLUGS.nhfr);
-    if (datasetId === null) return [];
+    if (datasetId === null) return null;
 
     const supabase = createSupabaseServerClient();
     const { data, error } = await supabase
@@ -279,7 +282,7 @@ export const getNhfrTypes = cache(
       .eq("geo_level", geoLevel)
       .order("n_facilities", { ascending: false });
 
-    if (error || !data) return [];
+    if (error || !data) return null;
     return data.map((row) => ({
       facilityType: row.facility_type,
       nFacilities: row.n_facilities,
@@ -293,42 +296,66 @@ export const getNhfrTypes = cache(
  * Every facility in a city/municipality — the leaf of the drill-down, and the one place the fact
  * table is read directly. Ordered by facility name.
  *
- * Bounded by `LIST_LIMIT` because PostgREST caps a response at 1,000 rows by default and the
- * largest city/municipality carries several hundred: taking the cap silently would truncate the
- * list with no sign on the page, which is the failure D3.3 had to fix on the district export.
- * The caller renders the count from `agg_nhfr_counts` alongside, so a truncated list is visible
- * as a shortfall rather than a quiet omission.
+ * Pages through the complete inventory with exact totals and unique-code ordering.
+ * Failed, duplicate or changing reads return null; callers also reconcile aggregate totals.
  */
 const LIST_LIMIT = 1000;
 
-export const getNhfrFacilities = cache(async (citymunCode: string): Promise<NhfrFacility[]> => {
-  const datasetId = await getDatasetIdBySlug(DATASET_SLUGS.nhfr);
-  if (datasetId === null) return [];
+export const getNhfrFacilities = cache(
+  async (citymunCode: string): Promise<NhfrFacility[] | null> => {
+    const datasetId = await getDatasetIdBySlug(DATASET_SLUGS.nhfr);
+    if (datasetId === null) return null;
 
-  const supabase = createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("fact_nhfr_facility")
-    .select(
-      "facility_code, facility_name, facility_type, ownership_major, ownership_sub, barangay_geo_code, source_barangay_name, bed_capacity, licensing_status",
-    )
-    .eq("dataset_id", datasetId)
-    .eq("geo_code", citymunCode)
-    .order("facility_name", { ascending: true })
-    .limit(LIST_LIMIT);
+    const supabase = createSupabaseServerClient();
+    const data = [];
+    const seen = new Set<string>();
+    let total: number | null = null;
+    // Exact totals and a unique ordering detect capped, duplicate or changing reads.
+    for (let offset = 0; ;) {
+      const page = await supabase
+        .from("fact_nhfr_facility")
+        .select(
+          "facility_code, facility_name, facility_type, ownership_major, ownership_sub, barangay_geo_code, source_barangay_name, bed_capacity, licensing_status",
+          { count: "exact" },
+        )
+        .eq("dataset_id", datasetId)
+        .eq("geo_code", citymunCode)
+        .order("facility_code", { ascending: true })
+        .range(offset, offset + LIST_LIMIT - 1);
+      if (
+        page.error ||
+        !page.data ||
+        page.count === null ||
+        !Number.isSafeInteger(page.count) ||
+        page.count < 0
+      )
+        return null;
+      if (total !== null && total !== page.count) return null;
+      total = page.count;
+      for (const row of page.data) {
+        if (!row.facility_code || seen.has(row.facility_code)) return null;
+        seen.add(row.facility_code);
+        data.push(row);
+      }
+      if (data.length > total) return null;
+      if (data.length === total) break;
+      if (!page.data.length) return null;
+      offset += page.data.length;
+    }
 
-  if (error || !data) return [];
-  return data.map((row) => ({
-    facilityCode: row.facility_code,
-    facilityName: row.facility_name,
-    facilityType: row.facility_type,
-    ownershipMajor: row.ownership_major,
-    ownershipSub: row.ownership_sub,
-    barangayName: row.source_barangay_name,
-    barangayGeoCode: row.barangay_geo_code,
-    bedCapacity: row.bed_capacity,
-    licensingStatus: row.licensing_status,
-  }));
-});
+    return data.map((row) => ({
+      facilityCode: row.facility_code,
+      facilityName: row.facility_name,
+      facilityType: row.facility_type,
+      ownershipMajor: row.ownership_major,
+      ownershipSub: row.ownership_sub,
+      barangayName: row.source_barangay_name,
+      barangayGeoCode: row.barangay_geo_code,
+      bedCapacity: row.bed_capacity,
+      licensingStatus: row.licensing_status,
+    }));
+  },
+);
 
 /**
  * Region + province `{ geoLevel, geoCode }` for `generateStaticParams` and the sitemap —

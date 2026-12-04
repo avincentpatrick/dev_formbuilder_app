@@ -1,3 +1,5 @@
+import { officialPovertyIndicator } from "./poverty-official";
+import { POPULATION_PARTIAL_REASON } from "./population-reading";
 import "server-only";
 import { FHSIS_OVER_100_NOTE } from "@/lib/db/fhsis";
 import { CATALOG, catalogDetailHref, type IndicatorSpec } from "./definitions";
@@ -53,6 +55,7 @@ function selectedValues(
   rows: Row[],
   item: CatalogIndicator,
 ): CatalogIndicator {
+  if (spec.table === "agg_poverty_official") return officialPovertyIndicator(rows, item);
   let matched = rows.filter((row) =>
     Object.entries(spec.filters ?? {}).every(([key, value]) => row[key] === value),
   );
@@ -197,6 +200,10 @@ export async function getPublicCatalog(
   validateSelection(selection);
   const definitions = datasetId ? CATALOG.filter((dataset) => dataset.id === datasetId) : CATALOG;
   const sources = new Map<string, PublicSource>();
+  // The release each spec actually read, by the slug it asked for. They differ only where the
+  // reader stood in an earlier edition (the UUC list's newest, where it is not loaded — see
+  // UUC_FALLBACK in ./reader.ts); the card then reports, and its map opens, the one it read.
+  const readAs = new Map<string, string>();
   const byDataset = new Map<string, CatalogIndicator[]>();
   // One pool across all datasets, not six pools of four requests each.
   await mapBounded(
@@ -229,6 +236,9 @@ export async function getPublicCatalog(
             };
           } else {
             const info = source.value;
+            readAs.set(spec.source, info.slug);
+            // The indicator names the release it was read from, not the one it asked for.
+            item = { ...item, sourceSlug: info.slug };
             sources.set(info.slug, {
               slug: info.slug,
               name: info.name,
@@ -355,8 +365,7 @@ export async function getPublicCatalog(
                   item = {
                     ...item,
                     state: "partial",
-                    reason:
-                      "Partial total from matched census areas; complete coverage has not been verified. Manila's province node stores its published census total. Do not repeat it for child areas.",
+                    reason: POPULATION_PARTIAL_REASON,
                   };
                 }
                 if (
@@ -406,7 +415,9 @@ export async function getPublicCatalog(
       totalIndicators: indicators.length,
       supportedLevels: [...new Set(spec.indicators.flatMap((i) => i.levels))],
       detailHref: catalogDetailHref(spec, selection),
-      sources: [...slugs].flatMap((slug) => (sources.has(slug) ? [sources.get(slug)!] : [])),
+      sources: [...new Set([...slugs].map((slug) => readAs.get(slug) ?? slug))].flatMap((slug) =>
+        sources.has(slug) ? [sources.get(slug)!] : [],
+      ),
       indicators,
     };
   });

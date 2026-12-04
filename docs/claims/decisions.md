@@ -24,10 +24,59 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D226`, the last filed, was asked and answered on 2026-11-14 in the planning of `M240`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
+
+**Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**
+
+It was asked because `iconnect.com.de/` is Meridian's workspace itself: its sign-in, dashboard and every form link (`/f/…`) live there. Serving Meridian under a path prefix was measured impossible (`D46`), so the front page could change only if Meridian moved or both apps shared one set of top-level paths.
+
+The questions and answers:
+1. **Where iConnect Collection lives.** The session offered two options:
+   - the same address, with the two apps sharing top-level paths (the session's recommendation);
+   - its own address, `collection.iconnect.com.de`.
+   **The user answered in their own words:** *"current BHW connect = analytics.iconnect.com.de, current form builder = collection.iconnect.com.de, the https://iconnect.com.de/bhw-connect will be the iconnect.com.de — this will be the portal to the 2 apps."* So there are three addresses. Today's BHW home page, already a portal (`apps/bhw-connect/app/page.tsx`), is served at `iconnect.com.de`.
+2. **Analytics' admin sign-in across addresses.** Collection's session cookie is host-only (`SESSION_DOMAIN=null`, kept by ADR-0009 and ADR-0019), so it never reaches `analytics.`.
+   - **A — a shared sign-in pass (chosen, the session's recommendation).** Collection also sets a small encrypted cookie for `*.iconnect.com.de` that only `whoami` honours. It is bound to the live session, so signing out cancels it. jongsky25 changes one cookie name.
+   - **B — a one-time hand-off code.** Cleaner, but much of the work is in jongsky25's app, and the move would wait for it.
+3. **Who edits `apps/bhw-connect/`.**
+   - **A — jongsky25, from a message we draft (chosen, the session's recommendation).** That follows `D210` and the working agreement. The move does not wait for him, and server redirects cover the gaps.
+   - **B — us, in a PR he labels.** That would be an exception to the root `CLAUDE.md`.
+4. **The bare `analytics.iconnect.com.de/`.**
+   - **A — it redirects to the portal (chosen, the session's recommendation).** One copy of the home page.
+   - **B — it shows the same page.**
+5. **The icon and the name on phones.**
+   - **A — a new "iC" icon, and "iConnect" alone in the phone-size top bar (chosen, the session's recommendation).**
+   - **B — keep the M icon for now.**
+6. **Collection's own "Analytics" menu item.**
+   - **A — it keeps its name (chosen, the session's recommendation).** It sits inside Collection's menu, and the link to the other app always reads "iConnect Analytics" in full.
+   - **B — rename it "Reports".**
+
+**What the answer files:**
+- `R-54516e0c` (the rename), tier `during-testing`, built by `M252`.
+- `R-43038865` (the three addresses and the sign-in pass), tier `during-testing`, built by `M253`. ADR-0024 is amended in place rather than a new ADR written: held #625 takes 0026, and a reservation for it would break `state.php` the moment #625 merges first (corrected by `M253`'s claim, 2026-11-26).
+- The box steps and the message to jongsky25 are in the approved plan. His steps are his (`D210`), so none of them is a row in our line.
+
+### D235 — While merges wait for a merge point, may rows whose fixes edit the same hub file share one PR? `D13` lets at most one row in a batch touch a hub, and the user had approved three exceptions for that one reason. **A — yes: rows whose fixes edit the same hub file may share one PR, with no exception entry; rows still may not share a non-hub file.**
+
+**Asked and answered 2026-11-23 (user decision, in chat), in the planning of `M251`.**
+
+It was asked because of `D13`'s exception log. #9 and #10 each paired rows because, as separate PRs, each pair would have added a deploy to the merge-point sitting and edited the same hub twice. `M251`'s three rows (`R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`) all rewrite `docs/deployment-infrastructure.md` §8.3. The user first allowed them as a third exception, but #10 says a third for that reason needs an answer instead.
+
+The options:
+- **A — rows editing the same hub file may share one PR (chosen, the session's recommendation).** This holds while merges wait for a merge point (`D137`), and needs no exception entry. Clause 1 is unchanged: no two rows may edit the same non-hub file. Rows that edit *different* hub files still go in separate PRs.
+- **B — the same section of one hub document only.** This is narrower. Anything wider would still need the user's OK each time.
+- **C — keep asking each time.** The rule stays as written, and every such batch is logged as an exception.
+
+**How it amends `D13`:** item 1's second clause now reads *"at most one row may touch a hub file, unless the rows that do all edit the same hub file — while merges wait for a merge point."* Items 2–5 are untouched: verification still fans out per row, and each row keeps its own `Evidence verified`, `Premise verified` and `Remedy verdict`. The exception log records `M251` as "There is no #11".
+
+**What it creates:**
+- One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
+- `M251` itself, as the answer's first use.
+
 ### D228 — Kobo forms check typed text with `regex(…)` and `string-length(…)`, which this product's formula language does not have, so such a form imported and then could not publish (`R-bb470c3a`). How does the import handle them? **A — a whole check becomes this product's Pattern or length rule; any other use is kept as written, with a warning naming it.**
 
 **Asked and answered 2026-11-17 (user decision, in chat), in the planning of `M244`.** Reserved on `M244`'s branch; `D227` is held PR #545's.
@@ -4134,6 +4183,8 @@ saving**, and the saving comes entirely out of overhead rather than out of verif
 
 1. **Batch 3–4 rows per increment.** Selection is a file-overlap check, not a scheduling problem: **no
    two rows in a batch may cite the same non-hub file, and at most one row may touch a hub file.**
+   ⚠️ **Amended by `D235` (2026-11-23):** while merges wait for a merge point, rows whose fixes all edit
+   the same hub file may share one PR. Rows editing *different* hubs still may not.
 2. **Verification fans out; it does not compress.** Read-only subagents over disjoint rows, and the
    claim carries **`Evidence verified` and `Remedy verdict` once per row, never merged into one
    paragraph.** ⛔ That is the whole point: a row's evidence and its remedy are separately trustworthy —
@@ -4274,6 +4325,10 @@ So two rows edit the same files, and both touch a hub. `R-b31f421e` rewrites how
 **Why:** the merge point, as for #9, and one more. Both rows land in a single regeneration of `openapi.json`. As two PRs, the second would regenerate the file the first had just changed, and each would be one more deploy for the sitting.
 
 **Disposition:** the user chose to pair them, in chat on 2026-11-08, in the same answer as #9. Recorded in both places this log requires: inline at the closed rows and in `PROGRESS.md`'s release paragraph. This is the second exception for the merge-point reason, so the escalation rule is not engaged yet. A third for that reason means the rule needs an answer instead: file a decision about batching while merges wait for a merge point.
+
+##### There is no #11 — `M251` (2026-11-23) tripped the escalation, and `D235` is the answer
+
+`M251` takes three rows that all rewrite `docs/deployment-infrastructure.md` §8.3, a hub, so it breached item 1's second clause. The user first allowed the batch in chat as an exception. That would have been the third for the merge-point reason, so, as #10 says, `M251` asked a decision instead. **`D235` (user decision, in chat): while merges wait for a merge point, rows whose fixes edit the same hub file may share one PR.** `M251` is its first use, and is not a deviation. The log resumes at #11 for any deviation after that.
 
 ---
 

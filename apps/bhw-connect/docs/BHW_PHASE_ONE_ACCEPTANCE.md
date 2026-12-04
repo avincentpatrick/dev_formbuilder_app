@@ -249,3 +249,118 @@ captured a page error. No record values or screenshots from these live pages wer
 committed. These samples establish the deployed behavior above, not nationwide
 coverage, physical-device acceptance or verification of the still-unmerged #569
 and renderer changes. Those releases still need their own deployed check.
+
+## Reconciliation with the original acceptance — 2026-11-17
+
+Phase 1 remains **not signed off**. The earlier deployment/check-window notes above
+are historical, not current blockers. See
+[BHW_LOCALITY_LIVE_VERIFICATION.md](BHW_LOCALITY_LIVE_VERIFICATION.md) for the exact
+#577 deployment ancestry, current samples, reproduction limits and PNG-test race.
+The original assessment was re-read from `docs/bhw-card-analytics-assessment`.
+
+| Original Phase 1 acceptance | Current evidence and remaining boundary |
+| --- | --- |
+| Meaningful national visuals / honest unavailable states | Live national plus four geographic levels retain the dashboard. Headcount and profiles agree with exact public locality rows; unsupported Alfaco figures and invalid scope do not fall back nationally. Sampled pass; not complete source validation. |
+| Global municipality/barangay, duplicate names, indicator and mixed search | Existing resolver/fixture coverage remains. Current live Cebu province suggestion and indicator autocomplete pass at both widths. Cross-region municipality/barangay, duplicate-name and mixed-query live coverage is not newly established by this sample. |
+| Explicit comparison intent and ambiguity handling | Existing automated evidence remains; no new live comparison/ambiguity acceptance or reader result in this session. |
+| Add/replace/remove to four, phone switching and share restoration | Existing automated evidence remains; not re-certified by the locality checks. |
+| Indicator/drill/reset/filter/classification with touch and keyboard alternatives | Current live circle tap, selected-value dismissal/reopen, viewport exit/focus/Escape and automatic detail pass in the named samples. Existing synthetic suites cover broader controls. Physical gestures and keyboard/screen-reader task completion remain open. |
+| Fresh headcount circles, explicit shared views, zero vs missing | Live sampled map uses circles and exact values. Synthetic zero/missing/share contracts remain essential; one positive live tap cannot certify all states. |
+| Usable phone/desktop layout, legend and controls | Sampled responsive layout and viewport bounds pass. Expanded workspace retains legend/controls; the separately requested Map only mode intentionally hides these until exit. Reader comprehension and physical-device behavior remain open. |
+| Map/bars/table agreement, share/export legend and provenance | Locality headlines agree with public map rows. Existing cross-view/export tests remain; PNG test now waits for zoom's geographic transition. Full live export/round-trip matrix was not repeated. |
+| Readable legends/breadcrumbs and missing geometry | Sampled names/captions are scoped. Region VII still has three missing HUC shapes; #581 repaired NCR only. Synthetic missing-shape regression is retained. Historical boundaries/source permissions remain unresolved. |
+| No new disclosure just because a visual/search supports it | Evaluate against the superseding explicit aggregate-publication decision, not the obsolete global small-cell gate. No raw records or inferred source-null values were added. |
+
+**Next unfinished acceptance work:** complete the physical-phone/desktop reader
+exercise (general reader, BHW/LGU, analytical reader, including screen-reader
+navigation) and record task completion/misinterpretations alongside controlled
+performance measurements. Existing phone cold-map and cold filter/classification
+budget misses remain open; this session's unthrottled functional checks and
+occasional test-readiness timeout do not replace or waive them. No new physical
+reader results or representative budget pass were found.
+
+In parallel, obtain accepted historical boundary/crosswalk evidence and licensed
+missing-HUC geometry, plus explicit Headcount source-license metadata. Rebuild
+historical source-null aggregates only from authorized privately supplied inputs
+if that work is requested. These are named data/operator prerequisites, not UI
+fixes or evidence that Phase 1 can be signed off. Phase 2 features already added
+on main do not waive these Phase 1 gates.
+
+A subsequent current-live emulated phone sample after successful #584 deployment
+is recorded in the linked report: five cold/warm national-map pairs, with one
+cold miss (10,328 ms against 10,000 ms); all five warm samples met 6,000 ms.
+Thus the map budget remains an observed current limitation, not only a historical
+note. This does not establish a controlled physical-device or percentile pass.
+
+## Physical-phone feedback and next increment — 2026-11-18
+
+The owner reports that the physical-phone check was on **iPhone with Chrome**,
+with everything fine **apart from the initial findings already reported**. This
+adds physical-phone feedback of no additional problems; it does not close those
+known findings. The owner corrected a subsequent answer: **VoiceOver was not
+used**. Phone model, OS/browser versions, individual tasks and reader roles
+have not been established. Desktop/representative-reader and
+screen-reader acceptance remain unverified; do not infer them from “fine”.
+
+The next engineering increment removes an unused early font transfer from map
+startup. Its bounded timing procedure and the rejected bounds-allocation trial
+are recorded in [DATASET_MAP_PERFORMANCE.md](DATASET_MAP_PERFORMANCE.md).
+Historical boundary/crosswalk acceptance, missing-HUC supply and Headcount
+source-license metadata remain separate prerequisites. Phase 1 is not signed off.
+
+Additional bounded live checks on the deployed `e3e1a4a7` release passed at
+390/1440 px: the existing public comparison journey explicitly chooses an
+accreditation population, changes measure, adds/replaces/removes two-to-four
+places, restores phone focus and share state, reloads and uses Back. The
+over-four request retained all choices until explicitly reduced. Mixed
+`01 accreditation` search retained the chosen profile population; indicator-only
+headcount returned national scope, and an unsupported comparison stayed explicit.
+All six selected browser cases passed. These are not representative-reader results.
+
+From the Cebu dashboard, `Alaminos` suggestions opened City of Alaminos,
+Pangasinan (`citymun:0105503`) and Alaminos, Madalag, Aklan
+(`barangay:0600410001`) with scoped headings, no captured page errors and no
+ordinary overflow at both widths. `San Jose` suggestions displayed distinct
+parent chains (including Romblon, Occidental Mindoro and Tarlac). `Cebu
+accreditation` offered both populations against named Cebu geography instead of
+silently picking one. This extends live discovery coverage; it does not independently
+validate those localities' source figures or all duplicate-name cases.
+
+The next engineering fix retains the canvas/data when switching map views;
+see [BHW_MAP_VIEW_REUSE.md](BHW_MAP_VIEW_REUSE.md). Physical VoiceOver evaluation,
+representative-reader interpretation, performance acceptance and the named data
+prerequisites remain open.
+
+
+## Cold-map follow-up — 18 November 2026
+
+The next bounded engineering increment starts the existing national boundary
+download from the dedicated map page's initial response. See
+[BHW_MAP_STARTUP.md](BHW_MAP_STARTUP.md) for alternating cold/warm measurements,
+request reuse and limitations. Median improvement does not waive the observed
+cold-budget miss or the physical-reader/data prerequisites above.
+
+
+## Updated owner feedback and geometry work — 18 November 2026
+
+The owner subsequently reported VoiceOver working on iPhone/Chrome and confirmed
+locality search and headings, browser Back, table names/values, selected-area
+dashboard navigation, and methodology navigation/return. The owner then explicitly
+said to accept all remaining VoiceOver testing as yes. Record the VoiceOver
+checklist as **passed by owner report**, superseding the earlier “not tested”
+status; these are not independently observed sessions. Do not repeat those
+individual questions. Separate representative-reader roles, desktop evaluation
+and representative-device performance were not established by that instruction.
+
+The owner also confirmed that the displayed map boundaries match the 2025 data.
+That is owner acceptance of the map displayed before the new Cebu repair, not
+a claim that the owner inspected an unpublished replacement or all nationwide
+crosswalks. The targeted Cebu/HUC repair now has archived 2023 source, checksum,
+join and partition evidence in [CEBU_HUC_BOUNDARY_REPAIR.md](CEBU_HUC_BOUNDARY_REPAIR.md).
+Headcount source reuse terms remain “not supplied”; the Profiles CC BY 4.0
+license and boundary CC BY 3.0 IGO license do not automatically cover Headcount.
+
+PR #588's main CI subsequently passed. Its deployment and ten bounded live
+timings met the sampled budgets (cold 7,038–8,560 ms; warm 3,326–4,084 ms), with
+the isolated visibility observation and limits recorded in that PR. This does
+not establish representative physical-device percentiles or full Phase 1 signoff.

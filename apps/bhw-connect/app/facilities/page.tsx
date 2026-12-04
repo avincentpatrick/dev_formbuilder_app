@@ -86,7 +86,11 @@ export default async function FacilitiesLanding() {
               </div>
             </div>
             <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4">
-              <DownloadLinks geoLevel="national" geoCode={NATIONAL_GEO_CODE} />
+              <DownloadLinks
+                geoLevel="national"
+                geoCode={NATIONAL_GEO_CODE}
+                locationName="Philippines"
+              />
             </div>
           </section>
         </PresentationSlide>
@@ -103,7 +107,7 @@ export default async function FacilitiesLanding() {
             {children.length > 0 && (
               <p className="mt-3 border-t border-border pt-4 text-xs text-muted">
                 Drill into any region for its provinces, cities and municipalities. Sulu&apos;s
-                facilities appear under BARMM — the source names them under Region IX, and the{" "}
+                facilities appear under Region IX, as the source names them. The{" "}
                 <Link href="/facilities/methodology" className="underline hover:text-accent">
                   methodology
                 </Link>{" "}

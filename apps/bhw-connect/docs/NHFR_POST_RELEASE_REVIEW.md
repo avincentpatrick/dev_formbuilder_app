@@ -5,6 +5,9 @@ Reviewed 2026-12-04 after the barangay explorer release in PR #643. This follows
 coordinates remain optional; representative barangay points are sufficient for
 the current explorer.
 
+Follow-up implementation: [snapshot-specific facility records](NHFR_SNAPSHOT_RECORDS.md)
+documents the read contract and return-to-list behavior for the next increment.
+
 ## Live review
 
 Read-only checks used the public `https://iconnect.com.de/bhw-connect` pages and

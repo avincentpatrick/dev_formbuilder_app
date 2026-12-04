@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { exploreFacilities, type ExplorationInput } from "@/lib/facilities/exploration";
 import { pointRadius } from "@/lib/geo/facility-points";
@@ -21,6 +22,7 @@ export function BarangayExplorer({
   query: string;
   areaHref: string;
 }) {
+  const router = useRouter();
   const [types, setTypes] = useState<string[]>([]);
   const [ownership, setOwnership] = useState("");
   const [selected, setSelected] = useState("");
@@ -114,6 +116,8 @@ export function BarangayExplorer({
               setSearch("");
               setPage(0);
               setOrder("name");
+              // The list search lives in the URL, independently of the section's state.
+              if (query) router.push(areaHref, { scroll: false });
             }}
           >
             Reset map and list filters

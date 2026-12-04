@@ -5,6 +5,9 @@ with the available barangay data. Exact facility coordinates are optional future
 work, not a dependency. Planning PR #642 remains unmerged; this implementation
 uses a separate branch from main.
 
+Follow-up: [live review, reset correction and profile readiness](NHFR_POST_RELEASE_REVIEW.md)
+records the 2026-12-04 reassessment and next increment.
+
 ## Delivered increments
 
 1. Complete facility retrieval: deterministic facility-code pagination with exact

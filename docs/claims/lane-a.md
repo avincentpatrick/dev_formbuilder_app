@@ -16,6 +16,56 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M263`, `R-1edd6482`, `R-56c2127b`, `R-480b2be5`, `R-9121ee82` and `R-87e4c955`: two flaky tests made deterministic, the drag handle's dots drawn heavier in the design system, the Preview scrolling while a question is dragged near its edge, and no jump when a drag begins in a stepped Preview (m263-drag-polish-and-two-flakes)
+
+Taken 2026-12-05, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-compressed-clock-of-3b1108f5-3480-492c-9a65-a77e1f5d3c7c.md`); the user chose all five rows as one PR when asked.
+Branch `m263-drag-polish-and-two-flakes`, cut from origin/main at `64f4796a`, PR into main, held green for a merge point (`D137`) and merged last, after #656.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M263`, not the `M255` `state.php` prints:** `M255`–`M262` are this file's HELD headings (PRs #647–#656), and `state.php` reads RELEASED headings only (`R-75b15e4a`). Merged PR titles agree on `M254` as the highest released.
+Rows, the five ready rows of the during-testing tier after `M262`'s (rows 48–52 of the line), none closed by a held PR, none needing input from the user, and none editing a file any held branch edits (the 20 held branches' `git diff --name-only origin/main...origin/<branch>`, 1,313 entries, 554 files; closures from each branch's own `docs/pipeline.md`). Grouped under `D13`/`D15`: no file is edited for two rows, and one row touches a hub (`icons.ts`, `R-56c2127b`):
+- `R-1edd6482`, *"`forms-folders-axe.spec.ts`'s empty-folder case fails about one run in six locally …"*
+- `R-56c2127b`, *"The design system's `grip` icon draws six dots about one pixel across at its small size."*
+- `R-480b2be5`, *"A question dragged in the Preview does not scroll the pane when the pointer nears its edge."*
+- `R-9121ee82`, *"The page shifts about 24px when a drag begins in a stepped Preview."*
+- `R-87e4c955`, *"`SubmissionPdfRendererTest`'s all-hidden case fails whenever the random reference reads `…X-1…`, about one run in a thousand."*
+
+Skipped ready rows above them: rows 1–47 as `M262`'s claim lists them, then `R-f8893952` and `R-565abf19` (held #656).
+
+### Evidence verified
+- `R-1edd6482`: the empty-folder case selects *Archive (0)* and asserts the heading with Playwright's default 5 s; the filtered-folder case waits on `toHaveURL(/[?&]folder=/)` first; `playwright.config.ts` sets no `expect` timeout, so both waits are 5 s — **held.**
+- `R-56c2127b`: `icons.ts` draws `grip` as six zero-length strokes (`M9 6h.01 …`), `Icon.vue` strokes every path at 1.5 in a 24-unit box (16px at `sm`); `ScopeTree.vue` draws it at `sm`, and the scopes page's Move button through `MdsButton`'s `iconLeft` (`sm` for its default size); `BuilderCanvas.vue` and `PreviewRuntime.vue` each set `stroke-width: 3` on their own grip's svg — **held.** Those are the five uses, and there are no others in `resources/` or the design system.
+- `R-480b2be5`: `usePreviewReorder.ts`'s pointer path reads the place under the pointer and never scrolls; its only `scrollIntoView` is the keyboard step's; `.builder-preview` (`PreviewPane.vue`) is the pane's own scroll container (`overflow-y: auto`), and `getRoot()` returns it — **held.**
+- `R-9121ee82`: while a question moves, `PreviewStepStrip.vue` swaps the segmented control for `.preview__strip-drop`, a column of a "Move to the end of:" paragraph above the list of pages — **held** (the 24px is measured in the build).
+- `R-87e4c955`: the all-hidden case seeds the hidden answer `X-1` and asserts it is absent from the HTML, and the PDF prints `SubmissionReference::format()` of a random eight-character reference over `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, split 4-4 by a hyphen — **held**, 1 in 1,024 per run.
+
+### Premise verified
+- `R-1edd6482`: *"the select navigates through Inertia"* — **held, and it decides the remedy:** Inertia 3.6.0 (`@inertiajs/core`) pushes history only after the response has resolved and the page component is set, so the URL changes when the slow answer arrives, not when the select fires.
+- `R-56c2127b`: *"the builder's grip now thickens its own stroke"* — **held** in both builder files, which held PRs edit (#649 `BuilderCanvas.vue`; #626, #631 `PreviewRuntime.vue`), so this increment leaves them alone. A design-system weight of 3 for the grip computes the same 3 there.
+- `R-480b2be5`: *"Structure's drag has the same gap"* — **held**: `useCanvasReorder.ts` has no scroll either. It is a hub, and `icons.ts` already takes this batch's one hub, so Structure's half is filed as its own row and the helper is written to be shared. The "pointer-drag core is written twice" row stays open.
+- `R-9121ee82`: `usePreviewReorder.test.ts` counts `[data-preview-drop-strip] li`, so the hint must not become a list item, or this row would edit `R-480b2be5`'s test file. `clipped-node-containment.test.ts` scans this tree, so the fix takes no `position` rule.
+- `R-87e4c955`: *"the assertion can only see the answer"* once the value cannot occur in a reference — **held**: a lowercase or underscored value cannot, the alphabet being uppercase and digits. **The row is a floor:** `tests/` has no other absence assertion on a short uppercase value in anything that prints a reference (swept `not->toContain('…')` on 1–6 uppercase/digit characters: the rest are SQL, alphabets, policy commands and log text).
+
+### Remedy verdict
+- `R-1edd6482`: the prescribed *"wait for the URL to carry `folder=`"* is **wrong in its mechanism on its own**: it waits on the same slow answer within the same 5 s. With the repository's own budget for an Inertia visit (`{ timeout: 30_000 }`, as `analytics-axe.spec.ts` and the builder helpers use) it works. To be measured by holding the folder visit back 6 s with `page.route`: red on the old code, green on the new.
+- `R-56c2127b`: *"a heavier glyph in the design system, checked on every use"* — works, as a per-icon stroke weight (`grip: 3`) rather than a new path, so the two builder grips that already stroke at 3 are unchanged.
+- `R-480b2be5`: none prescribed beyond scrolling the pane; an edge-band auto-scroll in a shared helper is implementable.
+- `R-9121ee82`: *"the hint beside the pages, or reserved space"* — the first, measured in a browser before the test is written.
+- `R-87e4c955`: *"a hidden value no reference can contain"* — works; the case also pins a worst-case reference so it is deterministic in both directions.
+
+Files: `tests/e2e/forms-folders-axe.spec.ts`; `packages/design-system/src/components/Icon/icons.ts`, `packages/design-system/src/components/Icon/Icon.vue`, `packages/design-system/src/components/Icon/Icon.test.ts` (new); `resources/js/components/builder/dragAutoScroll.ts` (new), `resources/js/components/builder/dragAutoScroll.test.ts` (new), `resources/js/components/builder/usePreviewReorder.ts`, `resources/js/components/builder/usePreviewReorder.test.ts`, `tests/e2e/builder-preview-drag-scroll.spec.ts` (new); `resources/js/components/builder/PreviewStepStrip.vue`, `resources/js/components/builder/PreviewStepStrip.test.ts`, `tests/e2e/builder-preview-strip-height.spec.ts` (new); `tests/Feature/Submissions/SubmissionPdfRendererTest.php`; and the close-out's `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off), this file.
+Shared artefacts taken: `docs/ux/design-system-reference.md` (the Icon appendix's *Drawing* line only; held #626 and #631 edit §3.0 and §3.2), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only), and the top-level `tests/e2e/*.spec.ts` named above.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace (no migration, no ADR).
+Prediction:
+- Each new case is red first and green after; each mutant through `scripts/mutate.php` is caught by its own case.
+- Vitest and Pest touched files green in the container; the existing preview-reorder cases stay green beside the auto-scroll (their pointer sits outside the pane's mocked rect).
+- The builder's grips compute `stroke-width: 3` before and after; ScopeTree's and the Move button's go from 1.5 to 3.
+- Host gates green; PHPStan cannot move (no `app`, `database` or `routes` file in the diff).
+- CI green with real step counts.
+- **The one I most expect to be wrong: `R-9121ee82`'s "equal within 1px".** The drop items and the compact segments are drawn by different rules, and the narrowest width may wrap the hint and the pages onto two lines.
+
+---
+
 ## HELD — `M262`, `R-f8893952` and `R-565abf19`: a question saved to the library keeps its layout, and the CSV/XLSX export lists responses in the order they were sent, read from one snapshot (m262-library-appearance-export-order) — BUILT AND HELD: PR #656, CI 47401416176 every job green with real step counts, Boundary 47401416130 green
 
 **BUILT AND HELD (2026-12-05): PR #656, cut from main, held for the next merge point and merged last, after #653.**

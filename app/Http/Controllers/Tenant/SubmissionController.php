@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Submissions\EncodeSubmissionRequest;
 use App\Models\Form;
 use App\Models\FormVersion;
+use App\Models\Submission;
 use App\Models\User;
 use App\Policies\SubmissionPolicy;
 use App\Services\Submissions\ClientUuidResolver;
@@ -111,17 +112,14 @@ final class SubmissionController extends Controller
         // leaves a head row on v1 with an answer row on v2 — a mismatch nothing rejects, which surfaces months
         // later as a wrong PDF or a wrong export column. The guest channel avoids this only by accident of its
         // version coming from the share token, which happens to be the draft's.
-        $version = $draft === null
-            ? $this->publishedVersion($form)
-            : FormVersion::query()->whereKey($draft->form_version_id)->firstOrFail();
+        // And the AUTHOR is the draft's own when a colleague finishes it (`D119` A): see {@see self::target()}.
+        [$version, $respondentUserId] = $this->target($form, $draft, $user);
 
         $payload = new SubmissionPayload(
             version: $version,
             answers: $answers,
             source: SubmissionSource::Manual,
-            // The draft keeps its author when a colleague finishes it (`D119` A), and the draft service's own
-            // resolve looks for that author. A new submission is the keyer's.
-            respondentUserId: $draft !== null ? $draft->respondent_user_id : $user->id,
+            respondentUserId: $respondentUserId,
             clientSubmissionUuid: $uuid,
             // Increment P3a — consumed only by the draft branch below (saveDraft's update path); the
             // pipeline's submit() ignores both, so setting them here is safe for either branch.
@@ -193,6 +191,23 @@ final class SubmissionController extends Controller
      * published before either route is reached, so a missing version here is an invariant violation (404
      * rather than a silent null into the pipeline).
      */
+    /**
+     * M264 (`R-ae57cf6f`, `D119` A) — the version and the author a submit writes. Finishing a draft writes the
+     * draft's own pinned version and keeps its own author, so a colleague who finishes it never becomes its
+     * respondent, and the draft service's own resolve finds the same row. A new submission is the form's published
+     * version, keyed by the caller. Here rather than inline because `store()` sits at the controller gate's limit.
+     *
+     * @return array{FormVersion, ?string}
+     */
+    private function target(Form $form, ?Submission $draft, User $user): array
+    {
+        if ($draft === null) {
+            return [$this->publishedVersion($form), $user->id];
+        }
+
+        return [FormVersion::query()->whereKey($draft->form_version_id)->firstOrFail(), $draft->respondent_user_id];
+    }
+
     private function publishedVersion(Form $form): FormVersion
     {
         abort_if($form->current_published_version_id === null, 404);

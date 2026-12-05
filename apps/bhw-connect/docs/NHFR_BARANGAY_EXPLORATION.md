@@ -51,6 +51,28 @@ records the 2026-12-04 reassessment and next increment.
 - Both catalog and legacy municipality routes use the same reader/component/export
   model. No new schema, data load, external basemap or deployment setting is required.
 
+## Export ownership headings
+
+Facility CSV/XLSX data keeps the `Ownership` column for each record. Export
+metadata uses `Ownership filter` for the selected filter (or `All ownership`).
+This prevents CSV parsers using header names from overwriting a record's ownership
+with the selection label. The metadata label is shared by both table CSVs, the
+XLSX About sheet and map-download descriptions.
+
+Compatibility: metadata previously used `Ownership`; consumers that read the
+filter by name must switch to `Ownership filter`. Record columns and their order,
+metadata positions and values, filenames, query parameters and filtering semantics
+are unchanged. The facility CSV still starts with its six original data columns.
+A zero-result CSV retains a metadata-only row with blank record fields; XLSX keeps
+only the data header and a populated About sheet. Do not count that CSV metadata
+row as a facility. Consumers of historical exports with duplicate headers should
+read the first six columns by position; an object parser may already have discarded
+the original ownership value.
+
+Regression tests parse actual CSVs into objects and load actual XLSX workbooks,
+using mixed ownership, an explicit filter and an empty filtered search. They also
+check unique barangay CSV headings and retain the existing formula-escaping test.
+
 ## Deferred
 
 Exact facility coordinates, cross-snapshot identity and full facility profiles,

@@ -50,13 +50,12 @@ review's live observations describe the site before those small changes.
    or source discrepancies privately with the snapshot and full code. Neither
    needs to deploy or change server settings for this review. A present-day change
    is not automatically a correction to a historical snapshot.
-2. **Export column clarity.** Before expanding downloads, assess the exploration
-   CSV's duplicate `Ownership` headers: one is a record field and one describes
-   the selected filter. Object-based CSV parsers can overwrite the record value
-   with the filter label. Prefer explicit scope-column names, document compatibility,
-   and verify CSV/XLSX consumers with synthetic differing ownership/filter values.
-   This was identified while preparing the read-only check; the verification script
-   read the record columns by position. No export format change is included here.
+2. **Export column clarity — follow-up implemented.** The exploration
+   CSV had duplicate `Ownership` headers: one was a record field and one described
+   the selected filter. Metadata now uses `Ownership filter`; the record column
+   remains `Ownership`. See [export compatibility and verification](NHFR_BARANGAY_EXPLORATION.md#export-ownership-headings).
+   The follow-up PR records its release status. This was identified while preparing
+   the read-only check; that earlier verification read record columns by position.
 3. **History only when source evidence exists.** A second accepted snapshot,
    immutable import manifest, corrected-release policy and explicit code-reuse
    review are prerequisites. Follow the identity limits in
@@ -73,7 +72,7 @@ because the current navigation review found no blocker.
 > Read apps/bhw-connect/AGENTS.md and the linked working rules, then this review.
 > Check current main and release status. Preserve the delivered map/list/record
 > contracts and leave PR #642 unmerged. First address concrete owner feedback if
-> available; otherwise assess the duplicate exploration-export scope headings as
-> the next small increment. Keep real source records out of git and use synthetic
-> examples for export tests. Exact coordinates and historical profiles remain
+> available. The export ownership-heading fix is implemented; check its release
+> receipt before proposing further export changes. Keep real source records out of
+> git and use synthetic examples for tests. Exact coordinates and historical profiles remain
 > deferred. Report which behavior was actually verified live.

@@ -1,4 +1,6 @@
 import { expect, it, vi } from "vitest";
+import { parse } from "csv-parse/sync";
+import ExcelJS from "exceljs";
 import { GET } from "./route";
 const mock = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock("@/lib/db/nhfr-exploration", () => ({ getNhfrExploration: mock.read }));
@@ -27,6 +29,71 @@ const input = {
   ],
   centroids: [["b1", [120, 14]]],
 };
+it.each([
+  { scope: "", ownership: "All ownership", records: ["Government", "Private"] },
+  { scope: "&ownership=Government", ownership: "Government", records: ["Government"] },
+  { scope: "&ownership=Private&search=no-match", ownership: "Private", records: [] },
+])(
+  "keeps facility ownership separate from export scope ($scope)",
+  async ({ scope, ownership, records }) => {
+    mock.read.mockResolvedValue({
+      ...input,
+      expected: 2,
+      facilities: [
+        input.facilities[0],
+        { ...input.facilities[0], facilityCode: "f2", ownershipMajor: "Private" },
+      ],
+    });
+    const csv = await GET(
+      new Request(`http://localhost/?code=0102801&format=csv&table=facilities${scope}`),
+    );
+    expect(csv.status).toBe(200);
+    const text = await csv.text();
+    const raw = parse(text, { bom: true });
+    expect(new Set(raw[0]).size).toBe(raw[0].length);
+    expect(raw[0].slice(0, 6)).toEqual([
+      "Facility code",
+      "Facility",
+      "Type",
+      "Ownership",
+      "Barangay",
+      "Barangay code",
+    ]);
+    const parsed = parse<Record<string, string>>(text, { bom: true, columns: true });
+    expect(parsed.filter((r) => r["Facility code"]).map((r) => r.Ownership)).toEqual(records);
+    expect(parsed.every((r) => r["Ownership filter"] === ownership)).toBe(true);
+    if (!records.length) expect(parsed).toHaveLength(1); // Metadata-only zero-result row.
+
+    const xlsx = await GET(
+      new Request(`http://localhost/?code=0102801&format=xlsx&table=facilities${scope}`),
+    );
+    expect(xlsx.status).toBe(200);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(await xlsx.arrayBuffer());
+    const sheet = book.getWorksheet("facilities")!;
+    expect(sheet.getRow(1).getCell(4).value).toBe("Ownership");
+    expect(sheet.rowCount).toBe(records.length + 1);
+    expect(records.map((_, i) => sheet.getRow(i + 2).getCell(4).value)).toEqual(records);
+    const about = new Map<string, unknown>();
+    book
+      .getWorksheet("About")!
+      .eachRow((r) => about.set(String(r.getCell(1).value), r.getCell(2).value));
+    expect(about.get("Ownership filter")).toBe(ownership);
+    expect(about.has("Ownership")).toBe(false);
+    expect(about.get("Snapshot")).toBe("September 2026");
+  },
+);
+
+it("uses unique scope headers for barangay CSVs too", async () => {
+  mock.read.mockResolvedValue(input);
+  const response = await GET(
+    new Request("http://localhost/?code=0102801&format=csv&table=barangays"),
+  );
+  const rows = parse(await response.text(), { bom: true });
+  expect(new Set(rows[0]).size).toBe(rows[0].length);
+  expect(rows[0]).toContain("Ownership filter");
+  expect(rows[0]).not.toContain("Ownership");
+});
 it("generates real selected-map PNG/SVG/PDF/PPTX and complete CSV/XLSX tables", async () => {
   mock.read.mockResolvedValue(input);
   for (const format of ["png", "svg", "pdf", "pptx", "csv", "xlsx"]) {

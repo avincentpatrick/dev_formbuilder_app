@@ -16,6 +16,121 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M264`, `R-cfd7be6b`, `R-82eda4dc`, `R-f789ed9c`, `R-a3a9c9cb`, `R-42d2d9e8`, `R-463a1768` and `R-ae57cf6f`: a gate names every table without `tenant_id`, a Signature can be typed, a narrowed rule is marked, a PDF test stops minding the clock, Send test renews access first, a PDF asked for twice is made once, and a colleague can save into a draft (m264-typed-signature-and-six-rows)
+
+Taken 2026-12-05, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-steady-waterfall-of-3df1fb16-2448-49fa-972b-4d0e8d42eda1.md`). The user chose all seven rows as one PR, and a bundled handwriting font for the typed signature, when asked.
+Branch `m264-typed-signature-and-six-rows`, cut from origin/main at `cdb4bc22`, PR into main, held green for a merge point (`D137`) and merged last, after #657.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M264`, not the `M255` `state.php` prints:** `M255`–`M263` are this file's HELD headings (PRs #647–#657), and `state.php` reads RELEASED headings only (`R-75b15e4a`). Merged PR titles agree on `M254` as the highest released.
+Rows: the seven ready rows of the during-testing tier after `M263`'s (rows 61, 62, 65, 69, 78, 85 and 90 of the line) that no held PR closes, that need no input from the user, and whose remedy edits no file any held branch edits (the 21 held branches' `git diff --name-only origin/main...origin/<branch>`, 566 files; closures from each branch's own `docs/pipeline.md`). Grouped under `D13`/`D15`/`D235`: no file is edited for two rows, and none touches a hub.
+- `R-cfd7be6b`, *"ADR-0002 says CI enforces that every table not on its exemption list is tenant-scoped; CI checks only tables that carry `tenant_id`."*
+- `R-82eda4dc`, *"A Signature can only be drawn; a person who cannot draw with a pointer — a keyboard or screen-reader user — cannot sign."*
+- `R-f789ed9c`, *"A narrowed constraint is breaking-but-permitted in the versioning design, and nothing detects it."*
+- `R-a3a9c9cb`, *"`pdf-supersede-test-minute-flake` — `GeneratePdfJobTest`'s supersede case fails when its two renders fall in different minutes …"*
+- `R-42d2d9e8`, *"A connector test send has no token pre-flight."*
+- `R-463a1768`, *"A PDF export request can be made twice, producing two jobs, two stored files, two emails and two charges against the storage quota."*
+- `R-ae57cf6f`, *"A staff member who continues a colleague's draft on the encoding page has every autosave refused, and saving stops for good."*
+
+Skipped ready rows above and between them:
+- Rows 1–52 of the line: as `M262`'s and `M263`'s claims list them.
+- Closed by a held PR: `R-d37a38f9` (#625), `R-bb470c3a` (#580), `R-ffd10da2` (#631).
+- Their remedy edits a held file:
+  - `R-6e807a0e`: `StructuralValidationGate` and both engines.
+  - `R-6ba88492`: `EncodeFormPresenter`, `Encode.vue` and `routes/tenant.php`.
+  - `R-5ec49f06`: `ExpressionValidationGate` and `ConfigPanel.vue`.
+  - `R-f4e06110`: `StepGraphInspector`.
+  - `R-80a26ecb` and `R-c376b217`: `ConfigPanel.vue`.
+  - `R-ebe4f09c` and `R-92a5855c`: `XlsformExporter`.
+  - `R-2b8537a5`: `useBuilderStore.ts`.
+  - `R-8e4acd2d` and `R-fcf291fe`: `RestoreService`, `XlsformImporter` and `FormService`.
+  - `R-92cc81d2` and `R-49337f53`: `VersionComparison`.
+  - `R-ef72bb36`: `technical-architecture.md`.
+  - `R-ef0d47d7`: `integrationsClient.ts`.
+  - `R-ed2858db` and `R-2b908081`: the explorer.
+  - `R-bee5a083` and `R-90f16b17`: `openapi.json`.
+  - `R-ce065a92`: the threat model.
+  - `R-40b3ed2f`: the outbox #625 rewrites, and a paired file in `lane-b.md`.
+  - `R-c1f90d7a`: `condition-model.ts` and `SemanticValidator`.
+  - `R-2fd13ef2`: `routes/api.php`.
+  - `R-20c53379`: `BuilderCanvas.vue`.
+  - `R-fe51ffd0`: `Submission.php`.
+- `R-39367d38` is the box's `.env` and rides #645's window. `R-21e88dd1` is a programme, not a row's work.
+- **Not verified, and the next increment's first two to check:**
+  - `R-809a5a95`: `LinkedChoiceService` and `ChoiceFilterEditor.vue` are not held, but whether its "a response being edited still shows its own choice" half reaches the answer-edit paths #625 rewrites is unmeasured.
+  - `R-db28b120`: its hosts are the held `ConfigPanel.vue` and `Encode.vue`, but its reads may live in specs alone.
+
+  Neither is added here: the user chose these seven.
+
+### Evidence verified
+- `R-cfd7be6b`:
+  - ADR-0002 D1's exemption list ends *"Every table not on this exemption list is assumed tenant-scoped by default, and CI enforces that assumption (see D6)"* — **held.**
+  - `TenantTableClassificationDriftTest` enumerates `information_schema.columns … column_name = 'tenant_id'`, and `migration-lint.php` skips any migration that declares no `tenant_id` — **held.**
+  - Thirteen public tables carry no `tenant_id` and appear on no list a gate reads, `releases` and `psgc_places` among them.
+- `R-82eda4dc`: `SignaturePad.vue`'s canvas has `role="img"`, no `tabindex` and no key handler, and draws on pointer events only. Its save requires `hasInk(strokes)`, and its own header says *"a typed alternative is filed (M187)"* — **held.**
+- `R-f789ed9c`: `SchemaChangeClassifier::breakingCodeOf()` knows `TYPE`, `REQUIRED` and `INDEXING`, and `shape()` carries no validations. §5 of `form-versioning-schema-migration.md` lists *"narrowing a constraint"* as breaking-but-permitted and records the gap itself — **held.**
+- `R-a3a9c9cb`: the supersede case compares the storage gauge after the second render with the gauge after the first. The renderer prints `Carbon::now()->toDayDateTimeString()` — **held.**
+- `R-42d2d9e8`: `ConnectionRuleController::test()` checks only that the grant is active, and `ConnectorTester::send()` calls the adapter's `deliver()` with no refresh check — **held.** Google classifies a 401 as *"Google refused the write."*
+- `R-463a1768`: `SubmissionPdfRequestService::queue()` meters, audits and dispatches with no de-duplication, and `GeneratePdfJob` has no uniqueness — **held.**
+- `R-ae57cf6f`: `SubmissionPolicy::promote()` has no author check, and the inbox offers "Continue this draft" through it. `SubmissionDraftController` resolves the uuid through `ClientUuidResolver::resolve()` scoped to the current user and answers 409 `submission_uuid_claimed`, which `useServerAutosave.ts` treats as terminal. `EncodeDraftTest` pins the refusal — **held.**
+
+### Premise verified
+- `R-cfd7be6b`:
+  - *"passes every gate without being named anywhere"* — **held**, and wider than the row says. `skeleton_probes` is named nowhere at all, and `platform_api_tokens` only in its own migration.
+  - The fix must not use `migration-lint.php`'s `EXEMPT_TABLES`, which by convention holds tables that carry a tenant id (`plans`' docblock). So the new list is its own.
+  - ADR-0002 D6's *"the migration linter separately fails …"* is a second copy of the overclaim. So are `docs/testing-strategy.md`, `docs/erd.md` (whose list is also wrong) and `docs/multi-tenancy-rbac-design.md`.
+  - No held branch creates a table without `tenant_id` (#589's glossary table carries one).
+- `R-82eda4dc`:
+  - *"the pad"* is one component on every surface: the encode page, the public form (`FieldControl` imports `FieldInput`) and the Preview all reach `SignaturePad.vue` through `FieldInput.vue` — **held**, so the typed choice lives inside the pad and edits no held file.
+  - *"the response recording that it was typed"* fits the attachment's file name, which the server keeps as the answer's `name`. A flag in the answer would be dropped by `StructuralAnswerNormalizer`.
+  - No handwriting face ships. `docs/ux/exceptions-log.md` entry #5 says any future webfont needs its own entry.
+- `R-f789ed9c`:
+  - *"so publish and Compare agree"* — **held, and the Compare half needs no edit**: `VersionComparison::normalise()` already carries `validations` into `breakingCodeOf()`.
+  - The codes reach words in `breakingChange()` and in `version-compare.ts`'s `BREAKING_WORDS`. An unknown code drops out of both silently.
+  - #568's word and choice limits live in `config`, not in rule rows, so this rule cannot see them until #568 merges.
+- `R-a3a9c9cb`: the case creates exactly one attachment, so the gauge after the second render is that row's `size_bytes`. The same file's "charges only the DELTA" case compares a second render's size with the first, so it is a second copy of the flake.
+- `R-42d2d9e8`:
+  - The directories' pre-flight is `ConnectionTokenRefresher::handOffIfDue()` and `handOffAfterRejection()`, public.
+  - Held #652 changes neither signature, so this edits no held file.
+- `R-463a1768`: **the row overstates itself.**
+  - With one worker, the job's `updateOrCreate` and its delta charge leave one stored file and one charge.
+  - What doubles is the render, the email, the notification, the audit and the meter.
+  - A double click cannot reach it: `MdsButton` swallows clicks while loading. A second click after the toast, a second tab or a colleague can.
+- `R-ae57cf6f`:
+  - `D119` A — **held**: a permitted colleague saves into the draft, which keeps its author.
+  - The row understates itself: the encode page's Submit has the same scoped lookup (`SubmissionController::store()`, then `SubmissionPipeline`), so a colleague cannot finish the draft either.
+  - Row-level security does not scope drafts by user, so the author check is the application's alone.
+
+### Remedy verdict
+- `R-cfd7be6b`: *"a gate … or the ADR's sentence corrected"* — the gate. ADR-0002 is held by #653, and the gate makes its sentence true. To be proved red by an entry removed and by a stale name added.
+- `R-82eda4dc`: *"a 'Type your name instead' choice that draws the typed name … in a handwriting-style face and saves it the same way"* — works. It uses Caveat (OFL), imported `?inline` so it rides the pad's lazy chunk offline, and is saved as `signature-typed.png`. To be measured before the test: whether each page's CSP lets a `data:` font load.
+- `R-f789ed9c`: *"a per-rule-type comparison of the old and new limit"* — works for `min_length`, `max_length`, `min_value` and `max_value` standing alone. Adding a rule stays non-breaking, by §5's own table; an any-group bound is not absolute; `pattern`, expression and cross-field rules have no order.
+- `R-a3a9c9cb`: *"assert the gauge equals the surviving row's `size_bytes`"* — works. The DELTA case pins the clock instead, because its arithmetic needs the first size. To be proved by a throwaway minute's travel between the renders.
+- `R-42d2d9e8`: none prescribed beyond a pre-flight. The directories' shape works: hand off when due, and on a rejection re-read and retry once, else hand off.
+- `R-463a1768`: none prescribed. A `Cache::add` per submission and requester at the top of `queue()` works, before the meter, the audit and the dispatch, and the job clears it when it ends. `ShouldBeUnique` alone would still meter and audit the duplicate.
+- `R-ae57cf6f`: `D119` A. A staff lookup that returns the draft to its author or to anyone passing `promote`, with the payload carrying the draft's own author, so the service's second lookup finds the same row.
+
+Files:
+- `R-cfd7be6b`: `app/Support/Tenancy/NonTenantTables.php` (new), `tests/Feature/Tenancy/NonTenantTableExemptionTest.php` (new), `docs/adr/0002-multi-tenancy-shared-db-rls.md` (§D6's sentence only), `docs/testing-strategy.md`, `docs/erd.md`, `docs/multi-tenancy-rbac-design.md`.
+- `R-82eda4dc`: `resources/js/components/submissions/SignaturePad.vue`, `resources/js/components/submissions/signature-canvas.ts`, `resources/js/components/submissions/fonts/` (new: the woff2 and its `OFL.txt`), `resources/js/components/submissions/SignaturePad.test.ts`, `resources/js/components/submissions/signature-canvas.test.ts` (new), `tests/e2e/signature-typed.spec.ts` (new), `resources/js/components/builder/MediaEditor.vue`, `docs/ux/exceptions-log.md`.
+- `R-f789ed9c`: `app/Services/Forms/SchemaChangeClassifier.php`, `app/Services/Forms/SchemaChangeClassification.php`, `app/Services/Forms/PublishService.php` (eager load, if measured to need it), `resources/js/Pages/forms/version-compare.ts`, its tests, `tests/Feature/Forms/SchemaChangeClassifierTest.php`, `VersionCompareRouteTest.php`, a new mirror test, `docs/form-versioning-schema-migration.md`.
+- `R-a3a9c9cb`: `tests/Feature/Submissions/GeneratePdfJobTest.php`.
+- `R-42d2d9e8`: `app/Services/Connectors/ConnectorTester.php`, `resources/js/components/webhooks/TestResultModal.vue`, `tests/Feature/Connectors/ConnectorTestSendPreflightTest.php` (new).
+- `R-463a1768`: `app/Services/Submissions/SubmissionPdfRequestService.php`, `app/Http/Controllers/Tenant/SubmissionInboxController.php`, `app/Jobs/Submissions/GeneratePdfJob.php`, `tests/Feature/Submissions/PdfRequestOnceTest.php` (new).
+- `R-ae57cf6f`: `app/Services/Submissions/ClientUuidResolver.php`, `app/Http/Controllers/Tenant/SubmissionDraftController.php`, `app/Http/Controllers/Tenant/SubmissionController.php`, `tests/Feature/Submissions/EncodeDraftTest.php`.
+- The close-out's `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off), and this file.
+
+Shared artefacts taken: `docs/adr/0002-multi-tenancy-shared-db-rls.md` (§D6's linter sentence only; held #653 edits D3's Object-storage row), `docs/testing-strategy.md`, `docs/erd.md`, `docs/multi-tenancy-rbac-design.md`, `docs/form-versioning-schema-migration.md` (§5's gap note), `docs/ux/exceptions-log.md` (a new entry), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only), and `tests/e2e/signature-typed.spec.ts`.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace (no migration, no ADR). Exceptions entry #16, as `state.php` reads it.
+Prediction:
+- Each new case is red first and green after, and each mutant is caught by its own case.
+- Pest and Vitest touched files green in the container. PHPStan moves by nothing new (it scans `app`, which changes).
+- Host gates green, and CI green with real step counts.
+- `ClientUuidScopeTest`'s count of uuid lookups holds with the staff lookup sharing the base query.
+- **The one I most expect to be wrong: the typed signature's font.** Either a page's CSP refuses a `data:` font, or `?inline` does not keep it in the pad's chunk, or the canvas draws before the face is ready on the first try.
+
+---
+
 ## HELD — `M263`, `R-1edd6482`, `R-56c2127b`, `R-480b2be5`, `R-9121ee82` and `R-87e4c955`: two flaky tests made deterministic, the drag handle's dots drawn heavier in the design system, the Preview scrolling while a question is dragged near its edge, and no jump when a drag begins in a stepped Preview (m263-drag-polish-and-two-flakes) — BUILT AND HELD: PR #657, CI 47473989710 every job green with real step counts, Boundary 47473989155 green
 
 **BUILT AND HELD (2026-12-05): PR #657, cut from main, held for the next merge point and merged last, after #656.**

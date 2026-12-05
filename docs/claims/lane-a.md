@@ -16,7 +16,76 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M263`, `R-1edd6482`, `R-56c2127b`, `R-480b2be5`, `R-9121ee82` and `R-87e4c955`: two flaky tests made deterministic, the drag handle's dots drawn heavier in the design system, the Preview scrolling while a question is dragged near its edge, and no jump when a drag begins in a stepped Preview (m263-drag-polish-and-two-flakes)
+## HELD — `M263`, `R-1edd6482`, `R-56c2127b`, `R-480b2be5`, `R-9121ee82` and `R-87e4c955`: two flaky tests made deterministic, the drag handle's dots drawn heavier in the design system, the Preview scrolling while a question is dragged near its edge, and no jump when a drag begins in a stepped Preview (m263-drag-polish-and-two-flakes) — BUILT AND HELD: PR #657, CI 47473989710 every job green with real step counts, Boundary 47473989155 green
+
+**BUILT AND HELD (2026-12-05): PR #657, cut from main, held for the next merge point and merged last, after #656.**
+- **CI:** run 47473989710 on `5e31b737`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. E2E 930 passed, 84 skipped, none needing the retry. On CI the two new specs read exactly the numbers measured locally: the strip 46 → 70 at 375 with scrollTop 108 → 132, and 46 → 46 at 834 and 1440. They took 4–18 s a case, against 30–60 s locally. The Archived chip case was green on CI's fresh database. **Boundary:** 47473989155, green (5 steps). GitHub reads it CLEAN.
+- **Built:** every claimed file was edited except `PreviewStepStrip.test.ts`. Happy-dom lays nothing out, so that test cannot see a line, and its "a list of places" case still holds. No file outside the claim was edited. The branch did not merge main.
+  - The five rows are closed. Four rows were filed:
+    - `R-054569c5`: the Archived chip case's local timeout.
+    - `R-bf02d1b3`: the builder's two grip overrides, now dead code. Both files are in held PRs.
+    - `R-dcacc597`: Structure's and the scopes tree's drags.
+    - `R-1de9322a`: at a phone's width the strip still grows.
+  - `M161`'s preview-drag flake row got today's measurement.
+  - 0.30.4 ships with three "fixed" notes. The status bullet, the line and the hand-off were regenerated.
+- **Proved:**
+  - `R-87e4c955`: red first with the reference pinned. One mutant through `scripts/mutate.php` (the presenter printing hidden fields) was caught.
+  - `R-56c2127b`:
+    - `Icon.test.ts` was red first.
+    - Two mutants, each caught: the map emptied, and the path ignoring it.
+    - The computed `stroke-width` was read on all four uses at 1440. The scopes tree and the Move button went 1.5 → 3. Both builder grips stayed at 3.
+    - The before/after screenshots were lost, because Playwright clears `test-results` on every run. The visual check rests on the computed widths.
+  - `R-1edd6482`:
+    - With every filter visit held back 6 s by `page.route`, the case as it was and the row's idiom were both red, and the 30 s budget was green.
+    - With the budget mutated back to the default, all six visiting cases were red.
+    - Without the delay, at three widths, the filtered, empty-folder and dialog cases were 18 of 18 green.
+  - `R-480b2be5`:
+    - The three new `usePreviewReorder` cases were red first.
+    - Four Vitest mutants ran through a session harness. `scripts/mutate.php` drives Pest only, so the harness follows its rules: the token comes from a file, the sha256 must move, and the file is restored byte for byte.
+    - Each mutant was caught: no frame loop; the wrong direction; no read after a step; `finish()` leaving the scroll running.
+    - The mutants are not committed, by `M178`/`M210`'s precedent: those tests read the file, not a diff.
+  - `R-480b2be5` and `R-9121ee82` in a real browser:
+    - A throwaway branch committed and built both mutants: the hint back in a column, and the drag never scrolling.
+    - Both new specs were red on it at 834 and 1440.
+    - The branch was deleted, both files' sha256 came back, and the real assets were rebuilt.
+    - Both specs are green at three widths.
+  - In the container:
+    - Vitest on the touched files and `clipped-node-containment`: 35 of 35.
+    - `npm run type-check` and a strict `tsc` on the three specs: both clean.
+    - Pest `tests/Feature/Releases` and `SubmissionPdfRendererTest`: 33 of 33.
+  - On the host, all clean: bare Pint, `preflight --with-gates --with-pint`, `tracker-lint`, `pipeline-lint`, `citation-liveness-lint` (16, ceiling 16) and `state.php --check`.
+  - **PHPStan cannot move:** no PHP file under `app`, `database` or `routes` is in the diff. `database/data/releases.json` is JSON.
+- **How the prediction fared:**
+  - These all **held**:
+    - *"each new case red first and green after"*;
+    - *"each mutant caught"*;
+    - *"Vitest and Pest green"*;
+    - *"the existing preview-reorder cases stay green beside the auto-scroll"*;
+    - *"the builder's grips 3 before and after, ScopeTree's and the Move button's 1.5 → 3"*;
+    - *"host gates green"*;
+    - *"PHPStan cannot move"*.
+
+    *"CI green with real step counts"* also **held**.
+  - **The one I most expected to be wrong, `R-9121ee82`'s "equal within 1px", was half wrong.**
+    - It held at 834 and 1440 (46 → 46).
+    - It failed at 375. There the hint and two page names do not fit in 335px, so the strip grows 46 → 70.
+    - It is filed as `R-1de9322a`, not hidden. The spec holds the height wherever the hint shares the pages' line, and fails a wrap at any wider width.
+    - With the pane scrolled, Chrome's scroll anchoring absorbed the growth (scrollTop 108 → 132). Unscrolled, the mutant measured the question moving 24px.
+  - **Not predicted:**
+    - **The drag-scroll spec's target was wrong twice.**
+      - At the end of the scroll at 1440, the last question had gone above the pane (152 against 244). So the target became the page's end zone.
+      - Held to the end at 375, that zone also went above the pane (252 against 347).
+      - So the pointer now holds at the band's inner edge, where the pane moves about a pixel a frame, and leaves the band once the zone's centre clears both bands.
+    - **My first one-line test for the strip was wrong.** It compared tops, but the row centres its items: at 834 the hint's top was 326 and the pages' 321 on one line. It now compares centres within 2px.
+    - **Local E2E failures, none of them in what the new specs measure:**
+      - The existing preview-drag case failed once at mobile before its second press (`Element is not attached to the DOM`). That is `M161`'s row, and the measurement was added there. It passed 2 of 2 alone.
+      - The strip spec failed 2 of 9 tablet runs in the shared builder setup on the single-threaded local server. One was a 3-minute test timeout with no detail kept. The other was `saved()`'s 20 s outrun by a field add of 16.4 s followed by a save of 4.3 s, read from the trace.
+      - The Archived chip case timed out at every width against 456 archived forms (`R-054569c5`).
+    - **Harness slips:**
+      - The E2E login timed out at global setup because `public/hot` was left behind. The memory's recipe covers this, and I nearly re-derived it.
+      - The first Vitest mutant harness was aimed at the stopped node container.
+      - A note written for this record said "about 25 minutes into the run" without checking. The case was the run's fourth test, and the note was corrected before it was committed.
+
 
 Taken 2026-12-05, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-compressed-clock-of-3b1108f5-3480-492c-9a65-a77e1f5d3c7c.md`); the user chose all five rows as one PR when asked.
 Branch `m263-drag-polish-and-two-flakes`, cut from origin/main at `64f4796a`, PR into main, held green for a merge point (`D137`) and merged last, after #656.

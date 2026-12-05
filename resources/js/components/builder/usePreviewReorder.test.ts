@@ -299,3 +299,119 @@ describe('a stepped form: the pages in the strip are places to drop (M151, D105)
         expect(said(w)).toBe('Dropped Q1, at the end of 2. Later.');
     });
 });
+
+/*
+ * M263 (`R-480b2be5`) — a question held near the pane's edge scrolls it, so a place off screen can be reached without the
+ * wheel. Frames are run by hand, and the pane is given a box 400px tall and a scrollTop that stops at its end; every other
+ * element keeps the 40px slots above, so what is under the pointer is still whatever a case points at.
+ */
+let frames: FrameRequestCallback[] = [];
+
+function stubFrames(): void {
+    frames = [];
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => {
+        frames[id - 1] = () => undefined;
+    });
+}
+
+/** Run the frames queued so far, not the ones they queue. */
+function runFrame(): void {
+    const now = frames;
+    frames = [];
+    now.forEach((cb) => cb(0));
+}
+
+function scrollable(w: VueWrapper, end = 600): HTMLElement {
+    const root = w.find('.builder-preview').element as HTMLElement;
+    let top = 0;
+    Object.defineProperty(root, 'scrollTop', {
+        configurable: true,
+        get: () => top,
+        set: (v: number) => {
+            top = Math.max(0, Math.min(v, end));
+        },
+    });
+    vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 400, height: 400, left: 0, right: 300, width: 300, x: 0, y: 0 } as DOMRect);
+
+    return root;
+}
+
+describe('a question dragged near the edge of the preview (M263, R-480b2be5)', () => {
+    it('scrolls the pane while the pointer is held at its bottom edge, and drops where the held pointer ends up', async () => {
+        stubFrames();
+        const { wrapper: w } = pane();
+        await flushPromises();
+        const root = scrollable(w);
+        pointAt(section(w, 'visit'));
+
+        pointer(grip(w, 'q1'), 'pointerdown', 20);
+        pointer(window, 'pointermove', 395);
+        await flushPromises();
+        expect(root.scrollTop).toBe(0);
+
+        runFrame();
+        const first = root.scrollTop;
+        expect(first).toBeGreaterThan(0);
+
+        // The pointer has not moved, but the pane has: the next frame reads what is under it again.
+        pointAt(section(w, 'later'));
+        runFrame();
+        expect(root.scrollTop).toBeGreaterThan(first);
+        await flushPromises();
+        expect(w.find('[data-preview-field="q4"]').classes()).toContain('preview__row--drop-after');
+
+        pointer(window, 'pointerup', 395);
+        await flushPromises();
+        expect(shown(w)).toEqual(['visit:q2,q3', 'later:q4,q1']);
+
+        // Dropped: nothing scrolls any more.
+        const dropped = root.scrollTop;
+        runFrame();
+        expect(root.scrollTop).toBe(dropped);
+        expect(frames).toHaveLength(0);
+    });
+
+    it('scrolls back up at its top edge, and not at all from its middle', async () => {
+        stubFrames();
+        const { wrapper: w } = pane();
+        await flushPromises();
+        const root = scrollable(w);
+        root.scrollTop = 300;
+        pointAt(section(w, 'visit'));
+
+        pointer(grip(w, 'q1'), 'pointerdown', 200);
+        pointer(window, 'pointermove', 220);
+        runFrame();
+        expect(root.scrollTop).toBe(300);
+
+        pointer(window, 'pointermove', 4);
+        runFrame();
+        expect(root.scrollTop).toBeLessThan(300);
+
+        pointer(window, 'pointerup', 4);
+        await flushPromises();
+    });
+
+    it('stops scrolling the moment the drag is cancelled with Escape', async () => {
+        stubFrames();
+        const { wrapper: w } = pane();
+        await flushPromises();
+        const root = scrollable(w);
+        pointAt(section(w, 'visit'));
+
+        pointer(grip(w, 'q1'), 'pointerdown', 20);
+        pointer(window, 'pointermove', 395);
+        runFrame();
+        const held = root.scrollTop;
+        expect(held).toBeGreaterThan(0);
+
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        runFrame();
+        await flushPromises();
+
+        expect(root.scrollTop).toBe(held);
+        expect(said(w)).toBe('Reorder cancelled.');
+        expect(reorders()).toBe(0);
+    });
+});

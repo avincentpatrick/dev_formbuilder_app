@@ -13606,7 +13606,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   another row's file in the same batch (`D13`). The remedy is one line, `->orderBySubmitted('asc')`, which the two
   partial indexes serve as they serve the inbox. **Live.** Filed by `M146`. **Tier: during-testing.**
 
-- **`nit` · `forms-folders-axe.spec.ts`'s empty-folder case fails about one run in six locally, on a different
+- ✅ **CLOSED BY `M263` (2026-12-05) — ****`nit` · `forms-folders-axe.spec.ts`'s empty-folder case fails about one run in six locally, on a different
   project each time, waiting five seconds for "No matching forms" after the folder select.** Found by `M146` running
   the spec locally at one worker: 17 of 18 passed, then 5 of 6 on a rerun of the case alone — light/tablet the first
   time, dark/desktop the second, every other project green both times. The case selects *Archive (0)* and expects
@@ -13615,7 +13615,19 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   shows forms-list requests of 3 to 7 s during the run (`M125` recorded the same mechanism for focus waits). Not a product defect — the page is right when it arrives —
   and not CI-visible so far. The remedy is the idiom the other cases use: wait for the URL to carry `folder=` before
   asserting the heading, as the "filtered to a folder" case does. **Live** locally, under load. Filed by `M146`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M263` (2026-12-05) — the row's idiom, on the repository's own budget for an Inertia visit:**
+  - **The idiom alone does not work, measured.** Inertia 3.6 pushes the URL only once the server has answered, so a URL wait on the default 5 s spends the same budget on the same slow answer. With the folder visit held back 6 s by `page.route`, the case as it was and the row's idiom were both red; the URL wait on 30 s (the builder helpers' and `analytics-axe`'s budget) was green.
+  - **The row was a floor.** The filtered-folder case and the Archived chip case waited on the same 5 s for their own visits. All three now wait for their URL on `INERTIA_VISIT` (30 s) before asserting anything.
+  - **Proved,** at 1440 in both themes, on a copy of the spec with every filter visit held back 6 s: the filtered and empty-folder cases green (the Archived case passed its URL wait and then ran out of its test budget, below); with the budget mutated back to the default, all six visiting cases were red and the two dialog cases, which visit nothing, green. Without the delay, at three widths: the filtered, empty-folder and dialog cases 18 of 18 green.
+  - **Found, filed below:** the Archived chip case times out locally whatever its URL wait, because this dev database holds 456 archived forms.
+
+- **`nit` · `forms-folders-axe.spec.ts`'s Archived chip case times out locally once the dev database holds hundreds
+  of archived forms.** Found by `M263` closing `R-1edd6482`: five of its six runs at three widths ran out of the 60 s test
+  budget, the one read in its final whole-page axe scan (`page.evaluate`). Every builder spec archives the form it makes,
+  this long-lived dev database had 456 archived forms, and the Archived chip lists every one of them on one page (the
+  forms list has no paging — the `after-launch` row above). CI's database is fresh, so it is green there. The remedy is
+  to narrow the case to its own form before it scans (its title in the search box), or to scan the card rather than the
+  page. **Live** locally, against a long-lived database. Filed by `M263`. **Tier: during-testing.**
 
 - **`nit` · `WebhookEventDispatcher`'s and `ConnectorEventDispatcher`'s docblocks never say why the fan-out stays
   synchronous, which `D1` decided it should.** Filed by `M147` (2026-10-08) from `D1` option 1 (*"leave them synchronous
@@ -13852,11 +13864,23 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `builder-preview-authoring.spec.ts` passes over it: it asserts the local list, and a saved state that was already true. The
   remedy re-focuses the moved item's grip after each step. **Live.** Filed by `M150`. **Tier: early-testing.** ✅ **CLOSED BY `M150` (2026-10-09):** after each keyboard step, focus is put back on the moved item's grip (`refocusGrip`, fields and sections). Red first in a real browser — `builder-preview-authoring.spec.ts`'s step out of a section left the new grip unfocused — and that spec now also waits for the reorder request and checks the move after a reload; a Vitest case is red against the mutant that drops the refocus.
 
-- **`nit` · The design system's `grip` icon draws six dots about one pixel across at its small size.** Found by `M150` while
+- ✅ **CLOSED BY `M263` (2026-12-05) — ****`nit` · The design system's `grip` icon draws six dots about one pixel across at its small size.** Found by `M150` while
   fixing `R-91c1792e`. `icons.ts` draws `grip` as six zero-length strokes at the shared 1.5 stroke width, so each dot is about
   1px at `sm` and 1.25px at `md`; the builder's grip now thickens its own stroke, but `ScopeTree.vue`'s grip and the scopes
   page's Move button still draw the faint glyph. The remedy is a heavier glyph in the design system, checked on every use.
-  **Live.** Filed by `M150`. **Tier: during-testing.**
+  **Live.** Filed by `M150`. **Tier: during-testing.** ✅ **CLOSED BY `M263` (2026-12-05) — a heavier stroke on the glyph's own path:**
+  - **What changed:** `iconStrokeWidths` in `icons.ts` (`grip: 3`), which `Icon.vue` puts on the path. A weight rather than new geometry, because the dots ARE the stroke: at 3 each is about 2px at `sm` and 2.5px at `md`. The DSR Icon appendix names the exception.
+  - **Checked on every use, in a real browser at 1440** (computed `stroke-width` of the path): the scopes tree's grip and the scopes page's Move… button 1.5 → 3 (16px icons); the builder canvas's grip and the Preview's 3 → 3 (20px). The builder's own `:deep(svg) { stroke-width: 3 }` and the path's attribute agree, so neither builder grip moved.
+  - **Proved:** `Icon.test.ts`, 3 cases, red first (the grip's path carried no weight). Two mutants, each caught: the map emptied, and the path ignoring it.
+  - **Found, filed below:** the two builder overrides are redundant now, and both files are in held PRs.
+
+- **`nit` · The builder's two grips still set their own `stroke-width: 3`, which the design system now draws.** Found by
+  `M263` closing `R-56c2127b`. `BuilderCanvas.vue`'s `.canvas__grip :deep(svg)` and `PreviewRuntime.vue`'s
+  `.preview__grip :deep(svg)` each stroke the svg at 3, and since `iconStrokeWidths` puts 3 on the grip's path, whose own
+  attribute beats the stroke it would inherit from its svg, neither rule decides anything any more. Nothing is wrong on
+  screen; the two rules and their comments describe a workaround that is gone, and the next reader will think the builder
+  draws its own weight. Both files are edited by held PRs (#649; #626, #631), so they were left alone. The remedy deletes
+  both rules and their comments, after the merge point. **Latent.** Filed by `M263`. **Tier: during-testing.**
 
 - **`minor` · A keyboard grab follows the grip that has focus rather than the item that was grabbed.** Found by `M150` beside
   the focus row above. `onFieldKeydown(event, uid)` acts on the uid of the grip that received the key, and nothing ends a grab
@@ -13943,10 +13967,24 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `pointercancel`. A fix to one will be missed in the other. The remedy is one helper both call. **Latent.** Filed by `M151`.
   **Tier: during-testing.**
 
-- **`minor` · A question dragged in the Preview does not scroll the pane when the pointer nears its edge.** Found by `M151`:
+- **`minor` · A question dragged in Structure, or a scope dragged in the scopes tree, does not scroll when the pointer
+  nears the edge.** Found by `M263` closing `R-480b2be5`, which named Structure's half and was a floor: the scopes tree's
+  pointer move has the same gap. `useCanvasReorder.ts` re-sorts by the row under the pointer and never scrolls `.canvas`;
+  `useScopeTreeMove.ts` hit-tests with `elementFromPoint` and never scrolls the page (the tree's pane scrolls only
+  sideways). On a long form or a deep tree, a place below the fold is reachable only with the wheel mid-drag, or by
+  keyboard. The remedy is `dragAutoScroll.ts`, which the Preview's drag now uses: Structure's scroller is `.canvas`, so it
+  adopts the helper as it is; the tree scrolls the page, whose edge is the window's rather than its scroller's box, so the
+  helper needs a window case first. `useCanvasReorder.ts` is a hub, which is why this was not taken with the Preview.
+  **Live.** Filed by `M263`. **Tier: during-testing.**
+
+- ✅ **CLOSED BY `M263` (2026-12-05) — ****`minor` · A question dragged in the Preview does not scroll the pane when the pointer nears its edge.** Found by `M151`:
   `usePreviewReorder.ts` reads the place under the pointer and never scrolls `.builder-preview`, so on a long page a question
   can reach a place off screen only by scrolling with the wheel while dragging, or by keyboard, which scrolls each place into
-  view. Structure's drag has the same gap. **Live.** Filed by `M151`. **Tier: during-testing.**
+  view. Structure's drag has the same gap. **Live.** Filed by `M151`. **Tier: during-testing.** ✅ **CLOSED BY `M263` (2026-12-05) — the pane scrolls while a question is held near its edge, and the place under the pointer is read again after each step:**
+  - **What changed:** `dragAutoScroll.ts`, new. While the pointer is in a band along the pane's top or bottom edge (48px, or a quarter of a short pane), the pane scrolls once a frame, up to 16px at the very edge, and after each step the drag reads the place under the still pointer again. It stops when the pointer leaves the band, at the end of the pane, and on a drop or Escape. `usePreviewReorder.ts` feeds it the pointer; the keyboard already scrolled each place into view.
+  - **Proved:** `usePreviewReorder.test.ts`'s three new cases were red first on the unfixed drag; `dragAutoScroll.test.ts` holds seven. Four mutants, each caught: no frame loop, the wrong direction, no read after a step, and a drop that leaves the scroll running.
+  - **In a real browser,** `builder-preview-drag-scroll.spec.ts` at all three widths: six questions in a window 560px tall, a real mouse held in the bottom band, and the first question dropped at the end of the page, which was off screen when the drag began; it is last after a reload. On a build with the scroll taken out it was red at 834 and 1440: the end of the page never reached the pane's middle in 30 s.
+  - **The row was a floor:** Structure's half, which it named, and the scopes tree's, which it did not, are filed above (`R-dcacc597`).
 
 - ✅ **CLOSED BY `M151` (2026-10-09) — ****`minor` · Preview lists a question in a section its condition hides as "Just added".** Found by `M151` in a real-browser
   look at the seeded `Logic Notices Demo`: `previewPendingFields()` (`resources/js/components/builder/preview-model.ts`) treats
@@ -13955,10 +13993,26 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Present since the pending block shipped (`M118`). The remedy lists only a question the engine has not met yet
   (`engineKnows`). **Live.** Filed by `M151`. **Tier: early-testing.** ✅ **CLOSED BY `M151` (2026-10-09):** the pending list in `PreviewRuntime.vue` keeps only what `engineKnows()` says the engine has not met; a real-engine case in `PreviewRuntime.test.ts` was red on the unfixed code (it listed the hidden section's question beside the new one).
 
-- **`nit` · The page shifts about 24px when a drag begins in a stepped Preview.** Found by `M151` in its real-browser
+- ✅ **CLOSED BY `M263` (2026-12-05) — ****`nit` · The page shifts about 24px when a drag begins in a stepped Preview.** Found by `M151` in its real-browser
   screenshots: while a question moves, `PreviewStepStrip.vue` swaps its segments for a "Move to the end of:" list whose hint
   line makes it taller, so every row below moves down under the pointer at the moment the drag starts. The remedy keeps the
-  list the strip's own height (the hint beside the pages, or reserved space). **Live.** Filed by `M151`. **Tier: during-testing.**
+  list the strip's own height (the hint beside the pages, or reserved space). **Live.** Filed by `M151`. **Tier: during-testing.** ✅ **CLOSED BY `M263` (2026-12-05) — the hint beside the pages, with the resting control's height as the strip's floor, wherever they fit on one line:**
+  - **What changed:** the drop strip is one wrapping row, the hint and then the pages, whose minimum height is the compact segmented control's outer height. So it is the strip's resting height whenever the hint and the pages share a line. It has no `position` rule, because `clipped-node-containment.test.ts` scans this tree.
+  - **Measured in a real browser** by `builder-preview-strip-height.spec.ts` (the strip's height and the first question's top, before the press and once the drag had begun): 46 → 46 and 437 → 437 at 834, 46 → 46 and 382 → 382 at 1440. On a build with the hint back on its own line it was red at both: 46 → 70, with the question moving 437 → 461 and 382 → 406.
+  - **Not at a phone's width — filed below (`R-1de9322a`), and that is the half of the claim's prediction that was wrong.** At 375 the hint and two page names do not fit in 335px, so the hint wraps and the strip still grows 24px. The spec holds the height wherever the hint shares the pages' line, read off the page, and fails a wrap at any wider width.
+  - `PreviewStepStrip.test.ts` was not changed, though the claim listed it: happy-dom lays nothing out, so it cannot see a line, and its "a list of places" case still holds.
+
+- **`nit` · At a phone's width the Preview's drop strip still grows a line when a drag begins, because the hint and the
+  pages do not fit on one.** Found by `M263` closing `R-9121ee82`, measured at 375 × 667: the strip is 335px wide, and
+  "Move to the end of:" beside "1. First questions" and "2. New section" does not fit, so the hint wraps onto a line of its
+  own (its top at 235, both pages at 263) and the strip grows 24px, 46 → 70, as it did everywhere before. The two pages
+  alone fit, as the resting control does. With the pane scrolled, Chrome's scroll anchoring absorbs the growth (the pane's
+  `scrollTop` went 108 → 132 and the question under the pointer stayed at 377); at the pane's top nothing absorbs it, and
+  the questions move down under the pointer — measured on `M263`'s mutant with the hint on its own line, pane unscrolled:
+  437 → 461 at 834 and 382 → 406 at 1440. The remedy keeps the hint off the strip's
+  line where it would wrap — hidden visually but kept for screen readers by a container query on the strip, or said in
+  the drag's live message instead. Long page names wrap whatever the hint does; that is what the strip's wrap rule is for.
+  **Live.** Filed by `M263`. **Tier: during-testing.**
 
 - **`nit` · A draft on staging dragged between `M150`'s deploy and `M151`'s keeps its import's order until its next move.**
   Found by `M151` closing `R-250b57eb`: the fix clears `section_sequence` only when the builder next moves a question, so an
@@ -14032,13 +14086,16 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   staff grid becomes equal halves at its existing 75rem, which leaves it about the room the guest page has at 64rem.
   **Live.** Filed by `M168`. **Tier: during-testing.** ✅ **CLOSED BY `M168` (2026-10-13):** `RuntimeSession.vue` shows the pages first in a `.session-body` beside the form — equal halves from 64rem with the paper sticky and scrolling on its own, stacked (paper first) below that — and the folded `<details>` is gone; `RuntimeShell.vue`'s `wide` column (and `App.vue`'s banner) grows to 90rem only from 64rem, with no `position` rule in that file, so `KNOWN_UNGUARDED` is unchanged; every other session keeps the form as the slot's only child. `Encode.vue`'s scan grid (review and `M154`'s edit mode) is `minmax(0,1fr) minmax(0,1fr)` at 75rem. Proof: a Vitest case red on the old code; geometry read from the drawn boxes in `ocr-guest-upload.spec.ts` and on two `ocr-review-axe.spec.ts` screens (left of the form, equal halves, the guest paper over 0.4 of the screen, stacked above below the breakpoint), 48/48 locally at three widths in both themes; two committed mutations turned exactly the predicted desktop cases red (8 in all). Merged as PR #361 (`6b998a37`).
 
-- **`nit` · `SubmissionPdfRendererTest`'s all-hidden case fails whenever the random reference reads `…X-1…`, about one run in a thousand.**
+- ✅ **CLOSED BY `M263` (2026-12-05) — ****`nit` · `SubmissionPdfRendererTest`'s all-hidden case fails whenever the random reference reads `…X-1…`, about one run in a thousand.**
   Found by `M168`'s post-merge run (38392310965), which went red on `main` and so held the staging deploy until a rerun: "renders a
   form with nothing visible in it" asserts that the hidden answer `X-1` is absent from the HTML, but the PDF prints the submission's
   reference as `XXXX-XXXX` (`SubmissionReference::format()`, alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`), so a reference whose 4th
   character is `X` and 5th is `1` puts `X-1` on the page — a 1-in-1,024 chance on every run. The remedy is a hidden value no reference
   can contain (lowercase or with an underscore), so the assertion can only see the answer. **Live.** Filed by `M168`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M263` (2026-12-05) — a value no reference can carry, against the worst reference pinned:**
+  - **What changed:** the hidden answer is `machine_x_1`, outside `SubmissionReference::ALPHABET`. The case pins the stored reference to `ABCX1DEF`, which prints `ABCX-1DEF`, so it is the same on every run, and asserts that reference is on the page before asserting the answer is not.
+  - **Proved:** red first — with the reference pinned and the old `X-1`, the case failed on the reference alone. One mutant through `scripts/mutate.php`, the presenter printing hidden fields, caught.
+  - **The row was a floor, and the floor held:** no other test asserts that a short uppercase value is absent from anything that prints a reference.
 
 - ✅ **CLOSED BY `M167` (2026-10-13) — ****`minor` · A scanned answer the reader could not turn into its question's type is left empty, with only a note quoting what was seen (`D117` A).**
   Found by the user on Round 1's sheet 01: Weight read "72 ." and Date of visit read "12 11 190" came back `unreadable` with no value,
@@ -14210,6 +14267,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the seeded E2E stack so retaking them is one command. **Live.** Filed by `M163`. **Tier: early-testing.** ✅ **CLOSED BY `M163` (2026-10-12):** `/help` has a second part, "Builder reference" — eleven chapters: the left panel (with the question library), the right panel (every tab, changing a type, Validation's rule kinds by answer kind, Advanced, a section's settings), one entry per question type in eight chapters each through its own tab, and "Why Publish can say no" — plus a picture of each panel with numbered badges (`public/images/help/`, re-shot by `tests/e2e/capture/help-pictures.capture.ts` through `playwright.capture.config.ts`, which CI never runs). `manual.test.ts` now also proves every `FieldType::label()` and every `ConfigPanel` tab is named in the reference and each picture exists at half its pixel size. Duration and Signature are stated as not answerable yet. Proof: 4 Vitest mutants, each caught by its own case; responsive-axe Help 6/6 on a fresh build.
 
 - **`minor` · The preview-drag E2E case timed out once on the tablet project in a 33-test local run, and passed alone.** Found by `M161` (2026-10-12) running the builder specs its diff reaches: `builder-preview-authoring.spec.ts`'s "questions dragged in the preview" case failed at its SECOND drag — the grip's `boundingBox()` after a new section was added — when the 240 s test timeout ended it, 26.9 minutes into the run; run alone on the same build it passed in 1.3 minutes. `M161` changes nothing the Preview uses. `D2` makes a flaky E2E result a CI failure, so a case that fails under load is owed a cause: the stack's slowness late in a long run, or a drag that races the section's render. **Latent** — measured once, locally, and not on CI. Filed by `M161`. **Tier: during-testing.**
+  - **Measured again by `M263` (2026-12-05), and it points at the second cause.** The same case failed at the same second drag, on the mobile project, as the fourth test of a 54-test run at three widths — early, so not the late-run slowness: `locator.scrollIntoViewIfNeeded: Element is not attached to the DOM`, from `drag()`'s first line — before the press, so before anything a drag runs. Alpha's row was re-rendered between the new section's save and the grip's read. Run alone on the same build it passed twice in two. `M263` changes the Preview's drag only once it has begun (the edge scroll), which this failure never reached.
 
 - ✅ **CLOSED BY `M216` (2026-11-09) — ****`minor` · The testing server's database backups sit on the same machine as the database: no off-box copy, no write-ahead-log archiving and no restore drill.** Found by `M160`'s session (2026-10-12) when the user asked that no record be deleted on the testing site during development. `docs/deployment-infrastructure.md` §5 describes a daily `pg_dump` copied off the box, continuous WAL archiving and a quarterly restore drill; none of it existed on the testing server, whose only scheduled task named "backup" is Windows' own SettingSync. A nightly local backup now runs (`meridian-test-db-backup`, 01:30, keeps the newest 14 — set up with the user's yes), but a disk failure would take it with the database. The remedy needs a target off the box from the user — a second disk, a NAS or another machine. **Live.** Filed by `M160`. **Tier: during-testing.**
   ✅ **Closed by `M216`'s box half, the user at both machines on 2026-11-09 (`D212` A, `D213` A):**

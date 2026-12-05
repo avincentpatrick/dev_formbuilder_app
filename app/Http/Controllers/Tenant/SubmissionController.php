@@ -98,7 +98,11 @@ final class SubmissionController extends Controller
         // HERE. It was correct in this file and unscoped in two others, which is exactly how a hand-copied
         // invariant drifts; the status test stays local because a FINALIZED own-row must fall through to the
         // pipeline, where Stage 2b answers a replay as an idempotent 200.
-        $existing = $uuid === null ? null : ClientUuidResolver::resolve($uuid, $form->id, (string) $user->id);
+        // ⚠️ AND THE AUTHOR HALF IS WIDENED TO THE DRAFTS THIS USER MAY FINALIZE (M264, `D119` A): a colleague
+        // who pressed "Continue this draft" could not Submit it, because the lookup found no row of theirs and
+        // the pipeline refused the uuid as claimed. {@see ClientUuidResolver::resolveForStaff()} says why the form
+        // half is not widened with it.
+        $existing = $uuid === null ? null : ClientUuidResolver::resolveForStaff($uuid, $form->id, $user);
         $draft = $existing?->status === SubmissionStatus::Draft ? $existing : null;
 
         // ⚠️ AND THE VERSION IS ASYMMETRIC. On the draft branch the payload must carry the DRAFT'S OWN
@@ -115,7 +119,9 @@ final class SubmissionController extends Controller
             version: $version,
             answers: $answers,
             source: SubmissionSource::Manual,
-            respondentUserId: $user->id,
+            // The draft keeps its author when a colleague finishes it (`D119` A), and the draft service's own
+            // resolve looks for that author. A new submission is the keyer's.
+            respondentUserId: $draft !== null ? $draft->respondent_user_id : $user->id,
             clientSubmissionUuid: $uuid,
             // Increment P3a — consumed only by the draft branch below (saveDraft's update path); the
             // pipeline's submit() ignores both, so setting them here is safe for either branch.

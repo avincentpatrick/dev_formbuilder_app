@@ -83,7 +83,7 @@ final class SubmissionDraftController extends Controller
             return $resolved;
         }
 
-        [$version] = $resolved;
+        [$version, $author] = $resolved;
 
         // The tenant's configured draft window; `tenants` is RLS-exempt so this reads under tenant context,
         // and a null column falls back to SubmissionDraftService::DRAFT_TTL_DAYS. Same read the guest
@@ -95,7 +95,10 @@ final class SubmissionDraftController extends Controller
                 version: $version,
                 answers: $request->answers(),
                 source: SubmissionSource::Manual,
-                respondentUserId: $user->id,
+                // The DRAFT'S author, not necessarily the keyer (M264, `D119` A): a colleague continuing a
+                // draft saves into it and it stays its author's, so the service's own resolve must look for
+                // that author or it finds nothing and refuses the uuid as claimed.
+                respondentUserId: $author,
                 clientSubmissionUuid: $request->clientSubmissionUuid(),
                 draftCurrentStep: $request->draftCurrentStep(),
                 ttlDays: is_numeric($ttl) ? (int) $ttl : null,
@@ -202,10 +205,12 @@ final class SubmissionDraftController extends Controller
      * after a republish writes a head row on v1 with an answer row claiming v2, normalises against a schema
      * the draft was never keyed against, and turns a renamed field into a 422 the keyer is told is retryable.
      *
-     * ⚠️ THE LOOKUP IS SCOPED TO THIS FORM AND THIS USER. On an authenticated endpoint the form comes from
-     * the URL and the uuid from the body — two independent, caller-influenced inputs — so an unscoped resolve
-     * lets a member authorized on form A write into form B's draft. See
-     * {@see ClientUuidResolver::resolve()} for the same argument, now shared.
+     * ⚠️ THE LOOKUP IS SCOPED TO THIS FORM, AND TO THIS USER'S ROWS OR THE DRAFTS THEY MAY FINALIZE. On an
+     * authenticated endpoint the form comes from the URL and the uuid from the body — two independent,
+     * caller-influenced inputs — so an unscoped resolve lets a member authorized on form A write into form B's
+     * draft. See {@see ClientUuidResolver::resolve()} for the same argument, now shared. The author half was
+     * this user alone until M264, which refused every save of a colleague who pressed "Continue this draft";
+     * `D119` A lets them save into it, and {@see ClientUuidResolver::resolveForStaff()} says how.
      *
      * ⚠️ AND THE UNIQUENESS DOMAIN IS THE TENANT: `submissions_tenant_client_uuid_unique` is
      * `(tenant_id, client_submission_uuid)`. So "this uuid is not mine" can never mean "create a new draft" —
@@ -213,7 +218,8 @@ final class SubmissionDraftController extends Controller
      * are reported separately because the client renders them differently: mine-but-already-submitted is the
      * two-tab race, anything else was never mine to write to.
      *
-     * @return array{0: FormVersion}|JsonResponse the version to write against, or the refusal to return
+     * @return array{0: FormVersion, 1: ?string}|JsonResponse the version to write against and the author the
+     *                                                         draft keeps, or the refusal to return
      */
     private function resolveTarget(EncodeDraftRequest $request, Form $form, User $user): array|JsonResponse
     {
@@ -225,7 +231,7 @@ final class SubmissionDraftController extends Controller
         // drifts — so there is now one copy and a test that fails if a second is written. The status test is
         // read off the resolved row rather than pushed into the query, because "mine but already finalized"
         // is one of the three answers this method exists to tell apart.
-        $mine = ClientUuidResolver::resolve($uuid, $form->id, (string) $user->id);
+        $mine = ClientUuidResolver::resolveForStaff($uuid, $form->id, $user);
 
         if ($mine !== null && $mine->status !== SubmissionStatus::Draft) {
             return ApiErrorResponse::make(
@@ -243,7 +249,7 @@ final class SubmissionDraftController extends Controller
             // which this controller does not catch and whose global web arm answers this `fetch` FLAT, with no
             // `error.code` to key on. A typed 409 is what lets the composable stop permanently and say why.
             return $version->status === FormVersionStatus::Published
-                ? [$version]
+                ? [$version, $mine->respondent_user_id]
                 : ApiErrorResponse::make(
                     409,
                     'form_updated',
@@ -261,7 +267,7 @@ final class SubmissionDraftController extends Controller
             return ApiErrorResponse::make(409, $refusal->code(), $refusal->getMessage());
         }
 
-        return [$this->publishedVersion($form)];
+        return [$this->publishedVersion($form), (string) $user->id];
     }
 
     /**

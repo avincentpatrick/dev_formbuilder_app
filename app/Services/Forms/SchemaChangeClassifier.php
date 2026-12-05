@@ -8,6 +8,7 @@ use App\Enums\RequiredMode;
 use App\Models\FormField;
 use App\Models\FormFieldValidation;
 use App\Models\FormVersion;
+use App\Services\Validation\StructuredRuleEvaluator;
 
 /**
  * Diffs a draft version's fields/sections (by stable `key`) against the currently-published version — or
@@ -137,14 +138,13 @@ final class SchemaChangeClassifier
      *  - a rule ADDED where there was none is not marked. §5 counts adding a rule as an ordinary change, and every
      *    new required-style check would otherwise mark the question;
      *  - only a STANDALONE row counts. Rows sharing a `logic_group` fold left-associatively by each row's own
-     *    `and`/`or` ({@see \App\Services\Validation\StructuredRuleEvaluator}), so whether one bound in a group still
+     *    `and`/`or` ({@see StructuredRuleEvaluator}), so whether one bound in a group still
      *    binds depends on its neighbours; reading it alone would mark a limit an `or` already relaxes;
      *  - a bound that is not a number is not compared. Submit reads these four as numbers, so a non-number is a rule
      *    that never bound anything.
      * Two standalone rows of one type collapse to the tighter, which is the one that binds.
      *
      * @param  mixed  $prev  a question's `validations`, in the snapshot's shape ({@see SchemaSnapshotSerializer})
-     * @param  mixed  $now
      */
     private static function narrowed(mixed $prev, mixed $now): bool
     {

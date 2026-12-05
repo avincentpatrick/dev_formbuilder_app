@@ -9,6 +9,7 @@ use App\Http\Controllers\Public\GuestSubmissionController;
 use App\Jobs\Submissions\ReapTenantDraftsJob;
 use App\Models\Submission;
 use App\Models\User;
+use App\Policies\SubmissionPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -67,7 +68,7 @@ final class ClientUuidResolver
      * colleague's draft on the same form that they may finalize (M264, `R-ae57cf6f`).
      *
      * ⚠️ WHY THE AUTHOR HALF IS WIDENED HERE. The inbox offers "Continue this draft" to anyone who passes
-     * {@see \App\Policies\SubmissionPolicy::promote()}, which has no author check, and the resume page is gated on
+     * {@see SubmissionPolicy::promote()}, which has no author check, and the resume page is gated on
      * the same ability. But every autosave tick resolved the uuid against the CURRENT user, found nothing,
      * and answered 409 `submission_uuid_claimed`, which the autosave treats as terminal — so a colleague who
      * continued a draft had every save refused, and Submit failed the same way. `D119` (the user, 2026-10-14)

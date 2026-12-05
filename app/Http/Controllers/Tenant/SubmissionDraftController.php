@@ -219,7 +219,7 @@ final class SubmissionDraftController extends Controller
      * two-tab race, anything else was never mine to write to.
      *
      * @return array{0: FormVersion, 1: ?string}|JsonResponse the version to write against and the author the
-     *                                                         draft keeps, or the refusal to return
+     *                                                        draft keeps, or the refusal to return
      */
     private function resolveTarget(EncodeDraftRequest $request, Form $form, User $user): array|JsonResponse
     {

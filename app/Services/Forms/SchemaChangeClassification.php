@@ -15,8 +15,8 @@ final readonly class SchemaChangeClassification
      * @param  list<string>  $addedFieldKeys  new field keys (non-breaking)
      * @param  list<string>  $removedFieldKeys  field keys dropped from the new version (breaking-but-permitted)
      * @param  list<array{key: string, change: string}>  $breakingChanges  same-key type/requiredness/indexing changes,
-     *                                                                   and a narrowed bound since M264
-     *                                                                   ("narrowed a rule", {@see SchemaChangeClassifier::NARROWED})
+     *                                                                     and a narrowed bound since M264
+     *                                                                     ("narrowed a rule", {@see SchemaChangeClassifier::NARROWED})
      * @param  list<string>  $addedSectionKeys
      * @param  list<string>  $removedSectionKeys
      */

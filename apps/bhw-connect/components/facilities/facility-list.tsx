@@ -6,10 +6,12 @@ import { searchFacilities } from "@/lib/facilities/search";
 import { formatCount } from "@/lib/format";
 import type { NhfrFacility } from "@/lib/db/nhfr";
 import { licensingLabel } from "@/lib/facilities/licensing-label";
+import { comparisonCodeSchema } from "@/lib/facilities/comparison";
 import {
   facilityListHref,
   facilityRecordHref,
   type FacilityView,
+  NHFR_RECORD_SNAPSHOT,
 } from "@/lib/facilities/record-navigation";
 
 /**
@@ -32,6 +34,7 @@ export function FacilityList({
   areaHref,
   filtered = false,
   view,
+  comparison,
 }: {
   facilities: NhfrFacility[] | null;
   query?: string;
@@ -39,6 +42,7 @@ export function FacilityList({
   expectedCount: number;
   filtered?: boolean;
   view?: FacilityView;
+  comparison?: { area: string; selected: NhfrFacility[]; onChange: (codes: string[]) => void };
 }) {
   const [page, setPage] = useState(view?.listPage ?? 0);
   const [sort, setSort] = useState<FacilityView["listSort"]>(view?.listSort ?? "name");
@@ -78,6 +82,39 @@ export function FacilityList({
       a.facilityCode.localeCompare(b.facilityCode),
   );
   const currentPage = Math.min(page, Math.max(0, Math.ceil(matching.length / 25) - 1));
+  const selectedCodes = comparison?.selected.map((f) => f.facilityCode) ?? [];
+  const returnHref = view
+    ? facilityListHref(areaHref, query, { ...view, listSort: sort, listPage: currentPage })
+    : areaHref;
+  const comparisonParams = new URLSearchParams({
+    area: comparison?.area ?? "",
+    returnTo: returnHref,
+  });
+  selectedCodes.forEach((code) => comparisonParams.append("facility", code));
+  const selectComparison = (f: NhfrFacility) =>
+    comparison && (
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          aria-label={`Compare ${f.facilityName || "Name not stated"} (${f.facilityCode})`}
+          checked={selectedCodes.includes(f.facilityCode)}
+          disabled={
+            !comparisonCodeSchema.safeParse(f.facilityCode).success ||
+            (selectedCodes.length >= 3 && !selectedCodes.includes(f.facilityCode))
+          }
+          onChange={(e) =>
+            comparison.onChange(
+              e.target.checked
+                ? [...selectedCodes, f.facilityCode].slice(0, 3)
+                : selectedCodes.filter((code) => code !== f.facilityCode),
+            )
+          }
+        />
+        {comparisonCodeSchema.safeParse(f.facilityCode).success
+          ? "Compare"
+          : "Comparison unavailable for this code"}
+      </label>
+    );
   const recordHref = (code: string) =>
     facilityRecordHref(
       code,
@@ -88,6 +125,62 @@ export function FacilityList({
 
   return (
     <section aria-label="Facilities" id="facility-list-search" className="@container">
+      {comparison && (
+        <section
+          aria-label="Selected facilities for comparison"
+          className="mb-4 space-y-2 rounded border border-border p-3"
+        >
+          <h3 className="font-semibold">Compare facilities</h3>
+          <p className="text-sm text-muted">
+            Select two or three facilities in this municipality. Selections stay while you filter,
+            search or change pages.
+          </p>
+          <p role="status" className="text-sm">
+            {selectedCodes.length} of 3 selected.
+            {selectedCodes.length === 3 ? " Remove one to choose another." : ""}
+          </p>
+          <ul className="space-y-1">
+            {comparison.selected.map((f) => (
+              <li key={f.facilityCode} className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 break-words">
+                  {f.facilityName || "Name not stated"}
+                  <span className="block text-xs text-muted">{f.facilityCode}</span>
+                </span>
+                <button
+                  type="button"
+                  className="min-h-11 shrink-0 px-2 underline"
+                  aria-label={`Remove ${f.facilityName || "Name not stated"} (${f.facilityCode}) from comparison`}
+                  onClick={() =>
+                    comparison.onChange(selectedCodes.filter((code) => code !== f.facilityCode))
+                  }
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-3">
+            {selectedCodes.length >= 2 && (
+              <Link
+                prefetch={false}
+                href={`/facilities/compare/${NHFR_RECORD_SNAPSHOT}?${comparisonParams}`}
+                className="inline-flex min-h-11 items-center rounded border border-border px-3 text-sm underline"
+              >
+                Compare selected facilities
+              </Link>
+            )}
+            {selectedCodes.length > 0 && (
+              <button
+                type="button"
+                className="min-h-11 px-2 text-sm underline"
+                onClick={() => comparison.onChange([])}
+              >
+                Clear comparison
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       <Form
         role="search"
         aria-label="Facility list"
@@ -201,6 +294,7 @@ export function FacilityList({
                   <span className="mt-0.5 block text-xs text-muted">
                     {licensingLabel(f.licensingStatus)}
                   </span>
+                  {selectComparison(f)}
                 </td>
                 <td className="py-2 pr-3 text-muted">{f.facilityType}</td>
                 <td className="py-2 pr-3 text-muted">{f.barangayName ?? "—"}</td>
@@ -228,6 +322,7 @@ export function FacilityList({
                 {f.facilityName}
               </Link>
             </h3>
+            {selectComparison(f)}
             <p className="break-words">
               {f.facilityType} · {f.ownershipMajor}
             </p>

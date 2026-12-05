@@ -51,3 +51,6 @@ reset after return, direct links, unmatched barangays and unsupported/missing re
 CI/build and live verification evidence belongs in the implementation PR. No live
 source records or screenshots are committed. Full profiles, cross-snapshot aliases,
 operational status and exact facility locations remain deferred.
+
+Follow-up: [facility comparison](NHFR_FACILITY_COMPARISON.md) reuses this exact
+record reader and public projection for up to three choices in one municipality.

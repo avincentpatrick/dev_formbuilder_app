@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { facilitySearchQuery } from "./search";
 import { catalogJourneyHref } from "@/lib/catalog/journey";
+import { comparisonCodesSchema } from "./comparison";
 
 export const NHFR_RECORD_SNAPSHOT = "nhfr-2026-09";
 const viewSchema = z.object({
@@ -15,6 +16,7 @@ const viewSchema = z.object({
   page: z.number().int().min(0).max(5000).default(0),
   listSort: z.enum(["name", "type", "barangay"]).default("name"),
   listPage: z.number().int().min(0).max(5000).default(0),
+  compare: comparisonCodesSchema.default([]),
 });
 export type FacilityView = z.infer<typeof viewSchema>;
 export function readFacilityView(raw: string | null | undefined): FacilityView {

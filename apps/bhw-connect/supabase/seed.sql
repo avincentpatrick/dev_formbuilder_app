@@ -54283,6 +54283,10 @@ SELECT setval(pg_get_serial_sequence('"public"."fact_nhfr_facility"', 'id'), GRE
 SELECT setval(pg_get_serial_sequence('"public"."fact_uuc_phc_barangay"', 'id'), GREATEST(COALESCE((SELECT max("id") FROM "public"."fact_uuc_phc_barangay"), 0), 1));
 SELECT setval(pg_get_serial_sequence('"public"."fact_uuc_phc_indicators"', 'id'), GREATEST(COALESCE((SELECT max("id") FROM "public"."fact_uuc_phc_indicators"), 0), 1));
 -- Synthetic NHFR list/search fixture. Not a production source observation.
+-- Give the existing generated row a valid snapshot code for three-way comparison.
+UPDATE public.fact_nhfr_facility SET facility_code = 'SYNTHETIC-NHFR-SEARCH-3'
+WHERE facility_code = 'synthetic facility_code 3' AND geo_code = '0102801'
+AND dataset_id = (SELECT dataset_id FROM public.dim_dataset WHERE slug = 'nhfr-2026-09');
 INSERT INTO public.fact_nhfr_facility
 (dataset_id, facility_code, facility_name, facility_major_type, facility_type,
  ownership_major, geo_code, barangay_geo_code, source_barangay_name, bed_capacity)

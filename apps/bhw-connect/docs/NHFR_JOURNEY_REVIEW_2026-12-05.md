@@ -43,6 +43,13 @@ and bed-capacity explanations remain. Filtering and navigation contracts are unc
 Implementation verification and release status belong in the follow-up PR; this
 review's live observations describe the site before those small changes.
 
+## Approved feature follow-up
+
+After the review, the owner requested additional features and approved
+[facility comparison](NHFR_FACILITY_COMPARISON.md): two or three facilities within
+one municipality, selection retained across filtering/search/paging, a mobile
+comparison view and CSV download. Its implementation PR records release status.
+
 ## Next priorities
 
 1. **Owner accuracy spot-check.** Jongsky25 or avincent can compare a few familiar
@@ -72,7 +79,7 @@ because the current navigation review found no blocker.
 > Read apps/bhw-connect/AGENTS.md and the linked working rules, then this review.
 > Check current main and release status. Preserve the delivered map/list/record
 > contracts and leave PR #642 unmerged. First address concrete owner feedback if
-> available. The export ownership-heading fix is implemented; check its release
-> receipt before proposing further export changes. Keep real source records out of
+> available. The export ownership-heading fix and the approved facility comparison
+> are implemented; check their release receipts before proposing further changes. Keep real source records out of
 > git and use synthetic examples for tests. Exact coordinates and historical profiles remain
 > deferred. Report which behavior was actually verified live.

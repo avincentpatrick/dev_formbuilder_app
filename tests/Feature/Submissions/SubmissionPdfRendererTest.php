@@ -219,10 +219,16 @@ it('renders a form with nothing visible in it without emitting an empty block', 
     addFormField($version, $this->owner, 'ref', FieldType::Hidden, 2);
     app(PublishService::class)->publish($form->refresh(), $this->owner);
 
-    $submission = seedInboxSubmission($form->refresh(), $this->owner, SubmissionStatus::Submitted, ['ref' => 'X-1']);
+    // M263 (`R-87e4c955`): the hidden answer used to be `X-1`, which the page's own reference prints whenever its 4th
+    // character is X and its 5th is 1 (`ABCX-1DEF`) — one run in 1,024 went red on `main` for that alone. Lowercase and an
+    // underscore are outside `SubmissionReference::ALPHABET`, so no reference can carry this value. The reference is pinned
+    // to that worst case so the case is the same on every run, and the first assertion proves the pin reached the page.
+    $submission = seedInboxSubmission($form->refresh(), $this->owner, SubmissionStatus::Submitted, ['ref' => 'machine_x_1']);
+    $submission->forceFill(['reference' => 'ABCX1DEF'])->save();
 
     $html = app(SubmissionPdfRenderer::class)->html($submission);
 
     expect(app(SubmissionPdfRenderer::class)->render($submission))->toStartWith('%PDF-')
-        ->and($html)->not->toContain('X-1');
+        ->and($html)->toContain('ABCX-1DEF')
+        ->and($html)->not->toContain('machine_x_1');
 });

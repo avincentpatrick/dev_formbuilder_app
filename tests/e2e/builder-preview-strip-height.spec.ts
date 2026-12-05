@@ -75,9 +75,14 @@ test('Builder — a drag begun in a stepped preview leaves the strip and the que
         const rowDuring = await row.boundingBox();
         const scrollDuring = await pane.evaluate((el) => el.scrollTop);
         const lines = await page.locator('[data-preview-drop-strip]').evaluate((el) => {
-            const tops = Array.from(el.querySelectorAll('.preview__strip-drop-hint, [data-drop-zone]')).map((n) => Math.round(n.getBoundingClientRect().top));
+            // Centres, not tops: the row centres its items, so the hint's top sits below the taller pages' on one line.
+            const centres = Array.from(el.querySelectorAll('.preview__strip-drop-hint, [data-drop-zone]')).map((n) => {
+                const r = n.getBoundingClientRect();
 
-            return { tops, width: Math.round(el.getBoundingClientRect().width), labels: Array.from(el.querySelectorAll('[data-drop-zone]')).map((n) => n.textContent?.trim()) };
+                return Math.round(r.top + r.height / 2);
+            });
+
+            return { centres, width: Math.round(el.getBoundingClientRect().width), labels: Array.from(el.querySelectorAll('[data-drop-zone]')).map((n) => n.textContent?.trim()) };
         });
         await page.keyboard.press('Escape');
         await page.mouse.up();
@@ -86,7 +91,7 @@ test('Builder — a drag begun in a stepped preview leaves the strip and the que
         console.log(
             `M263 strip ${info.project.name}: height ${stripBefore.height} -> ${stripDuring.height}, first question top ${rowBefore.y} -> ${rowDuring.y}, pane scrollTop ${scrollBefore} -> ${scrollDuring}, drop strip ${JSON.stringify(lines)}`,
         );
-        if (new Set(lines.tops).size === 1) {
+        if (Math.max(...lines.centres) - Math.min(...lines.centres) <= 2) {
             expect(Math.abs(stripDuring.height - stripBefore.height), 'the strip changed height as the drag began').toBeLessThanOrEqual(1);
         } else {
             info.annotations.push({ type: 'R-1de9322a', description: `the hint wrapped at ${lines.width}px: strip ${stripBefore.height} -> ${stripDuring.height}` });

@@ -1,5 +1,31 @@
 [
     {
+        "version": "0.31.0",
+        "title": "Type your name to sign, and four fixes",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A signature can now be typed. Under the signature pad, press \"Type your name instead\" and type your full name. It appears in handwriting on the line and is saved as a picture of your signature. It works with the keyboard alone, so someone who cannot draw with a mouse or a finger can still sign. Press \"Draw instead\" to go back to the pad."
+            },
+            {
+                "kind": "new",
+                "text": "When a new version of a form makes a question's limit stricter, such as lowering the most characters an answer may have from 50 to 20, publishing it and comparing the two versions now say so. Answers given under the old limit may not fit the new one."
+            },
+            {
+                "kind": "fixed",
+                "text": "Send test message on an integration now renews the connection's access first when it is about to run out. Before, a test sent just then could fail on a connection that was working. If the renewal is still under way, the result says so: try again in a minute."
+            },
+            {
+                "kind": "fixed",
+                "text": "Asking for a response's PDF twice now makes it once. The second request says the PDF is already being made, and one email brings the link. Before, a double click sent two emails."
+            },
+            {
+                "kind": "fixed",
+                "text": "On the encoding page, you can now continue and save a colleague's draft if your role lets you submit it. The draft stays theirs. Before, every save was refused and saving stopped."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

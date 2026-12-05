@@ -16,7 +16,55 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M264`, `R-cfd7be6b`, `R-82eda4dc`, `R-f789ed9c`, `R-a3a9c9cb`, `R-42d2d9e8`, `R-463a1768` and `R-ae57cf6f`: a gate names every table without `tenant_id`, a Signature can be typed, a narrowed rule is marked, a PDF test stops minding the clock, Send test renews access first, a PDF asked for twice is made once, and a colleague can save into a draft (m264-typed-signature-and-six-rows)
+## HELD — `M264`, `R-cfd7be6b`, `R-82eda4dc`, `R-f789ed9c`, `R-a3a9c9cb`, `R-42d2d9e8`, `R-463a1768` and `R-ae57cf6f`: a gate names every table without `tenant_id`, a Signature can be typed, a narrowed rule is marked, a PDF test stops minding the clock, Send test renews access first, a PDF asked for twice is made once, and a colleague can save into a draft (m264-typed-signature-and-six-rows) — BUILT AND HELD: PR #661, CI 47536585151 every job green with real step counts, Boundary 47536585099 green
+
+**BUILT AND HELD (2026-12-05): PR #661, rebased onto main at `d850087a` before its first push (main had moved only under `apps/bhw-connect`, #659 and #660), held for the next merge point and merged last, after #657.**
+- **CI:** run 47536585151 on `c17d08fa`, every job green with real step counts: Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 47536585099 green, 5 steps. Pest 7648 passed, against 7620 on main's last run (d850087a) with the same one skip and two warnings. E2E 927 passed, 84 skipped, none needing the retry; `signature-typed.spec.ts` green at all three widths.
+- **Built:** every claimed file was edited except `app/Services/Forms/PublishService.php`: the eager load went into the classifier's own read, one query per side. Four files outside the claim:
+  - `resources/js/components/help/manual.ts`: the Help page's signature paragraph. #631's held hunk is far below it.
+  - `app/Services/Forms/VersionComparison.php`: its docblock names the new mark. The held hunks are at other lines.
+  - `tests/e2e/support/signature.ts` (new): the signature form helper, moved out of `signature.spec.ts` so that both specs share it.
+  - `tests/e2e/signature.spec.ts`: it imports the helper.
+
+  `signature-canvas.test.ts` was claimed as new but already existed. Its five cases are kept, and five are appended. The branch did not merge main.
+  - The seven rows are closed. Seven rows were filed:
+    - `R-a6c47939` and `R-cfbcf092`: two stale lists of the tables without a tenant id (before-launch).
+    - `R-0fd3be89`: draft saves are unattributed (before-launch).
+    - `R-602d3472`: attachments has no unique index (before-launch).
+    - `R-0cbfb903`: Send test on a Sheets or Airtable rule (during-testing).
+    - `R-4455fb9d`: a "Typed" note on the response page and the PDF (during-testing).
+    - `R-0b7608d0`: word and choice limits (during-testing).
+  - The ApiImport row's citation of `SubmissionController` follows its line, 117 → 121.
+  - 0.31.0 ships two "new" and three "fixed" notes. The status bullet, the line and the hand-off were regenerated.
+- **Proved:** each row's new or changed cases were red on the old code, as each commit records. Every mutant was caught by its own case (`scripts/mutate.php` for Pest, a sha256-checked harness for Vitest):
+  - `R-cfd7be6b`: an entry removed, and a stale name added.
+  - `R-82eda4dc`: the typed path never counting as a signature, the wrong file name, and no wait for the face.
+  - `R-f789ed9c`: the direction flipped, the grouped-bound carve-out dropped, no eager load, and the Compare word dropped.
+  - `R-a3a9c9cb`: a 9:59 → 10:00 straddle reddened both old assertions. The new supersede assertion survived it, as intended.
+  - `R-42d2d9e8`: no pre-flight, no retry, and the modal's renewal words dropped.
+  - `R-463a1768`: no `Cache::add`, and no clear in the job.
+  - `R-ae57cf6f`:
+    - The promote check dropped.
+    - The draft's author not carried.
+    - The author overwritten in `store()`'s new `target()` helper. This was run again after the controller-gate refactor.
+- **Local gates:**
+  - Pest: the 127 files that reach the change, 2,266 passed.
+  - Vitest: the 19 reached files, 260 passed.
+  - E2E:
+    - `help-contents`, `encode-validation`, `signature` and `signature-typed`.
+    - `responsive-axe`'s Help, Compare, Encode, Submission, Webhook and Integration rule pages.
+    - Two failed locally and passed on CI:
+      - The Sheets drift page. The local seeded Google connection has read `refresh_failed` since 2026-08-25.
+      - `media-input-hidden-text` at 1440, intermittent locally.
+  - Container PHPStan: 54 `property.notFound` on model columns in untouched files, the bind-mount trap. It also found one real `return.type` in `shape()`, now fixed. It is clean on every changed file.
+- **Prediction:**
+  - Right: red first, every mutant caught, `ClientUuidScopeTest`'s count held, and CI green.
+  - **Wrong about the font**, the half I most expected to fail. No page's CSP refused it, `?inline` kept it in the pad's chunk, and the face was awaited on the first try: the E2E reads it loaded on the public form at three widths.
+  - **What was wrong was not predicted:**
+    - PHPStan did move, with one real error: a Collection's `values()->all()` is no `list`.
+    - The author ternary took `store()` over the controller gate's complexity limit.
+    - The spec's first draft read a multipart body that Playwright does not expose when it carries a file.
+    - Two premises were wrong at the code. A Sheets or Airtable test never reaches the token, and a doubled PDF request stored one file and charged once.
 
 Taken 2026-12-05, from the plan the user approved in chat the same day (`~/.claude/plans/lane-a-read-claude-md-steady-waterfall-of-3df1fb16-2448-49fa-972b-4d0e8d42eda1.md`). The user chose all seven rows as one PR, and a bundled handwriting font for the typed signature, when asked.
 Branch `m264-typed-signature-and-six-rows`, cut from origin/main at `cdb4bc22`, PR into main, held green for a merge point (`D137`) and merged last, after #657.

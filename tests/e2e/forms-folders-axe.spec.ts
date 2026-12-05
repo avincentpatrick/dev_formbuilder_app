@@ -25,6 +25,16 @@ import { formEntry } from './support/navigate';
 
 const themes = ['light', 'dark'] as const;
 
+/*
+ * M263 (`R-1edd6482`): every filter here is an Inertia visit, and Inertia changes the URL only once the server has
+ * answered. The local stack's single-threaded server sometimes takes 3–7 s to answer a forms-list visit, and the
+ * empty-folder case — which asserted its heading straight away, on Playwright's default 5 s — failed about one run in
+ * six. Waiting for the URL on that same default (the row's idiom) is no better, MEASURED: with the folder visit held
+ * back 6 s, both were red and only the URL wait on the repository's own Inertia budget (the builder helpers' and
+ * `analytics-axe`'s 30 s) was green. So each visit waits for its URL on that budget before anything is asserted.
+ */
+const INERTIA_VISIT = { timeout: 30_000 };
+
 async function scanDialog(page: Page, label: string): Promise<void> {
     await page.mouse.move(0, 0);
     await settleAnimations(page);
@@ -50,7 +60,7 @@ for (const theme of themes) {
 
         // The seeded folders: Clinics holds Clinic Intake, Field surveys holds Household Roster, Archive is empty.
         await page.getByLabel('Folder', { exact: true }).selectOption({ label: 'Clinics (1)' });
-        await expect(page).toHaveURL(/[?&]folder=/);
+        await expect(page).toHaveURL(/[?&]folder=/, INERTIA_VISIT);
         await expect(formEntry(page, 'Clinic Intake')).toBeVisible();
         await expect(formEntry(page, 'Household Roster')).toHaveCount(0);
 
@@ -65,6 +75,7 @@ for (const theme of themes) {
         await forceTheme(page, theme);
 
         await page.getByLabel('Folder', { exact: true }).selectOption({ label: 'Archive (0)' });
+        await expect(page).toHaveURL(/[?&]folder=/, INERTIA_VISIT);
         await expect(page.getByRole('heading', { name: 'No matching forms' })).toBeVisible();
 
         await assertClean(page, `forms list, empty folder (${theme})`);
@@ -108,7 +119,7 @@ for (const theme of themes) {
         await expect(formEntry(page, title)).toHaveCount(0);
 
         await page.getByRole('group', { name: 'Filter by state' }).getByRole('button', { name: /^Archived \d+$/ }).click();
-        await expect(page).toHaveURL(/[?&]state=archived/);
+        await expect(page).toHaveURL(/[?&]state=archived/, INERTIA_VISIT);
         await forceTheme(page, theme);
 
         const entry = formEntry(page, title);

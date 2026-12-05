@@ -1645,7 +1645,10 @@ The rationale is also captured in `exceptions-log.md` #2.
   runtime (Feature #3) stays free of an extra request, consistent with the no-webfont typography
   decision (§2.4). Provenance: geometry hand-authored for this project.
 - **Drawing:** `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`, `stroke-width: 1.5`,
-  round caps/joins — technical line-art matching the blueprint concept.
+  round caps/joins — technical line-art matching the blueprint concept. **One exception, `grip`, at 3**
+  (`iconStrokeWidths` in `icons.ts`, M263): its dots are zero-length strokes, as wide as the stroke itself, so
+  at 1.5 they were about 1px at `sm`. The weight sits on the path, so a call site that strokes its own svg
+  at 3 (the builder's grips) draws what it drew before.
 - **Sizes:** `sm` 16px / `md` 20px (default) / `lg` 24px.
 - **Color:** inherits `currentColor`, so an icon takes the text color of whatever control it sits in
   (nav item, button, menu item). A standalone icon sets a color explicitly; the default standalone

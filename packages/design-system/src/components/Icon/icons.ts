@@ -141,3 +141,15 @@ export const icons = {
 } as const;
 
 export type IconName = keyof typeof icons;
+
+/**
+ * The few glyphs drawn heavier than the set's 1.5 stroke, and why (DSR "Icon System" appendix).
+ *
+ * `grip` (M263, `R-56c2127b`): its six dots are zero-length strokes, so a dot is exactly as wide as the stroke — at
+ * 1.5 in a 24-unit box that is about 1px at `sm`, which testers could not see (M148's `R-91c1792e`). At 3 a dot is
+ * about 2px at `sm` and 2.5px at `md`. It is a weight on the path rather than new geometry, so the builder's two grips,
+ * which already stroke their svg at 3 themselves (M150), compute the same 3 and look exactly as before.
+ */
+export const iconStrokeWidths: Partial<Record<IconName, number>> = {
+    grip: 3,
+};

@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.30.4",
+        "title": "Dragging questions is easier",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "On the Scopes page, the drag handle beside each scope, and on the Move button, is now easy to see. Before, its dots were barely a pixel across."
+            },
+            {
+                "kind": "fixed",
+                "text": "In the form builder's Preview, a question you drag to the top or bottom edge now scrolls the Preview, so you can drop it on a part of the page that was off screen. Before, you had to scroll with the mouse wheel while dragging."
+            },
+            {
+                "kind": "fixed",
+                "text": "In the form builder's Preview, the questions no longer jump down when you start dragging one in a form with more than one page. On a phone-sized screen they can still move; that is still to be fixed."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

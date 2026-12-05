@@ -9,8 +9,12 @@
  *
  * Color inherits `currentColor`, so an icon matches the text color of whatever it sits in
  * (nav item, button, etc.). Standalone icons should set a color (e.g. --mds-color-text-secondary).
+ *
+ * Weight is the set's 1.5 on the svg; the few glyphs drawn heavier (`iconStrokeWidths`, M263) carry
+ * theirs on the path, where it beats a `stroke-width` a call site sets on the svg — a call site that
+ * already strokes such a glyph at that weight therefore draws exactly what it drew before.
  */
-import { icons, type IconName } from './icons';
+import { iconStrokeWidths, icons, type IconName } from './icons';
 
 withDefaults(
     defineProps<{
@@ -37,7 +41,7 @@ withDefaults(
         :aria-hidden="label ? undefined : true"
         focusable="false"
     >
-        <path :d="icons[name]" />
+        <path :d="icons[name]" :stroke-width="iconStrokeWidths[name]" />
     </svg>
 </template>
 

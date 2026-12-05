@@ -51,14 +51,15 @@ test('Signature — a guest types their name instead of drawing, with the keyboa
         const question = page.getByRole('group', { name: /Signature of the respondent/ });
         await expect(question.getByRole('img', { name: /Signature pad/ })).toBeVisible();
 
-        const upload = page.waitForRequest((request) => request.method() === 'POST' && /attachments/.test(request.url()));
+        const upload = page.waitForResponse((response) => response.request().method() === 'POST' && /attachments/.test(response.url()));
         await typeSignature(page, question, 'Juan dela Cruz Niño');
         await assertNoHorizontalOverflow(page, `the guest form with the name box (${info.project.name})`);
 
-        // The file says how it was signed, and never carries the name.
-        const sent = (await (await upload).postDataBuffer())?.toString('latin1') ?? '';
-        expect(sent).toContain('filename="signature-typed.png"');
-        expect(sent).not.toContain('Cruz');
+        // The file says how it was signed, and never carries the name. Read from what the server STORED (the reply to
+        // the upload), because Playwright does not expose a multipart body that carries a file.
+        const stored = ((await (await upload).json()) as { data?: { name?: string } }).data;
+        expect(stored?.name, 'the staged file is named for how it was signed').toBe('signature-typed.png');
+        expect(JSON.stringify(stored)).not.toContain('Cruz');
         await expect(question.getByText('Saved', { exact: true })).toBeVisible({ timeout: 20_000 });
         await expect(question.locator('p[aria-live="polite"]').last()).toHaveText('Signature saved.');
 

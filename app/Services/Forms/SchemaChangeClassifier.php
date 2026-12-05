@@ -202,11 +202,11 @@ final class SchemaChangeClassifier
             'is_required' => $field->is_required->value,
             'is_queryable' => (bool) $field->is_queryable,
             'indexed_data_type' => $field->indexed_data_type?->value,
-            'validations' => $field->validations->map(static fn (FormFieldValidation $v): array => [
+            'validations' => array_values($field->validations->map(static fn (FormFieldValidation $v): array => [
                 'rule_type' => $v->rule_type?->value,
                 'rule_value' => $v->rule_value,
                 'logic_group_ordinal' => $v->logic_group === null ? null : 0,
-            ])->values()->all(),
+            ])->all()),
         ];
     }
 }

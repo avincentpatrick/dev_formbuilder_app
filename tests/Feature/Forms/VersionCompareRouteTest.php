@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\FieldType;
 use App\Models\FormField;
+use App\Models\FormFieldValidation;
 use App\Models\FormVersion;
 use App\Models\User;
 use App\Services\Forms\FormChoiceListService;
@@ -98,6 +99,37 @@ it('marks the same questions as hard to compare that publishing records as break
                 return $marked === $expected && $expected !== [];
             })
             ->etc());
+});
+
+it('marks a narrowed rule on the Compare page, and publishing records it (M264, R-f789ed9c)', function (): void {
+    // v2 gets a 50-character limit and goes live; its draft (v3) carries the rule forward, and the limit is lowered.
+    $name = FormField::query()->where('form_version_id', $this->v2->id)->where('key', 'full_name')->firstOrFail();
+    FormFieldValidation::create([
+        'form_version_id' => $this->v2->id, 'form_field_id' => $name->id, 'rule_type' => 'max_length',
+        'rule_value' => '50', 'error_message' => 'Too long.', 'sequence' => 0,
+    ]);
+    app(PublishService::class)->publish($this->form->refresh(), $this->owner);
+    $v3 = FormVersion::query()->where('form_id', $this->form->id)->where('version_number', 3)->firstOrFail();
+    FormFieldValidation::query()->where('form_version_id', $v3->id)->where('rule_type', 'max_length')->firstOrFail()
+        ->update(['rule_value' => '20']);
+
+    $this->withoutVite()
+        ->actingAs($this->owner)
+        ->get(compareUrl($this->form->id, $this->v2->id, $v3->id))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('comparison.questions', function ($questions): bool {
+                $question = collect($questions)->firstWhere('key', 'full_name');
+
+                return $question['breaking'] === SchemaChangeClassifier::NARROWED
+                    && in_array(VersionComparison::COMPARABILITY, $question['marks'], true);
+            })
+            ->etc());
+
+    enterTenant($this->tenant->id, $this->owner->id);
+    app(PublishService::class)->publish($this->form->refresh(), $this->owner);
+
+    expect($v3->refresh()->change_summary)->toContain('Changed field full_name: narrowed a rule');
 });
 
 it('reads a list-backed question and the Philippine places as unchanged between the live version and its draft', function (): void {

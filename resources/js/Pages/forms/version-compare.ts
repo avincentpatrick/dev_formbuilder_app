@@ -74,6 +74,8 @@ const BREAKING_WORDS: Record<string, string> = {
     type: 'its question type changed',
     required: 'it became required',
     indexing: 'how it is indexed for reporting changed',
+    // M264 (`R-f789ed9c`) — SchemaChangeClassifier::NARROWED: a lower maximum or a higher minimum, set on both sides.
+    narrowed: 'a limit on its answers was tightened',
     removed: 'the newer version no longer asks it',
 };
 

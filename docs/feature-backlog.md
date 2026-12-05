@@ -7600,7 +7600,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `app/Http/Controllers/Api/V1/SyncSubmissionController.php:140`,
   `app/Http/Controllers/Public/GuestDraftController.php:93`,
   `app/Http/Controllers/Public/GuestSubmissionController.php` (`payload()`),
-  `app/Http/Controllers/Tenant/SubmissionController.php:117` and
+  `app/Http/Controllers/Tenant/SubmissionController.php:121` and
   `app/Http/Controllers/Tenant/SubmissionDraftController.php:97` — never `ApiImport`. ⚠️ **Scope that
   precisely, because the pipeline DOES accept the value**: `database/seeders/DemoSeeder.php` and
   `tests/Feature/Submissions/SubmissionPipelineTest.php` pass it in directly, so what is missing is an HTTP
@@ -9888,13 +9888,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   in which a racing request holds a dead token, which is the outcome the method's own docblock says the re-check
   exists to prevent. ⚠️ Options: re-check against `last_refreshed_at`, or use a lead shorter than a token's life
   inside the job. **Live.** Filed by `M95`. **Tier: during-testing.**
-- **`minor` · A connector test send has no token pre-flight.** Found by `M95` (2026-09-14) while verifying the
+- ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · A connector test send has no token pre-flight.** Found by `M95` (2026-09-14) while verifying the
   setup-time directory row. `ConnectionRuleController::test()` checks only that the grant is active before calling
   `ConnectorTester::send()`, which passes the stored access token straight to the provider adapter's `deliver()`.
   A Google grant whose access token has just expired answers the test with "Google refused the write." in the result
   modal, although the grant is healthy and the next refresh renews it. `M95` gave the destination and channel
   directories a hand-off to `RefreshOneConnectionJob` and left this path alone, because its contract is a delivery
   result rather than a directory payload and it wants its own copy. **Live.** Filed by `M95`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** ⚠️ **Half of the row's premise was wrong, measured at the code:** a Google Sheets or Airtable rule's test never reaches the token, because the adapter answers a `test.ping` with `[unsupported_event]` before it calls the provider, so "Google refused the write." cannot happen on this path. That always-failing test is filed below. Slack with token rotation is the provider whose test does reach an expiring token. The fix stands for it and for any provider to come: `ConnectorTester::send()` hands a token inside the 120 s lead to `RefreshOneConnectionJob` before sending, re-reads a refused grant and sends once more if the sweep rotated it, and otherwise hands a refreshable grant off; the result modal says "We're renewing access to this account. Send the test again shortly." `ConnectorTestSendPreflightTest`: four of six cases red first, two mutants CAUGHT.
 - **`minor` · No standing gate proves compatibility with the testing server's PostgreSQL 15.** Found by `M95`
   (2026-09-14) from the user's answer that the Windows Server 2016 testing site runs PostgreSQL 15. Every database
   the project runs is version 17: `docker-compose.yml` and each database service in the CI workflow use the
@@ -12644,10 +12646,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   operator — the signal the two staff pages now keep. **Latent.** Both need a published rule the engine cannot evaluate.
   Filed by `M123`. **Tier: during-testing.**
 
-- **`minor` · A PDF export request can be made twice, producing two jobs, two stored files, two emails and two charges
+- ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · A PDF export request can be made twice, producing two jobs, two stored files, two emails and two charges
   against the storage quota.** Measured by `M123` at the code while verifying `R-f1312153`.
   `SubmissionPdfRequestService` does no de-duplication and `GeneratePdfJob` carries no uniqueness middleware, so a double
   click on the request runs both. No document promises otherwise. **Live.** Filed by `M123`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** ⚠️ **The title overstates it:** `SubmissionPdfStorage`'s `updateOrCreate` and the job's delta charge leave one stored file and one storage charge. What doubled was the render, the email, the in-app notice, the `exported` audit row and the export meter. A double click never reached it, because the button ignores clicks while loading; a second click after the toast, or a second tab, did. `SubmissionPdfRequestService::queue()` now takes a per-person, per-submission cache key after the quota check and before the meter, the audit and the dispatch, and `GeneratePdfJob` clears it however it ends; a repeat is told "This PDF is already being made." A colleague still gets their own copy. `PdfRequestOnceTest`: three of four cases red first, two mutants CAUGHT. The missing unique index two workers could race on is filed below.
 
 - **`nit` · A comment in `routes/tenant.php` names a global web limiter that does not exist.** Measured by `M123` while
   verifying `R-f1312153`. The web group carries no throttle middleware, so the five web export routes are unthrottled
@@ -14284,7 +14288,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   shown before any answer appears, accepting that on a shared phone the next person could choose Continue. The kiosk-mode row this
   file already parks is the place to switch it off for a shared device. **Live.** Filed by `M170`. **Tier: during-testing.**
 
-- **`minor` · A staff member who continues a colleague's draft on the encoding page has every autosave refused, and saving stops for good.**
+- ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · A staff member who continues a colleague's draft on the encoding page has every autosave refused, and saving stops for good.**
   Found by `M170` checking the staff autosave for the user's report. The resume page is gated on `SubmissionPolicy::promote()`, which
   has no author check, and the inbox offers "Continue this draft" to anyone who passes it; but `SubmissionDraftController::store()`
   looks the draft up through `ClientUuidResolver::resolve()` scoped to the CURRENT user, finds nothing, and returns 409
@@ -14292,6 +14296,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   nothing reconciles it with the resume page being open to non-authors. Decide which way it goes before fixing: let a permitted
   colleague save into the draft, or stop offering them "Continue" — `D119`, answered A (the user, 2026-10-14): a permitted
   colleague saves into the draft, which keeps its original author. **Live.** Filed by `M170`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** `ClientUuidResolver::resolveForStaff()` returns the caller's own row, or a draft on the same form they may finalize (`promote`), and both encode controllers carry the draft's own author into the payload. A colleague's autosave now saves into the draft, Submit finalizes it, and the draft keeps its author (`D119` A); the `created` audit names the colleague who submitted. `EncodeDraftTest`'s three new cases were red on the old code. That nothing records which colleague changed a draft is filed below.
 
 - ✅ **CLOSED BY `M171` (2026-10-15) — ****`minor` · The form hub's stat tiles break "Accepting" in the middle of the word and wrap the last-response date onto three lines.**
   The user's comment (2026-10-14): *"there are some large words in the form overview specially the accepting responses and last
@@ -15379,7 +15385,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   like any other, and say in the builder that a response being edited still shows its own choice. **Live.** Filed by `M186`.
   **Tier: during-testing.**
 
-- **`nit` · ADR-0002 says CI enforces that every table not on its exemption list is tenant-scoped; CI checks only tables that carry `tenant_id`.**
+- ✅ **CLOSED BY `M264` (2026-12-05) — `nit` · ADR-0002 says CI enforces that every table not on its exemption list is tenant-scoped; CI checks only tables that carry `tenant_id`.**
   `docs/adr/0002-multi-tenancy-shared-db-rls.md` (D1, the exemption list's last bullet) says *"Every table not on this exemption list is
   assumed tenant-scoped by default, and CI enforces that assumption"*, but `tests/Feature/Tenancy/TenantTableClassificationDriftTest.php`
   and `scripts/migration-lint.php` sweep only tables with a `tenant_id` column, so a table created without one — `releases`
@@ -15387,6 +15393,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the ADR does not. Found by `M186` while planning a platform-wide table. The remedy: either a gate that lists every table without
   `tenant_id` and requires each to be named on an exemption list, or the ADR's sentence corrected to what CI checks. **Live.**
   Filed by `M186`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** `App\Support\Tenancy\NonTenantTables` names every table that carries no `tenant_id`, fifteen, each with its reason, and `tests/Feature/Tenancy/NonTenantTableExemptionTest.php` reads the catalogue and refuses a table on neither that list nor `TenantScopedTables::NON_TENANT_RLS`, a stale name, a table on both, and a missing reason. Red first on the empty list; its two mutants (an entry removed, a stale name added) CAUGHT. ADR-0002 §D6, `docs/testing-strategy.md`, the ERD's exemption list and the RBAC checklist now name what enforces each half. The data dictionary's description of `EXEMPT_TABLES` and the tenant extract's hand-kept list are filed below.
 
 - **`minor` · A scanned paper form cannot carry its signature, so a form with a Signature question cannot be scanned at all.**
   `app/Enums/OcrFieldEligibility.php` excludes every media type, signature included, and `app/Services/Forms/CapabilityFlags.php`
@@ -15397,12 +15405,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   and save it as the signature's attachment, then let a form with a Signature be scanned. **Live.** Filed by `M187`.
   **Tier: during-testing.**
 
-- **`minor` · A Signature can only be drawn; a person who cannot draw with a pointer — a keyboard or screen-reader user — cannot sign.**
+- ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · A Signature can only be drawn; a person who cannot draw with a pointer — a keyboard or screen-reader user — cannot sign.**
   `M187`'s pad (`resources/js/components/submissions/SignaturePad.vue`) takes a finger, a pen or the mouse. WCAG 2.1.1 exempts input that
   depends on the path of the user's movement, which a drawn signature is, so the pad meets the success criterion, but it leaves those
   respondents with no way to answer a required Signature. The remedy: a "Type your name instead" choice that draws the typed name onto
   the pad in a handwriting-style face and saves it the same way, with the response recording that it was typed. Decided not to build in
   `M187`. **Live** on the trunk since `M187` merged at merge point 6 (`4f321bd5`, 2026-10-26). Filed by `M187`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** "Type your name instead" under the pad swaps it for a labelled name box, "Your full name". The name is set in a handwriting face on the guide line as it is typed, and saved the same way once typing rests, as `signature-typed.png`: the response keeps that file name, which is how it records that the signature was typed, and the person's name is never in it. The face is Caveat (OFL 1.1, Latin subset, ñ included), bundled into the pad's lazy chunk and built from its bytes, so it works offline and needs no `font-src` (`docs/ux/exceptions-log.md` #16). Clear, and switching either way, start again. The builder's Media tab and the Help page say so. Ten Vitest cases red first; three mutants CAUGHT; measured in a real browser with the keyboard alone at three widths (`tests/e2e/signature-typed.spec.ts`). A "Typed" note on the response page and in the PDF is filed below, because those files are held.
 
 - **`nit` · A photo, video or file answer on the response page is its file name; only a signature is shown as a picture.**
   `M187` draws a signature on the response page (`resources/js/Pages/submissions/Show.vue`) from the attachment route, inline for a
@@ -15438,13 +15448,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   restore writes one entry per question it changed, kind `restored`, naming the version. **Live** on the trunk since `M188` merged at merge point 6 (`2dfb0baa`, 2026-10-26).
   Filed by `M188`. **Tier: during-testing.**
 
-- **`minor` · A narrowed constraint is breaking-but-permitted in the versioning design, and nothing detects it.**
+- ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · A narrowed constraint is breaking-but-permitted in the versioning design, and nothing detects it.**
   `docs/form-versioning-schema-migration.md` §5's table lists "narrowing a constraint" (a lower maximum length, a smaller range) among
   the changes that make answers hard to compare across versions, but `SchemaChangeClassifier::breakingCodeOf()` knows only a new type,
   a question made required and indexing changed. So the publish summary records nothing and `M189`'s Compare page shows the rule
   change without the "Answers may not compare across versions" mark. Decided not to widen `M189`: each rule type narrows in its own
   direction. The remedy: a per-rule-type comparison of the old and new limit in the shared rule, so publish and Compare agree.
   **Live.** Filed by `M189`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** `SchemaChangeClassifier::breakingCodeOf()` answers `narrowed` when a standalone `min_length`, `max_length`, `min_value` or `max_value` that both versions set moved inward, so publish records "narrowed a rule" and the Compare page marks the question. An added rule, a widened bound and a bound inside a group are not marked; each case is pinned. `BreakingCodeWordingTest` holds every code to its summary wording and its Compare-page words. Six Pest cases and the Vitest word red first; four mutants CAUGHT (direction flipped, group carve-out dropped, eager load dropped, page word dropped). §5's gap note is replaced. `M243`'s word and choice limits, which live in the question's config, are filed below.
 
 - **`nit` · Deleting a question a thank-you message pipes from says nothing until Publish refuses.**
   `docs/piping-output-encoding-design.md` A10 left this residue to "`SchemaChangeClassifier` hole-diffing"; `M189` built the
@@ -15879,7 +15891,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live.** Filed by `M214`. **Tier: during-testing.**
 
-- **`minor` · `pdf-supersede-test-minute-flake` — `GeneratePdfJobTest`'s supersede case fails when its two renders fall in different minutes, and a red trunk skips a deploy.**
+- ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · `pdf-supersede-test-minute-flake` — `GeneratePdfJobTest`'s supersede case fails when its two renders fall in different minutes, and a red trunk skips a deploy.**
   Found by `M214`'s close-out (2026-11-06): the trunk's run 42149951862 on `40c52e5d`, a documents-only push, went red at Pest with "Failed asserting that 2059 is identical to 2056", at the case's flat-gauge assertion. The gate-traps log has the same case failing once before, so it was seen and never filed.
   - The PDF prints "Generated <time>" to the minute (`app/Services/Submissions/SubmissionPdfRenderer.php`, `Carbon::now()->toDayDateTimeString()`), and the case renders twice on a running clock.
   - **Measured with a temporary test, removed afterwards:** 60 renders a second apart within one minute were all 2058 bytes; 20 on a pinned clock were all 2058; 60 a minute apart across an hour came to five sizes from 2052 to 2058. So the size moves with the printed minute.
@@ -15887,6 +15899,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, to be measured when taken: assert the gauge equals the surviving row's `size_bytes`, which still reddens on an accumulating design and does not care about the clock. Pinning the clock in the case would also work and proves less.
 
   **Live.** Filed by `M214`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M264` (2026-12-05), held for the next merge point:** the supersede case compares the gauge with the surviving row's `size_bytes`, the remedy the row proposed, and its sibling "charges only the DELTA", which compares two renders' sizes, pins the clock. A throwaway mutant that moved the clock across a minute between the two renders reddened each case as it was (`scripts/mutate.php` CAUGHT, each); both pass with it now.
 
 - **`minor` · `production-pitr` — Production's 15-minute recovery is unbuilt, and it needs a physical base backup and a server restart that the runbook never named.**
   Found by `M216` (2026-11-07), verifying `R-5f180437`'s remedy against the PostgreSQL 15 manual. `D212` put the testing site on a daily copy, so this is production's.
@@ -16386,3 +16400,38 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both; a test with a held heading above the released maximum.
 
   **Live** — the hand-off on main reads `next=M255` today. Filed by `M254`. **Tier: during-testing.**
+
+- **`nit` · `docs/data-dictionary.md`'s note on `plans` says `scripts/migration-lint.php`'s `EXEMPT_TABLES` is for tables that *do* carry a tenant identifier; of its ten entries only `domains` does.**
+  Found by `M264` (2026-12-05) while closing `R-cfd7be6b`. The note gives `jobs`, `job_batches` and `failed_jobs` as its examples. None of them has a `tenant_id`, and neither do `tenants`, `sessions`, `password_reset_tokens`, `cache`, `cache_locks` or `migrations`. The list is the linter's short-circuit for central tables. Since `M264`, the record of every table without a tenant id is `NonTenantTables`, which its own test checks against the catalogue. `M264` left the sentence alone because held pull requests edit `docs/data-dictionary.md`. The remedy: one sentence that names what the list holds and points at `NonTenantTables`.
+
+  **Live** — the sentence is on main today. Filed by `M264`. **Tier: before-launch.**
+
+- **`nit` · `TenantExtractColumns::NOT_EXTRACTED`'s "central platform tables" reason is a hand-kept list that misses five tables without a `tenant_id`.**
+  Found by `M264` (2026-12-05) while building `NonTenantTables` for `R-cfd7be6b`. Every extract's manifest reports the reason word for word. It names `plans`, `sessions`, `cache`, `jobs`, `job_batches`, `failed_jobs`, `migrations`, `password_reset_tokens`, `role_has_permissions`, `spatial_ref_sys` and the PostGIS views. It does not name `cache_locks`, `platform_api_tokens`, `releases`, `psgc_places` or `skeleton_probes`, so a reader of a manifest cannot tell whether they were left out on purpose. Nothing breaks, because the extract never reads them. The remedy: build the reason from `NonTenantTables::names()`, so that a table added there reaches the manifest with no second edit. Add a test that every name appears in the reason.
+
+  **Live** — the manifest on main omits them today. Filed by `M264`. **Tier: before-launch.**
+
+- **`minor` · Nothing records which colleague changed a draft: a draft save writes no audit row and no last-saved-by.**
+  Found by `M264` (2026-12-05) while closing `R-ae57cf6f`. Since `M264`, a colleague who may finalize a draft (`promote`) can save into it, and the draft keeps its author, as `D119` A decided. The submit is audited with the colleague as the actor, but no autosave before it is. When two people work on one draft, the record shows only who submitted it. The remedy, when taken: an additive `last_saved_by` column on the draft, or one audit row for each run of edits by someone other than the author. Add a test that a colleague's save is attributed.
+
+  **Not live** — until `M264` merges, a colleague's save is refused, so every save is the author's. Filed by `M264`. **Tier: before-launch.**
+
+- **`nit` · `attachments` has no unique index on `(attachable_type, attachable_id, kind)`, so two jobs storing one submission's PDF at once could insert two rows.**
+  Found by `M264` (2026-12-05) while closing `R-463a1768`. `SubmissionPdfStorage` stores the PDF with `Attachment::updateOrCreate()` keyed on those three columns, which reads and then inserts. With no unique index behind it, two jobs that both read "none" insert two rows, and the storage gauge counts both. `M264` turns the same person's second request into a no-op. Two overlapping jobs now need two people asking for one PDF during the same render, or a retried job overlapping its first try. The remedy, when taken: check that staging holds no duplicate, add the unique index in an additive migration, and upsert against it.
+
+  **Latent** — no duplicate has been measured, and one needs two renders of one submission to overlap. Filed by `M264`. **Tier: before-launch.**
+
+- **`minor` · Send test message on a Google Sheets or Airtable rule always fails, and the result's headline is the raw code `unsupported_event`.**
+  Found by `M264` (2026-12-05) while closing `R-42d2d9e8`. `GoogleSheetsConnector` and `AirtableConnector` refuse a `test.ping` before they touch the connection, because a test carries no submission to write. The test can never succeed and never reaches the token. `TestResultModal.vue` has no words for the marker, so its fallback shows the code as the headline. The remedy: a read-only check through the connection, such as the sheet or base still answering, in place of a write. Failing that, plain words saying that this kind of rule writes no test row. Add a test either way.
+
+  **Live** — on main today. Filed by `M264`. **Tier: during-testing.**
+
+- **`minor` · A typed signature looks like a drawn one on the response page and in the PDF.**
+  Found by `M264` (2026-12-05) while closing `R-82eda4dc`. A typed signature is saved as `signature-typed.png`, and the file's name is how the response records that it was typed. The response page and the PDF show only the picture, so a reviewer who needs to know whether a respondent drew their signature cannot tell. The remedy: a "Typed" note beside the picture, read from the file's name, in `Show.vue` through `SubmissionInboxPresenter` and in `submission.blade.php` through `SubmissionPdfPresenter`. `M264` did not make it because held pull requests edit all four files.
+
+  **Not live** — until `M264` merges, nothing can be typed. Filed by `M264`. **Tier: during-testing.**
+
+- **`minor` · Narrowing a question's word or choice limits is not marked at publish or on Compare.**
+  Found by `M264` (2026-12-05) while closing `R-f789ed9c`. `M264` marks a narrowed `min_length`, `max_length`, `min_value` or `max_value`, which are rows in `form_field_validations`. `M243`'s limits (`min_words`, `max_words`, `min_choices`, `max_choices`, read through `AnswerLimits`) live in the field's `config`, which the classifier does not compare. Lowering a maximum word count therefore passes unmarked. The remedy: `SchemaChangeClassifier` also reads those four through `AnswerLimits`, with the same carve-outs (an added limit and a widened one are not marked). Add cases in `SchemaChangeClassifierTest`.
+
+  **Not live** — until `M243` (#568) merges, there are no such limits. Filed by `M264`. **Tier: during-testing.**

@@ -1217,9 +1217,10 @@ const reference: ChapterDraft[] = [
                 title: 'Signature',
                 blocks: [
                     p('Respondents sign with a finger, a pen or the mouse, on the web form and in manual entry. When they lift the pen for a moment the signature is saved; ', ui('Clear', SIGNATURE_PAD), ' starts again.'),
+                    p('Anyone who cannot draw one — with a keyboard, a screen reader or an unsteady hand — chooses ', ui('Type your name instead', SIGNATURE_PAD), ' and types their name in ', ui('Your full name', SIGNATURE_PAD), '. It is set in handwriting on the pad and saved as a picture, the same way; ', ui('Draw instead', SIGNATURE_PAD), ' goes back to the pad. The saved file is named signature-typed.png, so a typed signature can be told from a drawn one.'),
                     p('The response shows the signature as it was drawn, and so does its PDF. In a spreadsheet export the cell gives the file’s name and a link to open it; you sign in to open it. The paper form prints a line to sign on.'),
                     p('The ', ui('Media', CONFIG), ' tab says ', ui('How it is signed', MEDIA), ': a signature has no file settings.'),
-                    tip('info', 'A form with a Signature cannot be scanned: its paper copies are keyed in. A Signature cannot sit inside a repeatable section. In Preview you can draw, but the signature is not saved.'),
+                    tip('info', 'A form with a Signature cannot be scanned: its paper copies are keyed in. A Signature cannot sit inside a repeatable section. In Preview you can draw or type a signature, but it is not saved.'),
                 ],
             },
         ],

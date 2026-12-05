@@ -160,13 +160,21 @@ final class SubmissionInboxController extends Controller
      *   - The QUOTA PRE-FLIGHT, so a tenant already at its storage ceiling gets the 402-rendered
      *     toast in-request instead of an email twenty seconds later. The job re-checks with the
      *     real byte count; this only catches the already-full case, which is the common one.
+     *
+     * A repeat while this person's PDF is still being made queues nothing and says so (M264,
+     * `R-463a1768`) — the service's docblock says why the check is per person.
      */
     public function generatePdf(Request $request, Submission $submission, SubmissionPdfRequestService $service): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        $service->queue($submission, $user);
+        if (! $service->queue($submission, $user)) {
+            return back()->with('toast', [
+                'type' => 'info',
+                'message' => 'This PDF is already being made. We will email you a link when it is ready.',
+            ]);
+        }
 
         return back()->with('toast', [
             'type' => 'success',

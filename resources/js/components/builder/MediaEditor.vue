@@ -67,8 +67,9 @@ function setMaxFileSize(mb: number | null): void {
         <section class="media-editor__group">
             <h3 class="media-editor__heading">How it is signed</h3>
             <p class="media-editor__note">
-                People sign with a finger, a pen or the mouse, on the web form and in manual entry. The signature is saved as a
-                picture, shown on the response and in its PDF. The paper form prints a line to sign on.
+                People sign with a finger, a pen or the mouse, on the web form and in manual entry, or type their name instead,
+                which is set in handwriting. The signature is saved as a picture, shown on the response and in its PDF. The
+                paper form prints a line to sign on.
             </p>
         </section>
     </div>

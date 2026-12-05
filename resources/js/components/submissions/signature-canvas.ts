@@ -5,7 +5,18 @@
  * A point is stored as a fraction of the pad's width and height, so a pad that changes size — a phone turned on its
  * side — redraws the same signature at the new size instead of losing it, and the saved picture is drawn from the same
  * strokes at a fixed size whatever the screen was.
+ *
+ * M264 (`R-82eda4dc`) — and a TYPED signature: the person's name, set in a handwriting face on the same guide line and
+ * saved as the same 900 × 300 picture, for anyone who cannot draw one (a keyboard, a screen reader, a shaking hand).
+ * The face is Caveat (SIL Open Font License 1.1, `fonts/OFL.txt`), its Latin subset only — every letter of Latin-1,
+ * ñ included — bundled INTO this module's chunk rather than fetched:
+ *  - the pad loads lazily, so only a form with a Signature question pays its ~49 KB, and a guest who opened the form
+ *    online can still type a signature offline, because the bytes came with the code;
+ *  - the face is built from those bytes ({@link FontFace} over a buffer), which fetches nothing — so no page's
+ *    Content-Security-Policy needs a `font-src` for it, and none sets one today.
+ * `docs/ux/exceptions-log.md` records why a second typeface is allowed at all.
  */
+import signatureFontDataUrl from './fonts/caveat-latin.woff2?inline';
 
 export interface PadPoint {
     x: number;
@@ -90,6 +101,10 @@ export function drawStrokes(ctx: CanvasRenderingContext2D, strokes: readonly Pad
 
 /** The saved picture: the strokes redrawn at {@link EXPORT_WIDTH} × {@link EXPORT_HEIGHT} on white, as a PNG. */
 export function exportPng(strokes: readonly PadStroke[]): Promise<Blob> {
+    return renderPng((ctx) => drawStrokes(ctx, strokes, EXPORT_WIDTH, EXPORT_HEIGHT));
+}
+
+function renderPng(paint: (ctx: CanvasRenderingContext2D) => void): Promise<Blob> {
     return new Promise((resolve, reject) => {
         const canvas = document.createElement('canvas');
         canvas.width = EXPORT_WIDTH;
@@ -99,7 +114,100 @@ export function exportPng(strokes: readonly PadStroke[]): Promise<Blob> {
             reject(new Error('This browser cannot save a drawing.'));
             return;
         }
-        drawStrokes(ctx, strokes, EXPORT_WIDTH, EXPORT_HEIGHT);
+        paint(ctx);
         canvas.toBlob((blob) => (blob === null ? reject(new Error('The signature could not be saved.')) : resolve(blob)), 'image/png');
     });
+}
+
+// ── A typed signature (M264) ─────────────────────────────────────────────────────────────────────────
+
+/** The family the bundled face is registered under — our own name, so it never collides with an installed Caveat. */
+export const SIGNATURE_FONT_FAMILY = 'Meridian Signature';
+
+/** Where the name sits, matching the pad's guide line (`.signature__line`: 6% in from each side, 25% up from the foot). */
+const TYPED_INSET = 0.06;
+const TYPED_BASELINE = 0.75;
+
+/** The name's size as a share of the pad's height, before it is shrunk to fit a long name on the line. */
+const TYPED_SIZE = 0.42;
+
+let fontReady: Promise<boolean> | null = null;
+
+/** The bundled face's bytes, from the data URL Vite inlined — decoded here so loading it is never a request. */
+function fontBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
+    const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+
+    return bytes;
+}
+
+/**
+ * Register the handwriting face once, and say whether it can be used. A browser without the FontFace API — or a face
+ * that will not load — answers false, and the name is set in the browser's own cursive instead: still the person's name,
+ * still a picture, never a failed save.
+ */
+export function loadSignatureFont(): Promise<boolean> {
+    if (fontReady !== null) {
+        return fontReady;
+    }
+    fontReady = (async (): Promise<boolean> => {
+        if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !('fonts' in document)) {
+            return false;
+        }
+        try {
+            const face = new FontFace(SIGNATURE_FONT_FAMILY, fontBytes(signatureFontDataUrl));
+            await face.load();
+            document.fonts.add(face);
+
+            return true;
+        } catch {
+            return false;
+        }
+    })();
+
+    return fontReady;
+}
+
+function typedFont(sizePx: number): string {
+    return `${sizePx}px "${SIGNATURE_FONT_FAMILY}", cursive`;
+}
+
+/**
+ * Set a typed name on white, filling a canvas of `width` × `height` device pixels, on the guide line and shrunk to fit
+ * between its ends. Returns the size it was set at — 0 for an empty name, which leaves the paper blank.
+ */
+export function drawTypedName(ctx: CanvasRenderingContext2D, name: string, width: number, height: number): number {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, width, height);
+
+    const text = name.trim();
+    if (text === '') {
+        return 0;
+    }
+
+    const room = width * (1 - 2 * TYPED_INSET);
+    let size = Math.round(height * TYPED_SIZE);
+    ctx.font = typedFont(size);
+    const measured = ctx.measureText(text).width;
+    if (measured > room) {
+        size = Math.max(1, Math.floor((size * room) / measured));
+        ctx.font = typedFont(size);
+    }
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(text, width * TYPED_INSET, height * TYPED_BASELINE);
+
+    return size;
+}
+
+/** The saved picture of a typed name, at the drawn signature's size — set only once the face is ready (or known absent). */
+export async function exportTypedPng(name: string): Promise<Blob> {
+    await loadSignatureFont();
+
+    return renderPng((ctx) => drawTypedName(ctx, name, EXPORT_WIDTH, EXPORT_HEIGHT));
 }

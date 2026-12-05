@@ -109,18 +109,18 @@ export function FacilityList({
             type="search"
             maxLength={200}
             defaultValue={query}
-            className="min-w-0 flex-1 rounded border border-border bg-background px-3 py-2 text-sm"
+            className="min-h-11 min-w-0 flex-1 basis-full rounded border border-border bg-background px-3 py-2 text-sm @sm:basis-0"
           />
           <button
             type="submit"
-            className="rounded border border-border px-3 py-2 text-sm font-medium"
+            className="min-h-11 rounded border border-border px-3 py-2 text-sm font-medium"
           >
             Search list
           </button>
           {query && (
             <Link
               href={`${searchAreaHref}#facility-list-search`}
-              className="px-3 py-2 text-sm underline"
+              className="inline-flex min-h-11 items-center px-3 py-2 text-sm underline"
             >
               Clear search
             </Link>
@@ -269,9 +269,8 @@ export function FacilityList({
           </>
         ) : (
           <>
-            {formatCount(facilities.length)} {facilities.length === 1 ? "facility" : "facilities"}{" "}
-            listed. Beds shown as a dash or “Not recorded” have no positive capacity in this
-            snapshot; this is not an assessment of services.
+            Beds shown as a dash or “Not recorded” have no positive capacity in this snapshot; this
+            is not an assessment of services.
           </>
         )}
       </p>

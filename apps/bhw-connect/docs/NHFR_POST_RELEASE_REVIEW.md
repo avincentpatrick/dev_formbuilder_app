@@ -6,7 +6,8 @@ coordinates remain optional; representative barangay points are sufficient for
 the current explorer.
 
 Follow-up implementation: [snapshot-specific facility records](NHFR_SNAPSHOT_RECORDS.md)
-documents the read contract and return-to-list behavior for the next increment.
+documents the delivered read contract and return-to-list behavior (PR #655).
+The current continuation plan is in [the live journey review](NHFR_JOURNEY_REVIEW_2026-12-05.md).
 
 ## Live review
 
@@ -70,11 +71,11 @@ contract. The live sample confirms uniqueness within that snapshot, not stable
 identity over time. No second-source match or identity reconciliation was
 performed in this review.
 
-## Recommended next increment
+## Snapshot record increment — delivered
 
-Prepare a **snapshot-scoped facility record** contract before implementing full
-profiles. It can use existing data without exact coordinates or claims of a
-permanent cross-snapshot identity:
+PR #655 implemented the **snapshot-scoped facility record** contract and was
+verified live on 4 December 2026. Items 1–3 below describe that delivered scope;
+items 4–5 remain prerequisites for any later historical-profile work:
 
 1. Address records by accepted dataset slug and full facility code. Resolve the
    exact pair and return not-found for an absent record; never substitute a name

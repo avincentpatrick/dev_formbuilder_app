@@ -485,7 +485,7 @@ final class LinkedChoiceService
     {
         $snapshot = $version->schema_snapshot;
 
-        return $this->setsForFields($destination, (array) ($snapshot['fields'] ?? []), is_array($snapshot) ? $snapshot : null);
+        return $this->setsForFields($destination, (array) ($snapshot['fields'] ?? []), $snapshot);
     }
 
     /**
@@ -744,8 +744,8 @@ final class LinkedChoiceService
         $sectionKeys = $sections->pluck('key', 'id');
 
         return [
-            'sections' => $sections->map(static fn (FormSection $s): array => ['key' => (string) $s->key, 'is_repeatable' => $s->is_repeatable === true])->values()->all(),
-            'fields' => FormField::query()->where('form_version_id', $version->id)
+            'sections' => array_values($sections->map(static fn (FormSection $s): array => ['key' => (string) $s->key, 'is_repeatable' => $s->is_repeatable === true])->all()),
+            'fields' => array_values(FormField::query()->where('form_version_id', $version->id)
                 ->get(['key', 'label', 'field_type', 'config', 'form_section_id', 'sequence', 'is_pii', 'is_sensitive'])
                 ->map(static fn (FormField $f): array => [
                     'key' => $f->key,
@@ -756,7 +756,7 @@ final class LinkedChoiceService
                     'sequence' => $f->sequence,
                     'is_pii' => $f->is_pii,
                     'is_sensitive' => $f->is_sensitive,
-                ])->values()->all(),
+                ])->all()),
         ];
     }
 

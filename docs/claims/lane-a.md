@@ -16,6 +16,82 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M265`, `R-809a5a95`, `R-08513868`, `R-b7c64c3e` and `R-02fddbe1`: a cascading question can be narrowed by its own form's answers ("This form" under Show only), the console lists a relayed report by its reference and title with a From filter, search finds What's new, and an expected wrong-host redirect is no longer logged as an error (m265-own-form-filter-and-three-small)
+
+Taken 2026-12-07, from the plan the user approved in chat the same session (`~/.claude/plans/lane-a-read-claude-md-tidy-cerf-of-0abfc48e-b9de-4d56-8c4a-aee87756a7c5.md`). The user chose all four rows as one PR, and for `R-b7c64c3e` a search entry only (What's new stays out of the sidebar list), when asked; that answer is recorded as `D239`.
+Branch `m265-own-form-filter-and-three-small`, cut from origin/main at `1e9c6cc4`, PR into main, held green for a merge point (`D137`) and merged last, after #661.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M265`, not the `M255` `state.php` prints:** `M255`–`M264` are this file's HELD headings (PRs #647–#661), and `state.php` reads RELEASED headings only (`R-75b15e4a`). Merged PR titles agree on `M254` as the highest released.
+Rows: the next ready rows of the during-testing tier after `M264`'s that no held PR closes, that need no input from the user, and whose remedy edits no file any held branch edits (the 22 held branches' `git diff --name-only origin/main...origin/<branch>`, 603 files; every file below checked against it). Grouped under `D13`/`D15`/`D235`: no file is edited for two rows, and only `bootstrap/app.php` is a hub.
+- `R-809a5a95`, *"A choice list cannot be narrowed by the same form's own answers, so "one report per barangay" cannot be built."* The next row of the line.
+- `R-08513868`, *"A relayed report is listed by its quoted original, not its reference and title, on both Feedback lists."*
+- `R-b7c64c3e`, *"What's new cannot be found through global search, because search may offer only what the sidebar's item list offers."*
+- `R-02fddbe1`, *"Every handled tenancy-identification failure is logged at ERROR with a full stack trace."*
+
+Skipped ready rows after `M264`'s set:
+- Their remedy edits a held file:
+  - `R-ceb7c76e` and `R-d9cc75cc`: `Show.vue` (#625) and `submission.blade.php` (#589).
+  - `R-94f984d6`: `GuestSubmissionController` (#625).
+  - `R-dc07f8a0`: `conflict-diff.ts` and `field-conversion.ts`.
+  - `R-1f401b40`: `useFormRuntime.ts`.
+  - `R-ba47e460`: `PublishValidationException`.
+  - `R-188dd3b1`: `FormController` (#589) and #625's After-submitting writer.
+  - `R-b0f90c12`: `BuilderCanvas.vue` (#649).
+- `R-711b3c24` edits `LinkedChoiceService`, as `R-809a5a95` does (`D13`).
+- Closed by a held PR: `R-87e4c955` (#657). `R-0cbfb903` exists only on #661.
+- **The next increment's first rows to check:**
+  - `R-db28b120`: free, but its premise is partly false. `.encode-field` sits on a page, not in a modal, and its Yes/No labels cannot spill.
+  - `R-596d8d55` and `R-d713c3bf`: not verified.
+
+### Evidence verified
+- `R-809a5a95`:
+  - `LinkedChoiceService::refusal()` opens with the self check (`linked_choices_self`), and it guards links, suggestions, grid rows and filters alike — **held**.
+  - `filterProblem()` and `setValues()` read the source question from the source's *current published* snapshot, and `sharedKeys()` is empty while data sharing is off — **held**.
+  - `linkableSources()` excludes the form being edited (`whereKeyNot`) — **held**.
+- `R-08513868`:
+  - `resources/js/Pages/admin/Feedback.vue` shows an excerpt of the remarks — **held**.
+  - `FeedbackConsoleController` reads only status, tenant and kind, so the console has no From filter — **held**.
+- `R-b7c64c3e`: `DestinationCatalog` has no What's new row, and `ShellAbilityParityTest` refuses a destination the sidebar's item list lacks (keys, extras, order, gates, URLs) — **held**. No frontend list needs to change: the palette renders what `/search/suggest` returns.
+- `R-02fddbe1`: `bootstrap/app.php` renders `NotASubdomainException` and `TenantCouldNotBeIdentifiedOnDomainException`, and nothing in `app`, `bootstrap` or `config` calls `dontReport()` or `level()`. The framework reports before it renders — **held**.
+
+### Premise verified
+- `R-809a5a95`:
+  - *"a response being edited still shows its own choice"* already holds on screen. `FieldInput` keeps a held value at every cascade level (`FieldInput.filter.test.ts`), and the server never checks an answer against a set (`ChoiceFilterTest`) — **held**, so the builder only has to say it.
+  - **The held-file constraint shapes the builder half.** `ConfigPanel.vue` (held) passes `linkable_sources` raw to `CascadingEditor` and to `LinkedChoicesEditor`'s filter sources, but `choiceSources` to `SuggestionsEditor`, `LinkedChoicesEditor`, `MatrixEditor` and `LikertMatrixEditor`. `choiceSources` drops a source that holds only cascades. So the self source carries **cascade questions only**: it then reaches a cascade level's Show only and no other editor, held or not. That is the motivating case, a Philippine-places barangay level narrowed by itself.
+  - It also answers the privacy question the row leaves open. The set is served on the public link without a login, and a cascade's answers come from a fixed list, never free text.
+  - On a first publish there is no published version, so a self source must be read from the version being published or served.
+- `R-08513868`: **half false.** `/feedback` already leads each row with its reference badge and title in its Page column (`M179`), so `feedback/Index.vue` is left alone. The console has no Page column, and that is where the defect lives.
+- `R-b7c64c3e`: the row leaves a product choice. `D239` (the user, this session): a search entry, with the parity test naming the sidebar's foot as its one exception.
+- `R-02fddbe1`: `.env.example` still has `LOG_LEVEL=debug`, so lowering the level alone clears nothing. To re-measure before the test: which of the two exceptions the central host and an unknown host throw under today's `CENTRAL_DOMAIN=com.de` layout. `R-a9bcdb20`'s redirect target is left alone.
+
+### Remedy verdict
+- `R-809a5a95`: *"allow the form itself as the filter's source … with the set read from its finished responses like any other, and say in the builder that a response being edited still shows its own choice"* — works, with the cascade-only limit above.
+  - Both filter paths handle `form_id === destination` before `refusal()`, through one private helper. Self skips data sharing, the owner's ticks and `ownerCanRead`, keeps `ShareableQuestions`' personal, sensitive and repeat exclusions, and must be a cascade. Otherwise there is a new code, `choice_filter_self_not_eligible`, which the gate words itself, so the held `PublishValidationException` is not edited.
+  - `setsForFields()`, `filterProblem()` and `labelsFor()` take the form's own snapshot.
+  - `linkableSources()` puts a "This form" entry first when the author can read the form's responses.
+  - `refusal()`'s self line stays for links, suggestions and grids.
+  - Single choice and dropdown self sources need `ConfigPanel`, so they are filed.
+- `R-08513868`: *"for a relayed row, the remarks cell shows the reference badge and the title …, and the console gains the From filter"* — works. `SuperAdminService::listFeedback()` already filters by source; to be verified before relying on it.
+- `R-b7c64c3e`: `D239`'s option — works. `DestinationReachabilityTest` drives every catalog row, so it picks the new one up.
+- `R-02fddbe1`: *"`dontReport()` for `NotASubdomainException`, the sibling lowered to WARNING with `level()`, both pinned in `CentralHostFallbackTest`"* — works as written.
+
+Files:
+- `R-809a5a95`: `app/Services/Forms/LinkedChoiceService.php`, `app/Services/Forms/LinkedChoiceGate.php`, `app/Services/Forms/ChoicePreviewPresenter.php`, `resources/js/components/builder/ChoiceFilterEditor.vue`, `resources/js/components/builder/ChoiceFilterEditor.test.ts`, `resources/js/components/builder/CascadingEditor.vue` and its test (only if measured to need it), `resources/js/components/submissions/FieldInput.filter.test.ts`, `tests/Feature/Forms/ChoiceFilterTest.php`, `tests/Feature/Forms/LinkedChoicePublishGateTest.php`.
+- `R-08513868`: `resources/js/Pages/admin/Feedback.vue`, `resources/js/Pages/admin/feedback.test.ts`, `app/Http/Controllers/Admin/FeedbackConsoleController.php`, `app/Services/Feedback/FeedbackConsolePresenter.php`, `resources/js/components/feedback/types.ts`, `tests/Feature/Feedback/FeedbackConsoleTest.php`.
+- `R-b7c64c3e`: `app/Support/Search/DestinationCatalog.php`, `tests/Unit/Navigation/ShellAbilityParityTest.php`, `tests/Feature/Search/SearchSuggestEndpointTest.php` or `SearchDestinationArmTest.php`.
+- `R-02fddbe1`: `bootstrap/app.php`, `tests/Feature/Tenancy/CentralHostFallbackTest.php`.
+- The close-out's `VERSION`, `database/data/releases.json`, `docs/claims/decisions.md` (`D239`), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off), and this file.
+
+Shared artefacts taken: `docs/claims/decisions.md` (`D239`, a new entry), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace (no migration, no ADR). Decision `D239`.
+Prediction:
+- Each new case is red first and green after, and each mutant is caught by its own case.
+- Pest and Vitest touched files green in the container. PHPStan scans `app`, which changes, so it may move.
+- Host gates green, and CI green with real step counts.
+- `OpenApiContractTest` holds: the `sets` literal and its `@return` are untouched.
+- **The one I most expect to be wrong: cost.** Serializing a Philippine-places draft for the builder's "This form" entry, and a second time in the publish gate, may be too slow, and need the draft's rows read directly.
+
 ## HELD — `M264`, `R-cfd7be6b`, `R-82eda4dc`, `R-f789ed9c`, `R-a3a9c9cb`, `R-42d2d9e8`, `R-463a1768` and `R-ae57cf6f`: a gate names every table without `tenant_id`, a Signature can be typed, a narrowed rule is marked, a PDF test stops minding the clock, Send test renews access first, a PDF asked for twice is made once, and a colleague can save into a draft (m264-typed-signature-and-six-rows) — BUILT AND HELD: PR #661, CI 47536585151 every job green with real step counts, Boundary 47536585099 green
 
 **BUILT AND HELD (2026-12-05): PR #661, rebased onto main at `d850087a` before its first push (main had moved only under `apps/bhw-connect`, #659 and #660), held for the next merge point and merged last, after #657.**

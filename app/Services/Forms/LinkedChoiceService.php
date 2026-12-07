@@ -7,6 +7,8 @@ namespace App\Services\Forms;
 use App\Enums\FieldType;
 use App\Enums\SubmissionStatus;
 use App\Models\Form;
+use App\Models\FormField;
+use App\Models\FormSection;
 use App\Models\FormVersion;
 use App\Models\User;
 use App\Services\Authorization\ResponseReadAccess;
@@ -32,6 +34,13 @@ use Illuminate\Support\Facades\DB;
  *      responses ({@see ResponseReadAccess::ownerCanRead()}).
  * {@see refusal()} answers both, and is asked at publish ({@see LinkedChoiceGate}) and on every serve of the list,
  * so withdrawing either key stops the list without a republish.
+ *
+ * ── A FILTER MAY NAME ITS OWN FORM, AND NOTHING ELSE MAY (M265, `R-809a5a95`) ───────────────────────────────────────
+ * "One report per barangay": a report form's barangay level shows only the barangays this same form has no report for
+ * yet. A form's own answers need no one's consent, so neither key is asked; {@see filterSource()} reads the question from
+ * the version being published, served or previewed instead, since a first publish has no published version. Only a
+ * cascade, never personal or sensitive, never in a repeatable section: the set is served on the public link, and a
+ * cascade's answers come from a fixed list, never free text. A link, a suggestion and a grid still refuse the form itself.
  */
 final class LinkedChoiceService
 {
@@ -63,6 +72,12 @@ final class LinkedChoiceService
      * @var list<SubmissionStatus>
      */
     public const EXCLUDED_STATUSES = [SubmissionStatus::Draft, SubmissionStatus::ScreenedOut, SubmissionStatus::Archived];
+
+    /**
+     * M265 (`R-809a5a95`): why a filter naming its own form cannot narrow by the question it names — not a cascade, marked
+     * personal or sensitive, inside a repeatable section, or not on the form at all ({@see filterSource()}).
+     */
+    public const SELF_NOT_ELIGIBLE = 'choice_filter_self_not_eligible';
 
     public function __construct(
         private readonly ResponseReadAccess $access,
@@ -174,7 +189,10 @@ final class LinkedChoiceService
      * M186 (`R-ed7f3127`): each question says its type, and a cascade its levels (key and list), because a cascade the
      * source chose to share is offered to a FILTER only — the editors that take choices or suggestions leave it out.
      *
-     * @return list<array{id: string, title: string, questions: list<array{key: string, label: string, field_type: string, levels?: list<array{key: string, list: ?string}>}>}>
+     * M265 (`R-809a5a95`): "This form" comes first ({@see ownSource()}), marked `self`, carrying its cascades only — so it
+     * reaches a cascade level's Show only and no editor that takes choices, all of which leave a form of cascades out.
+     *
+     * @return list<array{id: string, title: string, self?: true, questions: list<array{key: string, label: string, field_type: string, levels?: list<array{key: string, list: ?string}>}>}>
      */
     public function linkableSources(Form $destination, ?User $actor): array
     {
@@ -182,7 +200,7 @@ final class LinkedChoiceService
             return [];
         }
 
-        $sources = [];
+        $sources = $this->ownSource($destination, $actor);
         $candidates = Form::query()
             ->where('data_sharing_enabled', true)
             ->whereNotNull('current_published_version_id')
@@ -209,18 +227,58 @@ final class LinkedChoiceService
             $sources[] = [
                 'id' => (string) $source->id,
                 'title' => (string) $source->title,
-                'questions' => array_map(static function (array $q) use ($snapshot): array {
-                    $question = ['key' => $q['key'], 'label' => $q['label'], 'field_type' => $q['field_type']];
-                    if ($q['field_type'] === FieldType::CascadingSelect->value) {
-                        $question['levels'] = self::levelsOf(ShareableQuestions::find($snapshot, $q['key'], true));
-                    }
-
-                    return $question;
-                }, $questions),
+                'questions' => self::questionsOf($questions, $snapshot),
             ];
         }
 
         return $sources;
+    }
+
+    /**
+     * M265 (`R-809a5a95`): "This form" — the form being edited, to narrow its own choices by its own sent responses. Its
+     * draft's cascades a filter may read ({@see filterSource()}'s rule), and only to an author who may read its responses,
+     * because the builder's Preview shows the set. None when it has no such cascade.
+     *
+     * @return list<array{id: string, title: string, self: true, questions: list<array{key: string, label: string, field_type: string, levels?: list<array{key: string, list: ?string}>}>}>
+     */
+    private function ownSource(Form $destination, User $actor): array
+    {
+        $draft = $destination->draft_version_id === null ? null : FormVersion::query()->whereKey($destination->draft_version_id)->first();
+        if ($draft === null || ! $this->access->canRead($actor, $destination)) {
+            return [];
+        }
+
+        $own = $this->ownSnapshot($draft);
+        $cascades = array_values(array_filter(
+            ShareableQuestions::fromSnapshot($own, true),
+            static fn (array $q): bool => $q['field_type'] === FieldType::CascadingSelect->value,
+        ));
+
+        return $cascades === [] ? [] : [[
+            'id' => (string) $destination->id,
+            'title' => 'This form',
+            'self' => true,
+            'questions' => self::questionsOf($cascades, $own),
+        ]];
+    }
+
+    /**
+     * Shareable questions as the builder offers them: each with its type, and a cascade with its levels.
+     *
+     * @param  list<array{key: string, label: string, field_type: string}>  $questions
+     * @param  array<string, mixed>|null  $snapshot
+     * @return list<array{key: string, label: string, field_type: string, levels?: list<array{key: string, list: ?string}>}>
+     */
+    private static function questionsOf(array $questions, ?array $snapshot): array
+    {
+        return array_map(static function (array $q) use ($snapshot): array {
+            $question = ['key' => $q['key'], 'label' => $q['label'], 'field_type' => $q['field_type']];
+            if ($q['field_type'] === FieldType::CascadingSelect->value) {
+                $question['levels'] = self::levelsOf(ShareableQuestions::find($snapshot, $q['key'], true));
+            }
+
+            return $question;
+        }, $questions);
     }
 
     /**
@@ -391,23 +449,21 @@ final class LinkedChoiceService
      * needs the same level of another cascade on the places, any other cascade level a source level with the same key (or
      * a single answer), and a choice question's list a single answer, never a cascade's path. Null when it can.
      *
+     * M265 (`R-809a5a95`): a filter naming its own form reads its question from `$ownSnapshot`, the version being published
+     * ({@see ownSnapshot()}), and is {@see SELF_NOT_ELIGIBLE} rather than any of {@see refusal()}'s codes.
+     *
      * @param  array{form_id: string, field_key: string, mode: string}  $filter
      * @param  array<string, mixed>|null  $targetLevel  the cascade level it narrows, or null for a choice question's list
+     * @param  array<string, mixed>|null  $ownSnapshot  the destination's own version, for a filter naming its own form
      */
-    public function filterProblem(Form $destination, array $filter, ?array $targetLevel): ?string
+    public function filterProblem(Form $destination, array $filter, ?array $targetLevel, ?array $ownSnapshot = null): ?string
     {
-        $link = ['form_id' => $filter['form_id'], 'field_key' => $filter['field_key']];
-        $refusal = $this->refusal($destination, $link, true);
-        if ($refusal !== null) {
-            return $refusal;
+        $source = $this->filterSource($destination, $filter, $ownSnapshot);
+        if (is_string($source)) {
+            return $source;
         }
 
-        $source = Form::query()->whereKey($link['form_id'])->first();
-        $field = $source === null ? null : ShareableQuestions::find($this->publishedSnapshot($source), $link['field_key'], true);
-        if ($field === null) {
-            return 'linked_choices_not_shared';
-        }
-
+        $field = $source['field'];
         $cascade = ($field['field_type'] ?? null) === FieldType::CascadingSelect->value;
         $comparable = match (true) {
             $targetLevel === null => ! $cascade,
@@ -429,16 +485,20 @@ final class LinkedChoiceService
     {
         $snapshot = $version->schema_snapshot;
 
-        return $this->setsForFields($destination, (array) ($snapshot['fields'] ?? []));
+        return $this->setsForFields($destination, (array) ($snapshot['fields'] ?? []), is_array($snapshot) ? $snapshot : null);
     }
 
     /**
      * {@see setsFor()} over any list of fields in the snapshot's shape — a DRAFT's rows for the builder's Preview too.
+     * `$ownSnapshot` is the version the fields belong to, which a filter naming its own form reads its question from
+     * (M265, `R-809a5a95`): a published version's own snapshot, or a draft's {@see ownSnapshot()}. Without it, such a
+     * filter's set cannot be read, and the page shows every choice and says so (`D163`).
      *
      * @param  iterable<mixed>  $fields
+     * @param  array<string, mixed>|null  $ownSnapshot
      * @return list<array{field_key: string, level: int|null, stamp: string, available: bool, truncated: bool, values: list<string>}>
      */
-    public function setsForFields(Form $destination, iterable $fields): array
+    public function setsForFields(Form $destination, iterable $fields, ?array $ownSnapshot = null): array
     {
         $sets = [];
         /** @var array<string, list<string>|false|null> $memo */
@@ -459,7 +519,7 @@ final class LinkedChoiceService
                 }
 
                 $target = $declared['level'] === null ? null : (array_values((array) ($config['levels'] ?? []))[$declared['level']] ?? null);
-                $set = $this->setFor($destination, $filter, is_array($target) ? $target : null, $memo);
+                $set = $this->setFor($destination, $filter, is_array($target) ? $target : null, $memo, $ownSnapshot);
                 // Each value cast, because the API document (Scramble) is inferred from this literal and reads a cast.
                 $sets[] = [
                     'field_key' => (string) $field['key'],
@@ -485,12 +545,13 @@ final class LinkedChoiceService
      * @param  array{form_id: string, field_key: string, mode: string}  $filter
      * @param  array<string, mixed>|null  $targetLevel  the cascade level it narrows, or null for a choice question's list
      * @param  array<string, list<string>|false|null>  $memo  each read's values; false when over the cap, null when it cannot be read
+     * @param  array<string, mixed>|null  $own  the destination's own version, for a filter naming its own form
      * @return array{stamp: string, available: bool, truncated: bool, values: list<string>}
      */
-    private function setFor(Form $destination, array $filter, ?array $targetLevel, array &$memo): array
+    private function setFor(Form $destination, array $filter, ?array $targetLevel, array &$memo, ?array $own): array
     {
         $memoKey = $filter['form_id'].'|'.$filter['field_key'].'|'.($targetLevel === null ? '' : ((string) ($targetLevel['list'] ?? '')).'|'.((string) ($targetLevel['key'] ?? '')));
-        $values = array_key_exists($memoKey, $memo) ? $memo[$memoKey] : ($memo[$memoKey] = $this->setValues($destination, $filter, $targetLevel));
+        $values = array_key_exists($memoKey, $memo) ? $memo[$memoKey] : ($memo[$memoKey] = $this->setValues($destination, $filter, $targetLevel, $own));
 
         if ($values === null) {
             return ['stamp' => hash('sha256', '[]'), 'available' => false, 'truncated' => false, 'values' => []];
@@ -523,17 +584,18 @@ final class LinkedChoiceService
      *
      * @param  array{form_id: string, field_key: string, mode: string}  $filter
      * @param  array<string, mixed>|null  $targetLevel
+     * @param  array<string, mixed>|null  $own  the destination's own version, for a filter naming its own form
      * @return list<string>|false|null
      */
-    private function setValues(Form $destination, array $filter, ?array $targetLevel): array|false|null
+    private function setValues(Form $destination, array $filter, ?array $targetLevel, ?array $own): array|false|null
     {
-        $link = ['form_id' => $filter['form_id'], 'field_key' => $filter['field_key']];
-
-        $source = $this->refusal($destination, $link, true) === null ? Form::query()->whereKey($link['form_id'])->first() : null;
-        $field = $source === null ? null : ShareableQuestions::find($this->publishedSnapshot($source), $link['field_key'], true);
-        if ($source === null || $field === null) {
+        $read = $this->filterSource($destination, $filter, $own);
+        if (is_string($read)) {
             return null;
         }
+
+        ['form' => $source, 'field' => $field] = $read;
+        $link = ['form_id' => $filter['form_id'], 'field_key' => $filter['field_key']];
 
         $index = null;
         if (($field['field_type'] ?? null) === FieldType::CascadingSelect->value) {
@@ -667,6 +729,71 @@ final class LinkedChoiceService
         }
 
         return $labels;
+    }
+
+    /**
+     * M265 (`R-809a5a95`): what a draft's own question looks like to {@see filterSource()} — its sections and questions in the
+     * snapshot's shape, as far as {@see ShareableQuestions} and {@see levelsOf()} read them, built from its rows, because a
+     * draft's snapshot is empty until it is published. A published version passes its own snapshot instead.
+     *
+     * @return array{sections: list<array{key: string, is_repeatable: bool}>, fields: list<array<string, mixed>>}
+     */
+    public function ownSnapshot(FormVersion $version): array
+    {
+        $sections = FormSection::query()->where('form_version_id', $version->id)->get(['id', 'key', 'is_repeatable']);
+        $sectionKeys = $sections->pluck('key', 'id');
+
+        return [
+            'sections' => $sections->map(static fn (FormSection $s): array => ['key' => (string) $s->key, 'is_repeatable' => $s->is_repeatable === true])->values()->all(),
+            'fields' => FormField::query()->where('form_version_id', $version->id)
+                ->get(['key', 'label', 'field_type', 'config', 'form_section_id', 'sequence', 'is_pii', 'is_sensitive'])
+                ->map(static fn (FormField $f): array => [
+                    'key' => $f->key,
+                    'label' => $f->label,
+                    'field_type' => $f->field_type->value,
+                    'config' => $f->config,
+                    'section_key' => $f->form_section_id === null ? null : $sectionKeys->get($f->form_section_id),
+                    'sequence' => $f->sequence,
+                    'is_pii' => $f->is_pii,
+                    'is_sensitive' => $f->is_sensitive,
+                ])->values()->all(),
+        ];
+    }
+
+    /**
+     * The form and question one filter reads, or why it cannot as a stable code — one path for publish and for every serve
+     * of the set, so the two can never disagree.
+     *
+     * M265 (`R-809a5a95`): a filter naming its own form reads its question from `$own`, the version being published, served
+     * or previewed — a first publish has no published version — and asks neither key, because a form's own answers need
+     * no one's consent. The question must be a cascade {@see ShareableQuestions} would share for a filter: never personal
+     * or sensitive, never in a repeatable section, since the set is served on the public link — and a cascade's answers
+     * come from a fixed list, never free text. Anything else is {@see SELF_NOT_ELIGIBLE}.
+     *
+     * @param  array{form_id: string, field_key: string, mode: string}  $filter
+     * @param  array<string, mixed>|null  $own
+     * @return array{form: Form, field: array<string, mixed>}|string
+     */
+    private function filterSource(Form $destination, array $filter, ?array $own): array|string
+    {
+        if ($filter['form_id'] === (string) $destination->id) {
+            $field = ShareableQuestions::find($own, $filter['field_key'], true);
+
+            return $field !== null && ($field['field_type'] ?? null) === FieldType::CascadingSelect->value
+                ? ['form' => $destination, 'field' => $field]
+                : self::SELF_NOT_ELIGIBLE;
+        }
+
+        $link = ['form_id' => $filter['form_id'], 'field_key' => $filter['field_key']];
+        $refusal = $this->refusal($destination, $link, true);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        $source = Form::query()->whereKey($link['form_id'])->first();
+        $field = $source === null ? null : ShareableQuestions::find($this->publishedSnapshot($source), $link['field_key'], true);
+
+        return $source === null || $field === null ? 'linked_choices_not_shared' : ['form' => $source, 'field' => $field];
     }
 
     /** @return array<string, mixed>|null */

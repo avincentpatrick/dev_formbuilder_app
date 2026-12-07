@@ -659,4 +659,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // tenant): a user-facing redirect-back-with-error, not a 500.
         $exceptions->render(fn (SuperAdminException $e, Request $request) => $webJson($request, 422, $e->getMessage(), ['errors' => ['admin' => [$e->getMessage()]]])
             ?? back()->withErrors(['admin' => $e->getMessage()]));
+
+        // ── The tenancy redirects above are expected, so neither is an ERROR (M265, `R-02fddbe1`) ─────────
+        // The framework reports an exception BEFORE it renders one, so the redirect arm cannot stop the entry; only a
+        // reporting rule can. Registered here, at the closure's foot, so no line the ledger cites above moves.
+        // - The central host (the apex, `localhost`, a bare address) is not reported at all: the operator's own sign-in
+        //   lands there (`config/fortify.php` sends a fresh session to `/dashboard`), as does every stray visit.
+        // - An unknown host is still reported, at WARNING: it is the fail-closed signal for a workspace whose `domains`
+        //   row is missing or unusable (`Domain`'s `resolvable` scope), and silencing it would hide that outright.
+        // Both pinned in `tests/Feature/Tenancy/CentralHostFallbackTest.php`.
+        $exceptions->dontReport(NotASubdomainException::class);
+        $exceptions->level(TenantCouldNotBeIdentifiedOnDomainException::class, \Psr\Log\LogLevel::WARNING);
     })->create();

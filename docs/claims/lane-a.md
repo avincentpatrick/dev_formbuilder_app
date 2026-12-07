@@ -16,7 +16,77 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M265`, `R-809a5a95`, `R-08513868`, `R-b7c64c3e` and `R-02fddbe1`: a cascading question can be narrowed by its own form's answers ("This form" under Show only), the console lists a relayed report by its reference and title with a From filter, search finds What's new, and an expected wrong-host redirect is no longer logged as an error (m265-own-form-filter-and-three-small)
+## HELD — `M265`, `R-809a5a95`, `R-08513868`, `R-b7c64c3e` and `R-02fddbe1`: a cascading question can be narrowed by its own form's answers ("This form" under Show only), the console lists a relayed report by its reference and title with a From filter, search finds What's new, and an expected wrong-host redirect is no longer logged as an error (m265-own-form-filter-and-three-small) — BUILT AND HELD: PR #662, CI 47772819747 every job green with real step counts, Boundary 47772815992
+
+**BUILT AND HELD (2026-12-07): PR #662, cut from main at `1e9c6cc4`, main unmoved since, held for the next merge point and merged last, after #661.**
+- **CI:** run 47772819747 on `751f97d7`, every job green with real step counts: Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 47772815992 green, 5 steps. Pest 7645 passed, with the one skip and two warnings main carries (7620 on main's last run, at `d850087a`). E2E 924 passed and 84 skipped, none needing the retry; `psgc-cascade` green at all three widths against the fixture.
+  - The first run (47772274712, on `28329f94`) failed its contract job, and the push of the fix cancelled the rest. The cause: `PublicFormSchemaController::linkedChoices()`'s docblock, reworded to name "this one", is that endpoint's description in `openapi.json`, which held PRs edit. It was put back, and the sentence joined `R-b5e78ab2`. A local `scramble:export` then matched `openapi.json` byte for byte.
+- **Built:** every claimed file was edited, and a few more:
+  - `tests/Feature/Search/DestinationReachabilityTest.php`: it pins the catalog's key lists, so it gained the row. The claim said it would pick the row up on its own.
+  - `tests/Feature/Search/SearchDestinationArmTest.php` took the search case. `SearchSuggestEndpointTest.php` was not needed.
+  - `resources/js/components/submissions/FieldInput.filter.test.ts`: the "no answer" held-path case.
+  - `labelsFor()` was claimed to take the form's own snapshot. It runs only for a single-answer source, and "This form" carries cascades only, so it was left alone. ⚠️ **`R-a08aa7ba`'s remedy must hand it the own snapshot** when "This form" offers single-answer questions.
+  - #504, jong's draft from 2026-11-12, also touches `DestinationCatalog.php`, `ShellAbilityParityTest.php` and `DestinationReachabilityTest.php`. The claim's census of 22 held branches did not count it, and the claim's premise of "no file a held branch edits" is false for those three files. Its only change there, the Explore row, is already on main word for word. It is a draft, not a merge-point branch, and the overlap is not a conflict.
+  - The four rows are closed. Nine rows were filed, all during-testing:
+    - `R-8d34dcaf`: two responses for the same place at submit.
+    - `R-a08aa7ba`: "This form" for single-answer questions.
+    - `R-5012948d`: the cascade's empty note ignoring a held path.
+    - `R-b5e78ab2`: wording in held files.
+    - `R-ddec0c1d`: no refresh of the choices after a send.
+    - `R-678c72d0`: a key rename, after #545.
+    - `R-30fea982`: templates and the library keeping the original form's id.
+    - `R-5c5944c4`: a seeded E2E.
+    - `R-27c30634`: a cut-off Show only choice at desktop width.
+  - 0.32.0 ships two "new" notes. The status bullet, the line and the hand-off were regenerated.
+- **Proved:** each row's new cases were red on the old code first. 25 mutants were caught, each by its own case: `scripts/mutate.php` for Pest, and a sha256-checked harness for Vitest.
+  - `R-809a5a95` (9 Pest, 3 Vitest):
+    - the self branch disabled;
+    - the published snapshot read instead of the version's own;
+    - a non-cascade let through;
+    - `find()` bypassed;
+    - the gate giving self the Data sharing words;
+    - `refusal()`'s self line removed;
+    - the `self` flag renamed;
+    - the read-access check dropped;
+    - the Preview not passing the draft's own questions;
+    - and, in the editor, self never recognised, the other form's modes kept, and the other form's help kept.
+  - `R-08513868` (4 Pest, 3 Vitest):
+    - the filter ignored;
+    - the options empty;
+    - the empty-list reason ignoring From;
+    - an unknown From passed through;
+    - the relayed cell falling back to the remarks;
+    - From dropped from the query;
+    - the applied From ignored on load.
+  - `R-b7c64c3e` (3): the row removed, a second destination with no sidebar item, and the exception widened to a second key.
+  - `R-02fddbe1` (3): `dontReport` removed, `level()` removed, and `dontReport` widened to the unknown host. After Pint, the reworded `level()` line was proved again.
+- **A real-browser look**, through a temporary spec that was not committed:
+  - "Barangay Visit" was narrowed in the builder by "This form", "has no answer for", and published.
+  - Manila offered 896 barangays. Barangay 10, which an earlier response named, was already out.
+  - A guest sent …1001. After a reload the list offered 895, without it.
+  - The owner editing that response still saw …1001 selected, and Barangay 10 stayed out.
+  - The form was put back and published again; its live version carries no filter.
+  - Screenshots at 375, 834 and 1440. The desktop settings pane cuts the closed select, filed as `R-27c30634`.
+- **Local gates:**
+  - Pest: the choice, preview, sharing, guest and submit files, 120 of 120. The console, search, reachability and parity files, 108 of 108. The tenancy files, 28 of 28.
+  - Vitest: the four touched files, green.
+  - E2E, at three widths:
+    - Green: `admin-console-axe` and `search-nav`.
+    - `command-palette`: 24 of 24 on its own. Its "people" case failed at 834 and 1440 only when it ran after the other suites; the suggest endpoint's 120-a-minute limit is inferred, not measured.
+    - `whats-new`: green once `releases:sync` had loaded 0.32.0 into the local table.
+    - `psgc-cascade`: cannot pass locally. The dev database holds 43,788 places rather than the fixture.
+  - On the host: bare Pint, PHPStan (0 errors, with `vendor/` matching the lock), `tracker-lint`, `pipeline-lint`, `citation-liveness-lint` (ceiling 16, 16) and `state.php --check`.
+  - Container PHPStan: 54 `property.notFound`, the bind-mount trap. It also found two real errors, now fixed: an always-true `is_array()`, and `values()->all()` that is not a `list`.
+- **Prediction:**
+  - Right: red first, every mutant caught, `OpenApiContractTest`'s `sets` literal untouched, and the host gates and CI green.
+  - **Wrong about cost**, the one I most expected to fail. "This form" is built from the draft's rows and is never serialized. It measured 1 ms on Barangay Visit and 31 ms on the dev database's largest draft (982 questions). The builder's whole source list took 28 ms.
+  - **What was wrong was not predicted:**
+    - PHPStan moved, with two real errors, one the same `list` error as `M264`'s.
+    - Pint wanted an import for a fully qualified `LogLevel`, and an import would have moved every cited line in `bootstrap/app.php`. The level is given by its value.
+    - A docblock is API text: CI's contract job compares the whole export, not the literal the prediction named.
+    - "whats new", typed without its apostrophe, found nothing until "whats" joined the keywords.
+    - Two premises were wrong: `/feedback` already led a relayed row with its reference and title, and the reachability test pins keys.
+    - The census of held branches missed #504.
 
 Taken 2026-12-07, from the plan the user approved in chat the same session (`~/.claude/plans/lane-a-read-claude-md-tidy-cerf-of-0abfc48e-b9de-4d56-8c4a-aee87756a7c5.md`). The user chose all four rows as one PR, and for `R-b7c64c3e` a search entry only (What's new stays out of the sidebar list), when asked; that answer is recorded as `D239`.
 Branch `m265-own-form-filter-and-three-small`, cut from origin/main at `1e9c6cc4`, PR into main, held green for a merge point (`D137`) and merged last, after #661.

@@ -326,7 +326,7 @@ it('narrows a form’s barangays by its own sent responses — no data sharing a
     // Manual entry gets the same set.
     $this->actingAs($this->owner)->get('http://acme.meridian.test/forms/'.$form->id.'/submissions/create')
         ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('blocks.0.fields.0.choice_filter', [['level' => 3, 'mode' => 'absent', 'values' => ['1381701001']]]));
+        ->where('blocks.0.fields.0.choice_filter', [['level' => 3, 'mode' => 'absent', 'values' => ['1381701001']]]));
 });
 
 it('gives the builder’s Preview the form’s own set, before its first publish and in the draft after one', function (): void {

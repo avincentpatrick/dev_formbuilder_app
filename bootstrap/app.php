@@ -669,5 +669,6 @@ return Application::configure(basePath: dirname(__DIR__))
         //   row is missing or unusable (`Domain`'s `resolvable` scope), and silencing it would hide that outright.
         // Both pinned in `tests/Feature/Tenancy/CentralHostFallbackTest.php`.
         $exceptions->dontReport(NotASubdomainException::class);
-        $exceptions->level(TenantCouldNotBeIdentifiedOnDomainException::class, \Psr\Log\LogLevel::WARNING);
+        // `'warning'` is PSR-3's `LogLevel::WARNING`, given as its value so no import line moves a cited line above.
+        $exceptions->level(TenantCouldNotBeIdentifiedOnDomainException::class, 'warning');
     })->create();

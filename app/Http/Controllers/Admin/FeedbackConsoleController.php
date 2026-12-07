@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\FeedbackSource;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
 use App\Http\Controllers\Controller;
@@ -43,6 +44,7 @@ final class FeedbackConsoleController extends Controller
         $status = $request->query('status');
         $tenantId = $request->query('tenant_id');
         $type = $request->query('type');
+        $source = $request->query('source');
         $page = (int) $request->query('page', '1');
 
         return Inertia::render('admin/Feedback', $this->presenter->index([
@@ -50,6 +52,8 @@ final class FeedbackConsoleController extends Controller
             'tenant_id' => is_string($tenantId) && $tenantId !== '' ? $tenantId : null,
             // Only a kind the enum knows — anything else reads as no filter rather than as an empty queue.
             'type' => is_string($type) ? FeedbackType::tryFrom($type)?->value : null,
+            // M265 (`R-08513868`): where a report came from — the Feedback button or a relayed comment — read like the kind.
+            'source' => is_string($source) ? FeedbackSource::tryFrom($source)?->value : null,
         ], max(1, $page)));
     }
 

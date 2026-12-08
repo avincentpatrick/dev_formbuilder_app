@@ -16,7 +16,21 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M266`, `R-db28b120`, `R-701d3946`, `R-b1b2b33d` and `R-b510ae07`: the segmented-control wrap guards gain reads at every width, the backlog harvest says which cited paths it drops, the clipped-node guard reads the comma and `clip-path` forms, and the save-and-resume setting is tested through its route, with its tick reverting when a plan refuses it (m266-segmented-wrap-clip-guard-save-resume)
+## HELD — `M266`, `R-db28b120`, `R-701d3946`, `R-b1b2b33d` and `R-b510ae07`: the segmented-control wrap guards gain reads at every width, the backlog harvest says which cited paths it drops, the clipped-node guard reads the comma and `clip-path` forms, and the save-and-resume setting is tested through its route, with its tick reverting when a plan refuses it (m266-segmented-wrap-clip-guard-save-resume) — BUILT AND HELD: PR #664, CI 48104841458 every job green with real step counts, Boundary 48104841294
+
+**BUILT AND HELD (2026-12-08): PR #664, cut from main at `6b1090c6` and fast-forwarded to the claim extension `7f16fe5f`; main unmoved since. Held for the next merge point and merged last, after #662.**
+- **CI:** run 48104841458 on `52ce13d2`, every job green with real step counts: Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 48104841294 green, 5 steps (the API listed none while the run was fresh; its log showed the check had run). Pest 7647 passed, with the two warnings and one skip main carries. E2E 933 passed and 84 skipped; `segmented-host-wrap.spec.ts` ran in it.
+- **Local gates:** host Pint, PHPStan (0; the container shows its 54 phantom Larastan errors, none in a changed file), tracker-lint, pipeline-lint, citation-liveness-lint, test-pointer-lint, component-import-lint, `state.php --check` and `backlog-triage-controls` (11 cases). Vitest, whole suite: 293 files, 4661 tests. Pest over the 18 suites touched or quoting a refusal: 218. E2E locally: `segmented-host-wrap` 9 of 9 at three widths.
+- **Built:** every claimed file but `tests/e2e/personalization-axe.spec.ts` (released untouched by the extension), plus the extension's files. `FormSaveResumeSettingsTest` has 8 cases; `SaveResumePanel.test.ts` 6; the guard a spelling case.
+- **Mutants: 25 caught, none survived.** 8 on the three panels (both reverts, the 403 handler hiding the dialog, the route, the payload, the re-seed); 6 on the guard (each `position: relative`, each new spelling); 3 wrap rules deleted from source and rebuilt, each red at all three widths; 5 on the route and labels (plan gate, editing gate, the two swapped, the value hard-coded, the raw key); 3 on the harvest.
+- **Measured in a real browser:** a 403 reaches `onHttpException`, never `onError` (Pages showed "One page" after a refused write); a plan refusal is a 303 back, the toast in words, the section leaving the settings and the pane blank. Containing blocks before → after: History body → its line; Audit caption panel → table, its phone header row backdrop → table; repeat header row (phone) and cell labels (desktop) body → table; folders button → button.
+- **How the prediction fared:**
+  - The 1440 standard-text `.config` spill appeared, at 6px rather than the estimated 11, so that width has an overflow read.
+  - **Wrong:** PHPStan could not move. The extension put `FeatureGateException` in `app/`, so it ran: host 0.
+  - **Wrong:** the panel fix was not a re-seed from the server after every visit. The plan refusal never reaches the panel (the section leaves), and the 403 needed `onHttpException`.
+  - **Wrong:** `FieldHistory.vue`'s hidden span resolved against the page body, not `.builder`.
+  - Right: `.mds-field` spills at 375 only (56px); the guard flagged exactly the four files named in the premise.
+- **Filed:** `R-ae55378d` (the blank settings pane after a plan refusal; `FormSettingsSections.vue` is held by #589 and #625) and `R-c3765c2e` (three more onError-only reverts). The `.ps1` row (`M98`) is narrowed: its second remedy is built.
 
 Taken 2026-12-08, from the plan the user approved in chat the same session (`~/.claude/plans/lane-a-read-claude-md-golden-parasol-of-305b1ad6-a367-4ae0-a189-d8eb86c8bd01.md`). The user chose all four rows as one PR when asked.
 Branch `m266-segmented-wrap-clip-guard-save-resume`, cut from origin/main at `6b1090c6`, PR into main, held green for a merge point (`D137`) and merged last, after #662.

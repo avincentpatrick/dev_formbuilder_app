@@ -82,6 +82,15 @@ function linkGateCodes(Form $form): array
     );
 }
 
+/** @return list<string> the words each of those refusals says */
+function linkGateMessages(Form $form): array
+{
+    return array_map(
+        static fn (PublishValidationException $v): string => $v->getMessage(),
+        (new StructuralValidationGate)->collect($form->draftVersion()->firstOrFail()),
+    );
+}
+
 function linkGateTo(Form $source, string $key = 'facility_name'): array
 {
     return ['options' => [], 'options_source' => ['form_id' => $source->id, 'field_key' => $key]];
@@ -142,6 +151,23 @@ it('refuses a link to the form itself', function (): void {
         ->update(['config' => json_encode(linkGateTo($destination))]);
 
     expect(linkGateCodes($destination))->toBe(['linked_choices_self']);
+});
+
+it('still refuses this same form as the source of suggestions or a grid’s rows — only a filter may read its own answers (M265)', function (): void {
+    $self = static fn (Form $form): array => ['form_id' => $form->id, 'field_key' => 'facility'];
+
+    $suggests = linkGateDestination($this->tenant, $this->admin, [], FieldType::ShortText);
+    FormField::query()->where('form_version_id', $suggests->draft_version_id)
+        ->update(['config' => json_encode(['suggestions_source' => ['kind' => 'form', ...$self($suggests)]])]);
+
+    $grid = linkGateDestination($this->tenant, $this->admin, [], FieldType::LikertMatrix);
+    FormField::query()->where('form_version_id', $grid->draft_version_id)->update(['config' => json_encode([
+        'rows' => [], 'rows_source' => $self($grid),
+        'columns' => [['value' => '1', 'label' => 'Disagree'], ['value' => '2', 'label' => 'Agree']],
+    ])]);
+
+    expect(linkGateMessages($suggests))->toContain('The suggestions on “facility” cannot be offered (it cannot suggest answers from this same form).')
+        ->and(implode(' ', linkGateMessages($grid)))->toContain('The rows of the grid “facility” cannot be filled in (the rows cannot come from this same form).');
 });
 
 it('refuses once the source stops sharing, or stops sharing that question, without any change to the link', function (): void {

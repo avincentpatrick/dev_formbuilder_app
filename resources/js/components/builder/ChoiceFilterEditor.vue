@@ -14,10 +14,18 @@
  *
  * A respondent sees the narrowed choices, the levels above narrowed to match (`D162`), and every choice with a note when
  * the other form cannot be checked (`D163`). An answer outside them is never refused.
+ *
+ * M265 (`R-809a5a95`): "This form" — the form being edited, which the server lists first, marked `self`, with its cascades
+ * only — so a report form's barangay level can show only the barangays this form has no report for yet. Its modes and
+ * help are worded about this form, and the help says what keeps that safe to edit: a response opened again still shows
+ * its own answer, which its own form's set no longer holds.
  */
 import { computed } from 'vue';
 import { MdsFormField, MdsSelect } from '@meridian/design-system';
 import type { ChoiceFilterValue, LinkableSource } from './types';
+
+/** The form being edited is marked `self` by the server (`LinkedChoiceService::ownSource()`). */
+type Source = LinkableSource & { self?: boolean };
 
 const props = defineProps<{
     filter: ChoiceFilterValue | null | undefined;
@@ -59,6 +67,20 @@ const MODES = [
     { value: 'present', label: 'Only those another form has an answer for' },
     { value: 'absent', label: 'Only those another form has no answer for' },
 ];
+const SELF_MODES = [
+    { value: '', label: 'Every choice' },
+    { value: 'present', label: 'Only those this form has an answer for' },
+    { value: 'absent', label: 'Only those this form has no answer for' },
+];
+
+/** Whether the chosen form is the one being edited. */
+const chosenIsSelf = computed(() => (chosen.value as Source | null)?.self === true);
+const modes = computed(() => (chosenIsSelf.value ? SELF_MODES : MODES));
+const questionHelp = computed(() =>
+    chosenIsSelf.value
+        ? 'Its sent responses as they read when the form is opened. A response opened again still shows its own answer, and no answer is ever refused. A question added since this page opened is offered after a reload.'
+        : 'Its answers as they read when the form is opened. An answer already given is never refused.',
+);
 
 function onMode(value: string): void {
     if (value !== 'present' && value !== 'absent') {
@@ -92,7 +114,7 @@ function onQuestion(key: string): void {
 <template>
     <div class="choice-filter" data-choice-filter>
         <MdsFormField v-slot="{ id, describedby, invalid }" :label="name ? `Show only — ${name}` : 'Show only'">
-            <MdsSelect :id="id" :describedby="describedby" :invalid="invalid" :model-value="mode" :options="MODES" @update:model-value="onMode" />
+            <MdsSelect :id="id" :describedby="describedby" :invalid="invalid" :model-value="mode" :options="modes" @update:model-value="onMode" />
         </MdsFormField>
 
         <template v-if="mode !== ''">
@@ -119,7 +141,7 @@ function onQuestion(key: string): void {
                     v-if="chosen"
                     v-slot="{ id, describedby, invalid }"
                     label="Question"
-                    help="Its answers as they read when the form is opened. An answer already given is never refused."
+                    :help="questionHelp"
                 >
                     <MdsSelect
                         :id="id"

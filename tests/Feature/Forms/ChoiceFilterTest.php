@@ -6,6 +6,8 @@ use App\Enums\FieldType;
 use App\Enums\SubmissionStatus;
 use App\Exceptions\Forms\PublishValidationException;
 use App\Models\Form;
+use App\Models\FormField;
+use App\Models\FormSection;
 use App\Models\FormVersion;
 use App\Models\Tenant;
 use App\Models\User;
@@ -17,6 +19,7 @@ use App\Services\Forms\LinkedChoiceService;
 use App\Services\Forms\PublishService;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Spatie\Permission\PermissionRegistrar;
@@ -269,3 +272,136 @@ it('gives the builder’s Preview the draft’s sets, as the guest page is serve
     expect($payload['sets'])->toHaveCount(1)
         ->and($payload['sets'][0]['values'])->toBe(['1380601001', '1381701001']);
 });
+
+/*
+|--------------------------------------------------------------------------
+| M265 (`R-809a5a95`) — "This form": choices narrowed by the same form's own sent responses
+|--------------------------------------------------------------------------
+| "One report per barangay": a report form's barangay level shows only the barangays this form has no report for yet. A
+| form's own answers need no one's consent, so data sharing, the owner's tick and the owner's read are not asked; the
+| question is read from the version being published, served or previewed, since a first publish has none to read. Only
+| a cascade may narrow by its own form — its answers come from a fixed list, never free text, and the set is served on
+| the public link — and never one marked personal or sensitive, or inside a repeatable section.
+*/
+
+/**
+ * A "Visit Log" whose place question's barangay level is narrowed by `$fieldKey` of this same form ("no answer" mode),
+ * beside a dropdown zone. Data sharing stays off. Published, and opened to guests, unless told not to.
+ */
+function choiceFilterSelf(User $owner, string $fieldKey = 'place', bool $publish = true): Form
+{
+    enterTenant(test()->tenant->id, $owner->id);
+    $form = app(FormService::class)->create(test()->tenant, $owner, 'Visit Log');
+    $filter = ['form_id' => $form->id, 'field_key' => $fieldKey, 'mode' => 'absent'];
+    addFormField($form->draftVersion, $owner, 'place', FieldType::CascadingSelect, 1, ['config' => ['levels' => choiceFilterPlaces($filter), 'options' => []]]);
+    addFormField($form->draftVersion, $owner, 'zone', FieldType::Dropdown, 2, ['config' => ['options' => [['value' => 'north', 'label' => 'North']]]]);
+    if ($publish) {
+        app(PublishService::class)->publish($form->refresh(), $owner);
+        $form->refresh()->update(['public_slug' => 'visit-log-'.substr((string) $form->id, -8), 'allow_guest_submissions' => true]);
+    }
+
+    return $form->refresh();
+}
+
+/** The Visit Log's place question in its draft, to spoil before a publish. */
+function choiceFilterSelfPlace(Form $form): Builder
+{
+    return FormField::query()->where('form_version_id', $form->draft_version_id)->where('key', 'place');
+}
+
+it('narrows a form’s barangays by its own sent responses — no data sharing asked, a first publish passes, drafts left out', function (): void {
+    // The first publish: there is no published version yet to read the question from.
+    $form = choiceFilterSelf($this->owner);
+    expect($form->data_sharing_enabled)->not->toBeTrue();
+
+    choiceFilterReport($form, ['place' => ['1300000000', '1381701000', '1381701000', '1381701001'], 'zone' => 'north']);
+    // A draft is nobody's report yet, so its barangay stays offered.
+    choiceFilterReport($form, ['place' => ['1300000000', '1380600000', '1380600000', '1380601002']], SubmissionStatus::Draft);
+
+    $sets = choiceFilterSets($form);
+
+    expect($sets)->toHaveCount(1)
+        ->and($sets[0])->toMatchArray(['field_key' => 'place', 'level' => 3, 'available' => true, 'truncated' => false, 'values' => ['1381701001']]);
+
+    // Manual entry gets the same set.
+    $this->actingAs($this->owner)->get('http://acme.meridian.test/forms/'.$form->id.'/submissions/create')
+        ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('blocks.0.fields.0.choice_filter', [['level' => 3, 'mode' => 'absent', 'values' => ['1381701001']]]));
+});
+
+it('gives the builder’s Preview the form’s own set, before its first publish and in the draft after one', function (): void {
+    $never = choiceFilterSelf($this->owner, publish: false);
+    $first = app(ChoicePreviewPresenter::class)->forDraft($never, FormVersion::findOrFail($never->draft_version_id));
+
+    // Read, and empty: no response yet — not "could not be read".
+    expect($first['sets'])->toHaveCount(1)
+        ->and($first['sets'][0])->toMatchArray(['available' => true, 'values' => []]);
+
+    $published = choiceFilterSelf($this->owner);
+    choiceFilterReport($published, ['place' => ['1300000000', '1381701000', '1381701000', '1381701001']]);
+    enterTenant($this->tenant->id, $this->owner->id);
+    $next = app(ChoicePreviewPresenter::class)->forDraft($published, FormVersion::findOrFail($published->draft_version_id));
+
+    expect($next['sets'][0])->toMatchArray(['available' => true, 'values' => ['1381701001']]);
+});
+
+it('offers "This form" first, with only its cascades, and only to an author who may read its responses', function (): void {
+    $form = choiceFilterSelf($this->owner, publish: false);
+
+    $sources = app(BuilderPresenter::class)->present($form, $this->owner)['linkable_sources'];
+
+    // Its dropdown is not offered, so the editors that take choices — which leave a cascade out — never see this form.
+    expect($sources[0])->toBe(['id' => $form->id, 'title' => 'This form', 'self' => true, 'questions' => [[
+        'key' => 'place',
+        'label' => 'Place',
+        'field_type' => 'cascading_select',
+        'levels' => [
+            ['key' => 'region', 'list' => 'psgc:region'],
+            ['key' => 'province', 'list' => 'psgc:province'],
+            ['key' => 'city', 'list' => 'psgc:city'],
+            ['key' => 'barangay', 'list' => 'psgc:barangay'],
+        ],
+    ]]])
+        ->and(collect($sources)->pluck('id')->all())->toBe([$form->id, $this->source->id]);
+
+    $editor = User::factory()->create();
+    enterTenant($this->tenant->id, $editor->id);
+    makeActiveMember($editor, 'form_editor');
+
+    expect(collect(app(BuilderPresenter::class)->present($form, $editor)['linkable_sources'])->firstWhere('id', $form->id))->toBeNull();
+});
+
+it('refuses at publish, in words, a form narrowed by its own question that may not narrow it', function (Closure $spoil): void {
+    $form = choiceFilterSelf($this->owner, publish: false);
+    $spoil($form);
+
+    try {
+        app(PublishService::class)->publish($form->refresh(), $this->owner);
+        test()->fail('A filter naming a question this form may not narrow by was published.');
+    } catch (PublishValidationException $refused) {
+        expect($refused->getMessage())->toContain('this form’s own question cannot narrow them')
+            // Never sent to Data sharing: a form's own answers need no one's consent.
+            ->not->toContain('Data sharing');
+    }
+})->with([
+    'marked personal' => [fn (Form $form) => choiceFilterSelfPlace($form)->update(['is_pii' => true])],
+    'marked sensitive' => [fn (Form $form) => choiceFilterSelfPlace($form)->update(['is_sensitive' => true])],
+    'inside a repeatable section' => [function (Form $form): void {
+        $visits = FormSection::create([
+            'form_version_id' => $form->draft_version_id, 'key' => 'visits', 'label' => 'Visits', 'sequence' => 1,
+            'is_repeatable' => true, 'min_instances' => 0, 'max_instances' => 5,
+        ]);
+        choiceFilterSelfPlace($form)->update(['form_section_id' => $visits->id]);
+    }],
+    // A Philippine places level narrowed by another form's dropdown would be "can never match"; by its own, it is not offered at all.
+    'not a cascading question' => [function (Form $form): void {
+        $config = choiceFilterSelfPlace($form)->firstOrFail()->config;
+        $config['levels'][3]['filter']['field_key'] = 'zone';
+        choiceFilterSelfPlace($form)->update(['config' => json_encode($config)]);
+    }],
+    'no longer on the form' => [function (Form $form): void {
+        $config = choiceFilterSelfPlace($form)->firstOrFail()->config;
+        $config['levels'][3]['filter']['field_key'] = 'gone';
+        choiceFilterSelfPlace($form)->update(['config' => json_encode($config)]);
+    }],
+]);

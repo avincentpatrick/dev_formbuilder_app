@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\AuditEvent;
 use App\Enums\FeedbackParty;
+use App\Enums\FeedbackSource;
 use App\Enums\FeedbackStatus;
 use App\Enums\NotificationType;
 use App\Enums\ScanStatus;
@@ -436,6 +437,64 @@ it('shows each report kind and page, and filters the console by kind (M175, R-2c
         ])
         ->and(array_column($props['filters']['types'], 'value'))->toBe(['bug', 'suggestion', 'question'])
         ->and($props['filters']['applied']['type'])->toBe('question');
+});
+
+/*
+| M265 (`R-08513868`) — the console narrows by where a report came from, as `/feedback` has since M179: the Feedback
+| button, or a comment relayed through the support API. The page shows a relayed row by its reference and title.
+*/
+it('filters the console by where a report came from, and offers the two places (M265, R-08513868)', function (string $from, string $kept, string $dropped): void {
+    $this->withoutVite();
+
+    $tenant = consoleTenant('Console From', 'console-from-'.Str::random(6));
+    $reporter = consoleUser(Str::random(8).'@feedbackconsoletest.local');
+    $marker = 'From marker '.Str::random(10);
+
+    consoleReport($tenant, $reporter, FeedbackStatus::New, "{$marker} button");
+    consoleReport($tenant, $reporter, FeedbackStatus::New, "{$marker} relayed", [
+        'source' => FeedbackSource::Relayed->value,
+        'reference' => 'U'.random_int(100, 999),
+        'title' => 'Larger label box',
+        'source_label' => 'Your items, Oct 16',
+    ]);
+
+    $admin = User::factory()->superAdmin()->confirmedTwoFactor()->create();
+
+    $response = $this->actingAs($admin)->get(adminUrl('/feedback').'?source='.$from)->assertOk();
+
+    /** @var array<string, mixed> $props */
+    $props = $response->viewData('page')['props'];
+    /** @var list<array<string, mixed>> $rows */
+    $rows = $props['data'];
+    $byRemarks = array_column($rows, null, 'remarks');
+
+    expect($byRemarks)->toHaveKey("{$marker} {$kept}")
+        ->and($byRemarks)->not->toHaveKey("{$marker} {$dropped}")
+        ->and(array_values(array_unique(array_column($rows, 'source'))))->toBe([$from])
+        ->and($props['filters']['sources'])->toBe([
+            ['value' => 'button', 'label' => 'Feedback button'],
+            ['value' => 'relayed', 'label' => 'Testing-round comment'],
+        ])
+        ->and($props['filters']['applied']['source'])->toBe($from);
+})->with([
+    'relayed comments' => ['relayed', 'relayed', 'button'],
+    'the Feedback button' => ['button', 'button', 'relayed'],
+]);
+
+it('reads an unknown From as no filter, and calls an empty narrowed list "no matches"', function (): void {
+    $this->withoutVite();
+
+    $admin = User::factory()->superAdmin()->confirmedTwoFactor()->create();
+
+    $props = $this->actingAs($admin)->get(adminUrl('/feedback').'?source=carrier-pigeon')->assertOk()->viewData('page')['props'];
+
+    expect($props['filters']['applied']['source'])->toBeNull();
+
+    // Nothing relayed in a fresh database: the narrowed list is empty, and says so as a filter's empty, not "no feedback yet".
+    $narrowed = $this->actingAs($admin)->get(adminUrl('/feedback').'?source=relayed')->assertOk()->viewData('page')['props'];
+
+    expect($narrowed['data'])->toBe([])
+        ->and($narrowed['empty_reason'])->toBe('no_matches');
 });
 
 /*

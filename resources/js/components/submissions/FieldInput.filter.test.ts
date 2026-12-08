@@ -131,6 +131,17 @@ describe('a cascade level narrowed by another form (D162)', () => {
         expect(values(wrapper, 2)).toEqual(['a1']);
     });
 
+    // M265 (`R-809a5a95`): narrowed by its own form, "no answer" mode — the response being edited is itself among the
+    // answers, so its barangay is out of the set, and its whole path must still show at every level.
+    it('keeps a response’s own path visible when its own form narrows by "no answer"', () => {
+        const wrapper = mount(FieldInput, { props: { field: place([{ level: 2, mode: 'absent', values: ['a1'] }]), modelValue: ['r1', 'batac', 'a1'] } });
+
+        expect(values(wrapper, 0)).toEqual(['ncr', 'r1']);
+        expect(values(wrapper, 1)).toEqual(['batac']);
+        expect(values(wrapper, 2)).toEqual(['a1']);
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
     it('says when no choice is left anywhere', () => {
         const wrapper = mount(FieldInput, { props: { field: place([{ level: 2, mode: 'present', values: [] }]), modelValue: [] } });
 

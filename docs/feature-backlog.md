@@ -10439,7 +10439,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   half-open `[start, nextStart)` pair converted from an explicit zone, the way `AnalyticsQuery` already does.
   **Latent.** — needs the application and connection zones to differ, or a tenant whose reporting month is not
   UTC. Filed by `M98`. **Tier: after-launch.**
-- **`minor` · Every handled tenancy-identification failure is logged at ERROR with a full stack trace.**
+- ✅ **CLOSED BY `M265` (2026-12-07) — **`minor` · Every handled tenancy-identification failure is logged at ERROR with a full stack trace.**
   Found by `M98` (2026-09-17) while tracing the central-host sign-in path for the testing server.
   `bootstrap/app.php` renders `NotASubdomainException` and `TenantCouldNotBeIdentifiedOnDomainException` as a
   redirect to `APP_URL` for a web request and as a 404 envelope on `/api/v1`, but registers no reporting rule for
@@ -10458,6 +10458,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `tests/Feature/Tenancy/CentralHostFallbackTest.php`: `Exceptions::assertNotReported()` for the central host, and
   a `Log` spy for the lowered sibling, because a lowered exception is still reported.
   **Live.** Filed by `M98`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M265` (2026-12-07), held for the next merge point:** the remedy as written. `bootstrap/app.php` no longer reports `NotASubdomainException` and reports `TenantCouldNotBeIdentifiedOnDomainException` at WARNING; both rules sit at the foot of `withExceptions`, so no line the ledger cites in that file moves. The premise was re-measured against today's layout (`CENTRAL_DOMAIN=com.de`, `D216`): the apex and a bare address throw the first and are no longer logged; an unknown workspace label or an unrecognised host throws the second and is logged once at WARNING. `CentralHostFallbackTest` pins both: `Exceptions::fake()` with `assertNotReported` for the central host, the unknown host still reported as its control, and a `Log` spy reading one WARNING and no ERROR. Mutants caught (3): `dontReport` removed, `level()` removed, and `dontReport` widened to the unknown host. The server's `LOG_LEVEL=debug` is unchanged, so the WARNING is still written there.
 - ~~**`minor` · The platform console's Save reports success identically whether or not anything changed.**~~
   Found by `M98` (2026-09-17) while checking that open signup is off on the testing server.
   `app/Http/Controllers/Admin/PlatformSettingsController.php` answers every valid PATCH with `back()` and a fixed
@@ -15154,7 +15156,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `--relay`, `--comment` and references wherever it takes an id, its digest shows REOPENED reports and new comments, and preflight counts the
   reopened. Every new write needs `--user-approved`. **Live.** Filed by `M179`. **Tier: early-testing.** ✅ **CLOSED BY `M179` (2026-10-20):** ADR-0023 §D7 — `POST /feedback/relayed` creates or refreshes relayed reports by reference in one named workspace for one active member (never rewriting a status, telling no one, every item audited in that workspace's ledger), `POST /feedback/{id}/comments` posts a support reply, and the list carries the source, reference, title, who confirmed and the thread, filtered by source, reference and `commented_since`. `scripts/feedback-pull.php` gains `--relay`, `--comment` and references wherever it takes an id, prints REOPENED reports and new tester comments since the last pull (state beside the token), sums relayed reports in one line, and `--count` reads `new= reopened= comments=`; preflight prints them and never blocks. Mutants caught: the relay's reference lookup dropped (duplicates), the relay rewriting a status, the approval gate removed, the REOPENED section hidden, an ambiguous reference accepted. Live on staging since PR #372 (`aec68222`, 2026-10-20). The citations above read the tree at `d13f418f`, before V.
 
-- **`minor` · A relayed report is listed by its quoted original, not its reference and title, on both Feedback lists.**
+- ✅ **CLOSED BY `M265` (2026-12-07) — **`minor` · A relayed report is listed by its quoted original, not its reference and title, on both Feedback lists.**
   Found by `M179`'s real-browser look (2026-10-20). The console's list and the Owner/Admin `/feedback` list show every report by an
   excerpt of its remarks (`resources/js/Pages/admin/Feedback.vue:259`, `resources/js/Pages/feedback/Index.vue:204`), and a relayed
   report's remarks are the tester's original, quoted — so the 31 relayed comments read as a column of long quotes with no `U8` or title
@@ -15162,6 +15164,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   either (`/feedback` has one). The remedy: for a relayed row, the remarks cell shows the reference badge and the title (the detail
   views' shape), and the console gains the From filter. The testers never see either list, so V shipped without it.
   **Live.** Filed by `M179`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M265` (2026-12-07), held for the next merge point:** ⚠️ **Half of the premise was already false:** `/feedback` has led a relayed row with its reference badge and title in its Page column since `M179`, so `resources/js/Pages/feedback/Index.vue` is unchanged. The console's Remarks cell now shows a relayed report's reference and title instead of its quoted original; a Feedback-button report keeps its excerpt, and the detail view still shows the original in full. The console gains the From filter, read as the kind is: an unknown value is no filter, and a narrowed list that matches nothing says so. `SuperAdminService::listFeedback()` already filtered by source. Mutants caught (7): the filter ignored, the options left empty, the empty-list reason ignoring From, an unknown From passed through, the relayed cell falling back to the remarks, From dropped from the query, and the applied From ignored when the page opens.
 
 - ✅ **CLOSED BY `M178` (2026-10-19) — ****`minor` · The blank paper form prints a reference inside a label, hint or section text as typed, so a respondent reads `${name}` on paper.**
   Found by `M178`'s planning pass (2026-10-19). Every other channel pipes a `${key}` into the answer — the public form and the builder
@@ -15229,12 +15233,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   label, so it reads as part of that box. **Live.** It needs a look at the Advanced tab of any question that takes a default.
   Filed by `M180`. **Tier: during-testing.**
 
-- **`nit` · What's new cannot be found through global search, because search may offer only what the sidebar's item list offers.**
+- ✅ **CLOSED BY `M265` (2026-12-07) — **`nit` · What's new cannot be found through global search, because search may offer only what the sidebar's item list offers.**
   Found by `M181` while building `R-c7247dbf`. `/whats-new` is reached from the footer under every page and from the sidebar's foot, but
   `app/Support/Search/DestinationCatalog.php` must carry exactly the sidebar's items (`tests/Unit/Navigation/ShellAbilityParityTest.php`
   refuses a destination search offers and the sidebar does not), and the foot is deliberately not a nav item — so typing "what's new",
   "release" or "version" into search finds nothing. The remedy: let the catalog carry a destination outside the item list, the parity
   test naming the foot as its one exception, or make What's new a nav item. **Live.** Filed by `M181`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M265` (2026-12-07), held for the next merge point:** `D239` (the user, 2026-12-07) chose a search entry over a sidebar item. `DestinationCatalog` carries a `whats-new` row, ungated as its route is, found by its name and by "whats", "release", "version", "changelog" and "updates". `ShellAbilityParityTest` names the sidebar's foot as its one exception, held to the link `Sidebar.vue`'s foot really carries, and `DestinationReachabilityTest` lands the row on its page for an Owner and a Viewer. ⚠️ **The claim's premise that `DestinationReachabilityTest` would pick the row up on its own was wrong:** it pins the catalog's key lists, and gained the row. Mutants caught (3): the row removed, a second destination with no sidebar item, and the exception widened to a second key.
 
 - **`nit` · `TenantAppSettingsTest` leaves a tenant behind that turns two of `PlatformSettingsConsoleTest`'s cases red when it runs first.**
   Measured by `M181` on the trunk at `43e96656`: `tests/Feature/Settings/TenantAppSettingsTest.php` run before
@@ -15370,7 +15376,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   form made from an older template that carries them gets a draft holding none, which publishes them again
   (`tests/Feature/Templates/TemplateListOptionsTest.php`). Released at merge point 6 as PR #379 (`1f9beb6d`), live on staging since 2026-10-26.
 
-- **`minor` · A choice list cannot be narrowed by the same form's own answers, so "one report per barangay" cannot be built.**
+- ✅ **CLOSED BY `M265` (2026-12-07) — **`minor` · A choice list cannot be narrowed by the same form's own answers, so "one report per barangay" cannot be built.**
   `M186` lets a cascade level, or a question whose choices come from a list file or another form, show only the choices another form
   has (or has not) recorded (`R-ed7f3127`), and it keeps `M133`'s rule that a form cannot link to itself
   (`LinkedChoiceService::refusal()`, `linked_choices_self`). Narrowing by the form's own responses — *only the barangays with no report
@@ -15378,6 +15384,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   itself as the filter's source (no sharing consent is needed for a form's own answers), with the set read from its finished responses
   like any other, and say in the builder that a response being edited still shows its own choice. **Live.** Filed by `M186`.
   **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M265` (2026-12-07), held for the next merge point:** a cascade level's Show only lists **This form** first — the form being edited, with its cascading questions only — so a report form's barangay level can show only the barangays this form has no response for yet (or only those it has). The filter reads its question from the version being published (`LinkedChoiceService::ownSnapshot()`), so a first publish passes; it needs no Data sharing tick, and a question marked personal or sensitive, one in a repeatable section, one that is not cascading, or one no longer on the form is refused in its own words (`LinkedChoiceGate::SELF_NOT_ELIGIBLE_WORDS`). The set is the form's finished responses, drafts excluded, read as any other source's is, and the Preview shows it before any publish. Links, suggestions and a grid's rows still refuse this same form (`linked_choices_self`). The builder's help says a response opened again still shows its own answer: `FieldInput` already kept a held value at every level, and the "no answer" case is now pinned. ⚠️ **The remedy was narrowed by a held file:** `ConfigPanel.vue` (held) hands the take-choices editors a source list that drops a form whose questions are all cascades, so "This form" carries cascades only and reaches only a cascade level's Show only. Single choice and Dropdown are filed below. "This form" is offered only to someone who can read the form's responses, because the Preview shows the set. Mutants caught (9): the self branch disabled, the published snapshot read instead of the version's own, a non-cascade let through, the sharing check bypassed, the gate giving self the Data sharing words, `refusal()`'s self line removed, the `self` flag renamed, the read-access check dropped, and the Preview not passing the draft's own questions.
 
 - **`nit` · ADR-0002 says CI enforces that every table not on its exemption list is tenant-scoped; CI checks only tables that carry `tenant_id`.**
   `docs/adr/0002-multi-tenancy-shared-db-rls.md` (D1, the exemption list's last bullet) says *"Every table not on this exemption list is
@@ -16386,3 +16394,48 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both; a test with a held heading above the released maximum.
 
   **Live** — the hand-off on main reads `next=M255` today. Filed by `M254`. **Tier: during-testing.**
+
+- **`minor` · Nothing stops two responses naming the same place when a form narrows a level by its own answers.**
+  Found by `M265` (2026-12-07) while building `R-809a5a95`. "This form" narrows a cascade level by the form's own sent responses, read when the form is opened. Two devices open at once, an offline device's queue, or a page left open since before another response was sent can each send the same barangay, and the server never checks an answer against a set (`M186`: an answer is never refused). So "one report per barangay" is a strong hint, not a rule. The remedy, when taken: an opt-in "one response per value" rule on the question, checked when a response is sent and said in words the respondent reads, or a warning on the second response's review page. Decide with the user whether a duplicate is refused or only flagged.
+
+  **Not live** — until `M265` merges no form can narrow by its own answers. Filed by `M265`. **Tier: during-testing.**
+
+- **`minor` · "This form" is offered only under a cascade level's Show only, never for a Single choice or Dropdown question's choices.**
+  Found by `M265` (2026-12-07) while building `R-809a5a95`. `ConfigPanel.vue` passes the forms that share their answers to the suggestions, linked-choices and grid editors through one list (`choiceSources`) that drops a form whose questions are all cascades. If "This form" carried a single-answer question, those editors would offer linking a question to its own form, which publish refuses. So `LinkedChoiceService::ownSource()` lists the form's cascading questions only. `ConfigPanel.vue` is edited by six held pull requests, so `M265` left it alone. The remedy, after the merge point: `choiceSources` drops the source marked `self`, then `ownSource()` may offer the form's single-answer questions too. `ChoiceFilterEditor` already handles a question's own list, and the gate already reads the form's own questions.
+
+  **Not live** — until `M265` merges there is no "This form". Filed by `M265`. **Tier: during-testing.**
+
+- **`nit` · A cascade narrowed to nothing says "No choices are left to show" while a response opened again still shows its own place.**
+  Found by `M265` (2026-12-07) while pinning the "no answer" case of `R-809a5a95`. `FieldInput.vue` keeps an answer already given on screen at every level, but its note is decided from the first level's allowed choices alone, before the held path is added back. When a form narrows by its own answers and every place has a response, opening one of those responses again shows its place under a note that says none are left. A flat list's note already counts the held answer. The remedy: decide the cascade's note after the held path is added back, as the flat list's is, with a `FieldInput.filter.test.ts` case. `FieldInput.vue` is edited by held pull requests.
+
+  **Not live** — until `M265` merges, a set rarely excludes the answer being edited. Filed by `M265`. **Tier: during-testing.**
+
+- **`nit` · The manual, the data dictionary and one publish refusal still say Show only narrows by another form only.**
+  Found by `M265` (2026-12-07). Since `M265` a cascade level's Show only may name this same form, but three texts in files that held pull requests edit still describe the other-form case only: the manual's Show only section (`resources/js/components/help/manual.ts`, whose literals `manual.test.ts` checks), the `config.levels[].filter` entry in `docs/data-dictionary.md`, and `PublishValidationException`'s `linked_choices_self` wording for a filter, which a filter can no longer reach (`LinkedChoiceService::filterSource()` answers a self filter before `refusal()` runs). A fourth sits in a free file but is published from one that is held: `PublicFormSchemaController::linkedChoices()`'s docblock says a set is "what another form recorded", and Scramble copies that docblock into `openapi.json` (held), so `M265` measured CI's contract job refusing the edit and put it back. The remedy, after the merge point: one sentence each, naming "This form" and its limits, with `openapi.json` regenerated.
+
+  **Not live** — the texts are true until `M265` merges. Filed by `M265`. **Tier: during-testing.**
+
+- **`minor` · The public form does not refresh its narrowed choices after a response is sent, and does not count the responses still waiting to send.**
+  Found by `M265` (2026-12-07) while building `R-809a5a95`. The guest page reads the sets once, beside the schema. After **Submit another response**, a level narrowed by this form still offers the place just sent until the page is reloaded, and a response queued on an offline device is in no set at all. The remedy: fetch the sets again after a response is sent, and take a queued response's answers out of a "no answer" set for this same form.
+
+  **Not live** — until `M265` merges no level narrows by its own form. Filed by `M265`. **Tier: during-testing.**
+
+- **`minor` · Renaming a question's key does not carry it into a "This form" filter that names the question.**
+  Found by `M265` (2026-12-07). Held `M242` (#545) carries a renamed key into every reference to it, but a filter names its question by `{form_id, field_key}`, and when `form_id` is this same form the `field_key` is a reference to one of its own questions. After a rename the filter names a key the form no longer has, and publish refuses it with the self wording, so the author has to choose the question again. The remedy, once #545 and `M265` have both merged: carry a renamed key into a filter whose `form_id` is the form itself, with a test.
+
+  **Not live** — neither change has merged. Filed by `M265`. **Tier: during-testing.**
+
+- **`minor` · A form saved as a template, or a question saved to the library, keeps the original form's id in a "This form" filter.**
+  Found by `M265` (2026-12-07), measured at the code. `TemplateService::saveAsTemplate()` copies each question's `config` into the blueprint as it is, and a library item carries its question's `config` the same way. A filter whose `form_id` is the source form then names that form in every form made from the copy. The new form is narrowed by the original's answers, not its own, and publish asks the original's owner to share them. The remedy: when a blueprint or library item is used, rewrite a filter whose `form_id` is the source form's id to the new form's id, with a test for each path. A question copied within its own form is unaffected.
+
+  **Not live** — until `M265` merges no filter names its own form. Filed by `M265`. **Tier: during-testing.**
+
+- **`minor` · No end-to-end test drives a form that narrows a level by its own answers.**
+  Found by `M265` (2026-12-07). `R-809a5a95` is covered by Pest (the gate, the sets, the builder's sources) and Vitest (the Show only editor, the held path), and checked once by hand in a browser, but no Playwright spec sends a response and watches its place leave the list. `database/seeders/E2eSeeder.php` is edited by seven held pull requests, so `M265` added no seeded form. The remedy, after the merge point: seed a report form whose barangay level shows only those with no response yet, then in one spec send a response, reload, check the place is gone, and open the response from the inbox to check it still shows.
+
+  **Not live** — until `M265` merges. Filed by `M265`. **Tier: during-testing.**
+
+- **`nit` · At desktop width the builder's settings pane cuts a Show only choice short: "Only those this form has no answer f…".**
+  Found by `M265`'s real-browser look (2026-12-07) at 1440. The settings pane is about 300 px wide there, and a closed select shows only as much of its chosen option as fits. "Only those this form has no answer for" loses its last words; the open list shows them in full, and at 375 the pane is wider and nothing is cut. The other form's wording, "Only those another form has no answer for", is two characters shorter in the same width, so it is probably cut too (inferred, not measured). The remedy: shorter mode wording that keeps "this form" and "another form" apart, with `manual.ts`'s quoted literals changed in step after the merge point.
+
+  **Live** for the other form's wording; for this form's, once `M265` merges. Filed by `M265`. **Tier: during-testing.**

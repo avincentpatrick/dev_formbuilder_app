@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.32.0",
+        "title": "Show only the places this form has no response for yet",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A cascading question, such as a barangay, can now show only the places this form already has a response for, or only those it has none for yet. In the form builder, open the level, choose Show only, then This form. A response opened again still shows its own place, and no answer is ever refused."
+            },
+            {
+                "kind": "new",
+                "text": "Search now finds What's new. Type \"what's new\", \"release\" or \"version\" in the search box."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

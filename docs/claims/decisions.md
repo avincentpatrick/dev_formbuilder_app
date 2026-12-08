@@ -24,10 +24,22 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D239`, the last filed, was asked and answered on 2026-12-07 in the planning of `M265`. A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+### D239 — Global search may offer only the pages the sidebar's item list offers, and What's new lives in the sidebar's foot and the page footer, not in that list, so search cannot find it (`R-b7c64c3e`). How does search find What's new? **A — a search entry only: the catalog gains a What's new row, and the test that keeps search and the sidebar in step names it as its one exception. The sidebar is unchanged.**
+
+**Asked and answered 2026-12-07 (user decision, in chat), in the planning of `M265`.**
+
+It was asked because the row's remedy offers two shapes, and each changes what a person sees differently. `app/Support/Search/DestinationCatalog.php` must carry exactly the sidebar's items: `tests/Unit/Navigation/ShellAbilityParityTest.php` refuses a destination the sidebar lacks.
+
+The options:
+- **A — a search entry only (chosen, the session's recommendation).** Typing "what's new", "release" or "version" finds it. The parity test names the sidebar's foot as its one exception, and every other mismatch still fails.
+- **B — make What's new a sidebar item.** Search would then find it the normal way, but the foot link would repeat the item.
+
+**What the answer files:** no new row. `M265` builds it as `R-b7c64c3e`'s fix.
+
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**

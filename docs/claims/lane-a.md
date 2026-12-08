@@ -16,6 +16,75 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M266`, `R-db28b120`, `R-701d3946`, `R-b1b2b33d` and `R-b510ae07`: the segmented-control wrap guards gain reads at every width, the backlog harvest says which cited paths it drops, the clipped-node guard reads the comma and `clip-path` forms, and the save-and-resume setting is tested through its route, with its tick reverting when a plan refuses it (m266-segmented-wrap-clip-guard-save-resume)
+
+Taken 2026-12-08, from the plan the user approved in chat the same session (`~/.claude/plans/lane-a-read-claude-md-golden-parasol-of-305b1ad6-a367-4ae0-a189-d8eb86c8bd01.md`). The user chose all four rows as one PR when asked.
+Branch `m266-segmented-wrap-clip-guard-save-resume`, cut from origin/main at `6b1090c6`, PR into main, held green for a merge point (`D137`) and merged last, after #662.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M266`, not the `M255` `state.php` prints:** `M255`–`M265` are this file's HELD headings (PRs #647–#662), and `state.php` reads RELEASED headings only (`R-75b15e4a`). `M266` is in no claim file, no trunk commit and no PR title.
+Rows: the next ready rows of the during-testing tier after `M265`'s that no held PR closes, that need no input from the user, and whose remedy edits no file any held branch edits. The census: the 23 held branches plus jong's draft #504, `git diff --name-only origin/main...origin/<branch>`, 678 files; closures from each branch's own `docs/pipeline.md`. Every file below was checked against it. Grouped under `D13`/`D15`/`D235`: no file is edited for two rows, and only the clipped-node guard is a hub.
+- `R-db28b120`, *"Three of the four segmented-control host guards ship with no assertion, and the one that has one is live at a single viewport."* Row 81 of the line, the next after `M265`'s.
+- `R-701d3946`, *"`backlog-triage.php` harvests a fraction of some rows' paths, so `D13`'s overlap grouping is computed from an undercount."* Row 104.
+- `R-b1b2b33d`, *"The tree-wide clipped-node guard reads only `clip: rect(0 0 0 0)`, so a node clipped with commas is invisible to it."* Row 107.
+- `R-b510ae07`, *"The `save_and_resume` writer stack has no HTTP-level test and no client test, so the one per-form setting with a plan gate is the one nothing exercises through its route."* Row 114.
+
+Skipped ready rows after `M265`'s set:
+- Rows 1–80 of the line: as `M262`–`M265`'s claims list them. The held set has only grown, so each reason still holds.
+- `R-d713c3bf` (OCR reads no grid): the printed grid is `blank-form.blade.php` and `BlankFormPrintPresenter`, both held.
+- `R-596d8d55` (a list of more than 5,000 rows): `FieldInput.vue` and the runtime's `types.ts` and `schema-mapping.ts`, all held.
+- `R-1f401b40`, `R-711b3c24`, `R-ceb7c76e`, `R-94f984d6`, `R-dc07f8a0`, `R-188dd3b1`, `R-ba47e460`, `R-d9cc75cc`, `R-b0f90c12`: as `M265`'s claim lists them; `LinkedChoiceService` is now held #662.
+- `R-b6c3556e` (a repeat table shown as blocks): `SubmissionInboxPresenter`, held #625.
+- `R-e46b196f` (the logo said to be shown on forms): a product choice between correcting the words and putting the logo on forms, and its threat-model half is held (#625, #651, #653).
+- `R-249b8bcd`: `openapi.json`. `R-6fd624b5`: `Form.php` (#625) and `data-dictionary.md`. `R-df949057`: `MaintenanceCard.vue` (#644, #645).
+
+### Evidence verified
+- `R-db28b120`:
+  - The four wrap rules: `ConfigPanel.vue` `.config__group .mds-segmented`, `FormField.vue` `.mds-field :slotted(.mds-segmented)`, `SheetsRuleFields.vue` `.sheets-fields`, `FieldInput.vue` `.encode-field` — **held**.
+  - `personalization-axe.spec.ts`'s builder case reads `.config`'s `scrollWidth - clientWidth` and runs in all three projects — **held**. `M233`'s `.sheets-fields` read in `integrations-rule-modal.spec.ts` — **held**, as the row's narrowing says.
+  - `assertNoHorizontalOverflow` skips an `overflow-x: auto|scroll` subtree (`tests/e2e/support/axe.ts`) — **held**.
+- `R-701d3946`: `harvest_paths()` reads backticked spans only; `candidate_tokens()`'s extension list has no `ps1`, `htaccess` or extensionless name; a token the list never yields is in neither `resolved` nor `unresolved` — **held**. The row's own body still loses `deploy.ps1` and `public/.htaccess` in `docs/backlog-triage.md`.
+- `R-b1b2b33d`: `CLIPPED` is `clip:\s*rect\(0 0 0 0\)`; the three named files write `rect(0, 0, 0, 0)` — **held**.
+- `R-b510ae07`: no test sends a request to `/forms/{form}/save-resume` (a grep of `tests/` and `resources/js`); `AuditCoverageTest` calls `FormService::setSaveAndResume()` directly; `SaveResumePanel.vue` has no suite; `FormPageModeSettingsTest` and `PageModePanel.test.ts` exist as the row says — **held**.
+
+### Premise verified
+- `R-db28b120`: **partly false, and it shapes the reads.**
+  - `.encode-field` sits on a page, not in a modal, and its labels are "Yes" and "No": no width spills them, even unbreakable. Nothing about it is blind (the page-level read reaches it); what is missing is a read that fails when its rule is deleted.
+  - At 834 the builder is always compact, so `.config` is about 770px wide and its labels cannot spill there either. At 1440 the wide layout returns only at standard or large text, where the config column is narrow.
+  - `.mds-field` is the role picker in the members page's Invite and Change role modals (Admin / Form Editor / Reviewer / Viewer). It is estimated to spill at 375 only.
+  - So a width where a host cannot spill gets a structural read — the host's computed `flex-wrap` — and says so in its spec; an overflow read is written only where one is measured to fail.
+- `R-701d3946`: **the consequence is stale.** Since `D15`, grouping reads the files a remedy edits, not the harvest, and `pipeline.php` drops the harvested paths. The harvest still decides the hub set and the order within a tier. `M99`'s example was a stale snapshot; what still reproduces is a dropped path that nothing counts. The `.ps1` extension gap is its own row (`M98`, after-launch) and stays there.
+- `R-b1b2b33d`: **a floor, not a census.**
+  - Four comma files, not three: `FieldHistory.vue` arrived with `M188`.
+  - Widened, the guard flags `FieldHistory.vue` (its span's containing block is `.builder`, which `Builder.vue`'s own audit comment does not list) and `ManageFoldersModal.vue` (a per-file false alarm: `MdsButton` is `position: relative`).
+  - `clip-path: inset(50%)` alone is a second blind spot: `AuditChangeModal.vue` and `RepeatTableFrame.vue` clip that way and position nothing else.
+  - The guard's own note says `KNOWN_UNGUARDED` may only shrink, so a newly flagged file is fixed, not listed.
+- `R-b510ae07`: **partly false.**
+  - A plan refusal is not a 403: `RequireFeature` throws `FeatureGateException`, rendered as a redirect back with an error toast (402 for JSON).
+  - Save-and-resume is not the only per-form setting with a plan gate: `ocr-scanning` carries `feature:ocr_single`, and `FormOcrScanningSettingsTest` tests it.
+  - **And the panel's revert never runs on that refusal**: Inertia calls `onError` only when the page comes back with validation errors, and the refusal is a redirect with a toast. To be measured in a browser before it is fixed.
+
+### Remedy verdict
+- `R-db28b120`: *"each needs its own element-level read, and the modal ones need the modal opened first"* — works where a host can spill; elsewhere a computed-style read is the most a gate can honestly assert. Measured per width before each read is written.
+- `R-701d3946`: *"a floor or a report on how much of a row's cited text it accounted for"* — taken as a report: backticked spans that look like a repository path but match no listed extension are collected as `dropped` per row in `--json` and totalled under "What this file cannot see". A new controls case. `docs/backlog-triage.md` stays a dated census.
+- `R-b1b2b33d`: *"widen the pattern to an optional comma and then read what it finds"* — works, and the `clip-path` form is added. Each newly flagged file gets `position: relative` on the clipped node's parent after a look at the running page.
+- `R-b510ae07`: *"the same six cases pointed at save-resume, plus the plan-gated 403"* — the plan-gated case asserts the redirect, the toast and the unchanged column (and a Starter write landing), not a 403. If the browser shows the tick staying on after a refusal, the panel takes the saved value back from the server after every visit; `PageModePanel.vue` and `ScanningPanel.vue` share the assumption and are measured too.
+
+Files:
+- `R-db28b120`: `tests/e2e/segmented-host-wrap.spec.ts` (new), `tests/e2e/personalization-axe.spec.ts`.
+- `R-701d3946`: `scripts/backlog-triage.php`, `scripts/backlog-triage-controls.php`.
+- `R-b1b2b33d`: `packages/design-system/src/theme/__tests__/clipped-node-containment.test.ts`, `resources/js/components/builder/FieldHistory.vue`, `resources/js/components/forms/ManageFoldersModal.vue`, `resources/js/components/audit/AuditChangeModal.vue`, `resources/js/components/submissions/RepeatTableFrame.vue`.
+- `R-b510ae07`: `tests/Feature/Tenant/FormSaveResumeSettingsTest.php` (new), `resources/js/components/builder/SaveResumePanel.test.ts` (new), `resources/js/components/builder/SaveResumePanel.vue`, `resources/js/components/builder/PageModePanel.test.ts`, `tests/Feature/Tenant/FormPageModeSettingsTest.php`; `PageModePanel.vue`, `ScanningPanel.vue` and their tests only if measured to lie.
+- The close-out's `VERSION` and `database/data/releases.json` (only if a person can see a change), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off), and this file.
+
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only), `tests/e2e/personalization-axe.spec.ts` and the new top-level spec.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace (no migration, no ADR), and no decision.
+Prediction:
+- Each new case is red first and green after, and each mutant is caught by its own case: each wrap rule disarmed, the comma arm and the `clip-path` arm removed, each new `position: relative` removed, the `dropped` arm removed, and the panel's server re-seed removed.
+- Pest and Vitest touched files green in the container. PHPStan scans `app`, `database` and `routes`, none of which changes, so it cannot move.
+- Host gates green (including `backlog-triage-controls`), and CI green with real step counts.
+- **The one I most expect to be wrong:** the 1440 standard-text `.config` spill (estimated at 11px) may not appear, which would leave that width structural only.
+
 ## HELD — `M265`, `R-809a5a95`, `R-08513868`, `R-b7c64c3e` and `R-02fddbe1`: a cascading question can be narrowed by its own form's answers ("This form" under Show only), the console lists a relayed report by its reference and title with a From filter, search finds What's new, and an expected wrong-host redirect is no longer logged as an error (m265-own-form-filter-and-three-small) — BUILT AND HELD: PR #662, CI 47772819747 every job green with real step counts, Boundary 47772815992
 
 **BUILT AND HELD (2026-12-07): PR #662, cut from main at `1e9c6cc4`, main unmoved since, held for the next merge point and merged last, after #661.**

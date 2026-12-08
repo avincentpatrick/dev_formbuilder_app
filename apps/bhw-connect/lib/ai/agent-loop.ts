@@ -1,4 +1,5 @@
 import "server-only";
+import type { AnswerEvidence } from "./answer-evidence";
 import { completeWithCascade } from "./quota";
 import { executeToolFrom, TOOLS, type Tool } from "./tools";
 import type { ChatMessage, ProviderId } from "./providers/types";
@@ -57,7 +58,7 @@ export async function runToolLoop(
   initialMessages: ChatMessage[],
   onToolCall?: (event: ToolCallEvent) => void,
   tools: Tool[] = TOOLS,
-  options?: { maxRounds: number; signal?: AbortSignal },
+  options?: { maxRounds?: number; signal?: AbortSignal; evidence?: AnswerEvidence },
 ): Promise<ToolLoopResult> {
   const toolDefinitions = tools.map((tool) => tool.definition);
   const messages: ChatMessage[] = [...initialMessages];
@@ -92,7 +93,10 @@ export async function runToolLoop(
         role: "tool",
         toolCallId: call.id,
         name: call.name,
-        content: JSON.stringify(payload),
+        content: JSON.stringify(
+          options?.evidence?.forModel(call.name, call.arguments, payload, toolPayloads.length) ??
+            payload,
+        ),
       });
     }
   }

@@ -1,14 +1,15 @@
 /**
  * The presentation-mode panel (`M120`, `R-f1332829`, `D35`) — one page, or one section at a time.
  *
- * ⛔ WHY THIS FILE EXISTS WHEN `SaveResumePanel` HAS NO SUITE AT ALL. `FormSettingsModal.test.ts` argues that
- * a panel is pinned by the Pest test for its route rather than through the modal shell, and that argument is
- * right about the PAYLOAD and silent about the URL: this panel builds `/forms/${id}/page-mode` as a template
- * literal, and no PHP test can see a TypeScript string. A renamed route would leave every Pest case green and
- * every author's toggle silently 404ing. That seam is what is pinned here.
+ * ⛔ WHY A PANEL HAS A SUITE OF ITS OWN. `FormSettingsModal.test.ts` argues that a panel is pinned by the Pest
+ * test for its route rather than through the modal shell, and that argument is right about the PAYLOAD and
+ * silent about the URL: this panel builds `/forms/${id}/page-mode` as a template literal, and no PHP test can see
+ * a TypeScript string. A renamed route would leave every Pest case green and every author's toggle silently
+ * 404ing. That seam is what is pinned here.
  *
- * The optimistic write and its revert are the other half — `SaveResumePanel` carries the same logic untested,
- * which `M120` filed rather than fixed in passing.
+ * The optimistic write and its revert are the other half. `M120` filed `SaveResumePanel`'s copy of the same
+ * logic untested; `M266` (`R-b510ae07`) gave it `SaveResumePanel.test.ts`, and found that a 403 reaches
+ * `onHttpException` and never `onError` — so both panels now revert on both.
  */
 
 import { readFileSync } from 'node:fs';
@@ -22,7 +23,12 @@ import PageModePanel from './PageModePanel.vue';
 interface Patch {
     url: string;
     payload: Record<string, unknown>;
-    opts: { onError?: () => void; preserveScroll?: boolean; preserveState?: boolean };
+    opts: {
+        onError?: () => void;
+        onHttpException?: (response: unknown) => unknown;
+        preserveScroll?: boolean;
+        preserveState?: boolean;
+    };
 }
 
 const patches: Patch[] = [];
@@ -118,6 +124,24 @@ group('PageModePanel — the write', () => {
         await wrapper.vm.$nextTick();
 
         expect(chosen(wrapper)).toBe('Step by step');
+
+        wrapper.unmount();
+    });
+
+    it('reverts the control after a 403, which never reaches onError, and still lets Inertia say why', async () => {
+        // M266 (`R-b510ae07`), measured in a browser: with editing rights lost while the settings were open, the
+        // control kept "One page" behind Inertia's error dialog. Returning `false` here would hide that dialog.
+        const wrapper = mountPanel(false);
+
+        await wrapper.findAll('input[type="radio"]')[1].setValue();
+        expect(chosen(wrapper)).toBe('One page');
+
+        expect(patches[0].opts.onHttpException, 'no 403 handler: the control would keep the refused mode').toBeTypeOf('function');
+        const returned = patches[0].opts.onHttpException?.({ status: 403 });
+        await wrapper.vm.$nextTick();
+
+        expect(chosen(wrapper)).toBe('Step by step');
+        expect(returned).toBeUndefined();
 
         wrapper.unmount();
     });

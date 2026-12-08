@@ -33,12 +33,22 @@ import { describe, expect, it } from 'vitest';
  * there is no candidate ancestor inside the component. That is an approximation in the safe direction —
  * it cannot produce a false alarm for a file that positions something, and it catches the exact failure
  * that has actually occurred here every time.
+ *
+ * ⚠️ IT CAN RAISE ONE THE OTHER WAY, measured in M266: a file whose clipped node sits in the slot of a child
+ * component that positions its own root (`ManageFoldersModal.vue`, inside `MdsButton`) is contained, but not
+ * where a per-file scan can see. The answer there is the same containment one level out in the file that owns
+ * the node — never an entry in the list below.
  */
 
 const REPO_ROOT = process.cwd();
 const SCAN_ROOTS = ['packages/design-system/src', 'resources/js', 'resources/public-runtime'];
 
-const CLIPPED = /clip:\s*rect\(0 0 0 0\)/;
+/**
+ * The visually-hidden idiom in every spelling the scanned trees use. ⚠️ M266 (`R-b1b2b33d`): this was the spaced
+ * `rect(0 0 0 0)` alone, so the same idiom written with commas — four files — or as `clip-path: inset(50%)` alone,
+ * with no `clip` at all — three more — was invisible to the guard, and one of them was a live escape.
+ */
+const CLIPPED = /clip:\s*rect\(\s*0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?[\s,]+0(?:px)?\s*\)|clip-path:\s*inset\(\s*50%\s*\)/;
 const POSITIONED = /position:\s*(relative|absolute|fixed|sticky)/;
 /** A CSS rule: a selector run, then a brace-delimited declaration block with no nesting. */
 const RULE = /([^{}]+)\{([^{}]*)\}/g;
@@ -137,6 +147,22 @@ function unguardedFiles(): string[] {
 }
 
 describe('visually-hidden nodes have a containing block inside their own component', () => {
+    it('recognises the idiom in every spelling, and nothing that merely mentions clipping', () => {
+        // The scan below can only be as wide as this pattern, and a narrower one passes silently.
+        for (const spelling of [
+            'clip: rect(0 0 0 0)',
+            'clip: rect(0, 0, 0, 0)',
+            'clip:rect(0px,0px,0px,0px)',
+            'clip-path: inset(50%)',
+        ]) {
+            expect(CLIPPED.test(spelling), spelling).toBe(true);
+        }
+
+        for (const other of ['clip-path: none', 'overflow: clip', 'clip: auto']) {
+            expect(CLIPPED.test(other), other).toBe(false);
+        }
+    });
+
     it('finds a non-trivial number of clipped components at all (the scan is actually working)', () => {
         // Without this, a path change makes every assertion below iterate an empty list and pass — the
         // failure mode `token-references.test.ts` guards against with the same shape of case.

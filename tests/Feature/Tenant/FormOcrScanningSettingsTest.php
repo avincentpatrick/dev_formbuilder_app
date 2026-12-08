@@ -148,7 +148,7 @@ it('refuses a workspace whose plan does not include scanning, and admits one who
     assignPlanTier(PlanTier::Starter);
     $this->withoutVite()->actingAs($this->admin)->patch(ocrSettingUrl($this->form), ['allow_ocr_single' => true])
         ->assertRedirect()
-        ->assertSessionHas('toast.message', "Your plan doesn't include ocr_single. Upgrade your plan to use it.");
+        ->assertSessionHas('toast.message', "Your plan doesn't include scanning paper forms. Upgrade your plan to use it.");
 
     enterTenant($this->tenant->id, $this->admin->id);
     expect(Form::findOrFail($this->form->id)->allow_ocr_single)->toBeFalse();

@@ -10409,6 +10409,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   through a different arm: the extension list, before resolution. ⚠️ Add `ps1` to the harvest list and regenerate
   the triage file, or record the blind spot under its *What this file cannot see* heading. **Live.**
   Filed by `M98`. **Tier: after-launch.**
+
+  ⚠️ **Narrowed by `M266` (2026-12-08):** the second remedy is built. `backlog-triage.php` now records every cited file it does not read under *What this file cannot see*, `deploy.ps1` included, so the blind spot shows the next time the triage file is regenerated. What is left is the first remedy: harvesting `ps1`, and with it `.env`, `.htaccess`, `artisan` and `VERSION`, the other names the report lists, so that they count toward the hub set.
 - **`minor` · The ledger's header sends new work to a section no row has been filed under since `M93`.**
   Found by `M98` (2026-09-18) while working out where this increment's rows belong. The *How to read* paragraph at
   the top of `docs/feature-backlog.md` says new work is filed as a ledger row under *Discovered defects*, never as
@@ -10665,7 +10667,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   be a page that cannot load. **Live** — it was reproduced, though in a test fixture rather than against the
   running site, and which of the two causes produced it there was not isolated. Filed by `M99`.
   **Tier: during-testing.** ✅ **CLOSED BY `M103` (2026-09-19) — THE HEADLINE IS REFUTED, AND THAT IS THE USEFUL HALF.** ⛔ **THE CODE THIS ROW QUOTES IS NOT IN THE TREE AND NEVER WAS.** It says `listMembers()` builds `$users` from `User::query()->whereIn('id', $userIds)`. The method reads `User::on('pgsql_auth')->withTrashed()->whereIn('id', $userIds)`, and `git log -S withTrashed` on that file returns **only** the commit that introduced the method. ⛔ **BOTH NAMED CAUSES ARE CLOSED BY CONSTRUCTION, AND SO IS A THIRD THE ROW DOES NOT NAME.** Soft delete — by the explicit `withTrashed()`. RLS — the read runs on `pgsql_auth`, whose `users_auth_select` policy is `TO meridian_auth … USING (true)`. Hard delete — `tenant_users.user_id` is `constrained('users')->cascadeOnDelete()`, so the membership goes with the row. All three legs of the map's totality hold. ⛔ **WHAT `M99` REPRODUCED WAS ITS OWN FIXTURE, AND THIS REPOSITORY HAD ALREADY WRITTEN THAT DOWN IN ADVANCE.** `tests/Pest.php` warns in terms: *"ANY TEST THAT RENDERS `/members` NEEDS THIS, and the failure without it looks like a product bug rather than a fixture one … `pgsql_auth` is a separate SESSION and cannot see `RefreshDatabase`'s uncommitted rows … and the page 500s on an undefined array key."* The same warning is repeated in three further test files — including `StepUpReauthenticationTest.php`, **the file this row says `M99` was writing when it found this**. The row itself conceded the repro was a fixture one and that neither cause was isolated; it was neither. ✅ **THE GUARD SHIPPED ANYWAY, AND THE REASON IS NOT SENTIMENT.** The unguarded index was the ONLY cross-source keyed lookup written that way in `app/` — `SuperAdminService` writes the identical one as `$names[$a->user_id] ?? 'Unknown user'` and `AttachmentReferenceValidator` is the explicitly guarded counter-example — so this call site was the outlier, and an unguarded index into a cross-source map is one schema change from fatal. It now renders the established `'Unknown user'` literal. ⛔ **THE ROW'S OTHER PRESCRIPTION WOULD HAVE BEEN WRONG.** *"Skip the membership and count it"*: there is no count prop on the roster page to land it in, and a roster whose rows were ALL skipped renders `ListEmptyReason`'s "No members yet" — a lie in the one state where an operator most needs the truth. ⚠️ **THE LIMIT, STATED RATHER THAN PAPERED OVER:** the regression test drives the defect through that same fixture path, because the state is not production-reachable today. It is a hardness test, not a bug reproduction, and calling it either of those without the other would be false. ⚠️ **ONE RESIDUE FILED:** `'Unknown user'` is a literal duplicated at five call sites with no shared constant. ✅ Proved by mutation — removing the null coalesce turns the roster cases red.
-- **`minor` · `backlog-triage.php` harvests a fraction of some rows' paths, so `D13`'s overlap grouping is
+- ✅ **CLOSED BY `M266` (2026-12-08) — **`minor` · `backlog-triage.php` harvests a fraction of some rows' paths, so `D13`'s overlap grouping is
   computed from an undercount.** Found by `M99` (2026-09-18) while grouping this increment's batch. The
   deploy-window row cited `deploy.ps1`, `bootstrap/app.php`, `resources/views/deploy-window.blade.php` and
   `public/.htaccess` in its body, and `docs/backlog-triage.md` harvested `public/index.php` and
@@ -10676,6 +10678,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   unresolved, which is the right doctrine; what is missing is a floor or a report on how much of a row's
   cited text it accounted for, so a row whose paths were mostly missed is visible as such. **Live** — every
   increment under `D13` groups against it. Filed by `M99`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M266` (2026-12-08), held for the next merge point:** ⚠️ **The consequence was stale:** since `D15`, grouping reads the files a remedy edits, not this harvest, and `pipeline.php` drops the harvested paths; the harvest still sets the hub set and the order within a tier. What still reproduced was a cited path nothing counted, this row's own `deploy.ps1` and `public/.htaccess` among them. `scripts/backlog-triage.php` now lists, per row in `--json`, every backticked token that names a real file the harvest does not read (`dropped`), and *What this file cannot see* totals them: 38 paths in 28 open rows on the backlog of 2026-12-08 (`deploy.ps1` 11 times, `.env` 6). The list never joins `paths`, so the hub set and the ranking are unchanged. `backlog-triage-controls.php` gains C11 (11 cases), and every earlier case now asserts an empty `dropped`. Mutants caught (3): the list never filled, names that are not files listed (all 11 cases red), and a path the harvest already reads listed again. The old harvester fails C11. `docs/backlog-triage.md` stays a dated census and was not regenerated.
 - ~~**`minor` · A second checkout parked inside the tree makes every basename ambiguous, and CI pays for
   it.**~~ Found by `M99` (2026-09-18) when `pipeline-lint` P1 went red on a line this host said was current.
   `build_basename_index()` in `scripts/backlog-triage.php` walks from the repository root and skips only the
@@ -11331,7 +11335,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   that is a product trade about a respondent's session, not a cleanup. **Live.** Filed by `M109`.
   **Tier: during-testing.**
 
-- **`minor` · Three of the four segmented-control host guards ship with no assertion, and the one that has one is
+- ✅ **CLOSED BY `M266` (2026-12-08) — **`minor` · Three of the four segmented-control host guards ship with no assertion, and the one that has one is
   live at a single viewport.** Filed 2026-09-25 by `M109`, in the increment that shipped all four. `R-45b0cf8a`
   closed with `flex-wrap: wrap` declared at `.config__group`, `.mds-field`, `.sheets-fields` and `.encode-field`,
   and the new element-level assertion in `tests/e2e/personalization-axe.spec.ts` measures **only `.config`** —
@@ -11343,6 +11347,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   ancestor by construction, and three of the four hosts sit inside `.mds-modal__body`. Each needs its own
   element-level read, and the modal ones need the modal opened first. **Live** — the guards are unasserted today.
   Filed by `M109`. **Tier: during-testing.** ⚠️ **Narrowed by `M233` (2026-11-10):** the `.sheets-fields` host now has its element-level read, `tests/e2e/integrations-rule-modal.spec.ts`, red at all three widths without its wrap. What remains is `.mds-field`, `.encode-field` and widening `.config` beyond 375px. ⚠️ **Measure each host's LONGEST WORD before writing its read:** a segment shrinks to it, so `.sheets-fields` could not spill on its own copy at any width, and needed labels made unbreakable before its read could fail.
+
+  ✅ **CLOSED BY `M266` (2026-12-08), held for the next merge point:** `tests/e2e/segmented-host-wrap.spec.ts` (new) reads the three hosts that were left. ⚠️ **The premise was partly false, measured with OpenDyslexic loaded and each rule disarmed:** `.encode-field` (a Yes/No question) spills at no width, even with unbreakable labels; `.mds-field` (Members → Invite member → Role) spills 56px at 375 at extra-large text and nothing at 834 or 1440; `.config` spills 30px at 375 and 6px at 1440 at standard text, where the builder is wide and its settings column narrow, and nothing at 834, where the builder is always compact. So each host has a structural read at every width (its computed `flex-wrap`), and an overflow read sits where a spill was measured (the Invite dialog at 375, `.config` at 1440), each guarded by a check that the labels really wrap onto a second row. Deleting each rule from its source and rebuilding turns its test red at all three widths (3 of 3 caught); the structural read fails first, so the two overflow reads rest on the measurements above. The structural read cannot tell a needed rule from a redundant one, and the spec says so. `personalization-axe.spec.ts` is unchanged: its 375 read stays.
 
 - ~~**`major` · Every `config` key that `UpdateFieldRequest::configRules()` does not enumerate is silently dropped
   on every field save, with a 200 OK.**~~ Filed 2026-09-25 by `M110` from a user-directed exploration of the running
@@ -12454,7 +12460,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the smaller change and removes the trap rather than documenting it. **Live.** Filed by `M120`.
   **Tier: during-testing.**
 
-- **`minor` · The `save_and_resume` writer stack has no HTTP-level test and no client test, so the one
+- ✅ **CLOSED BY `M266` (2026-12-08) — **`minor` · The `save_and_resume` writer stack has no HTTP-level test and no client test, so the one
   per-form setting with a plan gate is the one nothing exercises through its route.** Measured by `M120` while
   copying that stack as the precedent for `PATCH /forms/{form}/page-mode`. `tests/Feature/Audit/AuditCoverageTest.php`
   calls `FormService::setSaveAndResume()` directly, and that is the only test that touches the writer at all:
@@ -12467,6 +12473,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   covers its own route's 403, both write directions and both validation arms, and `PageModePanel.test.ts`
   covers the URL, the payload key and the revert. The remedy is the same six cases pointed at save-resume,
   plus the plan-gated 403 that only that route can have. **Live.** Filed by `M120`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M266` (2026-12-08), held for the next merge point:** `tests/Feature/Tenant/FormSaveResumeSettingsTest.php` (new, 8 cases): a new form starts off, both write directions, a viewer's 403, both validation arms, the plan refusal and a Starter write landing, the editing gate deciding before the plan gate, and the builder's props. ⚠️ **The premise was partly false:** a plan refusal is not a 403 — `FeatureGateException` is a redirect back with an error toast (402 for JSON) — and `ocr-scanning` also carries a plan gate, already tested. **Found and fixed on the way, both measured in a real browser:** (1) the refusal read *"Your plan doesn't include save_and_resume."* — eight catalog keys had no plain name, three of them gated by a route; `FeatureGateException` now names every key in `PlanCatalog::FEATURE_KEYS`, and `tests/Unit/Entitlements/FeatureGateLabelTest.php` fails on a snake_case key added without one; (2) a 403 reaches Inertia's `onHttpException` and never `onError`, so this box, the Pages choice and the Scanning switch all kept a refused value behind the error dialog; all three now put it back and still let the dialog show. `SaveResumePanel.test.ts` (new) pins the URL, the payload, the preserve options, re-seeding on reopen and both reverts; `PageModePanel.test.ts` and `ScanningPanel.test.ts` gain the 403 case. Mutants caught: 8 of 8 on the panels; on the route, the plan gate dropped, the editing gate dropped, the two gates swapped, the value hard-coded `true`, and save-and-resume named by its raw key again. A plan refusal itself was measured: the section leaves the settings and the toast names the feature in words — and the pane goes blank, filed below as its own row.
 
 - ✅ **CLOSED BY `M123` (2026-10-02) — `minor` · The publish gate never checks a conditional rule's operator against the RELATED field's value shape, so a
   condition that can never hold publishes clean.** Measured by `M121` while designing type conversion.
@@ -14106,7 +14114,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   data sharing, scope, theme, share and the title and description also still save, while reference files and choice lists
   already refuse, because an archived form has no draft.
 
-- **`nit` · The tree-wide clipped-node guard reads only `clip: rect(0 0 0 0)`, so a node clipped with commas is invisible to it.**
+- ✅ **CLOSED BY `M266` (2026-12-08) — **`nit` · The tree-wide clipped-node guard reads only `clip: rect(0 0 0 0)`, so a node clipped with commas is invisible to it.**
   Found by `M155` taking `R-77a29731`. `packages/design-system/src/theme/__tests__/clipped-node-containment.test.ts`'s
   `CLIPPED` pattern is `clip:\s*rect\(0 0 0 0\)`; three files write `rect(0, 0, 0, 0)` instead —
   `resources/js/components/forms/FormCard.vue`, `resources/js/components/forms/ManageFoldersModal.vue` and
@@ -14114,6 +14122,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   widens the pattern to an optional comma and then reads what it finds: a newly seen file with no positioned ancestor goes
   into `KNOWN_UNGUARDED` only with a look at the running page, as that list's note requires. The guard's file is a hub.
   **Live.** Filed by `M155`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M266` (2026-12-08), held for the next merge point:** `CLIPPED` now reads the idiom in every spelling the trees use — spaced, with commas or `px`, and `clip-path: inset(50%)` on its own — and a new case pins each spelling. ⚠️ **A floor, as the row said:** four comma files, not three (`FieldHistory.vue` came with `M188`), and three more clip with `clip-path` alone. Widened, the guard flagged four files, and each was looked at in a real browser through its hidden node's containing block, before and after. `FieldHistory.vue`'s hidden "changed to" resolved against the page body; `AuditChangeModal.vue`'s caption against the dialog's panel, and on a phone its hidden header row against the dialog's backdrop; `RepeatTableFrame.vue`'s hidden header row (phone) and cell labels (desktop) against the page body. Each now has `position: relative` on the node's own parent — the change line, the diff table, the repeat table — and each resolves there. `ManageFoldersModal.vue` was a false alarm: its hidden folder names sit in `MdsButton`, which positions itself. It gains the same containment one level out, in the file the guard reads, and the guard's header records that shape. No page scrolled sideways before or after. `KNOWN_UNGUARDED` is unchanged. Mutants caught (6): each of the four `position: relative` removed, and each new spelling removed from the pattern.
 
 - **`nit` · Three builder paths still move a baseline whatever their save returned: undoing a question's delete, undoing a section's delete, and a new question's seeded label.**
   Found by `M155` taking `R-0aa94dce`, which made `persistField()`/`persistSection()` report whether the server holds the
@@ -16386,3 +16396,22 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both; a test with a held heading above the released maximum.
 
   **Live** — the hand-off on main reads `next=M255` today. Filed by `M254`. **Tier: during-testing.**
+
+- **`minor` · After a plan refusal, Form settings shows an empty pane: the section the person was in leaves the list, and nothing takes its place.**
+  Found by `M266` (2026-12-08) in a real browser, taking `R-b510ae07`. Ticking *Save and finish later* in a workspace whose plan has just stopped including it is refused with a redirect and an error toast, now in words. The page's entitlements then arrive without the feature, so `resources/js/components/forms/FormSettingsSections.vue` drops the section from the list and from the body, while the active section stays `save-resume`: nothing in the list is highlighted and the pane is blank until another section is chosen. Scanning (`ocr_single`) behaves the same way.
+  - Measured on `/forms/{form}/settings` at 1440: the toast is shown, the list loses *Save and finish later* and *Scanning*, the pane is empty, and the stored value is unchanged.
+  - Not fixed in `M266`: `FormSettingsSections.vue` is edited by two held pull requests (#589, #625).
+
+  The remedy, when taken: when the active section stops being available, open the first section that still is, or keep the section and say in it that the plan no longer includes it.
+
+  **Live**, rarely reached: it needs the plan to change while the settings are open. Filed by `M266`. **Tier: during-testing.**
+
+- **`minor` · Three more settings controls keep a refused value after a 403, because they put it back on `onError` alone.**
+  Found by `M266` (2026-12-08), looking beside `R-b510ae07`. Inertia hands a 403 to `onHttpException` and never to `onError` — measured in a browser on the Pages and Save-and-finish-later sections, whose controls kept the refused value behind the error dialog until `M266` reverted on both. The same code, not yet measured in a browser, is in three more optimistic controls:
+  - `resources/js/components/builder/ThemePanel.vue` (the form's theme);
+  - `resources/js/components/forms/DataSharingPanel.vue` (data sharing, through `onRefused()`);
+  - `resources/js/components/settings/NotificationPreferencesCard.vue` (a person's notification checkboxes).
+
+  None of the three files is edited by a held pull request. The remedy, when taken: revert on `onHttpException` as well, return nothing so the dialog still shows, and give each a test of the 403 case, as `SaveResumePanel.test.ts` does.
+
+  **Live** — any of the three, once editing rights are lost while the page is open. Filed by `M266`. **Tier: during-testing.**

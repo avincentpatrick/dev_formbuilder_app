@@ -304,7 +304,10 @@ async function confirm(): Promise<void> {
     color: var(--mds-color-text-body);
 }
 
+/* The containing block of the line's hidden "changed to" (M266, `R-b1b2b33d`): without it that node resolved against
+   the page body, measured, so no scroll container in the builder could hold it. */
 .history__change {
+    position: relative;
     overflow-wrap: anywhere;
 }
 

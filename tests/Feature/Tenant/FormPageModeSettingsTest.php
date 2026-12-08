@@ -28,7 +28,8 @@ uses(RefreshDatabase::class);
 | for a real tenant despite being built and covered. This endpoint is what makes them reachable, which is why
 | the cases below assert BOTH directions rather than only the interesting one.
 |
-| ⚠️ The sibling save-resume route has no HTTP-level test at all. That gap is deliberately not inherited.
+| The sibling save-resume route had no HTTP-level test when this file was written; `M266` gave it one
+| (`FormSaveResumeSettingsTest`), plan gate included.
 */
 
 beforeEach(function (): void {

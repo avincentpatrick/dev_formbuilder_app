@@ -51,6 +51,17 @@ final class FeatureGateException extends RuntimeException
             // route middleware; see gamification-design.md §7. The wrong-copy-on-self-disable shape is
             // pre-existing and shared with all eleven toggleable keys — it is recorded here, not fixed here.
             'gamification' => 'points, badges and streaks',
+            // M266 (`R-b510ae07`): three snake_case keys a route gates had no arm, so their refusal read "Your plan
+            // doesn't include save_and_resume." — the defect §D9 forbids. Every key in `PlanCatalog::FEATURE_KEYS`
+            // now has a plain name, and `FeatureGateLabelTest` fails on a snake_case key added there without one.
+            'save_and_resume' => 'save and finish later',
+            'ocr_single' => 'scanning paper forms',
+            'ocr_linelist' => 'scanning line lists',
+            'branding' => 'custom branding',
+            'custom_domain' => 'a custom domain',
+            'embedded_payments' => 'payments inside forms',
+            'dedicated_db' => 'a dedicated database',
+            'data_residency' => 'choosing where your data is stored',
             default => $key,
         };
 

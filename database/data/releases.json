@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.32.1",
+        "title": "Clearer messages when a setting cannot be changed",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "When your workspace's plan does not include a feature, the message now names it in words, for example \"Your plan doesn't include save and finish later\", instead of a code such as save_and_resume."
+            },
+            {
+                "kind": "fixed",
+                "text": "In a form's settings, if a change to Pages, Scanning or Save and finish later is refused because you can no longer edit the form, the setting now goes back to what was saved. Before, it could keep showing a change that did not happen."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

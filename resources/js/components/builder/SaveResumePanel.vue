@@ -11,9 +11,14 @@
  * {@see \App\Http\Requests\Forms\UpdateSaveResumeRequest} did not move — that request's docblock is the
  * precedent the other two refusals cite, and it stays true.
  *
- * ⚠️ THE OPTIMISTIC TOGGLE AND ITS REVERT ARE CARRIED OVER VERBATIM, DELIBERATELY. A checkbox that waits
- * for a round trip reads as broken, and the revert matters more here than it looks: the route's feature gate
- * can refuse after the plan changes under a session that still has the control on screen.
+ * ⚠️ THE TOGGLE IS OPTIMISTIC, because a checkbox that waits for a round trip reads as broken, so a refused
+ * write has to put it back. M266 (`R-b510ae07`) measured which refusals reach this panel, in a browser:
+ * - a refused value comes back as validation errors, which Inertia hands to `onError`;
+ * - a 403 (editing rights lost while the settings were open) is an HTTP error, which Inertia hands to
+ *   `onHttpException` and NEVER to `onError` — the box stayed changed behind the error dialog until this
+ *   panel reverted on both;
+ * - the PLAN refusal this comment used to name never reaches either: the route redirects back with an error
+ *   toast, the page's entitlements arrive without the feature, and the section leaves the settings with it.
  */
 import { ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
@@ -41,16 +46,18 @@ watch(
 
 function onToggle(value: boolean): void {
     saveResume.value = value;
+    // Nothing is returned, so Inertia still shows its error dialog after a 403.
+    const revert = (): void => {
+        saveResume.value = !value;
+    };
     router.patch(
         `/forms/${props.formId}/save-resume`,
         { save_and_resume: value },
         {
             preserveScroll: true,
             preserveState: true,
-            // Revert the optimistic toggle if the write is rejected (e.g. the plan no longer includes it).
-            onError: () => {
-                saveResume.value = !value;
-            },
+            onError: revert,
+            onHttpException: revert,
         },
     );
 }

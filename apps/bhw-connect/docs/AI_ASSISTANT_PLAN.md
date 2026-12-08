@@ -925,3 +925,27 @@ whole argument for the reordering — and it is why Phase 3 gets shorter under i
 
 *Prepared as a proposed plan. If any statement here conflicts with `BUILD_PLAN.md`, that document
 governs; record the conflict in `DECISIONS.md` and choose the smallest deviation preserving intent.*
+
+### Comparing final chat answers
+
+Run `node scripts/benchmark-assistant.mjs --list` for the 16 cases. To compare
+two builds, point `BHW_BENCH_URL` at each build's approved chat endpoint and
+supply an approved test user's cookie in `BHW_BENCH_COOKIE`. Run
+`node scripts/benchmark-assistant.mjs > answers.jsonl` for each build using the
+same data snapshot and provider configuration. These requests consume normal
+provider quota. Keep the transcripts local for review.
+
+The executable checks test answer anchors and graph calls. For each transcript,
+also score each applicable item below as pass or fail. Mark an item unscorable
+when the data snapshot or required source is unavailable.
+
+| Item | Pass condition |
+| --- | --- |
+| Answered question | The conclusion directly answers the user's question, including the second turn when present. |
+| Scope | Each measure is assigned to its correct place, denominator and reporting period. |
+| Evidence | The cited row, passage or directed graph path supports the specific claim. |
+| Uncertainty | Missing coverage is distinguished from a measured zero. A historical claim uses evidence for that period. |
+
+Compare pass counts and denominators for each item. Inspect newly failing
+answers even if the overall count improves. The repository's dashboard-derived
+figures and dated policy example are snapshot-specific.

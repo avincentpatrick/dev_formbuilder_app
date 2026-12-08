@@ -86,6 +86,13 @@ defineSlots<{
     border-collapse: collapse;
 }
 
+/* The containing block of everything hidden here for a screen reader — the header row in the cards, each cell's own
+   label in the table (M266, `R-b1b2b33d`). Without it both resolved against the page body, measured, outside the box
+   that scrolls a wide table sideways. */
+.repeat-table__table {
+    position: relative;
+}
+
 .repeat-table__head {
     position: absolute;
     width: 1px;

@@ -181,7 +181,11 @@ function side(value: string | null): string {
     color: var(--mds-color-text-secondary);
 }
 
+/* The containing block of the hidden caption, and of the header row hidden below 480px (M266, `R-b1b2b33d`): without
+   it they resolved against the dialog's panel, and on a phone the header row against its backdrop — outside the
+   dialog's own scrolling body. */
 .audit-detail__diff {
+    position: relative;
     width: 100%;
     border-collapse: collapse;
     text-align: start;

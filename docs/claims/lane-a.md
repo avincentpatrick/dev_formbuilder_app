@@ -16,7 +16,38 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M270`, `R-95dffd45`: an XLSForm export of "greater than / less than / at least / at most another question" lets the answer through in ODK while that other question is blank, as this app does (m270-xlsform-comparison-blank-guard)
+## HELD — `M270`, `R-95dffd45`: an XLSForm export of "greater than / less than / at least / at most another question" lets the answer through in ODK while that other question is blank, as this app does (m270-xlsform-comparison-blank-guard) — BUILT AND HELD: PR #668, CI 48331576722 every job green with real step counts, Boundary 48331576091
+
+**BUILT AND HELD (2026-12-09): PR #668, cut from main at `ed9dedcc` after this claim, `c3e1842a`; main unmoved since. Held for the next merge point and merged last, after #667. 0.33.1.**
+- **CI:** run 48331576722 on `c57d78db`, every job green with real step counts:
+  - Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 48331576091 green, 5 steps. GitHub reads it CLEAN.
+  - Pest 7636 passed, with the two warnings and one skip main carries. E2E 924 passed and 84 skipped.
+- **Local gates:**
+  - Host: bare Pint, and `preflight --with-gates --with-pint` (OK, no warning). That includes pipeline-lint, citation-liveness-lint and the other lint gates. Also tracker-lint, test-pointer-lint and `state.php --check`.
+  - PHPStan on the host: 0 errors, with `vendor/` matching the lock. The container's 54 are the known phantom count.
+  - Pest in the container: `tests/Feature/Xlsform`, `tests/Unit/Xlsform`, `tests/Feature/Releases`, `ExpressionValidationGateTest` and `StructuralValidationGateTest`, 290 passed.
+  - No front end changes, so Vitest, E2E and axe had nothing to read locally.
+- **Built:** every claimed file, and one beyond the list.
+  - `docs/PRD.md`'s XLSForm acceptance criterion was queued on `R-95dffd45`, and pipeline-lint P2e refused it once the row closed. It is re-pointed at `R-c47ed18d`, with a clause on what `M270` built. That line is a second copy the claim did not find.
+  - `XlsformExporter.php` has no new `use` line: Pint imported the class a docblock `{@see}` named, so the docblock names it in backticks instead. Three held branches edit that use block.
+- **Red first:** 7 of 13 new cases failed on the unchanged exporter. The semantic grid was red exactly where the defect is: `start` blank (`null` and `''`) with answers 3 and 7, which the app accepts and ODK refused.
+- **Mutants: 3, all caught,** through `scripts/mutate.php`, with the bytes restored and checked equal each time:
+  - brackets dropped (5 red);
+  - at least / at most left unguarded (2 red);
+  - `= ''` flipped to `!= ''` (9 red).
+- **`git merge-tree` against all 27 held branches:**
+  - Conflicts only in `PROGRESS.md`, `docs/pipeline.md`, `VERSION` and `releases.json`, plus two lines with #580 (m244).
+  - **`docs/xlsform-interop-spec.md`, the Constraints bullet:** take #580's line, then put this branch's guarded renderings and its sentences in place of the unguarded renderings and "One behaviour does not travel".
+  - **`docs/PRD.md`, the XLSForm criterion:** take #580's line, then replace `R-95dffd45` with `R-c47ed18d` and add "since M270 a comparison with another question keeps its blank-answer behaviour in ODK".
+  - After #580 merges, re-run `XlsformFieldComparisonExportTest`: #580 splits an imported constraint on its top-level `and`, and the bracketed guard must stay one expression row.
+  - `docs/feature-backlog.md` merges clean everywhere.
+- **How the prediction fared:**
+  - Right: (a), (b) and (c) were red first and green after. One existing case changed on purpose. Pint was clean and host PHPStan 0. There was no migration, and CI was green with real step counts.
+  - Right, though I expected it to be the one that failed: (d), the round trip, was green on its first run. Main's importer keeps the bracketed `${k} = ''` verbatim, and publish accepts it on a Number question.
+  - **Wrong, in the claim's premise:** "unbracketed … lets -1 through while `k` is blank". That holds in this app's three-valued reading, not in ODK's two-valued one: with `k` blank, `. > ${k}` is false and the whole is false. Read two-valued, the unbracketed form goes wrong when `k` is answered below an answer that is below the minimum (`k` = -5, answer -1). The first brackets mutant survived the semantic case; it was caught only by the string pins until the grid gained `start` = -5 (`72ef60e2`). After that, the semantic case catches it too.
+  - **Wrong in size:** the second copy in `docs/PRD.md`, found by pipeline-lint rather than by the premise check, and with it a second #580 conflict.
+- **Filed:** `R-c47ed18d` (during-testing): an author's own expression rule is exported verbatim, so it still refuses in ODK while a compared answer is blank. Its remedy is a "definitely false" rewrite of the rule's syntax tree into XPath.
 
 Taken 2026-12-09, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-harmonic-nebula-of-ba54e2dd-f25b-4837-9c63-d74a9e5951a2.md`).
 Branch `m270-xlsform-comparison-blank-guard`, cut from origin/main at `ed9dedcc`, PR into main, held green for a merge point (`D137`) and merged last, after #667.

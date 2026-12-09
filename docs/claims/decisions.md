@@ -24,10 +24,27 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D240`, the last filed, was asked and answered on 2026-12-09 in the planning of `M268`. A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+### D240 — When the testing server's nightly database backup fails, or its copy to the office desktop fails, nobody is told (`R-91237328`). How should a failed or missed night reach the user? **A — an email from the box: a daily check reads the backup's own log and mails one address set in the box's `.env`.**
+
+**Asked and answered 2026-12-09 (user decision, in chat), in the planning of `M268`.** `D239` is spent on #662 (`M265`), which is why this is `D240`.
+
+It was asked because nothing in the application reaches an operator today:
+- there is no operator email setting;
+- every notification goes to a workspace's people;
+- the console has no bell or health card;
+- super admins are a flag on `users`, which row security keeps from a maintenance job, and a demo seed can leave them with fake addresses.
+
+So the route, and whose inbox it lands in, were the user's to choose. The options:
+- **A — an email from the box (chosen, the session's recommendation).** At 09:00 box time a daily job reads `scripts/nightly-backup.ps1`'s log. It mails one address in `MERIDIAN_BACKUP_ALERT_MAIL` when the newest night did not end with a checked copy off the box, when no night finished in 26 hours, or when the log cannot be read. It mails every morning until a good night. One `.env` line on the box at the merge point, proved by `php artisan backup:nightly-status --test-mail`. It uses the mail the testers already receive.
+- **B — a failed GitHub run.** A daily workflow on the box's own runner reads the same log and fails. GitHub's "run failed" email reaches the user only if their notification settings send those, and it adds a scheduled job to the box's runner.
+- **C — both.** Two warnings for each bad night, and more to build and hold.
+
+**What the answer files:** no new row. It is `R-91237328`'s remedy, built by `M268` (PR held for the next merge point). The row closes at the merge point, once the box's `.env` carries the address and a test mail has arrived.
+
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**

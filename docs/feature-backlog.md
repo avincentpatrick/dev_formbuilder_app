@@ -15904,7 +15904,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - The deploy's own dump is separate and keeps running, so the failure this hides is the off-box half, which is the part that survives a dead disk.
   The remedy, to be measured when taken: something that already reaches a person, such as a scheduled check of the newest dump's age or a line on the operator console. Which one depends on what can read the target without its credentials.
 
-  **Live.** Filed by `M216`. **Tier: during-testing.**
+  **Live.** Filed by `M216`. **Tier: during-testing.** ⏳ **Built by `M268` (`D240`) and held for the next merge point; it closes there.** A daily job reads the script's own log and mails `MERIDIAN_BACKUP_ALERT_MAIL`. The newest dump's age was the wrong witness: codes 2 and 3 leave a fresh dump on the box. The row closes once the box's `.env` carries the address and `php artisan backup:nightly-status --test-mail` has arrived (runbook §8.2 step 12).
 
 - **`minor` · `restore-drill-no-owner` — The quarterly restore drill §5 prescribes has no reminder and no owner.**
   Found by `M216` (2026-11-07). `docs/deployment-infrastructure.md` §5 item 4 says a backup never test-restored is not a verified backup, and asks for a restore every quarter. `M216` proves one on the box, and nothing asks for the next. The testing server has already outlived one quarter with no drill, which is how a prescribed drill goes unrun. The remedy is whatever makes the next one come up on its own, such as a dated row, a scheduled reminder or a check of the last drill's date, and it may share its answer with `nightly-backup-silent-failure`.

@@ -13218,12 +13218,25 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   workspace time-zone setting that the clock stamp, `today()` and the reading of a date-time answer all honour, in both
   engines with golden vectors, then lifting the `now()` refusal. **Live.** Filed by `M134`. **Tier: during-testing.** **SPLIT BY `D153` (2026-10-20):** the time zone is the form's own (`forms.timezone`; new forms and the forms still on UTC move to Asia/Manila), not a workspace setting. `M180` takes the clock half — both clocks stamp the form's zone, so `today()` is the form's calendar day; comparing a date or time answer with `now()` is filed as `R-ba47e460`. ✅ **CLOSED BY `M180` (2026-10-20):** the clock half (`D153`): both clocks stamp the FORM'S zone (`App\Support\Forms\FormClock`, `isoClock(at, zone)`), so `today()` is the form's calendar day; new forms start on Asia/Manila and the forms still on UTC are moved (`2026_08_17_000141`, `2026_08_17_000142`, through `pgsql_privileged` with a guard). Comparing a date or time answer with `now()` is `R-ba47e460`. Red first: 10 Pest, 1 Vitest. Mutants: 4 of 4 caught. Built and held for merge point 3 (`D137`); live since it, 2026-10-20.
 
-- **`minor` · An XLSForm export of "greater than another question" refuses every answer in ODK while the other question
+- ✅ **CLOSED BY `M270` (2026-12-09) — `minor` · An XLSForm export of "greater than another question" refuses every answer in ODK while the other question
   is blank.** Found by `M134` while closing `R-6202e694`. `XlsformExporter` writes a `greater_than_field` or
   `less_than_field` row as the constraint `. > ${related}`, and ODK evaluates it with the other question empty, so the
   exported form refuses the very answers the platform now accepts. The faithful export guards the compared answer —
   `${related} = '' or . > ${related}`. **Live.** It needs an export of a form carrying such a rule. Filed by `M134`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M270` (2026-12-09):** every field comparison is exported as `(${k} = '' or . > ${k})` (`<`, `>=`, `<=` likewise) by `XlsformExporter::blankGuarded()`. The row understated itself twice: `at_least_field` and `at_most_field` (since `M178`) had the same defect, and the prescribed guard needs brackets, because the export joins a question's rules with `and`, which binds tighter than `or`; unbracketed beside a Minimum value, ODK lets -1 through while the other question is -5. `XlsformFieldComparisonExportTest` reads the export two-valued as ODK does and checks it agrees with this app's verdict for every case, and the export comes back through this app's own import as one expression rule that publishes and gives the same verdicts. What still does not travel, an author's own expression rule compared with a blank answer, is filed below.
+
+- **`minor` · An XLSForm export of an author's own expression rule that compares with another answer refuses every answer in ODK while that answer is blank.**
+  Found by `M270` (2026-12-09) while closing `R-95dffd45`. Since `M178`, a rule's expression is read three-valued
+  here (`ExpressionEvaluator::evaluateConstraint()`): an ordered comparison with a blank side is "not yet known" and
+  lets the answer through, so `. <= ${limit}` passes while `limit` is unanswered. `XlsformExporter` writes an
+  expression rule to the `constraint` column verbatim, and ODK reads a blank as '' and the comparison as false, so the
+  exported form refuses there what this app accepts. `docs/xlsform-interop-spec.md` §8 says so. A guard on the whole
+  expression cannot be faithful (`not(. > ${q})` stays "not yet known" here, and a guarded `not` flips it in ODK).
+  The remedy, when taken: write the expression's "definitely false" as XPath and export `not(that)`, with
+  F(not a) = T(a), F(a and b) = F(a) or F(b), F(a or b) = F(a) and F(b), and F(x op y) = both sides answered and not
+  (x op y), arithmetic over a blank side counting as blank. That needs a printer from this grammar's syntax tree to
+  XPath, which the exporter does not have. **Live.** It needs an export of a form whose own expression rule compares
+  with another answer. Filed by `M270`. **Tier: during-testing.**
 
 - ✅ **CLOSED BY `M226` (2026-11-08) — ****`nit` · A structured "contains" on a single choice is a substring test.** Found by `M134` while splitting
   `ValueShape`'s choice shape for `R-87160c81`. `ValueShape::allowsOperator()` keeps `contains` on a single choice or

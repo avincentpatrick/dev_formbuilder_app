@@ -208,7 +208,7 @@ function reset(): void {
                 />
             </MdsFormField>
 
-            <ul v-if="selectedForms.length > 0" class="analytics__chips">
+            <ul v-if="selectedForms.length > 0" class="analytics__chips" role="list">
                 <li v-for="form in selectedForms" :key="form.id" class="analytics__chip">
                     <Link v-if="form.url" :href="form.url" class="analytics__chip-link">
                         <MdsBadge :label="form.label" />

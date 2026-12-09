@@ -64,7 +64,7 @@ function goToPage(page: number): void {
                     When one is marked <strong>Resolved</strong>, check it in the app and press
                     <strong>It works</strong> — or <strong>Still a problem</strong> and say what is still wrong.
                 </p>
-                <ul class="myfb__list" data-testing-round>
+                <ul class="myfb__list" role="list" data-testing-round>
                     <li v-for="row in testing_round.data" :key="row.id">
                         <FeedbackReportCard :row="row" />
                     </li>
@@ -79,7 +79,7 @@ function goToPage(page: number): void {
                     tell them whether the fix worked.
                 </p>
     
-                <ul v-if="data.length > 0" class="myfb__list" data-my-reports>
+                <ul v-if="data.length > 0" class="myfb__list" role="list" data-my-reports>
                     <li v-for="row in data" :key="row.id">
                         <FeedbackReportCard :row="row" />
                     </li>

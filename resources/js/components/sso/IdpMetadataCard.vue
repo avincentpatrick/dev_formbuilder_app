@@ -129,7 +129,7 @@ function formatDate(iso: string | null): string {
             <h3 class="sso-idp__subtitle">
                 Signing {{ connection.certificate_count === 1 ? 'certificate' : 'certificates' }}
             </h3>
-            <ul class="sso-idp__certs">
+            <ul class="sso-idp__certs" role="list">
                 <li v-for="(certificate, index) in connection.certificates" :key="index" class="sso-idp__cert">
                     <div class="sso-idp__cert-head">
                         <span class="sso-idp__cert-name">{{ certificate.subject ?? 'Unnamed certificate' }}</span>

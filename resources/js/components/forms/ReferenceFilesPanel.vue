@@ -164,7 +164,7 @@ function scanNote(file: ReferenceFileRow): string | null {
             Respondents do not see these files. Using a file inside the form itself, as KoboToolbox does, comes later.
         </p>
 
-        <ul v-if="files.length > 0" class="reference-files__list" aria-label="Reference files">
+        <ul v-if="files.length > 0" class="reference-files__list" role="list" aria-label="Reference files">
             <li v-for="file in files" :key="file.id" class="reference-files__item" :data-reference-file="file.id">
                 <div class="reference-files__main">
                     <template v-if="editing === file.id">

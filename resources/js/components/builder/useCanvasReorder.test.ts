@@ -205,6 +205,97 @@ describe('keyboard grab (M150)', () => {
 });
 
 /**
+ * M267 (`R-987239b6`) — a keyboard grab belongs to the item that was grabbed. Before it, the arrow and drop keys acted on
+ * whichever grip received them: grab Q1, move focus to Q2's grip, press ArrowDown, and Q2 moved inside Q1's reorder
+ * session (measured in Chromium: it stepped into the section below). A grab left behind by focus also refused every
+ * pointer drag. The Preview's reorder already guarded both ways; these hold the canvas to the same rule.
+ */
+describe('a keyboard grab belongs to the grabbed item (M267)', () => {
+    function key(target: HTMLElement, name: string): void {
+        target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    }
+
+    it('ends the grab when focus moves to another question’s grip, so its arrow moves nothing', async () => {
+        const { store, wrapper: w } = canvas([{}, {}, {}]);
+        grip(w, 'Q1').focus();
+        key(grip(w, 'Q1'), 'Enter');
+        await flushPromises();
+
+        grip(w, 'Q2').focus();
+        await flushPromises();
+        expect(said(w)).toBe('Reorder cancelled.');
+
+        key(grip(w, 'Q2'), 'ArrowDown');
+        await flushPromises();
+        expect(order(store)).toEqual(['top:Q1,Q2,Q3', 's1:']);
+        expect(reorders()).toBe(0);
+    });
+
+    it('ends the grab when focus leaves the canvas', async () => {
+        const { store, wrapper: w } = canvas([{}, {}]);
+        const outside = document.body.appendChild(document.createElement('button'));
+        grip(w, 'Q1').focus();
+        key(grip(w, 'Q1'), 'Enter');
+        key(grip(w, 'Q1'), 'ArrowDown');
+        await flushPromises();
+        expect(order(store)).toEqual(['top:Q2,Q1', 's1:']);
+
+        outside.focus();
+        await flushPromises();
+        expect(said(w)).toBe('Reorder cancelled.');
+        expect(order(store)).toEqual(['top:Q1,Q2', 's1:']);
+        expect(reorders()).toBe(0);
+    });
+
+    it('ignores a key that reaches another question’s grip while the grab is on', async () => {
+        const { store, wrapper: w } = canvas([{}, {}, {}]);
+        key(grip(w, 'Q1'), 'Enter');
+        await flushPromises();
+
+        key(grip(w, 'Q2'), 'ArrowDown');
+        key(grip(w, 'Q2'), 'Enter');
+        await flushPromises();
+        expect(order(store)).toEqual(['top:Q1,Q2,Q3', 's1:']);
+        expect(said(w)).toContain('Grabbed Q1');
+        expect(reorders()).toBe(0);
+
+        // The grab is still Q1's: its own arrow moves it.
+        key(grip(w, 'Q1'), 'ArrowDown');
+        await flushPromises();
+        expect(order(store)).toEqual(['top:Q2,Q1,Q3', 's1:']);
+    });
+
+    it('never steps a section inside a question’s grab', async () => {
+        const sections = [
+            serverSection({ id: 's1', key: 'visit', label: 'Visit', sequence: 1 }),
+            serverSection({ id: 's2', key: 'household', label: 'Household', sequence: 2 }),
+        ];
+        const { store, wrapper: w } = canvas([{}], sections);
+        key(grip(w, 'Q1'), 'Enter');
+        await flushPromises();
+
+        key(w.find('button[aria-label^="Reorder section Visit."]').element as HTMLElement, 'ArrowDown');
+        await flushPromises();
+        expect(order(store)).toEqual(['top:Q1', 's1:', 's2:']);
+        expect(said(w)).toContain('Grabbed Q1');
+    });
+
+    it('takes a pointer drag again once focus has ended the grab', async () => {
+        const { wrapper: w } = canvas([{}, {}, {}]);
+        grip(w, 'Q1').focus();
+        key(grip(w, 'Q1'), 'Enter');
+        grip(w, 'Q2').focus();
+        await flushPromises();
+
+        pointer(grip(w, 'Q3'), 'pointerdown', 100);
+        pointer(window, 'pointermove', 110);
+        await flushPromises();
+        expect(said(w)).toContain('Dragging Q3');
+        pointer(window, 'pointerup', 110);
+    });
+});
+
+/**
  * M222 (`R-0ace5ea8`) — a section's drag, grab and drop say which section, as a question's always have. Before it a screen
  * reader heard "Dragging a section", "Grabbed a section" and "Dropped section", and only a position.
  */

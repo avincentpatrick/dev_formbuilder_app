@@ -128,7 +128,7 @@ async function onRemove(index: number): Promise<void> {
             </template>
         </RepeatTableFrame>
 
-        <ol v-else class="repeat-group__list">
+        <ol v-else class="repeat-group__list" role="list">
             <li v-for="(uid, index) in uids" :key="uid">
                 <fieldset class="repeat-instance" data-repeat-instance :data-instance-index="index">
                     <legend class="repeat-instance__legend" tabindex="-1" data-instance-heading>

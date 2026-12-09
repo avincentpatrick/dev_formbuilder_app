@@ -480,7 +480,7 @@ function fitMap(): void {
         <!-- geotrace / geoshape: an ordered, keyboard-operable vertex list -->
         <template v-else>
             <p v-if="vertices.length === 0" class="geo__empty">No points added yet.</p>
-            <ol v-else class="geo__vertices">
+            <ol v-else class="geo__vertices" role="list">
                 <li v-for="(v, i) in vertices" :key="v.id">
                     <fieldset class="geo__vertex">
                         <legend class="geo__vertex-legend">Point {{ i + 1 }}</legend>

@@ -117,7 +117,9 @@ function stateLabel(state: RowState): string {
 
 <template>
     <div class="mds-pw">
-        <ul :id="listId" class="mds-pw__list">
+        <!-- `role="list"` because `list-style: none` below makes Safari drop the list's semantics, and VoiceOver then
+             reads the requirements with no count (M267, `R-545c27b5`). -->
+        <ul :id="listId" class="mds-pw__list" role="list">
             <li
                 v-for="row in rows"
                 :key="row.key"

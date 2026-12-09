@@ -116,7 +116,7 @@ function formatDate(iso: string | null): string {
             to it. It works until it expires or you revoke it, and it is shown only once.
         </p>
 
-        <ul v-if="tokens.length > 0" class="tokens__list">
+        <ul v-if="tokens.length > 0" class="tokens__list" role="list">
             <li v-for="token in tokens" :key="token.id" class="tokens__row">
                 <div class="tokens__what">
                     <span class="tokens__name">{{ token.name }}</span>

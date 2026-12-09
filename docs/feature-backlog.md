@@ -9820,12 +9820,21 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `GeoInput.vue` and the guest runtime's `RuntimeShell.vue`. `clipped-node-containment.test.ts` pins exactly these
   five. ⚠️ The fix is one line each and the verification is not, since a positioned container also changes stacking,
   so each wants a look at the running page. **Latent.** Filed by `M94`. **Tier: during-testing.** **`BuilderCanvas.vue` fixed by `M177` (2026-10-19):** `.canvas` positions itself, the containing block of its one absolutely positioned node (its sticky bulk-move bar is the only other positioned child, and nothing gains a stacking context); four remain, pinned exactly.
-- **`minor` · The password-strength requirement list loses its list semantics in Safari, and 21 more files carry the
+- ✅ **CLOSED BY `M267` (2026-12-09) — `minor` · The password-strength requirement list loses its list semantics in Safari, and 21 more files carry the
   same shape.** Carried out of this ledger's design-system section by `M94` (2026-09-14). `MdsPasswordStrength`
   renders its list with `list-style: none` and no `role="list"`, so VoiceOver reads the requirements with no count,
   on a live region that re-announces while somebody types. A sweep found 22 files with the shape, and seven others
   carry the attribute. ⚠️ Not a sweep: a list used only for layout should not gain list semantics, so each needs a
-  per-element judgement, and the password list comes first. **Live.** Filed by `M94`. **Tier: during-testing.**
+  per-element judgement, and the password list comes first. **Live.** Filed by `M94`. **Tier: during-testing.** ✅ **CLOSED BY `M267` (2026-12-09):** `role="list"` on the password list and on the 28 other lists in free files that their own styles strip of markers (25 files), each read first: every one is a real list of items, and none is layout-only. A new whole-tree guard, `packages/design-system/src/theme/__tests__/unstyled-list-semantics.test.ts`, fails on the next unstyled list written without a role or a written layout reason. The 17 lists in files that held pull requests edit are its `UNDECIDED` entries and the row below. Chromium keeps the role, so the proof is structural: the guard is red on the tree before the sweep and names exactly the 28.
+
+- **`minor` · Seventeen unstyled lists in files that held pull requests edit still lose their list role in Safari.** Found
+  by `M267` (2026-12-09) while closing `R-545c27b5`, whose sweep could not edit them: `BuilderCanvas`,
+  `ContentBlocksEditor`, `FieldHistory` ×2, `LibraryPicker`, `LogicRail` ×5, `PreviewRuntime`, `PreviewStepStrip`,
+  `ManageFoldersModal`, `DonutChart`, `AuthLayout`, the console's feedback page and the runtime's `ProgressIndicator`.
+  Each needs the same per-element judgement — `role="list"`, or an entry in the guard's `LAYOUT_ONLY` with its
+  reason — and its `UNDECIDED` entry in `packages/design-system/src/theme/__tests__/unstyled-list-semantics.test.ts`
+  removed in the same edit; that list is the census. Take it once those pull requests have merged.
+  **Live.** Filed by `M267`. **Tier: during-testing.**
 - **`minor` · Seventeen line pointers into this ledger resolve to unrelated lines, and no gate reads them.** Found by
   `M94` (2026-09-14) while proving its own edits line-neutral. Comments in `bootstrap/app.php`, the CI workflow,
   `scripts/test-pointer-lint.php` (twice), `scripts/citation-liveness-lint.php`, `TemplateService`, `ConfigPanel.vue`,
@@ -10128,12 +10137,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `MdsDataTable` and set no busy state while a page of deliveries loads, so paging shows neither a skeleton nor
   `aria-busy`, unlike the inbox, both audit logs and the feedback console. ⚠️ Pass the paging request's progress
   through, as those pages do. **Live.** Filed by `M96`. **Tier: after-launch.**
-- **`minor` · Pressing Check on a Sheets rule whose tab is not the first re-reads the first tab and drops the rule's
+- ✅ **CLOSED BY `M267` (2026-12-09) — `minor` · Pressing Check on a Sheets rule whose tab is not the first re-reads the first tab and drops the rule's
   bindings.** Found by `M96` (2026-09-15) while building the rule editor's Submission ID hint. The hint tells a
   tenant to add the column and press Check again, but Check inspects the spreadsheet with no tab, so the server
   answers its first tab. A rule writing to another tab then has to pick its tab again, which is a fresh pick and
   loses the rule's bindings. Nothing is saved wrongly, because the loss is visible before saving. ⚠️ Give Sheets the
-  Check again control Airtable has, re-reading the current tab. **Live.** Filed by `M96`. **Tier: during-testing.**
+  Check again control Airtable has, re-reading the current tab. **Live.** Filed by `M96`. **Tier: during-testing.** ✅ **CLOSED BY `M267` (2026-12-09):** a tertiary Check again beside the found sheet, re-reading the rule's own tab by name and carrying the bindings by heading (`rebindByHeading()`, then the Submission ID pre-bind), as Airtable's does. The hint's words now name a control that exists.
 - **`minor` · `buildRows`'s docblock argues against the heading match, and one test title gives a reason that no
   longer holds.** Found by `M96` (2026-09-15) while adding a heading-based restore beside `buildRows`. In
   `resources/js/components/integrations/mapping-model.ts`, the docblock says re-binding by name would follow a moved
@@ -13504,12 +13513,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - Three new `PrintedFormMatcherTest` cases: "FORM" under both footers (red first); a hint whose last word wraps alone (still dropped); and "HIS FORM", which starts inside "this" (read). Three mutants were CAUGHT. The OCR suites: 177 and 33 passed. Ships as 0.18.4.
   - A multi-word answer that repeats whole printed words in its region is still dropped. Filed below as `ocr-printed-run-answer`.
 
-- **`nit` · The root `package-lock.json` records the design-system workspace's `vue` range as `^3.5.39` while
+- ✅ **CLOSED BY `M267` (2026-12-09) — `nit` · The root `package-lock.json` records the design-system workspace's `vue` range as `^3.5.39` while
   `packages/design-system/package.json` asks for `^3.5.43`, so an `npm install` in the node container rewrites the
   lockfile by one line on every restart.** Found by `M143` when the node container was restarted and the lockfile turned
   up modified: `M137`'s trunk-wide vue bump moved the workspace's `package.json` and not the lockfile's copy of its
   range. CI's `npm ci` tolerates it (every run since has been green), so the fix is one `npm install` committed on its
-  own, in an increment that touches the frontend anyway. **Live.** Filed by `M143`. **Tier: during-testing.**
+  own, in an increment that touches the frontend anyway. **Live.** Filed by `M143`. **Tier: during-testing.** ✅ **CLOSED BY `M267` (2026-12-09), ALREADY FIXED:** the lockfile records `^3.5.43` for the workspace's `vue`, matching its `package.json`; `M181` (#374, `179be432`) rewrote that line along the way. No code.
 
 - ✅ **CLOSED BY `M144` (2026-10-07) — **`minor` · Layout 2 combs numbers, phones, dates and times one character per box while text has an open box; the user
   asks whether one open box should serve them all.** Found by the user on 2026-10-07, reviewing the merged layout 2 ("is it
@@ -13858,11 +13867,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   page's Move button still draw the faint glyph. The remedy is a heavier glyph in the design system, checked on every use.
   **Live.** Filed by `M150`. **Tier: during-testing.**
 
-- **`minor` · A keyboard grab follows the grip that has focus rather than the item that was grabbed.** Found by `M150` beside
+- ✅ **CLOSED BY `M267` (2026-12-09) — `minor` · A keyboard grab follows the grip that has focus rather than the item that was grabbed.** Found by `M150` beside
   the focus row above. `onFieldKeydown(event, uid)` acts on the uid of the grip that received the key, and nothing ends a grab
   when focus leaves its grip, so grabbing one question, tabbing to another's grip and pressing an arrow moves the second one
   inside the first one's reorder session, and Enter there announces the second as dropped. The remedy acts on `grabbedUid`,
-  or cancels a grab when its grip loses focus. **Live.** Filed by `M150`. **Tier: during-testing.**
+  or cancels a grab when its grip loses focus. **Live.** Filed by `M150`. **Tier: during-testing.** ✅ **CLOSED BY `M267` (2026-12-09):** a grab belongs to the grabbed item. A key from another grip is ignored, a question's grab never steps a section, and focus landing anywhere but the grabbed grip cancels the grab, restores the order and says "Reorder cancelled." It listens for `focusin` on the document rather than for blur, because a step re-renders the grip and `M150`'s refocus puts focus back on it; measured in Chromium, that is the only `focusin` a step fires. A grab left behind no longer refuses every pointer drag.
 
 - ✅ **CLOSED BY `M222` (2026-11-08) — ****`nit` · A section drag is announced as "Dragging a section", without the section's name.** Found by `M150` in
   `useCanvasReorder.ts`: a question's drag, grab and drop name the question, and a section's name only its position

@@ -101,7 +101,7 @@ function onKeydown(event: KeyboardEvent): void {
         <!-- No empty state here. SyncStatus only mounts this when there ARE rows, and `items` additionally
              filters out the row under review — so an empty `items` means "your only submission is the one you
              are reviewing", where "Nothing waiting" would be both wrong and an <h3> above the page's <h1>. -->
-        <ul v-if="items.length > 0" class="outbox__list">
+        <ul v-if="items.length > 0" class="outbox__list" role="list">
             <li v-for="item in items" :key="item.uuid" class="outbox__item">
                 <div class="outbox__head">
                     <MdsBadge :variant="item.variant" :label="item.label" />

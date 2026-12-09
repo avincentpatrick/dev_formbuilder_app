@@ -64,7 +64,7 @@ function choose(typeValue: string): void {
             <p class="add-here__lead">Choose the kind of question to add here.</p>
             <div v-for="group in groups" :key="group.category" class="add-here__group">
                 <h4 class="add-here__group-title">{{ group.label }}</h4>
-                <ul class="add-here__types">
+                <ul class="add-here__types" role="list">
                     <li v-for="type in group.types" :key="type.value">
                         <button type="button" class="add-here__type" :data-add-type="type.value" @click="choose(type.value)">
                             {{ type.label }}

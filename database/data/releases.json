@@ -1,5 +1,15 @@
 [
     {
+        "version": "0.33.1",
+        "title": "XLSForm export: comparing with another question now works in ODK",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "When you export a form to XLSForm, a rule like \"greater than another question\" now lets the answer through in ODK Collect and KoboToolbox while that other question is still blank, as it does here. Before, those apps refused every answer until the other question was filled in. This covers greater than, less than, at least and at most another question."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

@@ -375,7 +375,7 @@ final class XlsformExporter
             $expression = $validation['expression'] ?? null;
             $rendered = is_string($expression) && $expression !== ''
                 ? $expression
-                : $this->renderStructured($validation);
+                : $this->blankGuarded($validation, $this->renderStructured($validation));
 
             if ($rendered !== null && $rendered !== '') {
                 $parts[] = $rendered;
@@ -387,6 +387,26 @@ final class XlsformExporter
         }
 
         return [implode(' and ', $parts), $message, $messageTranslations];
+    }
+
+    /**
+     * A comparison with another question lets the answer through here while that question is blank
+     * (`StructuredRuleEvaluator::passesFieldComparison()`). ODK reads a blank as '' and an ordered comparison
+     * with it as false, so `. > ${k}` alone refuses every answer there until `k` is answered (M270, `R-95dffd45`). Written `(${k} = '' or . > ${k})`: bracketed, because {@see self::constraint()}
+     * joins a question's rules with `and`, which binds tighter than `or`. Every other rendering passes unchanged.
+     *
+     * @param  array<string, mixed>  $validation
+     */
+    private function blankGuarded(array $validation, ?string $rendered): ?string
+    {
+        $relatedKey = $validation['related_field_key'] ?? null;
+
+        return match ($validation['rule_type'] ?? null) {
+            'greater_than_field', 'less_than_field', 'at_least_field', 'at_most_field' => $rendered !== null && is_string($relatedKey)
+                ? '(${'.$relatedKey.'} = \'\' or '.$rendered.')'
+                : $rendered,
+            default => $rendered,
+        };
     }
 
     /**

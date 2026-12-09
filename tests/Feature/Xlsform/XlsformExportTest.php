@@ -425,10 +425,11 @@ it('writes each field comparison as its constraint, at least and at most include
     $start = addFormField($version, $owner, 'start', FieldType::Integer, 0);
 
     $cases = [
-        'after' => ['greater_than_field', '. > ${start}'],
-        'before' => ['less_than_field', '. < ${start}'],
-        'from' => ['at_least_field', '. >= ${start}'],
-        'upto' => ['at_most_field', '. <= ${start}'],
+        // M270 (`R-95dffd45`): each guarded, so a blank `start` lets the answer through in ODK as it does here.
+        'after' => ['greater_than_field', "(\${start} = '' or . > \${start})"],
+        'before' => ['less_than_field', "(\${start} = '' or . < \${start})"],
+        'from' => ['at_least_field', "(\${start} = '' or . >= \${start})"],
+        'upto' => ['at_most_field', "(\${start} = '' or . <= \${start})"],
     ];
 
     $sequence = 1;

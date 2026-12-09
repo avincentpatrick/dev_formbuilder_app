@@ -156,26 +156,28 @@ test('Builder — "(A or B) and C" is built on the Validation tab and kept by a 
         page.setDefaultTimeout(15_000);
         await configTab(page, 'Validation');
 
-        await page.getByRole('button', { name: 'Add group', exact: true }).click();
-        await page.getByLabel('Rule 1 check', { exact: true }).selectOption('min_length');
-        await page.getByLabel('Rule 1 value', { exact: true }).fill('5');
-        await group(page, 1).getByRole('button', { name: 'Add to this group', exact: true }).click();
-        await page.getByLabel('Rule 2 check', { exact: true }).selectOption('pattern');
-        await page.getByLabel('Rule 2 value', { exact: true }).fill('^X');
+        // A group starts beside a rule (the editor offers Add group only then), so C comes first.
+        await expect(page.getByRole('button', { name: 'Add group', exact: true })).toHaveCount(0);
         await page.getByRole('button', { name: 'Add rule', exact: true }).click();
-        await page.getByLabel('Rule 3 check', { exact: true }).selectOption('max_length');
+        await page.getByLabel('Rule 1 check', { exact: true }).selectOption('max_length');
+        await page.getByLabel('Rule 1 value', { exact: true }).fill('10');
+        await page.getByRole('button', { name: 'Add group', exact: true }).click();
+        await page.getByLabel('Rule 2 check', { exact: true }).selectOption('min_length');
+        await page.getByLabel('Rule 2 value', { exact: true }).fill('5');
+        await group(page, 1).getByRole('button', { name: 'Add to this group', exact: true }).click();
+        await page.getByLabel('Rule 3 check', { exact: true }).selectOption('pattern');
 
-        const sent = patched(page, formId, (rules) => rules.length === 3 && rules[2].rule_value === '10');
-        await page.getByLabel('Rule 3 value', { exact: true }).fill('10');
+        const sent = patched(page, formId, (rules) => rules.length === 3 && rules[2].rule_value === '^X');
+        await page.getByLabel('Rule 3 value', { exact: true }).fill('^X');
         const rules = (await sent).request().postDataJSON().validations as Rule[];
         expect(rules.map((r) => [r.rule_type, r.logic_operator ?? null])).toEqual([
+            ['max_length', null],
             ['min_length', 'or'],
             ['pattern', 'or'],
-            ['max_length', null],
         ]);
-        expect(rules[0].logic_group).toBeTruthy();
-        expect(rules[1].logic_group).toBe(rules[0].logic_group);
-        expect(rules[2].logic_group ?? null).toBeNull();
+        expect(rules[0].logic_group ?? null).toBeNull();
+        expect(rules[1].logic_group).toBeTruthy();
+        expect(rules[2].logic_group).toBe(rules[1].logic_group);
         await settled(page);
 
         await page.reload({ waitUntil: 'networkidle' });
@@ -183,7 +185,8 @@ test('Builder — "(A or B) and C" is built on the Validation tab and kept by a 
         await configTab(page, 'Validation');
         await expect(page.getByText('The answer must pass all of these rules')).toBeVisible();
         await expect(group(page, 1).locator('.validations__row')).toHaveCount(2);
-        await expect(page.getByLabel('Rule 3 check', { exact: true })).toHaveValue('max_length');
+        await expect(page.getByLabel('Rule 1 check', { exact: true })).toHaveValue('max_length');
+        await expect(group(page, 1).getByLabel('Rule 3 value', { exact: true })).toHaveValue('^X');
     } finally {
         await archive(page, formId);
     }

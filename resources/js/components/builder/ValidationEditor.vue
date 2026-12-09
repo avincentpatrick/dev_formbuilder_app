@@ -213,8 +213,19 @@ function seedRow(): BuilderValidation | null {
     return rule === undefined ? null : { ...blank, rule_type: rule.value };
 }
 
-/** Groups can be added to a list that shows a family, can take a rule of it, and is not under the template notice. */
-const canAddGroup = computed<boolean>(() => props.combinatorFamily !== undefined && grouping.value?.kind !== 'custom' && seedRow() !== null);
+/**
+ * Groups can be added to a list that shows a family, can take a rule of it, and is not under the template notice — and
+ * already holds a rule of that family. A group added to an empty list would hold the whole family, which reads as the
+ * all/any switch as soon as it has two rules, so the next "Add rule" would join it: "(A or B) and C" built group first
+ * came out "A or B or C" in the browser (M269's first E2E run). A group always starts beside something.
+ */
+const canAddGroup = computed<boolean>(
+    () =>
+        props.combinatorFamily !== undefined &&
+        grouping.value?.kind !== 'custom' &&
+        seedRow() !== null &&
+        props.validations.some((row) => familyOf(row, props.ruleTypes) === props.combinatorFamily),
+);
 
 function addGroupClick(): void {
     const seed = seedRow();

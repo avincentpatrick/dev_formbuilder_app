@@ -27,7 +27,8 @@
  *
  * A group of two or more rules that holds EVERY rule of its family is read as the switch (`grouped`), never as a box:
  * it means exactly what "all of these hold" says, and after a reload its uuid cannot tell a box from the switch.
- * Adding a group beside it keeps it as group 1, so "(A and B) or C" is built either way round.
+ * Adding a group beside it keeps it as group 1. So that no group turns into the switch under the author's hands, the
+ * editor offers "Add group" only once the list holds a rule, and a removal that leaves one grouped rule ungroups it.
  *
  * A new group's token is random and minted ONCE, when the group is added, then kept like any other. A counter would
  * not do: after a reload the group's uuid is `uuid5(field id, token)`, which the same counter would mint again and
@@ -288,9 +289,11 @@ export function ungroupGroup(rows: BuilderValidation[], token: string): BuilderV
 }
 
 /**
- * Remove one rule and renumber the rest. When `family` was one whole-family group and one rule of it is left, that
- * rule is ungrouped: a group of one under the switch says nothing, and kept, it made the next rule added beside it
- * read as "only some of them are grouped" — the notice that blames a template (the defect `R-33c044d2` understated).
+ * Remove one rule and renumber the rest. When one rule of the family is left and it is in a group, it is ungrouped: a
+ * group of one with nothing beside it says nothing. Kept under the switch, it made the next rule added beside it read
+ * as "only some of them are grouped" — the notice that blames a template (the defect `R-33c044d2` understated); kept
+ * as a box, it would hold the whole family, and a second rule added to it would turn it into the switch (M269).
+ * A grouping the editor cannot show is left exactly as it is.
  */
 export function removeRule(
     rows: BuilderValidation[],
@@ -301,9 +304,11 @@ export function removeRule(
 ): BuilderValidation[] {
     const next = renumber(rows.filter((_, i) => i !== index));
 
-    if (family === undefined || describeGrouping(allRows, family, ruleTypes).kind !== 'grouped') return next;
+    if (family === undefined || describeGrouping(allRows, family, ruleTypes).kind === 'custom') return next;
 
     const left = next.filter((row) => familyOf(row, ruleTypes) === family);
 
-    return left.length === 1 ? next.map((row) => (row === left[0] ? { ...row, logic_group: null, logic_operator: null } : row)) : next;
+    return left.length === 1 && groupOf(left[0]) !== null
+        ? next.map((row) => (row === left[0] ? { ...row, logic_group: null, logic_operator: null } : row))
+        : next;
 }

@@ -710,6 +710,38 @@ describe('ValidationEditor — groups inside a list (M269, R-33c044d2)', () => {
         expect(button(mountGroups(mixed, 'constraint'), 'Add group')).toBeUndefined();
     });
 
+    // M269's first E2E run: a group added to an empty list holds the whole family, so its second rule made it the switch
+    // and the next "Add rule" joined it — "(A or B) and C" came out "A or B or C". A group starts beside a rule.
+    it('offers Add group only once the list holds a rule of its kind', async () => {
+        const wrapper = mountGroups([], 'constraint');
+        expect(button(wrapper, 'Add group')).toBeUndefined();
+
+        await button(wrapper, 'Add rule')!.trigger('click');
+        await accept(wrapper);
+        expect(button(wrapper, 'Add group')).toBeDefined();
+
+        // Another kind's rule is not enough: on the Validation tab, a required condition does not start a group of rules.
+        expect(button(mountGroups([cond('1')], 'constraint'), 'Add group')).toBeUndefined();
+    });
+
+    it('builds "(A or B) and C" on the Validation tab, C first, and keeps C on its own', async () => {
+        const wrapper = mountGroups([], 'constraint');
+
+        await button(wrapper, 'Add rule')!.trigger('click');
+        await accept(wrapper);
+        await button(wrapper, 'Add group')!.trigger('click');
+        await accept(wrapper);
+        await button(groupBox(wrapper, 1), 'Add to this group')!.trigger('click');
+        await accept(wrapper);
+
+        expect(lastEmit(wrapper).map((r) => [r.logic_group === lastEmit(wrapper)[1].logic_group, r.logic_operator ?? null])).toEqual([
+            [false, null],
+            [true, 'or'],
+            [true, 'or'],
+        ]);
+        expect(wrapper.text()).toContain('The answer must pass all of these rules');
+    });
+
     it('draws a rule of another kind on its own on the Validation tab, even when it is in a group', () => {
         const rows = [
             cond('1', { logic_group: 'r', logic_operator: 'and' }),

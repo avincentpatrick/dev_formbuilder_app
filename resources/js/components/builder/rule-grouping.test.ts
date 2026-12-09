@@ -351,6 +351,21 @@ describe('removing a rule', () => {
         expect(describeGrouping(added, 'required', RULES).kind).not.toBe('custom');
     });
 
+    // M269: kept, a group of one holding the whole family turns into the switch on its second rule, and the next rule added
+    // joins it — "(A or B) and C" built that way came out "A or B or C".
+    it('ungroups a group of one left with nothing beside it, and keeps one that has a rule beside it', () => {
+        const rows = [row('required_if', 0), row('required_if', 1, { logic_group: 'g', logic_operator: 'and' }), row('required_if', 2)];
+
+        expect(removeRule(rows, 0, 'required', RULES).map((r) => r.logic_group)).toEqual(['g', null]);
+        expect(removeRule(removeRule(rows, 0, 'required', RULES), 1, 'required', RULES)).toEqual([row('required_if', 0)]);
+    });
+
+    it('leaves a grouping it cannot show exactly as it is', () => {
+        const rows = [row('required_if', 0, { logic_group: 'x', logic_operator: 'and' }), row('min_length', 1, { logic_group: 'x', logic_operator: 'and' }), row('required_if', 2)];
+
+        expect(removeRule(rows, 2, 'required', RULES).map((r) => r.logic_group)).toEqual(['x', 'x']);
+    });
+
     it('takes the family from the whole field, not only the rows this list shows', () => {
         const constraint = row('min_length', 0);
         const r1 = row('required_if', 1, { logic_group: 'u', logic_operator: 'and' });

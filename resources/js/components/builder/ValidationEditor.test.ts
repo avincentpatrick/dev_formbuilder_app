@@ -531,6 +531,198 @@ describe('ValidationEditor — the all/any switch', () => {
     });
 });
 
+describe('ValidationEditor — groups inside a list (M269, R-33c044d2)', () => {
+    const GROUP_RULES = RULE_TYPES.map((r) => (r.value === 'required_if' || r.value === 'required_with' ? { ...r, governs_requiredness: true } : r));
+
+    function mountGroups(validations: BuilderValidation[], family: 'required' | 'constraint' | undefined, fieldValidations?: BuilderValidation[]) {
+        return mount(ValidationEditor, {
+            props: {
+                validations,
+                ruleTypes: GROUP_RULES,
+                operators: OPERATORS,
+                valueShape: 'number',
+                comparableFields: FIELDS,
+                // The Basics reveal offers only the rules that make a question required, as ConfigPanel mounts it.
+                ...(family === 'required' ? { restrictToRuleTypes: ['required_if', 'required_with'] } : {}),
+                ...(family ? { combinatorFamily: family } : {}),
+                ...(fieldValidations ? { fieldValidations } : {}),
+            },
+        });
+    }
+
+    type Mounted = ReturnType<typeof mountGroups>;
+
+    const lastEmit = (wrapper: Mounted) => wrapper.emitted('update:validations')!.at(-1)![0] as BuilderValidation[];
+    const button = (scope: Pick<Mounted, 'findAll'>, text: string) => scope.findAll('button').find((b) => b.text() === text);
+    const groupBox = (wrapper: Mounted, n: number) => wrapper.get(`[role="group"][aria-label="Group ${n}"]`);
+
+    /** The parent's half: take what the editor emitted as the new list, the way ConfigPanel does. */
+    async function accept(wrapper: Mounted, fieldValidations?: (rows: BuilderValidation[]) => BuilderValidation[]): Promise<void> {
+        const rows = lastEmit(wrapper);
+        await wrapper.setProps({ validations: rows, ...(fieldValidations ? { fieldValidations: fieldValidations(rows) } : {}) });
+    }
+
+    const cond = (value: string, extra: Partial<BuilderValidation> = {}) =>
+        row({ rule_type: 'required_if', related_field_key: 'age', operator: 'gt', rule_value: value, ...extra });
+
+    it('adds a group of one condition under "Required when", joined by ALL, under a token of its own', async () => {
+        const constraint = row({ rule_type: 'min_value', rule_value: '1' });
+        const r1 = cond('1', { sequence: 1 });
+        const r2 = cond('5', { sequence: 2 });
+        const wrapper = mountGroups([r1, r2], 'required', [constraint, r1, r2]);
+
+        await button(wrapper, 'Add group')!.trigger('click');
+
+        const next = lastEmit(wrapper);
+        expect(next).toHaveLength(3);
+        expect(next[2]).toMatchObject({ rule_type: 'required_if', logic_operator: 'and', sequence: 2 });
+        expect(next[2].logic_group).toMatch(/^new-required-[0-9a-f]{16}$/);
+        expect(next.slice(0, 2).map((r) => r.logic_group ?? null)).toEqual([null, null]);
+    });
+
+    it('draws a group as a box of its own, with its own way of joining, under a fixed "any of these holds"', () => {
+        const rows = [cond('1', { logic_group: 'g', logic_operator: 'and' }), cond('5', { sequence: 1, logic_group: 'g', logic_operator: 'and' }), cond('9', { sequence: 2 })];
+        const wrapper = mountGroups(rows, 'required');
+
+        const box = groupBox(wrapper, 1);
+        expect(box.findAll('.validations__row')).toHaveLength(2);
+        expect((box.get('select').element as HTMLSelectElement).value).toBe('all');
+        expect(wrapper.text()).toContain('Required when any of these holds');
+        expect(wrapper.find('.validations__combine').exists()).toBe(false);
+        expect(wrapper.find('.validations__custom').exists()).toBe(false);
+        // The rule outside the group is drawn on its own, after it.
+        expect(wrapper.findAll('.validations__row')).toHaveLength(3);
+    });
+
+    it('adds a condition to a group right after its last one, joined the group’s way', async () => {
+        const rows = [cond('1', { logic_group: 'g', logic_operator: 'and' }), cond('5', { sequence: 1, logic_group: 'g', logic_operator: 'and' }), cond('9', { sequence: 2 })];
+        const wrapper = mountGroups(rows, 'required');
+
+        await button(groupBox(wrapper, 1), 'Add to this group')!.trigger('click');
+
+        expect(lastEmit(wrapper).map((r) => [r.sequence, r.rule_value, r.logic_group ?? null, r.logic_operator ?? null])).toEqual([
+            [0, '1', 'g', 'and'],
+            [1, '5', 'g', 'and'],
+            [2, null, 'g', 'and'],
+            [3, '9', null, null],
+        ]);
+    });
+
+    it('changes one group’s way and ungroups one group, touching no other rule', async () => {
+        const rows = [
+            row({ rule_type: 'min_value', rule_value: '1', logic_group: 'a', logic_operator: 'or' }),
+            row({ rule_type: 'min_value', rule_value: '2', sequence: 1, logic_group: 'a', logic_operator: 'or' }),
+            row({ rule_type: 'min_value', rule_value: '3', sequence: 2, logic_group: 'b', logic_operator: 'or' }),
+            row({ rule_type: 'min_value', rule_value: '4', sequence: 3, logic_group: 'b', logic_operator: 'or' }),
+        ];
+        const wrapper = mountGroups(rows, 'constraint');
+
+        expect(wrapper.text()).toContain('The answer must pass all of these rules');
+        await groupBox(wrapper, 1).get('select').setValue('all');
+        expect(lastEmit(wrapper).map((r) => r.logic_operator)).toEqual(['and', 'and', 'or', 'or']);
+
+        await button(groupBox(wrapper, 2), 'Ungroup')!.trigger('click');
+        expect(lastEmit(wrapper).map((r) => [r.logic_group, r.logic_operator])).toEqual([
+            ['a', 'or'],
+            ['a', 'or'],
+            [null, null],
+            [null, null],
+        ]);
+    });
+
+    it('says which message a respondent sees for a group of rules any one of which will do', () => {
+        const rows = [
+            row({ rule_type: 'min_value', logic_group: 'a', logic_operator: 'or' }),
+            row({ rule_type: 'min_value', sequence: 1, logic_group: 'a', logic_operator: 'or' }),
+            row({ rule_type: 'min_value', sequence: 2 }),
+        ];
+
+        expect(groupBox(mountGroups(rows, 'constraint'), 1).text()).toContain('respondents see its first rule’s message');
+    });
+
+    // The defect R-33c044d2 understated: under "all of these hold", removing one of two conditions and adding one put up
+    // the notice that blames a template.
+    it('removes a condition from "all of these hold" and adds one without the template notice', async () => {
+        const constraint = row({ rule_type: 'min_value', rule_value: '1' });
+        const rows = [cond('1', { sequence: 1, logic_group: 'u', logic_operator: 'and' }), cond('5', { sequence: 2, logic_group: 'u', logic_operator: 'and' })];
+        const whole = (subset: BuilderValidation[]) => [constraint, ...subset];
+        const wrapper = mountGroups(rows, 'required', whole(rows));
+
+        await wrapper.get('[aria-label="Remove rule 2"]').trigger('click');
+        await accept(wrapper, whole);
+        await button(wrapper, 'Add rule')!.trigger('click');
+        await accept(wrapper, whole);
+
+        expect(wrapper.find('.validations__custom').exists()).toBe(false);
+        expect(wrapper.find('.validations__combine select').exists()).toBe(true);
+    });
+
+    it('builds "(A and B) or C" by clicks alone: C, then a group holding A and B', async () => {
+        const wrapper = mountGroups([], 'required');
+
+        await button(wrapper, 'Add rule')!.trigger('click');
+        await accept(wrapper);
+        await button(wrapper, 'Add group')!.trigger('click');
+        await accept(wrapper);
+        await button(groupBox(wrapper, 1), 'Add to this group')!.trigger('click');
+        await accept(wrapper);
+
+        const rows = lastEmit(wrapper);
+        expect(rows.map((r) => [r.sequence, r.rule_type, r.logic_operator ?? null])).toEqual([
+            [0, 'required_if', null],
+            [1, 'required_if', 'and'],
+            [2, 'required_if', 'and'],
+        ]);
+        expect(rows[0].logic_group ?? null).toBeNull();
+        expect(rows[1].logic_group).toMatch(/^new-required-/);
+        expect(rows[2].logic_group).toBe(rows[1].logic_group);
+        expect(groupBox(wrapper, 1).findAll('.validations__row')).toHaveLength(2);
+        expect(wrapper.text()).toContain('Required when any of these holds');
+    });
+
+    // A group holding every condition means exactly what the "all of these hold" switch says, and after a reload the two
+    // cannot be told apart, so it is drawn as the switch. Add group from there keeps it as the first group.
+    it('keeps "all of these hold" as group 1 when a group is added beside it, so C can stand on its own', async () => {
+        const rows = [cond('1', { logic_group: 'u', logic_operator: 'and' }), cond('5', { sequence: 1, logic_group: 'u', logic_operator: 'and' })];
+        const wrapper = mountGroups(rows, 'required');
+        expect((wrapper.get('.validations__combine select').element as HTMLSelectElement).value).toBe('all');
+
+        await button(wrapper, 'Add group')!.trigger('click');
+        await accept(wrapper);
+        expect(groupBox(wrapper, 1).findAll('.validations__row')).toHaveLength(2);
+        await button(groupBox(wrapper, 2), 'Ungroup')!.trigger('click');
+
+        expect(lastEmit(wrapper).map((r) => [r.rule_value, r.logic_group ?? null, r.logic_operator ?? null])).toEqual([
+            ['1', 'u', 'and'],
+            ['5', 'u', 'and'],
+            [null, null, null],
+        ]);
+    });
+
+    it('offers no Add group where it cannot add one: with no family, or under the template notice', () => {
+        const mixed = [
+            row({ rule_type: 'min_value', logic_group: 'a' }),
+            row({ rule_type: 'min_value', sequence: 1, logic_group: 'a', logic_operator: 'or' }),
+            row({ rule_type: 'min_value', sequence: 2, logic_group: 'a', logic_operator: 'and' }),
+        ];
+
+        expect(button(mountGroups([row({ rule_type: 'min_value' })], undefined), 'Add group')).toBeUndefined();
+        expect(button(mountGroups(mixed, 'constraint'), 'Add group')).toBeUndefined();
+    });
+
+    it('draws a rule of another kind on its own on the Validation tab, even when it is in a group', () => {
+        const rows = [
+            cond('1', { logic_group: 'r', logic_operator: 'and' }),
+            cond('5', { sequence: 1, logic_group: 'r', logic_operator: 'and' }),
+            row({ rule_type: 'min_value', sequence: 2, logic_group: 'a', logic_operator: 'or' }),
+        ];
+        const wrapper = mountGroups(rows, 'constraint');
+
+        expect(wrapper.findAll('[role="group"]')).toHaveLength(1);
+        expect(groupBox(wrapper, 1).findAll('.validations__row')).toHaveLength(1);
+    });
+});
+
 describe('ValidationEditor — "No negative numbers" is a rule like any other (M176, R-61d43278)', () => {
     // The user (2026-10-16): "include the allow negative in the rules since it is really a validation rule". It was a Basics
     // checkbox derived from a hidden "Minimum value 0" row, so deleting that row here ticked the box back on.

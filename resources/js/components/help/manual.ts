@@ -874,6 +874,11 @@ const reference: ChapterDraft[] = [
                         'With two or more rules, choose whether ', ui('The answer must pass', VALIDATION), ' ', ui('all of these rules', VALIDATION), ' or ', ui('any one of these rules', VALIDATION),
                         '. A rule the question cannot use is marked “', ui('not available for this question', VALIDATION), '”.',
                     ),
+                    p(
+                        'Rules can be grouped, here and under Required when…: to build “(A and B) or C”, add C, then ', ui('Add group', VALIDATION),
+                        ' for A and ', ui('Add to this group', VALIDATION), ' for B. Each group chooses all or any for its own rules, and ',
+                        ui('Ungroup', VALIDATION), ' turns its rules back into rules of their own.',
+                    ),
                 ],
             },
             {

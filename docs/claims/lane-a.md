@@ -16,7 +16,50 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M268`, `R-91237328` `nightly-backup-silent-failure` by `D240`: the nightly backup tells someone when it fails — a daily check reads the backup's own log and emails one address set on the box when the last night did not end with a checked copy off the box, when no night has finished in 26 hours, or when the log cannot be read (m268-nightly-backup-alert)
+## HELD — `M268`, `R-91237328` `nightly-backup-silent-failure` by `D240`: the nightly backup tells someone when it fails — a daily check reads the backup's own log and emails one address set on the box when the last night did not end with a checked copy off the box, when no night has finished in 26 hours, or when the log cannot be read (m268-nightly-backup-alert) — BUILT AND HELD: PR #666, CI 48246746549 every job green with real step counts, Boundary 48246746577
+
+**BUILT AND HELD (2026-12-09): PR #666, cut from main at `ef1b9a34` and fast-forwarded to this claim, `2a64e596`; main unmoved since. Held for the next merge point and merged last, after #665. The row stays open until the box half below is done.**
+- **CI:** run 48246746549 on `b242b668`, every job green with real step counts:
+  - Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 48246746577 green, 5 steps.
+  - Pest 7663 passed, with the two warnings and one skip main carries.
+  - E2E 924 passed and 84 skipped. That is #665's 927 less its three new cases, which this branch does not hold.
+- **Local gates:**
+  - Host: bare Pint, tracker-lint, pipeline-lint, citation-liveness-lint, test-pointer-lint, job-payload-lint, mail-attribute-lint, `state.php --check`, and `preflight --with-gates --with-pint` (OK, no warning).
+  - PHPStan on the host: 0 errors.
+  - Pest, serially in the container: 6623 passed and 6 skipped. Its one failure is `SuiteCollectionFloorTest`, the bind-mount artefact. The collector missed 79 files, 39 in `tests/Feature/Forms` and 40 in `tests/Feature/Submissions`. Run explicitly, they gave 1034 passed.
+  - `pest --parallel` was started first and stopped, per the harness-trap log.
+  - No front end is touched, so Vitest, E2E and axe had nothing to read locally.
+- **Built:** every claimed file, and two departures from the claim.
+  - **The notification is queued, not synchronous.** It is the house convention for every mail notification: `#[Queue(QueueName::Mail)]`, scalar arguments, `CarriesTenantBrand` with the product brand. It is registered in `job-payload-lint`'s EXEMPT_JOBS and in `QueuedMailContractTest`. The claim's "a synchronous notification" kept it out of `job-payload-lint` R1; registering it does the same, in the way the gate expects.
+  - **One file beyond the list: `app/Support/Ops/NightlyBackupWatch.php`.** It is what the job and the command share: the log path, the address, the verdict, and send-or-warn.
+  - `routes/console.php`'s stale header is corrected, and the job is added at `dailyAt('01:00')`. The `$queue` paragraph was reflowed by one line, so the lines ADR-0011, ADR-0020 and the backlog cite did not move.
+  - `docs/observability-incident-response.md` §5 lists alert thresholds, so it gained the row. The runbook's §8 step 7 now counts eight jobs. §8.2 step 12 now carries the `.env` line, the proof command, and that the worker must read the log.
+  - `BackupRunbookTest` pins the pair: the reader's pattern against the script's exact `Write-BackupLog` format and `"result=$Code $Message"`, and the config's Windows default against the script's `$LogFile`.
+- **Mutants: 12, all caught, each by its own test file,** through `scripts/mutate.php`, with the bytes restored and checked equal to `908bb9a4`:
+  - `result=2` read as ok;
+  - the age check dropped;
+  - the 26-hour boundary moved;
+  - the oldest line picked;
+  - the job mailing nobody;
+  - the cadence changed;
+  - the script's log format changed;
+  - the script's `-LogFile` default changed;
+  - stale and unreadable not mailed;
+  - the no-address warning removed;
+  - the whole log read instead of its tail;
+  - unreadable exiting 1.
+- **How the prediction fared:**
+  - Right: every new case was red first and green after, each mutant was caught by its own case, the gates were green, and CI was green with real step counts. There was no `VERSION` bump.
+  - **Wrong:** "a synchronous notification". It is queued, as above.
+  - **Wrong in size:** the file list. The shared watch class was added, and the mutants grew from seven to twelve.
+  - **Not yet measured:** the one I most expected to be wrong, whether the worker can read `C:\meridian\backups\backup.log`. It is read on the box at the merge point.
+- **Owed at the merge point, on the box, never before:**
+  1. Read-only: the worker service's `StartName`, `icacls` on the log, and the log's tail.
+  2. `MERIDIAN_BACKUP_ALERT_MAIL` in `.env`, then `config:cache` and `queue:restart`. A deploy does not apply a `.env` edit.
+  3. `php artisan backup:nightly-status`, expecting exit 0. Then `--test-mail`, and the user confirms it arrived.
+  4. Only then is `R-91237328` closed and §8.3's as-built sentence rewritten from what was measured.
+- **Filed:** nothing new. `R-32ea8c8b` `explorer-export` is the only other free-ish during-testing row, and it is built on #631, not beside it.
 
 Taken 2026-12-09, from the plan the user approved in chat the same session (`~/.claude/plans/lane-a-read-claude-md-typed-hopcroft-of-1f4638f2-bb50-4666-88ee-0e8fe55e8c16.md`). The alert's route was asked by name in chat (an email from the box, a failed GitHub run on the box's runner, or both), and the user chose the email, the recommendation. It is recorded as `D240` on the branch. `D239` is already spent on #662 (`M265`), so the next free number is `D240`.
 Branch `m268-nightly-backup-alert`, cut from origin/main at `ef1b9a34`, PR into main, held green for a merge point (`D137`) and merged last, after #665.

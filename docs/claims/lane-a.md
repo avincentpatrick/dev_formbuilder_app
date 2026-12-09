@@ -16,6 +16,75 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M268`, `R-91237328` `nightly-backup-silent-failure` by `D240`: the nightly backup tells someone when it fails — a daily check reads the backup's own log and emails one address set on the box when the last night did not end with a checked copy off the box, when no night has finished in 26 hours, or when the log cannot be read (m268-nightly-backup-alert)
+
+Taken 2026-12-09, from the plan the user approved in chat the same session (`~/.claude/plans/lane-a-read-claude-md-typed-hopcroft-of-1f4638f2-bb50-4666-88ee-0e8fe55e8c16.md`). The alert's route was asked by name in chat (an email from the box, a failed GitHub run on the box's runner, or both), and the user chose the email, the recommendation. It is recorded as `D240` on the branch. `D239` is already spent on #662 (`M265`), so the next free number is `D240`.
+Branch `m268-nightly-backup-alert`, cut from origin/main at `ef1b9a34`, PR into main, held green for a merge point (`D137`) and merged last, after #665.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M268`, not the `M255` `state.php` prints:** `M255`–`M267` are this file's HELD headings (PRs #647–#665), and `state.php` reads RELEASED headings only (`R-75b15e4a`). `M268` is in no claim file, no commit and no PR title.
+Row: `R-91237328`, *"`nightly-backup-silent-failure` — Nobody is told when the nightly backup fails, so a lost off-box copy could go unnoticed for weeks."* Row 159 of the trunk's line.
+- **Why this row.** `M262`–`M266` walked rows 1–114, and `M267` walked rows 115–162. Every ready during-testing row there was taken, closed by a held PR, or skipped because its fix edits a file a held branch edits. Only rows 159 and 160 went unmentioned.
+- **The census, re-run:** 25 held branches plus jong's open PRs, `git diff --name-only origin/main...origin/<branch>`, 732 files outside `apps/`. No file this row edits is in it.
+- **Row 160, `R-32ea8c8b` `explorer-export`, is not taken.** `M250`'s held #631 adds `ExplorerExportController` and `ExplorerExportRequest`, the agreement report's download. So the row is built on #631, which is stacked on #626 → #610 → #597, not beside it.
+
+### Evidence verified
+- *"The script reports through its exit code, which lands in the task's `LastTaskResult`"*: **held**. `scripts/nightly-backup.ps1`'s `.NOTES` names the four codes, and `Stop-Backup` writes `result=<code> <message>` to `C:\meridian\backups\backup.log` before it exits.
+- *"Only someone who opens Task Scheduler or runs a block on the box ever sees it"*: **held**. No code in `app/`, `scripts/`, `routes/`, `config/`, `deploy.ps1` or `.github/` reads that log or `LastTaskResult`. `docs/deployment-infrastructure.md` says "Nothing alerts anyone (`R-91237328`)" in §8.2 step 12 and again in §8.3's as-built paragraph.
+- *"`M100`'s certificate task is the warning"*: **held**, in §8.3, where `check-certificate.ps1` logged success daily with its arm dead.
+- *"The deploy's own dump is separate and keeps running"*: **held**. `deploy.ps1` runs `artisan deploy:backup` inside every maintenance window.
+
+### Premise verified
+- **Nothing in the app reaches an operator today.**
+  - There is no operator or alert email setting anywhere in `config/`, `.env.example` or `app/`.
+  - Every Notification and Mailable goes to tenant members, guests, reporters or invitees.
+  - The `notifications` table requires a `tenant_id`.
+  - The operator console has no bell, no dashboard and no health card.
+- **"Mail every super admin" is not an answer.** `users` has row-level security, which `MaintenanceJob`'s rule 2 forbids touching. A demo seed can also leave super admins with fake addresses, as `SuperAdminProvisioner::otherSuperAdmins()` says. So the recipient is one address, set on the box.
+- **The box runs the schedule, and the header that denies it is stale.**
+  - `meridian-test-scheduler` runs every minute as SYSTEM (runbook §8 step 7, §8.3), and its entries are queued jobs `meridian-test-worker` runs.
+  - The worker was installed by NSSM with no account named, which means LocalSystem. That is **unmeasured**, and it is read on the box at the merge point.
+  - `routes/console.php`'s header still says nothing runs these on the Windows box. It is corrected here.
+- **Mail from the box works:** testers have received invitations since 2026-09-19 (§8.2 step 11).
+- **Nothing in the app can read the off-box target:** only SYSTEM's vaulted credential reaches it (§8.2 step 12). The script's own log is the only witness.
+- **What the alert relies on is held by no branch:** `scripts/nightly-backup.ps1`, `routes/console.php`, `config/deploy.php`, and §8 step 7 and §8.2 step 12 of the runbook, which are clear of #640's, #645's and #650's hunks.
+- **Not decided here:** `.env.example` (held by #644 and #645) carries no `MERIDIAN_*` deploy setting, so none is added. The console's `admin/Settings.vue` (#644, #645), `preflight.php` (#650) and `feedback-pull.php` (#645) are held, so no console or session-start line is added.
+
+### Remedy verdict
+- **"a scheduled check of the newest dump's age": wrong for the half this row is about.** The newest dump on the box is fresh after codes 2 and 3, because the dump was taken and only the copy failed. A dump-age check catches code 1 and a night that never ran, and misses the lost off-box copy.
+- **The script's last `result=` line carries the verdict it measured,** a SHA-256 match on both sides. So the check reads that line, and judges as follows:
+  - a code other than 0, a newest line older than 26 hours, and a log that cannot be read are each an alarm;
+  - nothing is mailed on a good night.
+- **"a line on the operator console": reaches no one.** The console opens only on the box, through its hosts file, and nobody visits it on a schedule.
+- **"Which one depends on what can read the target without its credentials":** nothing can, which is why the log is the witness.
+- **The route is `D240`:** a daily email at 09:00 box time to one address in the box's `.env`. A failure is mailed every morning until a good night.
+
+Files:
+- `app/Support/Ops/NightlyBackupLog.php` (new) and `app/Support/Ops/NightlyBackupVerdict.php` (new).
+- `app/Jobs/Maintenance/WatchNightlyBackupJob.php` (new) and `app/Notifications/Ops/NightlyBackupNeedsAttention.php` (new).
+- `app/Console/Commands/NightlyBackupStatusCommand.php` (new).
+- `config/deploy.php` and `routes/console.php`.
+- `tests/Unit/Support/Ops/NightlyBackupLogTest.php` (new), `tests/Feature/Ops/WatchNightlyBackupJobTest.php` (new) and `tests/Feature/Ops/NightlyBackupStatusCommandTest.php` (new).
+- `tests/Feature/Queue/ScheduleDeclarationTest.php` and `tests/Feature/Docs/BackupRunbookTest.php`.
+- `docs/deployment-infrastructure.md` (§8 step 7 and §8.2 step 12 only; §8.3's as-built sentence is rewritten at the close-out, from what the box measured), and `docs/observability-incident-response.md` if its §5 lists alerts.
+- `docs/claims/decisions.md` (`D240`), and the close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+- Off the repository, at the merge point: one line in the box's `.env`, `config:cache` and `queue:restart`.
+
+Shared artefacts taken: `docs/deployment-infrastructure.md`, `docs/observability-incident-response.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, and `PROGRESS.md` (own block only).
+Paired files taken: `scripts/nightly-backup.ps1` and `app/Support/Ops/NightlyBackupLog.php`, the log line's writer and its reader. A test pins that the reader's pattern and the config's default path match the script's own.
+Namespaces spent: `M268` and `D240`. Nothing from the migration or ADR namespaces.
+Prediction:
+- **Tests:** every new case is red first and green after. Each mutant is caught by its own case:
+  - `result=2` read as ok;
+  - the age check dropped, or its boundary moved;
+  - the newest-line pick reversed;
+  - the job's mail removed;
+  - the cadence changed;
+  - the script's log format changed;
+  - the script's `-LogFile` default changed.
+- **Gates:** PHPStan moves only by the new files and stays green. Pint and the host lint gates are green, `job-payload-lint` included: no payload, and a synchronous notification. CI is green with real step counts.
+- **No `VERSION` bump:** testers see nothing.
+- **The one I most expect to be wrong:** that the worker can read `C:\meridian\backups\backup.log`. If it runs as something narrower than LocalSystem, the first morning mails "the log cannot be read". That is the design working, but it is a box fix owed at the merge point.
+
 ## HELD — `M267`, `R-545c27b5`, `R-bb435a9c` and `R-987239b6`, with `R-17e57136` closed as already fixed: unstyled lists keep their list semantics in Safari, a Google Sheets rule gains a Check again that re-reads its own tab and keeps its bindings, and a keyboard grab on the builder canvas ends when focus leaves its grip (m267-list-semantics-sheets-recheck-grab-focus) — BUILT AND HELD: PR #665, CI 48226373871 every job green with real step counts, Boundary 48226373887
 
 **BUILT AND HELD (2026-12-09): PR #665, cut from main at `707de2c9` and fast-forwarded to this claim, `acec95c3`; main unmoved since. Held for the next merge point and merged last, after #664.**

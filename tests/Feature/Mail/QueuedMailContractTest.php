@@ -13,6 +13,7 @@ use App\Notifications\Connectors\ConnectionRevokedNotification;
 use App\Notifications\Connectors\ConnectorRulePausedNotification;
 use App\Notifications\Entitlements\QuotaOverageNotification;
 use App\Notifications\EventNotification;
+use App\Notifications\Ops\NightlyBackupNeedsAttention;
 use App\Notifications\ResumeLinkNotification;
 use App\Notifications\Submissions\SubmissionPdfReadyNotification;
 use App\Notifications\TenantInvitationNotification;
@@ -67,6 +68,9 @@ $queuedMailNotifications = [
     // M132 — a form automation's notice (`D82`). Twinned in EXEMPT_JOBS on its last entry's line, which keeps the
     // lines the defect ledger cites in that script where they were.
     FormAutomationNotification::class,
+    // M268 — the nightly backup's alert to the box's operator (`D240`), the first sent from a MaintenanceJob. Twinned
+    // in EXEMPT_JOBS on its last entry's line, as M132's was.
+    NightlyBackupNeedsAttention::class,
 ];
 
 it('implements ShouldQueue on every queued mail notification', function (string $class): void {

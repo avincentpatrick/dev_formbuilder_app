@@ -59,6 +59,7 @@ Distributed tracing (e.g., via OpenTelemetry, vendor-agnostic per this project's
 | Webhook circuit breaker opened | Any tenant endpoint hits the 20-consecutive-failure breaker (`docs/webhook-integration-design.md`) | Medium (tenant-scoped, not platform-wide) |
 | Expression-evaluator drift detected | Any client/server mismatch (§3) | High — always a defect, never noise |
 | Backup/restore drill failure | The quarterly restore drill (`docs/deployment-infrastructure.md` §5) fails to complete or fails integrity verification | Critical |
+| Nightly backup not off the box | The nightly backup's newest run did not end with a checked copy off the box, no run finished within 26 hours, or its log cannot be read. *Built for the testing site (`M268`, `D240`): a daily email at 09:00 box time to one address in the box's `.env`, the only row in this table that alerts anyone today (`docs/deployment-infrastructure.md` §8.2 step 12).* | Critical |
 | Availability SLO breach | Uptime tracking shows the monthly 99.5% target (`docs/non-functional-requirements.md` §2) is at risk given month-to-date downtime | Medium (trend alert, not a single-incident page) |
 
 ---

@@ -115,11 +115,15 @@ function fieldComparisonExportPlatformPasses(FormField $after, array $keysById, 
     return true;
 }
 
-/** start blank (both spellings) or answered, against an answer below the minimum, between, and above. */
+/**
+ * start blank (both spellings), answered, or answered below the minimum, against an answer below the minimum,
+ * between, and above. The last start is the one that tells a bracketed guard from an unbracketed one when read
+ * two-valued: `(. >= 0 and ${start} = '') or . > ${start}` lets -1 through while start is -5.
+ */
 function fieldComparisonExportCases(): array
 {
     $cases = [];
-    foreach (['blank' => null, 'empty text' => '', 'five' => 5] as $startName => $start) {
+    foreach (['blank' => null, 'empty text' => '', 'five' => 5, 'minus five' => -5] as $startName => $start) {
         foreach ([-1, 3, 7] as $answer) {
             $cases[] = ["start {$startName}, answer {$answer}", $start, $answer];
         }
@@ -189,7 +193,8 @@ it('lets the guarded comparison choose: refusals and passes on both sides of a b
     expect(fieldComparisonExportPlatformPasses($after, $keysById, null, -1))->toBeFalse()
         ->and(fieldComparisonExportPlatformPasses($after, $keysById, null, 3))->toBeTrue()
         ->and(fieldComparisonExportPlatformPasses($after, $keysById, 5, 3))->toBeFalse()
-        ->and(fieldComparisonExportPlatformPasses($after, $keysById, 5, 7))->toBeTrue();
+        ->and(fieldComparisonExportPlatformPasses($after, $keysById, 5, 7))->toBeTrue()
+        ->and(fieldComparisonExportPlatformPasses($after, $keysById, -5, -1))->toBeFalse();
 });
 
 it('comes back from its own export as one expression rule that publishes and gives the same verdicts', function (): void {

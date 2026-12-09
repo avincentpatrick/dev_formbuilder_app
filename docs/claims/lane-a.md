@@ -16,7 +16,45 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M269`, `R-33c044d2`: rules can be grouped inside a rule list, so "(A and B) or C" can be built under "Required when…" and on the Validation tab, and a template's groups become editable (m269-nested-rule-groups)
+## HELD — `M269`, `R-33c044d2`: rules can be grouped inside a rule list, so "(A and B) or C" can be built under "Required when…" and on the Validation tab, and a template's groups become editable (m269-nested-rule-groups) — BUILT AND HELD: PR #667, CI 48299218900 every job green with real step counts, Boundary 48299218996
+
+**BUILT AND HELD (2026-12-09): PR #667, cut from main at `f935741f` after this claim, `8e06d6d5`; main unmoved since. Held for the next merge point and merged last, after #666. 0.33.0.**
+- **CI:** run 48299218900 on `c532f0d4`, every job green with real step counts:
+  - Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 48299218996 green, 5 steps.
+  - Pest 7623 passed, with the two warnings and one skip main carries.
+  - E2E 927 passed and 90 skipped: main's 924 and 84 (#666's count) plus the new spec's three cases and six width-skips.
+- **Local gates:**
+  - Host: bare Pint and `preflight --with-gates --with-pint`, OK. Its one warning is the Vitest file count, 293 on disk against the baseline's 292, which is the new `rule-units.test.ts`.
+  - Vitest in the container: the whole suite, 293 files and 4694 tests, and `type-check`. That run was before the guard below; after it, the 16 files that mount the editor or the config panel, 436 passed.
+  - Pest: `FieldValidationRetentionTest`, 16 passed. `tests/Feature/Forms` serially gave 231 passed, which is the bind-mount collector's partial set (`SuiteCollectionFloorTest`'s artefact); CI's full run above is the measure.
+  - PHPStan cannot move: the only PHP is a test.
+  - E2E, local, `docker compose run --rm e2e`: `builder-rule-groups` (new), `builder-settings-refresh` and `builder-preview-authoring`, 20 passed and 10 width-skips. Screenshots at 1440 and 375 px.
+- **Built:** every claimed file, and one change the claim did not foresee.
+  - **A group always starts beside a rule.** The first E2E run built "(A or B) and C" group-first on the Validation tab and saved "A or B or C". A group added to an empty list holds the whole family. Its second rule made it the all/any switch, which a whole-family group is, and cannot be told from after a reload, so the next "Add rule" joined it. "Add group" now appears only once the list holds a rule of its kind, and a removal that leaves one grouped rule ungroups it, while a grouping the editor cannot show is left alone. The click-order unit test had hidden it by adding C first.
+  - **A test gap closed beside the row.** A mutant combining *skip* units by ALL, in the PHP engine, passed all 854 tests that touch skip rules, the golden vectors included. Skip cases on both engines now see it. The editor never shows skip rules, so this is cover, not a feature.
+  - `R-32ea8c8b` is only partly on #631: its `ExplorerExportController` streams a saved agreement list and nothing else. Recorded on the row, which stays open.
+- **Mutants: 13, all caught,** with the bytes restored and checked equal. Vitest ones went through a scratchpad harness (token once, sha moves, byte restore); the server ones through `scripts/mutate.php`.
+  - In the editor and its model:
+    - a counter token;
+    - insertion at the end of the list;
+    - a member with no connective;
+    - a nested family that a new rule joins;
+    - Add group dropping the whole-family group;
+    - Add group on an empty list;
+    - the removal guard narrowed to the switch;
+    - the removal touching a grouping it cannot show.
+  - In the TypeScript engine: required units combined by ALL, and skip units combined by ALL.
+  - On the server:
+    - two tokens collapsed into one group;
+    - required units combined by ALL;
+    - skip units combined by ALL, which survived 854 tests until the skip cases.
+  - One mis-aimed mutant: `anyUnitHolds` is the skip path, not the required one. Re-aimed at `requiredState` and caught.
+- **How the prediction fared:**
+  - Right: the engine cover was green on its first run, which confirmed the premise. PHPStan could not move. CI was green with real step counts, and `VERSION` is 0.33.0.
+  - **Wrong:** "every new case red first". The editor cases were written beside the code, and their first run's four reds were fixture slips, not the defect. Each case was proved able to fail by a mutant instead.
+  - **Wrong in kind:** the E2E's first run did fail, as predicted, but not because of a half-built row. It failed because of the whole-family collapse above, a design flaw the unit tests had missed.
+  - **Wrong in size:** mutants grew from five to thirteen, and the skip cover was not foreseen.
 
 Taken 2026-12-09, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-tingly-cocoa-of-2e1c2193-5dda-4402-be83-be332cdd8724.md`).
 Branch `m269-nested-rule-groups`, cut from origin/main at `f935741f`, PR into main, held green for a merge point (`D137`) and merged last, after #666.

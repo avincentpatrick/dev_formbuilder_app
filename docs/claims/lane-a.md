@@ -16,6 +16,56 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M270`, `R-95dffd45`: an XLSForm export of "greater than / less than / at least / at most another question" lets the answer through in ODK while that other question is blank, as this app does (m270-xlsform-comparison-blank-guard)
+
+Taken 2026-12-09, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-harmonic-nebula-of-ba54e2dd-f25b-4837-9c63-d74a9e5951a2.md`).
+Branch `m270-xlsform-comparison-blank-guard`, cut from origin/main at `ed9dedcc`, PR into main, held green for a merge point (`D137`) and merged last, after #667.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M270`, not the `M255` `state.php` prints:** `M255`–`M269` are this file's HELD headings (PRs #647–#667), and `state.php` reads RELEASED headings only (`R-75b15e4a`). `M270` is in no claim file, no commit and no PR title.
+Row: `R-95dffd45`, *"An XLSForm export of "greater than another question" refuses every answer in ODK while the other question is blank."* Row 8 of the trunk's line.
+- **Why this row.** `M258`–`M269` walked every ready during-testing row: each is taken, closed by a held PR, edits a file a held branch edits, or needs the user. Asked in chat, the user chose this one: the first row in the line's order whose only obstacle is a held file, with the edit placed where no held hunk is and proved by `git merge-tree`.
+- **The census, re-run:** the 27 held branches (#545–#667), `git diff --name-only origin/main...origin/<branch>`; closures are the trunk line's ids missing from each held branch's own `docs/pipeline.md` against its merge-base. `XlsformExporter.php` is held by m243, m244, m246, m247, m249 and m250; `XlsformExportTest.php` by m246, m247, m249 and m250; `docs/xlsform-interop-spec.md` by those six.
+- **One row, by `D13`/`D15`:** `XlsformExporter.php` and `docs/xlsform-interop-spec.md` are hubs, so nothing is grouped with it.
+
+### Evidence verified
+- *"`XlsformExporter` writes a `greater_than_field` or `less_than_field` row as the constraint `. > ${related}`"*: **held**. `renderStructured()` writes `'. '.('>'|'<').' ${key}'`, and `constraint()` joins every rendered part with `' and '`.
+- *"ODK evaluates it with the other question empty"*: **held**. A blank answer is `''` in ODK, and an ordered comparison with it is false, so the constraint refuses. `docs/xlsform-interop-spec.md` §8's Constraints bullet already says so ("One behaviour does not travel").
+- *"the exported form refuses the very answers the platform now accepts"*: **held**. `StructuredRuleEvaluator::passesFieldComparison()` returns true when the related answer is `Coercion::isEmpty()`, before it compares.
+- **The row understates itself: four rule types, not two.** `renderStructured()` writes `at_least_field` / `at_most_field` (`. >= ${k}` / `. <= ${k}`, since `M178`) the same way, and `passesFieldComparison()` serves all four. Field comparisons are offered on Number and Duration questions only (`ValueShape::allows()`); a Duration exports as `decimal`, blank `''` in ODK too.
+
+### Premise verified
+- **"The faithful export guards the compared answer: `${related} = '' or . > ${related}`" — incomplete as written.** `constraint()` joins parts with `and`, which binds tighter than `or` in XPath and in this app's grammar, so beside a Minimum value the guard alone reads `(. >= 0 and ${k} = '') or . > ${k}` and lets -1 through while `k` is blank. The guard is bracketed: `(${k} = '' or . > ${k})`.
+- **The import reads it back unchanged.** `XlsformImportParser` keeps a `constraint` as one expression row, verbatim but trimmed, never decomposed (§2). In this grammar `= ''` is an emptiness test on any shape (`ExpressionEvaluator::equals()`, `ExpressionOperandJudge`, `ExpressionKeyUse`), so the publish gate should accept it on a Number question. That is the case I most expect to be wrong (below).
+- **Held #580 (m244) changes the import:** it splits a constraint on its top-level `and` and reads `regex()` / `string-length()` back into rules. A bracketed guard is one `and`-part and has neither, so it stays one expression row. The new round-trip case is re-run when this branch takes the trunk after #580.
+- **A second copy: expression rows.** `constraint()` passes an author's expression through verbatim, and since `M178` (`ExpressionEvaluator::evaluateConstraint()`, Kleene) an ordered comparison with a blank side is "not yet known" here and passes; ODK refuses it. Faithful export needs a three-valued-to-XPath rewrite of the syntax tree, with no printer for this grammar yet. Out of this row; **filed at close-out as a row of its own.** The import half (an ODK constraint is more lenient here) is `M178`'s deliberate leniency, and the spec keeps saying so.
+- **Where the edit can go without a conflict.** m244 rewrites `renderStructured()`'s `default` arm, the line right after the two comparison lines, and `constraint()`'s docblock. Changing the comparison lines would sit next to that change and conflict. So the guard is a new private method between `constraint()` and `renderStructured()`'s docblock, called from one line in `constraint()`'s body; no held branch edits either place. It matches the four rule-type strings as `renderStructured()` does, so it adds no `use` line (m244, m246 and m249 add to the use block).
+- **The spec's Constraints bullet is the one unavoidable conflict.** m244 rewrites that bullet's tail; the "One behaviour does not travel" sentence is false after this change and must be corrected. At the merge point: take #580's line, then put this branch's sentence in place of that one.
+- **No line citation moves into a lie.** The only line citation of the exporter outside the claim files, `XlsformExporter.php:574-593` in a closed record, was already stale; the citation linter checks only that a cited line exists.
+- Ownership: every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+- **The row's remedy works only with brackets** — measured by reading the grammar's precedence and the join, and pinned by case (b) and the semantic case (c) below, both red first.
+- **Applied to all four field comparisons**, in a method `constraint()` calls on each structured rule's rendering, so expression rows and every other rule type are untouched.
+
+Files:
+- `app/Services/Xlsform/XlsformExporter.php` (one line in `constraint()` and the new `blankGuarded()`).
+- `tests/Feature/Xlsform/XlsformExportTest.php` (the four expected strings in the field-comparison case only).
+- `tests/Feature/Xlsform/XlsformFieldComparisonExportTest.php` (new).
+- `docs/xlsform-interop-spec.md` (§8's Constraints bullet only).
+- `VERSION` (0.33.1) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `docs/xlsform-interop-spec.md` (one bullet), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: `M270`. Nothing from the migration, ADR or decision namespaces.
+Prediction:
+- **Pest:** the new cases (a) four types guarded, (b) bracketed beside a Minimum value, (c) the export evaluated two-valued as ODK does agrees with the platform's verdict, are red first and green after; (d) the round trip is green on its first run. The existing field-comparison case changes on purpose.
+- **Three mutants, each caught:** brackets dropped (b, c), at least / at most left unguarded (a), `= ''` turned to `!= ''` (c).
+- **PHPStan 0 errors; Pint clean; no front end, so Vitest, E2E and axe have nothing to read.**
+- **`git merge-tree` against every held branch: conflicts only in the usual files and the spec bullet with m244.**
+- **CI every job green with real step counts, and a `VERSION` bump to 0.33.1.**
+- **The one I most expect to be wrong: (d).** The importer or the publish gate may refuse or rewrite the bracketed `${k} = ''` on a Number question, despite the emptiness-test rule.
+
 ## HELD — `M269`, `R-33c044d2`: rules can be grouped inside a rule list, so "(A and B) or C" can be built under "Required when…" and on the Validation tab, and a template's groups become editable (m269-nested-rule-groups) — BUILT AND HELD: PR #667, CI 48299218900 every job green with real step counts, Boundary 48299218996
 
 **BUILT AND HELD (2026-12-09): PR #667, cut from main at `f935741f` after this claim, `8e06d6d5`; main unmoved since. Held for the next merge point and merged last, after #666. 0.33.0.**

@@ -16,6 +16,60 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M269`, `R-33c044d2`: rules can be grouped inside a rule list, so "(A and B) or C" can be built under "Required when…" and on the Validation tab, and a template's groups become editable (m269-nested-rule-groups)
+
+Taken 2026-12-09, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-tingly-cocoa-of-2e1c2193-5dda-4402-be83-be332cdd8724.md`).
+Branch `m269-nested-rule-groups`, cut from origin/main at `f935741f`, PR into main, held green for a merge point (`D137`) and merged last, after #666.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M269`, not the `M255` `state.php` prints:** `M255`–`M268` are this file's HELD headings (PRs #647–#666), and `state.php` reads RELEASED headings only (`R-75b15e4a`). `M269` is in no claim file, no commit and no PR title.
+Row: `R-33c044d2`, *"Rules cannot be nested, so "(A and B) or C" cannot be built in the editor."* Row 151 of the trunk's line.
+- **Why this row.** `M258`–`M268` walked all 162 ready during-testing rows. Every one was taken, closed by a held PR, skipped because its fix edits a file a held branch edits, or needs the user (a box log, OCR samples, the GCP console, a product choice). `M267` skipped this one only because it is "an editor feature of its own size, not grouped with three small fixes". Row 159 is `M268`'s; row 160, `R-32ea8c8b`, is the user's "built on #631"; rows 161 and 162 are closed by #580.
+- **The census, re-run:** 26 held branches plus jong's open PRs, `git diff --name-only origin/main...origin/<branch>`, 748 files outside `apps/`; closures are the trunk line's ids missing from each held branch's own `docs/pipeline.md` against its merge-base. No code file this row edits is in it.
+
+### Evidence verified
+- *"Filed under `D80`, which ships one all/any switch per rule list"*: **held**. `D80` A, and "Nesting is filed for after Oct 12".
+- *"Both engines already evaluate several groups per family (required and skip units combine as ANY, constraint units as ALL)"*: **held**. `SemanticValidator::buildRuleSets()` splits a field's rows by family and `toUnits()` makes each ungrouped row a unit and each `logic_group` one unit; `requiredState()` and `anyUnitHolds()` return on the first unit that holds, and constraints are checked unit by unit. The TypeScript twin's `toUnits()` is the same. A group folds left to right by each later member's `logic_operator` (`StructuredRuleLowering`, `StructuredRuleEvaluator`).
+- *"Groups inside a list, as the visibility editor's 'Add group' does"*: **held**. `ConditionRows.vue`'s `addGroup()` adds a group with the opposite connective.
+- *"An editable view of a template's mixed grouping where `M131` shows a notice"*: **held**. `ValidationEditor.vue` shows "These rules were grouped by a template or the question library in a way this editor cannot show" for five reasons `describeGrouping()` gives.
+- **The row understates itself: the notice also appears with no template at all.** Under "Required when all of these hold" with two conditions, remove one: the remaining row keeps its group, which `describeGrouping()` reads as a one-rule group, so `plain`. Add a condition: `joinFamily()` of a plain family leaves the new row ungrouped. The family is now "only some of them are grouped", so the switch disappears and the notice blames a template. Read from the code; it is pinned red first by this increment.
+
+### Premise verified
+- **The server needs no change.** `UpdateFieldRequest` takes any `logic_group` matching `[A-Za-z0-9-]+` up to 64 characters, and `FormBuilderService::grouping()` keeps a token that is already a group uuid on the field and maps any other to `uuid5(field id, token)`. Several groups in one family are several tokens.
+- **`ConfigPanel.vue` is held (#545–#631) and is not touched.** It mounts `ValidationEditor` twice (the Basics "Required when…" reveal with the required subset and the whole array, and the Validation tab), and its `setRequiredRules()` substitutes the subset positionally, so an insertion inside the subset keeps the family's order. The editor's props and emits stay as they are.
+- **The Preview reads groups by first appearance in `sequence` order** (`draft-snapshot.ts` `projectValidations()`), so any number of builder tokens previews correctly, provided `sequence` follows position after an insertion. The Validation tab's `setValidations()` does not renumber, so the editor renumbers.
+- **The publish gate refuses only a later group member with no connective** (`StructuralValidationGate`, `logic_group_missing_operator`). The editor writes the connective on every member.
+- **The store sends a row once it has a rule type** (`isUnfinishedRule()`), so a group's seeded first rule is sent.
+- **A new group's token is minted at random, once per group.** A counter (`new-required-g1`) would collide after a reload: the reloaded group's uuid is `uuid5(field, "new-required-g1")`, which the same counter would mint again. `crypto.randomUUID()` needs a secure context and CI's E2E origin is not one (`R-157257e5`), so `crypto.getRandomValues()`.
+- **Nothing else describes a field's rule groups.** `logic-rail.ts` reads no validation rows. `conflict-diff.ts` and `draft-snapshot.ts` already carry `logic_group`.
+- **No golden vector holds a group beside a standalone rule in one family.** The golden manifest pins each file's count and the total, and five held branches edit it, so that cover goes into new engine tests in free files instead.
+- **Two documents describe "one all/any switch per rule list"**: the help page's paragraph on combining rules (`manual.ts`) and the `logic_group` row of `docs/data-dictionary.md`. Both are edited by held branches, in hunks well away from these lines; each edit here is proved clean with `git merge-tree` against every holding branch before it is committed.
+- **`R-32ea8c8b` is only partly built on #631.** `ExplorerExportController` there streams "a saved agreement list as CSV or Excel" and nothing else; every other explorer chart still has no download, and the rest builds on #631's controller. Recorded on the row at close-out, not closed.
+
+### Remedy verdict
+- **"Groups inside a list": works, under the engines' one fixed outer level.** Units of a family always combine by the family's default (ANY for required and skip, ALL for constraints); only a group that holds the whole family can change that, which is the existing switch. So the editor offers groups under the default: "any of" single conditions and groups for Required and Skipped, "all of" single rules and groups for Validation. That is complete, at worst by repeating a condition: "(A or B) and C" under Required when… is "(A and C) or (B and C)".
+- **"An editable view of a template's mixed grouping": works for two of the five notice reasons** — several groups, and some grouped — which become groups on screen. **Three stay a notice:** a group mixing AND and OR (read left to right, which no nesting of groups can show without changing its meaning), a group holding rules of another kind, and a member that does not say how it joins (publish refuses that one). The first is filed at close-out as a `nit`; nothing seeded makes any of the three.
+- **The understated defect is fixed by the same change:** a group beside a standalone rule is a shape the editor now shows, and removing a rule from a whole-family group that leaves one rule ungroups it.
+
+Files:
+- `resources/js/components/builder/rule-grouping.ts` and `rule-grouping.test.ts`.
+- `resources/js/components/builder/ValidationEditor.vue` and `ValidationEditor.test.ts`.
+- `resources/public-runtime/engine/__tests__/rule-units.test.ts` (new).
+- `tests/Feature/Forms/FieldValidationRetentionTest.php`.
+- `tests/e2e/builder-rule-groups.spec.ts` (new).
+- `resources/js/components/help/manual.ts` (the combining-rules paragraph only) and `docs/data-dictionary.md` (the `logic_group` row only).
+- `VERSION` (0.33.0) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `docs/data-dictionary.md` (one row), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only), and the new top-level `tests/e2e/builder-rule-groups.spec.ts`.
+Paired files taken: `rule-grouping.ts` and `ValidationEditor.vue`, the grouping model and its only editor.
+Namespaces spent: `M269`. Nothing from the migration, ADR or decision namespaces.
+Prediction:
+- **Vitest:** every new grouping and editor case is red first and green after; one existing case changes on purpose ("reads a one-rule group as a rule on its own": a just-added group starts with one rule and must show as a group). Five mutants, each caught by its own case: a counter token, an insertion at the end of the list, a member without a connective, a nested family that `joinFamily()` joins, and "Add group" dropping the whole-family group.
+- **The engine cover (TypeScript and Pest) is green on its first run** — it measures the premise that the engines already fold several groups per family, so a red there would mean the premise is false.
+- **PHPStan cannot move:** the only PHP is a test.
+- **CI every job green with real step counts, and a `VERSION` bump to 0.33.0.**
+- **The one I most expect to be wrong: the E2E spec's first run.** A half-built "Required when" row (a question chosen, no value) is sent and may be refused, which holds the whole question's save until it is finished, so the spec's order of steps may need changing.
+
 ## HELD — `M268`, `R-91237328` `nightly-backup-silent-failure` by `D240`: the nightly backup tells someone when it fails — a daily check reads the backup's own log and emails one address set on the box when the last night did not end with a checked copy off the box, when no night has finished in 26 hours, or when the log cannot be read (m268-nightly-backup-alert) — BUILT AND HELD: PR #666, CI 48246746549 every job green with real step counts, Boundary 48246746577
 
 **BUILT AND HELD (2026-12-09): PR #666, cut from main at `ef1b9a34` and fast-forwarded to this claim, `2a64e596`; main unmoved since. Held for the next merge point and merged last, after #665. The row stays open until the box half below is done.**

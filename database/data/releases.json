@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.33.0",
+        "title": "Group rules, to build \"(A and B) or C\"",
+        "items": [
+            {
+                "kind": "new",
+                "text": "Rules can now be grouped, under Required when… and on the Validation tab. Press Add group, then Add to this group, and choose whether the group needs all or any of its rules. For example, to make a question required when (A and B) or C: add C, then a group holding A and B."
+            },
+            {
+                "kind": "fixed",
+                "text": "Rules from a template that has several groups, or a group beside other rules, can now be changed here. Before, the list only showed a note. A group that mixes and with or still shows the note."
+            },
+            {
+                "kind": "fixed",
+                "text": "Under Required when… set to all of these, removing one of two conditions and adding a new one no longer shows a note that the rules came from a template."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

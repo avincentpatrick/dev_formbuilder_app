@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Forms\BuilderPresenter;
 use App\Services\Forms\FormService;
+use App\Services\Validation\SemanticValidator;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -434,4 +435,123 @@ it('writes the group on a rule the save inserts', function (): void {
     expect($rows)->toHaveCount(3)
         ->and($rows[2]->logic_group)->toBe($rows[0]->logic_group)
         ->and($rows[2]->logic_operator)->toBe(LogicOperator::Or);
+});
+
+// ── M269 (`R-33c044d2`) — groups INSIDE a rule list ──────────────────────────────────────────────────────────────────
+
+/**
+ * A rule as the builder's payload carries it since M131: the six keys plus the two grouping keys.
+ *
+ * @return array<string, mixed>
+ */
+function ruleRetentionBuilt(string $type, ?string $value, ?string $token, ?string $operator, array $extra = []): array
+{
+    return [
+        'rule_type' => $type, 'operator' => null, 'rule_value' => $value, 'expression' => null, 'error_message' => null,
+        'related_field_key' => null, 'logic_group' => $token, 'logic_operator' => $operator, ...$extra,
+    ];
+}
+
+/**
+ * The builder's view of the field after a reload, grouping keys included, as `fieldPayload()` sends it back.
+ *
+ * @return callable(list<array<string, mixed>>): list<array<string, mixed>>
+ */
+function ruleRetentionAsReloaded(FormField $field): callable
+{
+    $view = app(BuilderPresenter::class)->field($field->fresh())['validations'];
+
+    return static fn (array $rules): array => array_map(
+        static fn (array $rule, array $seen): array => [...$rule, 'logic_group' => $seen['logic_group'], 'logic_operator' => $seen['logic_operator']],
+        $rules,
+        $view,
+    );
+}
+
+it('saves two groups the builder added to one list as two groups, beside a rule of its own, and keeps them on every save', function (): void {
+    // "Add group" mints a random token per group, so a list can hold two new groups and a lone rule at once.
+    [$admin, $form] = ruleRetentionForm();
+    $field = ruleRetentionAddField($admin, $form, 'short_text');
+    $rules = [
+        ruleRetentionBuilt('min_length', '2', null, null),
+        ruleRetentionBuilt('max_length', '10', 'new-constraint-1a2b3c4d5e6f7a8b', 'or'),
+        ruleRetentionBuilt('pattern', '^[A-Z]', 'new-constraint-1a2b3c4d5e6f7a8b', 'or'),
+        ruleRetentionBuilt('max_length', '20', 'new-constraint-99aa88bb77cc66dd', 'and'),
+        ruleRetentionBuilt('pattern', 'x$', 'new-constraint-99aa88bb77cc66dd', 'and'),
+    ];
+
+    ruleRetentionPatch($admin, $form, $field, ruleRetentionPayload($field, 'Code', static fn (): array => $rules));
+
+    $first = Uuid::uuid5((string) $field->id, 'new-constraint-1a2b3c4d5e6f7a8b')->toString();
+    $second = Uuid::uuid5((string) $field->id, 'new-constraint-99aa88bb77cc66dd')->toString();
+    $shape = static fn (): array => array_map(
+        static fn (FormFieldValidation $v): array => [$v->logic_group, $v->logic_operator?->value],
+        ruleRetentionRows($field),
+    );
+    $ids = array_map(fn (FormFieldValidation $v): string => $v->id, ruleRetentionRows($field));
+
+    expect($first)->not->toBe($second)
+        ->and($shape())->toBe([[null, null], [$first, 'or'], [$first, 'or'], [$second, 'and'], [$second, 'and']]);
+
+    // The same session saves again with its own tokens; then a reload sends the uuids back.
+    ruleRetentionPatch($admin, $form, $field, ruleRetentionPayload($field, 'Code again', static fn (): array => $rules));
+    expect($shape())->toBe([[null, null], [$first, 'or'], [$first, 'or'], [$second, 'and'], [$second, 'and']]);
+
+    ruleRetentionPatch($admin, $form, $field, ruleRetentionPayload($field, 'Code reloaded', ruleRetentionAsReloaded($field)));
+    expect($shape())->toBe([[null, null], [$first, 'or'], [$first, 'or'], [$second, 'and'], [$second, 'and']])
+        ->and(array_map(fn (FormFieldValidation $v): string => $v->id, ruleRetentionRows($field)))->toBe($ids);
+});
+
+it('requires a question exactly when (A and B) or C, as the builder saved it', function (): void {
+    [$admin, $form] = ruleRetentionForm();
+    $age = ruleRetentionAddField($admin, $form, 'integer');
+    $consent = ruleRetentionAddField($admin, $form, 'short_text');
+    $urgent = ruleRetentionAddField($admin, $form, 'short_text');
+    $code = ruleRetentionAddField($admin, $form, 'short_text');
+    $token = 'new-required-0f1e2d3c4b5a6978';
+
+    $payload = ruleRetentionPayload($code, 'Code', static fn (): array => [
+        ruleRetentionBuilt('required_if', 'yes', null, null, ['operator' => 'eq', 'related_field_key' => $urgent->key]),
+        ruleRetentionBuilt('required_if', '17', $token, 'and', ['operator' => 'gt', 'related_field_key' => $age->key]),
+        ruleRetentionBuilt('required_if', 'yes', $token, 'and', ['operator' => 'eq', 'related_field_key' => $consent->key]),
+    ]);
+    ruleRetentionPatch($admin, $form, $code, [...$payload, 'is_required' => 'conditional']);
+
+    $version = $form->draftVersion->refresh();
+    foreach ([false, true] as $a) {
+        foreach ([false, true] as $b) {
+            foreach ([false, true] as $c) {
+                $answers = [$age->key => $a ? 20 : 10, $consent->key => $b ? 'yes' : 'no', $urgent->key => $c ? 'yes' : 'no'];
+                $errors = app(SemanticValidator::class)->validate($version, $answers, null, null)->errorsFor($code->key);
+
+                expect(array_map(static fn ($error): string => $error->rule, $errors))
+                    ->toBe(($a && $b) || $c ? ['field_required'] : [], sprintf('A %s, B %s, C %s', json_encode($a), json_encode($b), json_encode($c)));
+            }
+        }
+    }
+});
+
+it('skips a question exactly when (A and B) or C', function (): void {
+    // Skip units combine as ANY, like required ones. No suite had two skip units with only one holding, so an engine
+    // combining them by ALL passed all 854 tests that touch skip rules (measured by a mutant, M269).
+    [$admin, $form] = ruleRetentionForm();
+    $age = ruleRetentionAddField($admin, $form, 'integer');
+    $consent = ruleRetentionAddField($admin, $form, 'short_text');
+    $urgent = ruleRetentionAddField($admin, $form, 'short_text');
+    $code = ruleRetentionAddField($admin, $form, 'short_text');
+    $token = 'new-skip-5a6b7c8d9e0f1a2b';
+
+    ruleRetentionPatch($admin, $form, $code, ruleRetentionPayload($code, 'Code', static fn (): array => [
+        ruleRetentionBuilt('skip_if', 'yes', null, null, ['operator' => 'eq', 'related_field_key' => $urgent->key]),
+        ruleRetentionBuilt('skip_if', '17', $token, 'and', ['operator' => 'gt', 'related_field_key' => $age->key]),
+        ruleRetentionBuilt('skip_if', 'yes', $token, 'and', ['operator' => 'eq', 'related_field_key' => $consent->key]),
+    ]));
+
+    $version = $form->draftVersion->refresh();
+    foreach ([[false, false, false], [true, false, false], [true, true, false], [false, false, true]] as [$a, $b, $c]) {
+        $answers = [$age->key => $a ? 20 : 10, $consent->key => $b ? 'yes' : 'no', $urgent->key => $c ? 'yes' : 'no'];
+
+        expect(app(SemanticValidator::class)->validate($version, $answers, null, null)->fieldRelevance[$code->key])
+            ->toBe(! (($a && $b) || $c), sprintf('A %s, B %s, C %s', json_encode($a), json_encode($b), json_encode($c)));
+    }
 });

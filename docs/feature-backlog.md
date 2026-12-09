@@ -13144,11 +13144,17 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   page and OCR review render inside the admin shell in the member's own accent, so a respondent's emails and a
   keyer's screen keep the workspace look. **Live.** Filed by `M131`. **Tier: during-testing.**
 
-- **`minor` · Rules cannot be nested, so "(A and B) or C" cannot be built in the editor.** Filed 2026-10-04 under
+- ✅ **CLOSED BY `M269` (2026-12-09) — `minor` · Rules cannot be nested, so "(A and B) or C" cannot be built in the editor.** Filed 2026-10-04 under
   `D80`, which ships one all/any switch per rule list for the Oct 12 testing. Both engines already evaluate several
   groups per family (required and skip units combine as ANY, constraint units as ALL), so what remains is the editor:
   groups inside a list, as the visibility editor's "Add group" does, and an editable view of a template's mixed
-  grouping where `M131` shows a notice. **Live.** Filed by `M131`. **Tier: during-testing.**
+  grouping where `M131` shows a notice. **Live.** Filed by `M131`. **Tier: during-testing.** ✅ **CLOSED BY `M269` (2026-12-09):** groups inside a list, drawn as boxes with Add group, Add to this group, an all/any choice per group and Ungroup — under Required when… (any of single conditions and groups) and on the Validation tab (all of single rules and groups). A template's several groups, or a group beside single rules, are editable now; only a group mixing AND and OR keeps the notice (filed below). A group holding the whole family is still the switch, which means the same. The defect this row understated is fixed too: removing one of two conditions under "all of these hold" and adding one raised the template notice. Each new group's token is random and minted once. Both engines are pinned on a group beside a lone rule of its family (`rule-units.test.ts`, `FieldValidationRetentionTest`); the skip half closes a gap a mutant measured, where no suite saw how skip units combine.
+
+- **`nit` · A group that mixes AND and OR still shows the notice and cannot be edited in the rule list.** Found by
+  `M269` (2026-12-09) while closing `R-33c044d2`. Such a group folds left to right, so it means something no nesting of
+  the editor's groups shows without changing it. Only a template or a library item can make one, and none is seeded.
+  The remedy, when taken: offer to rewrite it as groups that mean the same, showing the author the rewrite first.
+  **Latent.** Filed by `M269`. **Tier: before-launch.**
 
 - **`minor` · `GET /api/v1/forms` lists a form to anyone holding an Editor grant on it, without the `forms.edit.own`
   check the web list applies.** Found by `M131` while verifying `R-9e634897`. `FormApiController::index()` repeats
@@ -16029,7 +16035,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   ✅ **Closed by `M236` (2026-11-12), on its branch:** a second page, `/explore`, where a member picks one of eight data sources (responses, the answers of one form, forms, members, activity, deliveries, points, feedback reports), chooses up to two group-bys, up to three values and filters, sees the chart with a data table behind it, and saves it to a personal board, optionally shared with the workspace read-only. Recorded in `docs/adr/0025-data-explorer.md`; its three choices that are the user's are `D217`, `D218` and `D219`. What it leaves for later is filed in the rows below.
 
 - **`minor` · `explorer-export` — An explorer chart's numbers cannot be downloaded.**
-  Found by `M236` (2026-11-12). `/analytics` has a metered CSV and XLSX export of its tables; `/explore` shows each chart's numbers in a table on the page and offers no download. The remedy, when taken: export the shaped result (the table the page already prints) through the same metered export path, so a chart's download counts against the plan the way an analytics export does.
+  Found by `M236` (2026-11-12). `/analytics` has a metered CSV and XLSX export of its tables; `/explore` shows each chart's numbers in a table on the page and offers no download. ⚠️ **Partly built on `M250` (#631, held), read by `M269` (2026-12-09):** its `ExplorerExportController` downloads a saved agreement list as CSV or Excel and nothing else; a chart's numbers still have no download, and #631 leaves this row open. Take it after #631 merges, on that controller. The remedy, when taken: export the shaped result (the table the page already prints) through the same metered export path, so a chart's download counts against the plan the way an analytics export does.
 
   **Live.** Filed by `M236`. **Tier: during-testing.**
 

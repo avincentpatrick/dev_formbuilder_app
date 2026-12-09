@@ -29,6 +29,11 @@
  * `<select>` bound with `:value`, so a model value absent from the options renders BLANK and the author
  * would be editing a rule they cannot see. Same posture as `ConditionRow.vue`'s disabled `selected()`
  * options, and the same reason.
+ *
+ * M269 (`R-33c044d2`) — GROUPS INSIDE THE LIST. "Add group" makes a box of rules with its own all/any choice, beside
+ * single rules, so "(A and B) or C" can be built. `rule-grouping.ts` says why groups sit under the family's default
+ * and what each change writes; this file only draws `layoutOf()` and routes every click through that module. Each
+ * item of the layout is one wrapper, so a rule row is written once whether or not it is in a group.
  */
 import { MdsButton, MdsCallout, MdsFormField, MdsIconButton, MdsSelect, MdsTextInput } from '@meridian/design-system';
 import { computed } from 'vue';
@@ -39,12 +44,20 @@ import ReferenceInput from './ReferenceInput.vue';
 import type { ReferenceCandidate } from './reference-candidates';
 import {
     FAMILY_DEFAULT,
+    addGroup,
+    addToGroup,
     applyCombinator,
     combinatorOf,
     describeGrouping,
     familyOf,
     joinFamily,
+    layoutOf,
+    newGroupCombinator,
+    removeRule,
+    setGroupCombinator,
+    ungroupGroup,
     type Combinator,
+    type LayoutItem,
     type RuleFamily,
 } from './rule-grouping';
 
@@ -107,10 +120,14 @@ const grouping = computed(() =>
     props.combinatorFamily === undefined ? null : describeGrouping(allRows.value, props.combinatorFamily, props.ruleTypes),
 );
 
-/** The switch appears once there is something to combine: two or more rules of its family in this list. */
+/**
+ * The switch appears once there is something to combine: two or more rules of its family in this list. With groups
+ * (M269) the list combines by the family's default, which is said in words rather than offered as a switch.
+ */
 const showCombinator = computed<boolean>(
     () =>
         props.combinatorFamily !== undefined &&
+        grouping.value?.kind !== 'nested' &&
         props.validations.filter((row) => familyOf(row, props.ruleTypes) === props.combinatorFamily).length >= 2,
 );
 
@@ -130,6 +147,105 @@ const combineOptions = computed<EnumOption[]>(() => {
     // The family's default first: it is what the rules already do with no group at all.
     return [first, second].map((value) => ({ value, label: combineCopy.value[value] }));
 });
+
+// ── M269 (`R-33c044d2`) — groups inside the list ─────────────────────────────────────────────────────────────
+
+/** "Required when any of these holds" — what a list with groups means, said once above it. */
+const defaultSentence = computed<string>(() => {
+    const family = props.combinatorFamily ?? 'constraint';
+
+    return `${combineCopy.value.label} ${combineCopy.value[FAMILY_DEFAULT[family]]}`;
+});
+
+const GROUP_COPY: Record<RuleFamily, string> = { required: 'holds when', skip: 'holds when', constraint: 'passes when the answer passes' };
+
+const groupCopy = computed<string>(() => GROUP_COPY[props.combinatorFamily ?? 'constraint']);
+
+/** A group's own choice: the way a new group starts first, since a group the default way says nothing. */
+const groupOptions = computed<EnumOption[]>(() => {
+    const first = newGroupCombinator(props.combinatorFamily ?? 'constraint');
+    const second: Combinator = first === 'all' ? 'any' : 'all';
+
+    return [first, second].map((value) => ({ value, label: combineCopy.value[value] }));
+});
+
+interface Block {
+    key: string;
+    group: { token: string; combinator: Combinator; n: number } | null;
+    entries: { i: number; row: BuilderValidation }[];
+}
+
+/** What is drawn, in order: each rule on its own, or each group with its rules (indices into `validations`). */
+const blocks = computed<Block[]>(() => {
+    const items: LayoutItem[] =
+        props.combinatorFamily === undefined
+            ? props.validations.map((_, index) => ({ kind: 'rule', index }))
+            : layoutOf(props.validations, props.combinatorFamily, props.ruleTypes, allRows.value);
+    let n = 0;
+
+    return items.map((item) =>
+        item.kind === 'rule'
+            ? { key: `r${item.index}`, group: null, entries: [{ i: item.index, row: props.validations[item.index] }] }
+            : {
+                  key: `g:${item.token}`,
+                  group: { token: item.token, combinator: item.combinator, n: ++n },
+                  entries: item.indices.map((i) => ({ i, row: props.validations[i] })),
+              },
+    );
+});
+
+/** A new rule of this list's family, as "Add group" and "Add to this group" start one: the first kind it may take. */
+function seedRow(): BuilderValidation | null {
+    const family = props.combinatorFamily;
+    const blank: BuilderValidation = {
+        rule_type: null,
+        operator: null,
+        rule_value: null,
+        expression: null,
+        error_message: null,
+        related_field_key: null,
+        logic_group: null,
+        logic_operator: null,
+        sequence: props.validations.length,
+    };
+    const rule = allowedRuleTypes.value.find((candidate) => family !== undefined && familyOf({ ...blank, rule_type: candidate.value }, props.ruleTypes) === family);
+
+    return rule === undefined ? null : { ...blank, rule_type: rule.value };
+}
+
+/**
+ * Groups can be added to a list that shows a family, can take a rule of it, and is not under the template notice — and
+ * already holds a rule of that family. A group added to an empty list would hold the whole family, which reads as the
+ * all/any switch as soon as it has two rules, so the next "Add rule" would join it: "(A or B) and C" built group first
+ * came out "A or B or C" in the browser (M269's first E2E run). A group always starts beside something.
+ */
+const canAddGroup = computed<boolean>(
+    () =>
+        props.combinatorFamily !== undefined &&
+        grouping.value?.kind !== 'custom' &&
+        seedRow() !== null &&
+        props.validations.some((row) => familyOf(row, props.ruleTypes) === props.combinatorFamily),
+);
+
+function addGroupClick(): void {
+    const seed = seedRow();
+    if (props.combinatorFamily === undefined || seed === null) return;
+    emit('update:validations', addGroup(props.validations, props.combinatorFamily, props.ruleTypes, seed, allRows.value));
+}
+
+function addToGroupClick(group: { token: string; combinator: Combinator }): void {
+    const seed = seedRow();
+    if (seed === null) return;
+    emit('update:validations', addToGroup(props.validations, group.token, group.combinator, seed));
+}
+
+function setGroupWay(token: string, combinator: Combinator): void {
+    emit('update:validations', setGroupCombinator(props.validations, token, combinator));
+}
+
+function ungroupOne(token: string): void {
+    emit('update:validations', ungroupGroup(props.validations, token));
+}
 
 /** Emit `rows` regrouped over the WHOLE array, mapped back onto the rows this instance edits by identity. */
 function emitRegrouped(regrouped: BuilderValidation[]): void {
@@ -444,11 +560,9 @@ function addRule(): void {
     emit('update:validations', [...props.validations, { ...added, ...joinFamily(allRows.value, familyOf(added, props.ruleTypes), props.ruleTypes) }]);
 }
 
+/** M269: the last rule left of a whole-family group leaves it, so the next one added is not "only some grouped". */
 function remove(index: number): void {
-    emit(
-        'update:validations',
-        props.validations.filter((_, i) => i !== index).map((row, i) => ({ ...row, sequence: i })),
-    );
+    emit('update:validations', removeRule(props.validations, index, props.combinatorFamily, props.ruleTypes, allRows.value));
 }
 
 const modeOptions: EnumOption[] = [
@@ -481,8 +595,29 @@ const modeOptions: EnumOption[] = [
                 If the answer passes none of them, respondents see the first rule's message.
             </p>
         </div>
+        <p v-else-if="grouping?.kind === 'nested'" class="validations__combine-fixed">{{ defaultSentence }}:</p>
 
-        <div v-for="(row, i) in validations" :key="i" class="validations__row">
+        <div
+            v-for="block in blocks"
+            :key="block.key"
+            :class="block.group ? 'validations__group' : 'validations__single'"
+            :role="block.group ? 'group' : undefined"
+            :aria-label="block.group ? `Group ${block.group.n}` : undefined"
+        >
+        <div v-if="block.group" class="validations__group-head">
+            <MdsFormField v-slot="{ id }" class="validations__group-way" :label="`Group ${block.group.n} ${groupCopy}`">
+                <MdsSelect
+                    :id="id"
+                    :model-value="block.group.combinator"
+                    :options="groupOptions"
+                    :disabled="disabled"
+                    @update:model-value="setGroupWay(block.group.token, $event as Combinator)"
+                />
+            </MdsFormField>
+            <MdsButton variant="tertiary" size="sm" :disabled="disabled" @click="ungroupOne(block.group.token)">Ungroup</MdsButton>
+        </div>
+
+        <div v-for="{ i, row } in block.entries" :key="i" class="validations__row">
             <div class="validations__head">
                 <MdsSelect
                     v-if="allowsExpression"
@@ -566,8 +701,18 @@ const modeOptions: EnumOption[] = [
             />
         </div>
 
+        <p v-if="block.group && combinatorFamily === 'constraint' && block.group.combinator === 'any'" class="validations__combine-note">
+            If the answer passes none of this group’s rules, respondents see its first rule’s message.
+        </p>
+        <div v-if="block.group">
+            <MdsButton variant="tertiary" size="sm" icon-left="plus" :disabled="disabled" @click="addToGroupClick(block.group)">
+                Add to this group
+            </MdsButton>
+        </div>
+        </div>
+
         <p v-if="validations.length === 0" class="validations__empty">{{ emptyText }}</p>
-        <div>
+        <div class="validations__adds">
             <MdsButton
                 variant="tertiary"
                 size="sm"
@@ -576,6 +721,9 @@ const modeOptions: EnumOption[] = [
                 @click="addRule"
             >
                 {{ addLabel }}
+            </MdsButton>
+            <MdsButton v-if="canAddGroup" variant="tertiary" size="sm" icon-left="plus" :disabled="disabled" @click="addGroupClick">
+                Add group
             </MdsButton>
         </div>
     </div>
@@ -589,6 +737,7 @@ const modeOptions: EnumOption[] = [
 }
 
 .validations__combine-note,
+.validations__combine-fixed,
 .validations__custom-text {
     margin: 0;
     color: var(--mds-color-text-secondary);
@@ -605,6 +754,43 @@ const modeOptions: EnumOption[] = [
     display: flex;
     flex-direction: column;
     gap: var(--mds-space-3);
+}
+
+/* M269 — a rule on its own is laid out by the list itself; a group is a column carried by a left rule, the
+   LogicRail idiom `ConditionRows.vue` uses, rather than padding that compounds. */
+.validations__single {
+    display: contents;
+}
+
+.validations__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-2);
+    min-width: 0;
+    padding-left: var(--mds-space-3);
+    border-left: 2px solid var(--mds-color-border-default);
+}
+
+.validations__group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--mds-space-2);
+}
+
+.validations__group-way {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.validations__combine-fixed {
+    color: var(--mds-color-text-body);
+}
+
+.validations__adds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mds-space-2);
 }
 
 .validations__row {

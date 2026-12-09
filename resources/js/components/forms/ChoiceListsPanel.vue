@@ -68,7 +68,7 @@ async function remove(list: ChoiceListRow): Promise<void> {
         </p>
 
         <p v-if="loadError" class="choice-lists__error" role="alert">{{ loadError }}</p>
-        <ul v-if="lists.length > 0" class="choice-lists__list">
+        <ul v-if="lists.length > 0" class="choice-lists__list" role="list">
             <li v-for="list in lists" :key="list.name" class="choice-lists__item">
                 <div class="choice-lists__meta">
                     <span class="choice-lists__name">{{ list.name }}</span>

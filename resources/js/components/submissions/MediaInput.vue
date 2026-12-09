@@ -292,7 +292,7 @@ onBeforeUnmount(revokeAll);
             @change="onSelect"
         />
 
-        <ul v-if="items.length > 0" class="media__list">
+        <ul v-if="items.length > 0" class="media__list" role="list">
             <li v-for="item in items" :key="item.id" class="media__item" :class="`media__item--${item.status}`">
                 <div v-if="item.previewUrl" class="media__preview">
                     <img v-if="previewKind === 'image'" :src="item.previewUrl" :alt="item.name" class="media__thumb" />

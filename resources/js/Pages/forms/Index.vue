@@ -598,7 +598,7 @@ function submitRestore(): void {
             <p v-if="historyTarget && historyTarget.versions.length === 0" class="forms__prose">
                 This form has no versions to show.
             </p>
-            <ul v-else-if="historyTarget" class="forms__versions">
+            <ul v-else-if="historyTarget" class="forms__versions" role="list">
                 <li v-for="v in historyTarget.versions" :key="v.id" class="forms__version">
                     <span class="forms__version-label">
                         <strong>v{{ v.version_number }}</strong>

@@ -266,7 +266,7 @@ function uploadedAt(iso: string): string {
                     description="Scans of this form appear here, newest first, with where each one stands."
                 />
 
-                <ol v-else class="scans__list">
+                <ol v-else class="scans__list" role="list">
                     <li v-for="scan in scans" :key="scan.id" class="scans__row">
                         <div class="scans__row-main">
                             <MdsBadge :variant="badgeVariant(scan.status)" :label="scan.status_label" dot />

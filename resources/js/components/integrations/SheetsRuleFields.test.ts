@@ -337,3 +337,97 @@ describe('SheetsRuleFields — Submission ID and saved rules (M96)', () => {
         wrapper.unmount();
     });
 });
+
+// ── M267 (`R-bb435a9c`): Check again re-reads the tab in use and keeps what was bound ───────────────────────
+
+function checkAgainButton(wrapper: VueWrapper): DOMWrapper<Element> | undefined {
+    return wrapper.findAll('button').find((candidate) => candidate.text().trim() === 'Check again');
+}
+
+describe('SheetsRuleFields — Check again (M267)', () => {
+    beforeEach(() => {
+        mocks.inspectDestination.mockReset();
+        mocks.createDestination.mockReset();
+        mocks.fetchMappableColumns.mockReset();
+        mocks.fetchMappableColumns.mockResolvedValue({ columns: [], scoped: false, error: null });
+    });
+
+    it('offers Check again once a sheet is found, which is the control the Submission ID hint names', async () => {
+        mocks.inspectDestination.mockResolvedValue({ destination: sheet({ header_row: ['Full name', 'Notes'] }), error: null });
+
+        const wrapper = render();
+        await flushPromises();
+        await wrapper.find('input[type="radio"][value="existing"]').setValue(true);
+        expect(checkAgainButton(wrapper), 'nothing has been read yet, so there is nothing to read again').toBeUndefined();
+
+        await wrapper.find('input[placeholder^="https://docs.google.com"]').setValue('SHEET_A');
+        await checkButton(wrapper).trigger('click');
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('then press Check again.');
+        expect(checkAgainButton(wrapper), 'the hint tells the tenant to press Check again, so the control must exist').toBeTruthy();
+        wrapper.unmount();
+    });
+
+    it('re-reads the tab the rule writes to, not the first tab', async () => {
+        mocks.inspectDestination.mockResolvedValue({
+            destination: sheet({ tabs: ['Responses', 'Tab 2'], sheet_name: 'Tab 2' }),
+            error: null,
+        });
+
+        const wrapper = renderRule(savedRule({ sheet_name: 'Tab 2' }));
+        await flushPromises();
+        await checkAgainButton(wrapper)!.trigger('click');
+        await flushPromises();
+
+        expect(mocks.inspectDestination).toHaveBeenCalledTimes(2);
+        expect(mocks.inspectDestination).toHaveBeenLastCalledWith('conn-1', 'SHEET_A', 'Tab 2');
+        expect(lastChange(wrapper)?.sheet_name).toBe('Tab 2');
+        wrapper.unmount();
+    });
+
+    it('keeps each binding on the column with the same heading when a column is added in front of it', async () => {
+        mocks.inspectDestination
+            .mockResolvedValueOnce({ destination: sheet({ tabs: ['Responses', 'Tab 2'], sheet_name: 'Tab 2' }), error: null })
+            .mockResolvedValueOnce({
+                destination: sheet({
+                    tabs: ['Responses', 'Tab 2'],
+                    sheet_name: 'Tab 2',
+                    header_row: ['Notes', 'Full name', 'Submission ID'],
+                    fingerprint: 'fp-b',
+                }),
+                error: null,
+            });
+
+        const wrapper = renderRule(savedRule({ sheet_name: 'Tab 2' }));
+        await flushPromises();
+        await checkAgainButton(wrapper)!.trigger('click');
+        await flushPromises();
+
+        expect(lastChange(wrapper)!.columns).toEqual([
+            { header: 'Notes', field_key: null },
+            { header: 'Full name', field_key: 'full_name' },
+            { header: 'Submission ID', field_key: '__submission_id' },
+        ]);
+        wrapper.unmount();
+    });
+
+    it('binds a Submission ID column the tenant has just added, and keeps the rest', async () => {
+        mocks.inspectDestination
+            .mockResolvedValueOnce({ destination: sheet({ header_row: ['Full name'], fingerprint: 'fp-a' }), error: null })
+            .mockResolvedValueOnce({ destination: sheet({ header_row: ['Full name', 'Submission ID'], fingerprint: 'fp-b' }), error: null });
+
+        const wrapper = renderRule(savedRule({
+            mapping: { fingerprint: 'fp-a', columns: [{ header: 'Full name', field_key: 'full_name' }] },
+        }));
+        await flushPromises();
+        await checkAgainButton(wrapper)!.trigger('click');
+        await flushPromises();
+
+        expect(lastChange(wrapper)!.columns).toEqual([
+            { header: 'Full name', field_key: 'full_name' },
+            { header: 'Submission ID', field_key: '__submission_id' },
+        ]);
+        wrapper.unmount();
+    });
+});

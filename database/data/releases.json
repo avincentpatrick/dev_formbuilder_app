@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.32.2",
+        "title": "Check again on a Google Sheets rule, and steadier keyboard moves",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A Google Sheets rule now has a Check again button next to the sheet's name. It reads the rule's own tab again and keeps the columns you matched. Before, Check read the first tab of the spreadsheet and the matches were lost."
+            },
+            {
+                "kind": "fixed",
+                "text": "In the form builder, if you pick up a question with the keyboard and then move to another question or leave the list, the question goes back where it was. Before, the arrow keys could move the other question instead."
+            },
+            {
+                "kind": "fixed",
+                "text": "Screen readers in Safari now read lists as lists again and say how many items they have, for example the password rules, search results, your feedback reports and uploaded pages."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

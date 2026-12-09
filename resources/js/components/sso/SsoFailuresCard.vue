@@ -57,7 +57,7 @@ const hasFailures = computed<boolean>(() => props.failures.length > 0);
             <span v-else>Nothing recorded yet — single sign-on has not served a sign-in on this workspace.</span>
         </p>
 
-        <ul v-else class="sso-failures">
+        <ul v-else class="sso-failures" role="list">
             <li v-for="failure in failures" :key="failure.id" class="sso-failures__row">
                 <div class="sso-failures__head">
                     <span class="sso-failures__label">{{ failure.reason_label }}</span>

@@ -10,6 +10,7 @@ use App\Jobs\Maintenance\RollUpUsageCountersJob;
 use App\Jobs\Maintenance\SweepScheduledFormsJob;
 use App\Jobs\Maintenance\SweepWebhookRetriesJob;
 use App\Jobs\Maintenance\VerifyCustomDomainsJob;
+use App\Jobs\Maintenance\WatchNightlyBackupJob;
 use App\Jobs\MaintenanceJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -109,11 +110,24 @@ it('registers the custom-domain verification sweep on the expected cadence', fun
         ->and($match->expression)->toBe('*/15 * * * *');
 });
 
+it('registers the nightly backup watch once a day, after the backup and inside office hours', function (): void {
+    $events = app(Schedule::class)->events();
+
+    $match = collect($events)->first(
+        fn ($event): bool => str_contains($event->getSummaryForDisplay(), WatchNightlyBackupJob::class),
+    );
+
+    // M268 (`R-91237328`, `D240`): 01:00 UTC is 09:00 on the box, about seven and a half hours after the 01:30 backup
+    // starts. Once a day, so a night that needs attention is mailed every morning until a good one.
+    expect($match)->not->toBeNull()
+        ->and($match->expression)->toBe('0 1 * * *');
+});
+
 it('keeps every scheduled job queueable rather than inline', function (): void {
     // Schedule::job() silently falls back to dispatchNow() for a non-ShouldQueue object. A job that
     // lost its interface would then run INSIDE the scheduler process — synchronously, without the
     // §D4 listener's worker edges and without the fairness limiter, while blocking the next tick.
-    foreach ([PruneFailedJobsJob::class, RollUpUsageCountersJob::class, ReapExpiredDraftsJob::class, SweepScheduledFormsJob::class, SweepWebhookRetriesJob::class, RefreshConnectorTokensJob::class, VerifyCustomDomainsJob::class] as $job) {
+    foreach ([PruneFailedJobsJob::class, RollUpUsageCountersJob::class, ReapExpiredDraftsJob::class, SweepScheduledFormsJob::class, SweepWebhookRetriesJob::class, RefreshConnectorTokensJob::class, VerifyCustomDomainsJob::class, WatchNightlyBackupJob::class] as $job) {
         expect(is_subclass_of($job, ShouldQueue::class))->toBeTrue()
             ->and(is_subclass_of($job, MaintenanceJob::class))->toBeTrue();
     }

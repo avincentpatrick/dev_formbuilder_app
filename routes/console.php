@@ -7,6 +7,7 @@ use App\Jobs\Maintenance\RollUpUsageCountersJob;
 use App\Jobs\Maintenance\SweepScheduledFormsJob;
 use App\Jobs\Maintenance\SweepWebhookRetriesJob;
 use App\Jobs\Maintenance\VerifyCustomDomainsJob;
+use App\Jobs\Maintenance\WatchNightlyBackupJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -33,12 +34,11 @@ Artisan::command('inspire', function () {
 | loses its interface would start running inside the scheduler process — ScheduleDeclarationTest pins
 | against that.
 |
-| No $queue argument is passed: Schedule::job() uses `$queue ?? $job->queue`, and every job already
-| names its queue with #[Queue(QueueName::…)]. Passing one here would be a second source of truth that
-| could drift from the class.
+| No $queue argument is passed: Schedule::job() uses `$queue ?? $job->queue`, and every job already names its queue
+| with #[Queue(QueueName::…)]. Passing one here would be a second source of truth that could drift from the class.
 |
-| Production note: nothing runs these on the Windows box yet — deploy.ps1 provisions no Task Scheduler
-| task (docs/deployment-infrastructure.md §8 item 7). Locally the `scheduler` compose service does.
+| Production note: deploy.ps1 provisions no Task Scheduler task, so a new box runs none of these until one is registered
+| by hand (§8 item 7). The testing box has one, `meridian-test-scheduler` (SYSTEM, every minute); locally `scheduler`.
 |
 */
 
@@ -88,3 +88,11 @@ Schedule::job(RefreshConnectorTokensJob::class)->hourly();
 // re-read that notices a domain whose DNS has lapsed. Fifteen also keeps its query volume clear of the
 // two five-minute sweeps above.
 Schedule::job(VerifyCustomDomainsJob::class)->everyFifteenMinutes();
+
+// The nightly backup watch (M268, `R-91237328`, `D240`). Inline like the domain sweep above: it reads one log file and
+// touches no table, so there is nothing to fan out. `scripts/nightly-backup.ps1` runs at 01:30 box time (+08:00) and
+// ends each run with a `result=` line; at 01:00 UTC, 09:00 on the box, this reads that line and mails
+// `deploy.backup_alert_mail` about anything but a recent good night, every morning until there is one. On a host with
+// no `deploy.nightly_log` (every machine but the box) it checks nothing. Its import cost a line, so the header's
+// `$queue` paragraph was reflowed from three lines to two: two ADRs and the backlog cite lines above by number.
+Schedule::job(WatchNightlyBackupJob::class)->dailyAt('01:00');

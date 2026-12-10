@@ -16,6 +16,77 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what)
+
+Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-temporal-rainbow-of-d3cb47f0-54db-40c3-a60e-6fb7c709d826.md`).
+Branch `m271-undo-redo-say-what`, cut from origin/main at `9059addc`, PR into main, held green for a merge point (`D137`) and merged last, after #668.
+Session start: the feedback pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M271`, not the `M255` `state.php` prints:** `M255`–`M270` are this file's HELD headings (PRs #647–#668), and `state.php` reads RELEASED headings only (`R-75b15e4a`).
+Row: `R-7b52d58b`, *"The builder's Undo and Redo never say what they will undo or redo."* Row 11 of the trunk's line.
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, the edit placed where no held hunk is and proved by `git merge-tree`):
+  - Rows 1–3, 5, 6, 7 and 8 are closed by held PRs (#640, #647, #580, #648, #668).
+  - `R-4b57090b` waits on the box's log read, and `R-0e83f0e3` and `R-db5a14dd` on bake-off samples.
+  - This is the next row. No held branch's own `docs/pipeline.md` drops it (all 28 read).
+- **`D241` asked and answered in this session (2026-12-10): A, the hover tooltip as well.** It is recorded in `decisions.md` on the branch, never in this push, because a decisions push owes a regenerated line.
+
+### Evidence verified
+- *"every history entry carries a label (`useBuilderStore.ts`, `pushHistory()`)"*: **held.** `HistoryEntry.label`, written by every `pushHistory()` call. The three quoted shapes hold: `Edit ${after.label || 'field'}`, `Change ${before.label || 'field'} to ${typeLabel(to)}`, and `Delete ${snap.label} and ${ruleCount(cleared)} that compared with it`.
+- *"and nothing reads it"*: **held.** The stacks are read only by `canUndo` / `canRedo` and by `undo()` / `redo()`.
+- *"The toolbar buttons are named and titled "Undo" and "Redo" (`Builder.vue`)"*: **held.** `aria-label`, `title` and `.builder__label` are all "Undo" / "Redo".
+- *"`builder-layout.test.ts` pins the title to the visible text"*: **held.** The compacted-button case asserts `title="${label}"` on all six buttons.
+
+### Premise verified
+- **Toolbar the only caller:** `Builder.vue`'s two buttons are the only callers of `store.undo()` / `store.redo()`. There is no keyboard shortcut, so a notice set in the store covers every press.
+- **"keeping … the title the visible text": superseded by `D241` A.** The pin's own reason, a mouse user's affordance over bare glyphs, still holds when the title STARTS with the visible text. The exception is pinned to Undo and Redo, so it cannot spread.
+- **`Builder.vue` cannot be mounted in Vitest** (`builder-layout.test.ts`'s docblock). So the tooltip text is a pure module, as `save-label.ts` is. The name, the description and the region are proved in a browser and pinned as source text.
+- **A new clipped node needs a containing block in its own file.** `Builder.vue` positions nothing today. `clipped-node-containment.test.ts` (a paired-file gate that reads `resources/js`) refuses a clipped node in a file that positions nothing else. So `.builder__actions` takes `position: relative`.
+  - MdsButton positions its own root, and the row holds only buttons and the save span, so nothing inside moves.
+  - The `.builder` audit comment says the builder has one `position: absolute`. It changes with this.
+- **A live region announces a change.** Undoing two "Edit Age" entries in turn writes identical text, which a screen reader may skip. The text sits in an inner node keyed by a sequence number, replaced on every press.
+- **Some labels say little once shown.** "Add section", "Move field to section" and "Move a question" name nothing. `Add ${label}` and `Delete ${label}` have no fallback for a blank label, where Edit and Change do. Not this row's; it is filed at close-out as its own row.
+- **Held branches.** m242, m246, m247, m249 and m250 edit `useBuilderStore.ts`, and m242 and m245 edit `Builder.vue`.
+  - m242 inserts directly after `canRedo`, in its definition and in the return block, so nothing new goes there.
+  - The new state goes in the History block, and its exports beside `undo, redo,`.
+  - `Builder.vue`'s toolbar, a line after `saveStatusLabel` and the `<style>` block are clear of every held hunk.
+- **Ownership:** every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+- **Works, measured before any test** in Chromium's own accessibility tree (CDP `Accessibility.getFullAXTree`, on a bare page from the scratchpad):
+  - `aria-label="Undo"`, `title="Undo: Edit Age"` and `aria-describedby` naming a `hidden` span "Edit Age" give **name "Undo", description "Edit Age"**.
+  - Without the describedby, the title becomes the description, "Undo: Edit Age", and Undo is said twice. So under `D241` the describedby is what keeps speech clean.
+  - Playwright's `toHaveAccessibleDescription` agrees on both.
+- **The polite status cannot be measured by automation** (no screen reader in the harness). Its shape is asserted instead: present from the first paint, polite, and its inner node replaced on each press.
+
+Files:
+- `resources/js/components/builder/useBuilderStore.ts`: History block and return block only.
+- `resources/js/Pages/forms/Builder.vue`: one script line, the toolbar and `<style>`.
+- `resources/js/components/builder/history-title.ts` (new), with its test `history-title.test.ts`.
+- `resources/js/components/builder/history-labels.test.ts` (new).
+- `resources/js/Pages/forms/builder-layout.test.ts`.
+- `tests/e2e/builder-undo-redo.spec.ts` (new).
+- `VERSION` (0.33.2) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/claims/decisions.md` (`D241`), `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `tests/e2e/builder-undo-redo.spec.ts` (new), `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none edited. `clipped-node-containment.test.ts` reads `Builder.vue` and stays green through `.builder__actions`'s position.
+Namespaces spent: `M271` and `D241`. Nothing from the migration or ADR namespaces.
+Prediction:
+- **Vitest:** red first, green after:
+  - the store cases (the labels follow the top of each stack; the notice reads `Undone:` / `Redone:` with a new sequence each press; a failed step announces nothing);
+  - `history-title.test.ts`;
+  - the layout test's new case.
+  - The amended title pin is green on its first run.
+- **E2E, red first and green after:** name "Undo", the description is the label, the title is `Undo: <label>`, the region reads `Undone: …` then `Redone: …`, and axe is clean.
+- **Five mutants, each caught:**
+  - notice on every outcome (store);
+  - `undoLabel` from the bottom of the stack (store);
+  - Undo without `aria-describedby` (E2E, layout test);
+  - the inner `:key` dropped (E2E);
+  - `historyTitle()` returning the action alone (unit).
+- **No PHP, so Pint is clean and PHPStan cannot move. CI every job green with real step counts.**
+- **`git merge-tree` against every held branch:** conflicts only in `VERSION`, `releases.json`, `PROGRESS.md`, `docs/pipeline.md` and `decisions.md`.
+- **The one I most expect to be wrong: the E2E's "same label twice" step.** Two consecutive entries with one label need two separate edits of one question, and the save debounce may fold them into one entry.
+
 ## HELD — `M270`, `R-95dffd45`: an XLSForm export of "greater than / less than / at least / at most another question" lets the answer through in ODK while that other question is blank, as this app does (m270-xlsform-comparison-blank-guard) — BUILT AND HELD: PR #668, CI 48331576722 every job green with real step counts, Boundary 48331576091
 
 **BUILT AND HELD (2026-12-09): PR #668, cut from main at `ed9dedcc` after this claim, `c3e1842a`; main unmoved since. Held for the next merge point and merged last, after #667. 0.33.1.**

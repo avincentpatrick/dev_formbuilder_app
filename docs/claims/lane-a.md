@@ -18,7 +18,7 @@ Standing Rule 7(b-bis).
 
 ## HELD — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory) — BUILT AND HELD: PR #670, CI 48448550349 every job green with real step counts, Boundary 48448550433
 
-**BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there, or alone sooner if the user says so (asked in this session).**
+**BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there. The user answered 2026-12-10: first at the next merge point, not alone now (never re-ask).**
 - **CI:** run 48448550349 on `9fb72aa5`, every job green with real step counts: Static analysis 33 (Composer audit: *"No security vulnerability advisories found"*) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
   - Boundary 48448550433 green, 5 steps. GitHub reads it MERGEABLE, CLEAN.
   - Pest 7620 passed with 36436 assertions, the two warnings and one skip main carries. Both counts equal the trunk's (`M254`'s run 47307453505), so the bump changed no assertion count. E2E 924 passed and 84 skipped, the trunk's own count.
@@ -40,7 +40,7 @@ Standing Rule 7(b-bis).
 Taken 2026-12-10, in the session that built `M271`. It was found by #669's run 48444850208, whose Static analysis job is red at *Composer audit (SCA)* alone (step 23).
 The precedents are `M197`, `M212`, `M238` and `M254`: an advisory found on a run is filed and closed in its own increment, by a lock-only bump of the named package.
 Branch `m272-carbon-advisory`, cut from origin/main at `47e1abbf`, PR into main. It is held for the next merge point and merged **first** there: until the trunk carries it, every Meridian pull request's static job is red.
-**Whether it merges alone now, as #646 did on 2026-12-04, is the user's call.** It is asked in this session.
+**Whether it merges alone now, as #646 did on 2026-12-04, was the user's call. Answered 2026-12-10: first at the next merge point, not alone.**
 Session start: as `M271`'s (0 New, nothing reopened, no comments).
 Row, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2` and `R-c5493280` were:
 - `R-3ecd19f6`, *"nesbot/carbon 3.13.0 carries two advisories published 2026-12-10, so composer audit fails every Meridian CI run."*

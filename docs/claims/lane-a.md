@@ -16,6 +16,65 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M274`, `R-0c5e4422`: a choice question of more than 30 choices prints a box to write in on the paper form, and the scan matches the writing to the nearest choice (m274-long-list-write-in)
+
+Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/continue-with-the-next-elegant-lantern-of-fe5d51c9-6ec6-451a-900f-35480d7287b2.md`).
+Branch `m274-long-list-write-in`, cut from origin/main at `30611d69`, PR into main, held green for a merge point (`D137`) and merged last, after #671.
+Session start: preflight's feedback check found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.
+**The number is `M274`, not the `M255` `state.php` prints:** `M255`–`M273` are this file's HELD headings (PRs #647–#671), and `state.php` reads RELEASED headings only (`R-75b15e4a`).
+Row: `R-0c5e4422`, *"A choice question with a long list prints every choice as a tick box on the paper form, so a list of hundreds runs to pages."* Row 14 of the trunk's line.
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, the edit placed where no held hunk is and proved by `git merge-tree`):
+  - Rows 1–3, 5, 6, 7, 8, 11, 12 and 13 are closed by held PRs (#640, #647, #580, #648, #668, #669, #671, #649).
+  - `R-4b57090b` waits on the box's log read, and `R-0e83f0e3` and `R-db5a14dd` on bake-off samples.
+  - This is the next row. No held branch's own `docs/pipeline.md` drops it (all 32 read).
+- **It is `D160`'s B,** the remedy the user filed for later when they chose A on 2026-10-23: above 30 choices, a write-in box for every choice question, typed or from a list, with the scan matching the writing to the nearest choice and a "may be wrong" note. No new decision.
+
+### Evidence verified
+- *"`BlankFormPrintPresenter.php` (`choiceOptions()`) prints every option of a Single choice, Multiple choice or Dropdown as a tick box, however many there are"*: **held, measured** in the container on unsaved models. A Single choice of 30 and of 31, a Multiple choice of 31 and a Dropdown of 300 each print every option: 392 tick boxes in the rendered sheet, and no write-in box.
+- *"a question whose choices come from a list file (`M184`) carries its whole list in the published version and prints the same way"*: **held.** `PublishService` runs `ChoiceListMaterializer::materialize()` before the snapshot, which writes the list into `config.options`; the presenter reads `config.options`.
+- *"the builder warns above 30 choices"*: **held, narrower than it reads.** Only a list-file list on a Single or Multiple choice gets the note (`LinkedChoicesEditor.vue`'s `LONG_LIST = 30`). A typed list and a Dropdown get none.
+- *"A question linked to another form already prints a write-in box"*: **held,** by its empty option list rather than a flag. The template's empty branch prints `<div class="ruled">`.
+- *"`OcrAnswerReader.php`'s `nearestOption()`, as a cascade's written levels are matched"*: **held.** `cascade()` matches a level exactly (`OcrText::normal()` of value or label), else takes the nearest at 0.5 or more and marks it repaired, capped at 89 (`D117`).
+
+### Premise verified
+- **One fact couples the paper and the scan: the printed row has no options.** The template's empty branch prints the write-in box; `tableOf()` gives a repeat-table column kind `write`; `PrintedFormMatcher` sets `ticks` false, so the ink reader stays off; and the reader's write-in branch fires on an empty list. So emptying the row's options in `choiceOptions()` moves every one of them. Measured: the same model with its three long rows emptied renders 31 tick boxes (the 30-choice question's and the banner's) and 3 write-in boxes.
+- **The reader's write-in branch assumes "empty means linked", and returns the writing raw.** Measured: "MANILA" written for a long list comes back as the value `"MANILA"`, "MANLIA" as `"MANLIA"`, and a multiple choice as raw pieces. `OcrAnswerCarry::valueFits()` would then refuse each as `option_missing`, because the choice's value is `manila`. So the reader must match against the question's own choices, which `read()` already receives as the snapshot `$config`.
+- **The trap beside it: the tick path given the real choices reads writing as blank.** Measured: with the 31 choices handed to `choices()`, a written "MANILA" is taken for the printed label "Manila", finds no mark, and comes back `blank`. This is the yes/no shape `M128` met. So the tick path runs only when **every** label is found.
+- **A Multiple choice is all or nothing at the carry:** `valueFits()` refuses the whole answer for one piece that is not a choice. So a piece near no choice is dropped and the answer marked, never kept raw.
+- **Sheets already printed.** `LAYOUT`'s rule is to bump it when the geometry the reader depends on changes, and a bump refuses every older sheet of every form. The reader reads both shapes for these questions instead (every label found → ticks, as today; else writing), as it did for yes/no, so the geometry it depends on does not change and `LAYOUT` stays 4. The reasoning goes in `choiceOptions()`'s docblock, at the file's end.
+- **Second copies:**
+  - `LinkedChoicesEditor.vue`'s `LONG_LIST = 30` is the builder's copy of the threshold. A test pins it equal to the presenter's.
+  - **The bake-off harness reads the printed rows too** (`OcrBakeoffLayout::questions()`), so a long list would reach `OcrBakeoffAnswers` with no options: a Single choice scored as text against the reader's option value, a Multiple choice refused. Taken here: its options come from the same rule as the reader's.
+- **Carve-outs, each kept:** Yes/No (two fixed boxes), Likert (one row of a scale), a cascade (written per level already), grids (never scanned; their choice columns go through `gridColumns()`, not `choiceOptions()`). A repeat-table column follows by `tableOf()`, and repeat forms are never scanned.
+- **Held branches.** No held branch touches `choiceOptions()` (the file's end), `OcrAnswerReader.php`, the bake-off files or `LinkedChoicesEditor.vue`. Held hunks sit near: `fieldRows()` (m245, m246), `blank-form.blade.php` (m245; m246 and those stacked on it), `manual.ts` (m243; m246 and those stacked on it), `ocr-pipeline-design.md` (m245). Each edit here sits clear of them. `PrintedFormMatcherTest` (m245) and `BlankFormPrintPresenterTest` (m246) carry held hunks, so the cases go in two new files.
+- **Ownership:** every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**Works as prescribed, measured before any test, with the reader half the row does not spell out.** The paper half is one change: `choiceOptions()` returns no options for a Single choice, Multiple choice or Dropdown of more than 30, and the template, the repeat table and the matcher follow (measured above). The scan half needs the reader to match the writing against the question's own choices — exact first, else the nearest at 0.5 or more marked repaired, else unreadable with its text — because today it returns the writing raw (measured above).
+
+Files:
+- `app/Services/Forms/BlankFormPrintPresenter.php`: `choiceOptions()` and its docblock, and a new constant beside `WRITE_IN`, all at the file's end.
+- `app/Services/Ocr/OcrAnswerReader.php`: `read()` passes `$config` to `choices()`; `choices()` reads a write-in long list; new `writtenOption()`, `exactOption()` (taken out of `cascade()`) and a public static for the choices a write-in row is read against.
+- `app/Services/Ocr/Bakeoff/OcrBakeoffLayout.php`: `questions()` takes a write-in row's choices from that same rule.
+- `resources/js/components/builder/LinkedChoicesEditor.vue` and `LinkedChoicesEditor.test.ts`: the long-list note.
+- `resources/js/components/help/manual.ts`: the list-file sentence, and one item under the readiness table.
+- `resources/views/pdf/blank-form.blade.php`: the comment beside the empty branch only.
+- `docs/ocr-pipeline-design.md`: §2.5.2's `choices` row and §2.5's M133 bullet.
+- `tests/Feature/Forms/BlankFormLongChoiceListTest.php` (new) and `tests/Feature/Ocr/LongChoiceListScanTest.php` (new).
+- `VERSION` (0.33.4) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `docs/ocr-pipeline-design.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: `M274`. Nothing from the migration, ADR or decision namespaces.
+Prediction:
+- **Red first, green after:** 31 choices on a Single choice, a Multiple choice and a Dropdown print no options and a write-in box; a list-fed one too; a repeat-table column becomes `write`; the scan reads "MANILA" as `manila`, "MANLIA" as the nearest (repaired, at most 89), "ZZQX" as unreadable with its text, "CEBU, DAVAO" as both, "CEBU, ZZQX" as `cebu` (repaired); the carry keeps the nearest value; the bake-off layout gives the long list its choices; the builder note and `LONG_LIST` agree with the presenter.
+- **Green on the trunk already, kept as guards:** 30 choices print every box; Yes/No and Likert unchanged; a linked question still reads its text; an old sheet printed with every label reads its tick.
+- **Six mutants, each caught:** `>` becomes `>=`; the presenter keeps every option; the every-label check dropped; the exact match skipped; an unmatched piece kept raw; the type guard dropped.
+- **PHPStan 0, Pint clean.** CI every job green with real step counts except the Carbon audit #670 clears; Boundary green.
+- **`git merge-tree` against every held branch:** conflicts only in `VERSION`/`releases.json` and the usual tracker files.
+- **The one I most expect to be wrong: the old-sheet case.** It needs the test typesetter to lay 31 labels side by side across several lines inside one question's region, and every one of them to be found by `labelSpan()` at 0.8; a wrapped label or a region boundary may lose one, and then the case reads writing instead.
+
 ## HELD — `M273`, `R-ddbf337d`: a formula Default value goes to ODK as a default worked out once, not as a calculation, and a dynamic `default` imports as a formula (m273-xlsform-formula-default) — BUILT AND HELD: PR #671, CI 48506159078 every job green but Composer audit (Carbon, cleared by #670), Boundary 48506159131
 
 **BUILT AND HELD (2026-12-10): PR #671, cut from main at `adc4b493`, this claim. Held for the next merge point (`D137`) and merged last, after #669. 0.33.3.**

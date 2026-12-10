@@ -16,7 +16,36 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M273`, `R-ddbf337d`: a formula Default value goes to ODK as a default worked out once, not as a calculation, and a dynamic `default` imports as a formula (m273-xlsform-formula-default)
+## HELD — `M273`, `R-ddbf337d`: a formula Default value goes to ODK as a default worked out once, not as a calculation, and a dynamic `default` imports as a formula (m273-xlsform-formula-default) — BUILT AND HELD: PR #671, CI 48506159078 every job green but Composer audit (Carbon, cleared by #670), Boundary 48506159131
+
+**BUILT AND HELD (2026-12-10): PR #671, cut from main at `adc4b493`, this claim. Held for the next merge point (`D137`) and merged last, after #669. 0.33.3.**
+- **CI:** run 48506159078 on `1699c2e7`. Every job is green with real step counts except one step: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Static analysis (32 steps) is red at *Composer audit (SCA)* alone (step 23). The audit found `nesbot/carbon`'s two advisories, CVE-2026-140253 and CVE-2026-141398. #670 clears them, and this red is accepted until #670 merges first. Pint, PHPStan and every lint step before it passed; the steps after it were skipped.
+  - Boundary 48506159131 green, 5 steps. GitHub reads the PR MERGEABLE, BLOCKED by that one required job.
+  - Pest: 7650 passed, 37703 assertions, with the two warnings and one skip main carries. That is the trunk's 7620 plus this branch's 30. E2E: 924 passed and 84 skipped, the trunk's own count.
+- **Built:** exactly the claimed files.
+  - The new `XlsformDynamicDefault`, with static methods only.
+  - `applyDefault()`'s two statements and its docblock's last two lines, in place. Its first line is kept so #580's methods, inserted above it, merge clean. `emitScalar()`'s one comment line. `resolveDefault()`'s last line.
+  - The spec's two §2 rows. The pyxform fixture, 108 cells × 10 types. The two new test files. `VERSION` 0.33.3 and its release notes.
+  - Close-out: `R-ddbf337d` closed. Filed, both during-testing: `R-783f3242` (an imported visible `calculation` is worked out once, with no warning) and `R-fdcc57d3` (an exported `/` reaches ODK as a path step; XPath divides with `div`). The status bullet, the line (478 rows) and the hand-off were regenerated. No migration.
+- **Proved locally:**
+  - Red first: 30 of 30. Green after: 30 passed, 1,260 assertions.
+  - `scripts/mutate.php`: 6 of 6 caught (the five predicted, plus the parser reading every default as text). A 7th, `(*UCP)` dropped, survived as an equivalent mutant, and the flag was removed.
+  - Pest in the container: `tests/Feature/Xlsform`, `tests/Unit/Xlsform`, `tests/Feature/Forms/Nhete` and `tests/Feature/Releases`, 126 passed. `tests/Feature/Docs`: 264 passed. The one red is `SuiteCollectionFloorTest`, the bind-mount trap, which is green in CI.
+  - On the host: PHPStan 0, bare Pint, and `preflight --with-gates --with-pint` OK, with citation liveness at its ceiling, 16.
+  - pyxform 5.0.0 on this app's own export: a setvalue at first load for every formula default, and no `calculate` bind on any visible question.
+- **`git merge-tree` against all 30 held branches (#545–#670):**
+  - Conflicts only in `VERSION`/`releases.json` (keep 0.33.3 on top) and the usual tracker files.
+  - With #580, the spec's `default` row conflicts: keep this branch's row, then #580's media row.
+  - **Semantic, after #580:** route a dynamic `default` through #580's `formula($row, 'default', …)`, as its `calculation` is.
+- **How the prediction fared:**
+  - Unit and feature cases were red first and green after, as predicted.
+  - Mutants: five predicted, six run, all caught.
+  - **The one I most expected to be wrong, a Unicode or whitespace vector, was not wrong, but the reasoning behind it was.** PHP's `u` modifier already turns on PCRE2's Unicode classes, so the `(*UCP)` the claim said was needed changed nothing (measured).
+  - **Wrong: *"CI every job green"*.** The static job was red at the Carbon audit. That was knowable when the claim was written, because #670 was already held for exactly that.
+  - Not predicted:
+    - container PHPStan's one real error (an offset that might not exist), hidden among its usual phantoms;
+    - a `merge-tree` conflict with #580 that came from rewording `applyDefault()`'s first docblock line, fixed by keeping that line.
 
 Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/continue-with-the-next-happy-elephant-of-bcd81c3e-1d30-4339-9421-650ed6b526d1.md`).
 Branch `m273-xlsform-formula-default`, cut from origin/main at `adc4b493`, PR into main, held green for a merge point (`D137`) and merged last, after #669.

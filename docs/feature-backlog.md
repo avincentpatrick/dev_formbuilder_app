@@ -14790,14 +14790,23 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   so a reference is never left behind silently. Until it lands, a copied block's renamed keys leave its text references to be
   retyped (`NheteBuilderDriver::copyBlock()` does so).
 
-- **`nit` · The builder's Undo and Redo never say what they will undo or redo.**
+- ✅ **CLOSED BY `M271` (2026-12-10) — `nit` · The builder's Undo and Redo never say what they will undo or redo.**
   Found by `M172`: every history entry carries a label (`resources/js/components/builder/useBuilderStore.ts`, `pushHistory()` — "Edit
   Age", "Change Age to Long text", and since `M172` "Delete Age and 1 rule that compared with it"), and nothing reads it. The toolbar
   buttons are named and titled "Undo" and "Redo" (`resources/js/Pages/forms/Builder.vue`), and `builder-layout.test.ts` pins the
   title to the visible text for the compact toolbar's label-in-name rule, so an author cannot tell what a press will reverse —
   including that undoing a delete also brings back the comparison rules it cleared. The remedy: the label as the buttons'
   accessible description and in a polite status after each undo or redo, keeping the name and the title the visible text.
-  **Live.** Filed by `M172`. **Tier: during-testing.**
+  **Live.** Filed by `M172`. **Tier: during-testing.** ✅ **CLOSED BY `M271` (2026-12-10):** each button's description is the label of the entry a press would reverse (`aria-describedby` to a `hidden` span; the name stays the visible word), and a polite status says "Undone: …" or "Redone: …" after a press that took, in a node replaced on every press so the same words twice are still spoken. By `D241` A (the user, 2026-12-10) the hover title also reads "Undo: Edit Age", so `builder-layout.test.ts`'s title pin reads "starts with the visible text" for these two buttons, named. Measured in Chromium's own accessibility tree: without the description, the browser makes that title the description and Undo is said twice. `history-labels.test.ts`, `history-title.test.ts`, `builder-layout.test.ts` and `tests/e2e/builder-undo-redo.spec.ts`, each red first.
+
+- **`nit` · Some undo entries say little now that Undo and Redo show them: "Add section", "Move field to section" and "Move a question" name nothing, and adding or deleting a question with a blank label reads "Add " or "Delete ".**
+  Found by `M271` (2026-12-10) while closing `R-7b52d58b`, which put every entry's label in Undo and Redo's hover title and
+  description. In `resources/js/components/builder/useBuilderStore.ts`, `addSection()` records "Add section",
+  `moveFieldToSection()` "Move field to section" and `moveFieldsToSection()` "Move a question" or "Move N questions";
+  `addField()`, `insertFromLibrary()` and `deleteField()` write the question's label with no fallback, where
+  `commitFieldEdit()` and `pushConversion()` fall back to "field"; and a section's entries quote its name in curly
+  quotes while a question's do not. The remedy, when taken: name the section or question each entry acts on, give every
+  label the same blank fallback, and one quoting style. **Live.** Filed by `M271`. **Tier: during-testing.**
 
 - **`minor` · A keyer on the manual-entry page cannot open the reference files the form's version carries.**
   Found by `M174` while verifying `R-66952d33`: a version's reference files (`M132`; hidden from respondents since `M138`, `D92` A)

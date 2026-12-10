@@ -227,6 +227,11 @@ Prediction:
 ## HELD — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory) — BUILT AND HELD: PR #670, CI 48448550349 every job green with real step counts, Boundary 48448550433
 
 **BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there. The user answered 2026-12-10: first at the next merge point, not alone now (never re-ask).**
+- **EXTENDED, ACTIVE AGAIN (2026-12-10, 20:58 PHT), by the user's answers in chat (never re-ask):**
+  - **The xmlseclibs fix goes INTO #670.** `R-b2549437` (filed by `M274`): `onelogin/php-saml` 4.3.2 → 4.6.0 and `robrichards/xmlseclibs` 3.1.5 → 4.0.2. A dry run on #670's lock moves those two packages and nothing else. The row is filed and closed on this branch, under the same heading `M274` used.
+  - **The merge point is TONIGHT, for the link realignment (`D236`):** #670 → #644 → #645, each after the one before has deployed and the site answers, then runbook §8.5 on the box. The user takes the census before and after.
+  - The other held PRs wait. They take version numbers above 0.30.1 when they take the trunk. When #672 takes the trunk, keep #670's closed `R-b2549437`.
+  - Files added to this claim: `composer.lock`, `tests/Support/Sso/FakeIdp.php` if xmlseclibs 4 needs it, and the close-out's `docs/feature-backlog.md`, `docs/pipeline.md` and `PROGRESS.md` (own block).
 - **CI:** run 48448550349 on `9fb72aa5`, every job green with real step counts: Static analysis 33 (Composer audit: *"No security vulnerability advisories found"*) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
   - Boundary 48448550433 green, 5 steps. GitHub reads it MERGEABLE, CLEAN.
   - Pest 7620 passed with 36436 assertions, the two warnings and one skip main carries. Both counts equal the trunk's (`M254`'s run 47307453505), so the bump changed no assertion count. E2E 924 passed and 84 skipped, the trunk's own count.

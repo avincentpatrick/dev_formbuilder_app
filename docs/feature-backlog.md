@@ -16448,6 +16448,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** — the two entries are in `composer.json` from #645. Filed by `M253` on #645's branch. **Tier: during-testing.**
 
+- **`major` · The builder's "still there after a refresh straight after the change" is proved only against a test server that answers one request at a time; with four server processes the desktop case failed.**
+  Found by `M253` (2026-12-11) on #645's run 48582066007. laravel/framework 13.46.0 (#62747) made `artisan serve` start the four workers `.env.example` asks for (`PHP_CLI_SERVER_WORKERS=4`); before it, serve ignored them while reloading on `.env` changes. With four workers, `builder-settings-refresh.spec.ts:188` (desktop) failed twice, at 48.1 s and 1.1 min. It had passed on every run before, in 10–12 s: runs 48559437626, 48569070428 and 48569283481 that day. Which setting was lost is not known. The workers outlived the server, the job hung for two hours after its last test and was cancelled, and the report uploads only on failure.
+  - `playwright.config.ts` now gives the test server one process, as this gate always ran. That restores the gate. It does not answer this row.
+  - **Premise:** the box's Apache answers requests side by side, so a tester's refresh can be served beside the save it follows. Whether the builder's put-back-on-load (`M170`, the user's urgent report of 2026-10-14) covers that has never been tested.
+
+  The remedy, when taken: run that one spec in the e2e container with `PHP_CLI_SERVER_WORKERS=4` and read which settings it names as lost, and why. Then fix the builder if a refresh loses a setting under a server that answers side by side, or show the failure is the test's own timing. Keep one spec running with workers, so the gate sees what the box does.
+
+  **Live** — unproven on the box; the measured failure is the test server's. Filed by `M253` on #645's branch. **Tier: early-testing.**
+
 - **`minor` · `next-increment-ignores-held` — `scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone, so while increments are held it, and the hand-off built from it, name a number a held pull request already carries.**
   Found by `M254`'s close-out (2026-12-04). Before the close-out the hand-off read `next=M242`; after `M254`'s release it reads `next=M255`. Every number from `M242` to `M261` but `M254` is claimed, pushed and held under a `## HELD` heading in `docs/claims/lane-a.md` (#545 to #653), and `derive_increment()` reads only `## RELEASED` headings and merged pull-request titles, neither of which a held increment has. `M255` is #647's.
   - CLAUDE.md's *reading the current maximum is not a reservation* covers it only for a reader who also reads every `## HELD` heading, and the hand-off prints `next=` as derived.

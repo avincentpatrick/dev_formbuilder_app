@@ -58,7 +58,53 @@ Prediction:
 - `git merge-tree` against every held branch: conflicts only in `PROGRESS.md` and `docs/pipeline.md`, and in the backlog where both sides add.
 - **The one I most expect to be wrong:** a Pest case that pins a formatted date or a `diffForHumans()` string, because two minor releases of Carbon (3.14 and 3.15) land at once.
 
-## Status: ACTIVE CLAIM — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what)
+## HELD — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what) — BUILT AND HELD: PR #669, CI 48444850208 green but for the Carbon audit `M272` clears, Boundary 48444850111 green
+
+**BUILT AND HELD (2026-12-10): PR #669, cut from main at `47e1abbf`, after this claim; main unmoved since but for `M272`'s claim, `4bfa2fbf`. Held for the next merge point and merged last, after #668. 0.33.2.**
+- **CI:** run 48444850208 on `a44a1062`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5.
+  - Static analysis (32 steps) is red at **Composer audit alone**. Two `nesbot/carbon` advisories were reported at 2026-12-10T00:02Z, an hour before the run, and they fail every Meridian run until `M272` (#670) is on the trunk. This branch takes the trunk after #670 merges and runs again.
+  - Boundary 48444850111 green, 5 steps.
+  - Pest 7620 passed, with the two warnings and one skip main carries. E2E 925 passed and 86 skipped: one more pass than #668's run, the new desktop-only spec.
+- **Local gates:**
+  - Vitest in the container (`--pool=forks`) over `Pages/forms`, `components/builder` and `clipped-node-containment.test.ts`: 85 files, 1183 passed. `vue-tsc` clean.
+  - E2E (`docker compose --profile e2e run`): `builder-undo-redo.spec.ts` (desktop) passed. `builder-history.spec.ts` and `builder-axe.spec.ts` at every width: 79 passed, 4 skipped.
+  - Pest: `tests/Feature/Releases`, 24 passed.
+  - On the host: bare Pint, and `preflight --with-gates --with-pint` OK. citation-liveness-lint is at its ceiling, 16.
+  - PHPStan cannot move: nothing in `app/`, `database/` or `routes/` changed.
+  - Vitest's file-count warning (294 on disk against a baseline of 292) is the two new test files. The baseline is regenerated after a merge.
+- **Built:** every claimed file, plus two things beyond the list.
+  - `docs/feature-backlog.md`: 15 line citations re-pointed.
+    - The insertions in `useBuilderStore.ts` and `Builder.vue` moved them. Two landed on blank lines, and citation-liveness refused at 18 against its ceiling of 16.
+    - Each now points at the line holding its trunk text, checked line by line.
+  - Two rows filed, both during-testing:
+    - `R-76a65adb`: the vague undo labels.
+    - Two code-comment citations into the builder that are already wrong on the trunk, in `LogicRail.vue` and `FieldConfigRetentionTest.php`. `LogicRail.vue` is edited by four held branches, so it is not touched here.
+- **Red first:**
+  - Vitest: all four store cases failed on the missing properties, and the title test could not find its module. The layout test's two cases failed against the trunk's `Builder.vue`.
+  - E2E against the trunk's bundle failed at the description: "Edit Household size" expected, "Undo" received.
+- **Mutants: five, run seven times, all caught.** A scratchpad harness applied `scripts/mutate.php`'s rules: the token occurs once, the sha256 moves, and the file is restored by byte comparison. `mutate.php` itself runs Pest only.
+  - The notice set on every outcome, not only `'done'` (store).
+  - `undoLabel` read from the bottom of the stack (store).
+  - `historyTitle()` returning the action alone (unit).
+  - Undo without `aria-describedby`: caught by the layout test, and by the E2E at `toHaveAccessibleDescription`.
+  - The inner `:key` dropped: caught by the layout test, and by the E2E at the replaced-node poll.
+- **`git merge-tree` against all 28 held branches:** the code merges clean.
+  - `PROGRESS.md`, `docs/pipeline.md`, `VERSION` and `releases.json` conflict as usual. `VERSION` and `releases.json`: keep 0.33.2 on top.
+  - `decisions.md` conflicts with #652, #653, #662 and #666: keep `D241` above `D240`.
+  - One backlog line conflicts with #545 (m242), the `whenIdle()` citation: take #545's line, which names it by function.
+  - After `M272` (#670) is on the trunk, it conflicts only in `PROGRESS.md` and `docs/pipeline.md`.
+- **How the prediction fared:**
+  - **Right:**
+    - Vitest red first and green after, and the amended title pin green on its first run.
+    - The E2E red first and green after, and axe clean.
+    - Pint clean, and PHPStan could not move.
+    - The five mutants, each caught. Two were read by both the layout test and the E2E, so seven runs.
+  - **Right in place, wrong in cause.** The one I most expected to be wrong, the E2E's "same label twice", did fail first, but on timing, not the debounce.
+    - An undo shows its text at once, and its notice is written only after its save returns. So a one-shot read of whether the first node was replaced saw it still there.
+    - The spec now polls (`expect.poll`, 20 s).
+  - **Wrong, in the remedy verdict:** *"Playwright's `toHaveAccessibleDescription` agrees on both."* With no `aria-describedby`, Playwright reports a `title` equal to the name as the description ("Undo"), where Chromium's own tree reports none. The spec's "nothing to undo yet" check reads the absence of `aria-describedby` instead.
+  - **Wrong:** *"CI every job green."* Static analysis is red at the Composer audit, from advisories published an hour before the run. They are filed and closed by `M272`.
+  - **Not predicted:** the citation shift, and the 15 re-pointed lines with it.
 
 Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-temporal-rainbow-of-d3cb47f0-54db-40c3-a60e-6fb7c709d826.md`).
 Branch `m271-undo-redo-say-what`, cut from origin/main at `9059addc`, PR into main, held green for a merge point (`D137`) and merged last, after #668.

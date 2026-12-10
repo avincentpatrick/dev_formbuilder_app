@@ -69,11 +69,15 @@ test('Builder — Undo and Redo name what they would reverse, and say what they 
         await saved(page);
 
         // The same words again must be a NEW node: a live region speaks a change, and an unchanged text says nothing.
+        // Waited for, not read once: the undo puts the old text on screen at once, and the notice is written only when its
+        // save has come back — and the words are the same, so the text alone cannot tell the two notices apart.
         const firstNotice = await status.locator('span').elementHandle();
         await undo.click();
         await expect(help).toHaveValue('');
+        await expect
+            .poll(() => firstNotice!.evaluate((node) => node.isConnected), { message: 'the second notice replaced the first node', timeout: 20_000 })
+            .toBe(false);
         await expect(status).toHaveText('Undone: Edit Household size');
-        expect(await firstNotice!.evaluate((node) => node.isConnected), 'the second notice replaced the first node').toBe(false);
         await saved(page);
 
         // Redo names the entry it would bring back, and says it did.

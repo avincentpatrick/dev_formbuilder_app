@@ -15282,14 +15282,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   marks the chosen point) — from the version's own config.
   **Live.** Filed by `M183`. **Tier: during-testing.**
 
-- **`minor` · A choice question with a long list prints every choice as a tick box on the paper form, so a list of hundreds runs to pages.**
+- ✅ **CLOSED BY `M274` (2026-12-10) — `minor` · A choice question with a long list prints every choice as a tick box on the paper form, so a list of hundreds runs to pages.**
   `app/Services/Forms/BlankFormPrintPresenter.php` (`choiceOptions()`) prints every option of a Single choice, Multiple choice or
   Dropdown as a tick box, however many there are. A typed list does it today; a question whose choices come from a list file (`M184`)
   carries its whole list in the published version and prints the same way — `D160` A kept it so, for the scan reads ticks as today, and
   the builder warns above 30 choices. A question linked to another form already prints a write-in box, its list being live. The remedy
   (`D160`'s B): past a threshold, a write-in box, and the scan matches the writing to the nearest choice with a "may be wrong" note
   (`app/Services/Ocr/OcrAnswerReader.php`'s `nearestOption()`, as a cascade's written levels are matched).
-  **Live.** Filed by `M184` (`D160`). **Tier: during-testing.**
+  **Live.** Filed by `M184` (`D160`). **Tier: during-testing.** ✅ **CLOSED BY `M274` (2026-12-10):** a Single choice, Multiple choice or Dropdown of more than 30 choices (`BlankFormPrintPresenter::WRITE_IN_ABOVE`, which the builder's note matches) prints the box to write in that a linked question prints, by leaving its printed row without options, so the template, the repeat table and the scan's `ticks` flag all follow that one fact. The scan takes the question's own choices from the published version: an exact match reads plainly, a near one is filled in as "may be wrong" (`D117`), a written piece near no choice is dropped and the answer marked, and writing near none is unreadable with its text shown. A sheet printed before the change still reads its ticks, because every printed label is found on it (the yes/no rule of `M128`), so `LAYOUT` stays. Yes/No, Likert, cascades and grids print as before. The Help readiness table keeps "Boxes to mark" for the type, with the exception written under it. Measured: 31 typed choices printed 31 tick boxes and no write-in box before, and one write-in box after; tests `BlankFormLongChoiceListTest` and `LongChoiceListScanTest`.
 
 - **`minor` · A Multiple choice question cannot be the source of another form's choices.**
   `app/Support/Forms/ShareableQuestions.php:31-39` shares short text, numbers, calculations, hidden values, Single choice and

@@ -142,12 +142,12 @@ final class XlsformDynamicDefault
 
         preg_match_all('/\'([^\']*)\'|"([^"]*)"/u', $call[1], $strings, PREG_SET_ORDER);
 
-        return implode('', array_map(static fn (array $string): string => $string[2] ?? $string[1], $strings));
+        return implode('', array_map(static fn (array $string): string => $string[2] ?? $string[1] ?? '', $strings));
     }
 
     /**
-     * pyxform 5.0.0's terminals in Lark's order (priority 25 down to 0), each anchored at the offset. `(*UCP)` gives
-     * `\d` and `\s` the Unicode meaning Python's `re` gives them.
+     * pyxform 5.0.0's terminals in Lark's order (priority 25 down to 0), each anchored at the offset. PHP's `u` also
+     * turns on PCRE2's Unicode classes, so `\d` and `\s` mean what Python's `re` makes them mean (`١٢` is a NUMBER).
      *
      * @return list<array{0: string, 1: string}>
      */
@@ -196,7 +196,7 @@ final class XlsformDynamicDefault
 
         $terminals = [];
         foreach ($rules as $name => $rule) {
-            $terminals[] = [$name, '/(*UCP)\G(?:'.$rule.')/u'];
+            $terminals[] = [$name, '/\G(?:'.$rule.')/u'];
         }
 
         return self::$terminals = $terminals;

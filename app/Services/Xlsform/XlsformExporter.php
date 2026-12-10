@@ -318,8 +318,8 @@ final class XlsformExporter
     }
 
     /**
-     * Resolve `default` vs `calculation` (§2): a `calculated` field's formula goes to `calculation`; any other default
-     * goes to `default`, a formula as ODK's dynamic default, worked out once as here (`D154`, M273), and either kind
+     * Resolve `default` vs `calculation` (§2): a `calculated` field's formula, or any field's
+     * default, goes to its own column: the formula to `calculation`, a default of either kind (M273) to `default`,
      * shaped by {@see XlsformDynamicDefault} so ODK reads it as this product does (geo: the wire converter).
      *
      * @param  array<string, mixed>  $field

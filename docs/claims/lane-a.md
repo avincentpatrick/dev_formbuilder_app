@@ -16,7 +16,36 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M274`, `R-0c5e4422`: a choice question of more than 30 choices prints a box to write in on the paper form, and the scan matches the writing to the nearest choice (m274-long-list-write-in)
+## HELD — `M274`, `R-0c5e4422`: a choice question of more than 30 choices prints a box to write in on the paper form, and the scan matches the writing to the nearest choice (m274-long-list-write-in) — BUILT AND HELD: PR #672, CI 48542140991 every job green but Composer audit (Carbon, cleared by #670, and xmlseclibs, `R-b2549437`), Boundary 48542136622
+
+**BUILT AND HELD (2026-12-10): PR #672, cut from main at `30611d69`, this claim. Held for the next merge point (`D137`) and merged last, after #671. 0.33.4.**
+- **CI:** run 48542140991 on `6be70f41`. Every job is green with real step counts except one step: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Static analysis (32 steps) is red at *Composer audit (SCA)* alone (step 23): nine advisories in two packages. Two are Carbon's, which #670 clears. **Seven are new since #671's run that morning,** on `robrichards/xmlseclibs` 3.1.5 under `onelogin/php-saml` 4.3.2, one critical (signature forgery). They are filed as `R-b2549437`, early-testing, because they keep every Meridian PR's static job red after #670 too. Pint, PHPStan and every lint step before the audit passed.
+  - Boundary 48542136622 green, 5 steps. GitHub reads the PR MERGEABLE, BLOCKED by that one required job.
+  - Pest: 7638 passed, 36527 assertions, with the two warnings and one skip main carries: the trunk's 7620 plus this branch's 18. E2E: 924 passed and 84 skipped, the trunk's own count.
+  - The first run, 48533098597 on `e70bf0b3` (before the row was filed), read the same.
+- **Built:** exactly the claimed files.
+  - `choiceOptions()` and two constants at the presenter's end.
+  - The reader's `choices()`, plus new `writtenOption()`, `exactOption()` (`cascade()` uses it now) and the public static `offered()`.
+  - The bake-off layout's choices for a write-in row. The builder note, Help, the template comment and two design-doc lines. Two new test files. `VERSION` 0.33.4 and its release notes.
+  - Close-out: `R-0c5e4422` closed. Filed `R-b2549437` (above). The status bullet, the line (477 rows) and the hand-off were regenerated. No migration.
+- **Proved locally:**
+  - Red first: 15 of 18. Green after: 18 passed, 84 assertions.
+  - `scripts/mutate.php`: 7 of 7 caught. Five of the six predicted, plus the bake-off choices dropped. The fifth's first token did not parse and the harness refused it; rewritten, it was caught.
+  - Pest in the container: `tests/Feature/Ocr`, `tests/Unit/Ocr` and `tests/Feature/Forms`, 452 passed. `tests/Feature/Releases` and `tests/Feature/Docs`, 288 passed. The one red is `SuiteCollectionFloorTest`, the bind-mount trap, which is green in CI.
+  - Vitest: `LinkedChoicesEditor.test.ts` and `manual.test.ts`, 32 passed.
+  - On the host: PHPStan 0 on the changed files, bare Pint, and `preflight --with-gates --with-pint` OK, with citation liveness at its ceiling, 16.
+  - Container PHPStan: its usual phantom 54. The one in a changed file is at an unchanged line (`allow_ocr_single`, the Larastan trap).
+  - E2E: no spec reaches the diff, and none prints or scans the paper form.
+- **`git merge-tree` against every open branch, plus a file-by-file replay of the held branches in merge order before this one:**
+  - The source files merge clean.
+  - Conflicts only in `VERSION`/`releases.json` (keep 0.33.4 on top) and the tracker files (`PROGRESS.md`'s bullets and hand-off, the generated `docs/pipeline.md`).
+  - No held branch changes choice printing. M245 adds note text to what the reader treats as printed, and `writtenOption()` already sets that aside.
+- **How the prediction fared:**
+  - Red first, green after, as predicted, except the count. Three cases were green on the trunk: the yes/no/Likert guard, the old-sheet guard, and the bake-off case, which was green only because the trunk prints options. It went red under its own mutant.
+  - **The one I most expected to be wrong, the old-sheet case, was right:** all 31 labels were found on the typeset sheet and its ticks read.
+  - Mutants: six predicted, seven run, all caught.
+  - **Wrong: *"CI every job green except the Carbon audit"*.** The audit also named xmlseclibs, which reached its database between #671's run and this one. That was not knowable when the claim was written.
 
 Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/continue-with-the-next-elegant-lantern-of-fe5d51c9-6ec6-451a-900f-35480d7287b2.md`).
 Branch `m274-long-list-write-in`, cut from origin/main at `30611d69`, PR into main, held green for a merge point (`D137`) and merged last, after #671.

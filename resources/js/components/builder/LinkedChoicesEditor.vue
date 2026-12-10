@@ -24,8 +24,8 @@
  * The third place: one of this form's list files (`options_list`, the list's name — never its rows, as a cascade level
  * names its list), written into the question's choices when the form is published. Offered when the panel passes the
  * form's id, which is where the lists are read and uploaded. One question takes one source: choosing any clears the
- * others' keys, in the same change. Past 30 choices a Single or Multiple choice says what `D160` chose — the paper prints
- * every choice — and points at a Dropdown; past 5,000 it says publish will refuse.
+ * others' keys, in the same change. Past 30 choices a Single or Multiple choice points at a Dropdown and says what the
+ * paper prints — a box to write the choice in (`D160`'s B, M274) — and past 5,000 it says publish will refuse.
  *
  * ── A GRID'S ROWS, CELLS AND COLUMNS (M185, `R-bb79aec0`, `D161`) ──────────────────────────────────────────────────────
  * The grid editors mount this same chooser over one slot at a time, through `grid-sources.ts`, which renames the slot's keys
@@ -40,7 +40,10 @@ import ChoiceFilterEditor from './ChoiceFilterEditor.vue';
 import { choiceSourceOf } from './choice-source';
 import type { ChoiceFilterValue, LinkableSource, OptionsSource } from './types';
 
-/** `D160`: past this many choices a Single or Multiple choice is better as a Dropdown, and the paper prints them all. */
+/**
+ * `D160`: past this many choices a Single or Multiple choice is better as a Dropdown, and the paper prints a box to write
+ * in (M274) — `BlankFormPrintPresenter::WRITE_IN_ABOVE`, held equal by `BlankFormLongChoiceListTest`.
+ */
 const LONG_LIST = 30;
 /** `ChoiceListMaterializer::FLAT_LIST_MAX` — the most rows one question takes from a list. */
 const FLAT_LIST_MAX = 5000;
@@ -181,7 +184,7 @@ const listNote = computed<{ tone: 'warning' | 'text'; text: string } | null>(() 
         return { tone: 'warning', text: `This list has ${size} choices, and one question takes at most 5,000. Use a cascading select for a longer list.` };
     }
     if (list.row_count > LONG_LIST && (props.fieldType === 'single_select' || props.fieldType === 'multi_select')) {
-        return { tone: 'text', text: `This list has ${size} choices. A Dropdown is easier to use, and the paper form prints every choice.` };
+        return { tone: 'text', text: `This list has ${size} choices. A Dropdown is easier to use, and the paper form prints a box to write the choice in.` };
     }
 
     return null;

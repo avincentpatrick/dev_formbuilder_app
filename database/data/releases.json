@@ -1,5 +1,18 @@
 [
     {
+        "version": "0.33.4",
+        "title": "Paper forms: a long list of choices prints a box to write in",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "On the paper form, a question with more than 30 choices now prints a box to write the answer in, instead of pages of tick boxes. A question with 30 choices or fewer prints its boxes as before."
+            },
+            {
+                "kind": "fixed",
+                "text": "When a paper form is scanned, what was written in that box is matched to the nearest choice. If it is not an exact match, it is marked for you to check against the paper. Paper printed before this change, with a box for every choice, is still read as before."
+            }
+        ]
+    },    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

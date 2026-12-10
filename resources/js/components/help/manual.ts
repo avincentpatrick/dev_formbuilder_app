@@ -1071,7 +1071,7 @@ const reference: ChapterDraft[] = [
                     ),
                     p(
                         'Or from a list file: pick ', ui('A list file', LINKED), ', then a list this form holds, or ', ui('Upload a CSV or Excel file', LINKED),
-                        ' there. The file needs a “name” column (the code saved) and a “label” column (what respondents read); an Excel file’s first sheet is read. Publishing turns the list into the choices, up to 5,000. A long list is easier as a Dropdown, and the paper form prints every choice.',
+                        ' there. The file needs a “name” column (the code saved) and a “label” column (what respondents read); an Excel file’s first sheet is read. Publishing turns the list into the choices, up to 5,000. A long list is easier as a Dropdown. On the paper form, a question of more than 30 choices prints a box to write the choice in, and a scan matches what was written to the nearest choice.',
                     ),
                     p(
                         'Choices from a list file or another form can be narrowed by what a third form has recorded: under ', ui('Show only', CHOICE_FILTER), ', pick ',
@@ -1300,6 +1300,7 @@ const reference: ChapterDraft[] = [
                         ['Retired — you can no longer add one. Questions already on a form keep working.'],
                         ['Form cannot be scanned — a form with this question cannot have its paper copies read automatically, so they are keyed in.'],
                         ['Named, not written — the paper form prints the question so nobody misses it, with no space to write an answer.'],
+                        ['Boxes to mark — except that a Single choice, Multiple choice or Dropdown of more than 30 choices prints a box to write the choice in, and a scan matches what was written to the nearest choice.'],
                         ['A dash — the question holds no answer, so there is nothing to show.'],
                     ),
                     p('The builder’s ', ui('Preview', BUILDER), ' draws each question as the web form does, except that photo, file and location questions are shown but not interactive, and a signature can be drawn but is not saved.'),

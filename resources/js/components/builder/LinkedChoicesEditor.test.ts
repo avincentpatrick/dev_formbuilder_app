@@ -153,7 +153,7 @@ describe('LinkedChoicesEditor — a list file', () => {
             (await mountListed({ options: [], options_list: list }, fieldType)).find('[data-linked-choices-list-note]');
 
         expect((await note('facilities')).exists()).toBe(false);
-        expect((await note('municipalities')).text()).toBe('This list has 1,642 choices. A Dropdown is easier to use, and the paper form prints every choice.');
+        expect((await note('municipalities')).text()).toBe('This list has 1,642 choices. A Dropdown is easier to use, and the paper form prints a box to write the choice in.');
         expect((await note('municipalities', 'dropdown')).exists()).toBe(false);
         expect((await note('barangays', 'dropdown')).text()).toBe('This list has 42,010 choices, and one question takes at most 5,000. Use a cascading select for a longer list.');
         expect((await note('clinics')).text()).toBe('clinics is not uploaded to this form.');

@@ -180,7 +180,9 @@
                                  snapshot can carry one, and printing nothing would leave a labelled
                                  question with NOWHERE TO ANSWER IT. A ruled box degrades to "write it
                                  in" rather than to a dead end — and since M133 a choice list linked to
-                                 another form prints this way on purpose, because its list is live.
+                                 another form prints this way on purpose, because its list is live; since
+                                 M274 so does a list of more than 30 choices, whose row the presenter
+                                 leaves without options (`choiceOptions()`).
 
                                  The options sit in a block row of their own, below the label, so the
                                  14pt boxes never rise into the label's line. The box and its label are

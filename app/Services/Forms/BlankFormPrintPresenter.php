@@ -844,6 +844,20 @@ final class BlankFormPrintPresenter
      * This method is appended rather than placed beside `optionList()`, deliberately: this file is cited by
      * line from the backlog, and an insertion above those lines would move them.
      *
+     * ⚠️ A LIST OF MORE THAN {@see self::WRITE_IN_ABOVE} CHOICES PRINTS NONE OF THEM (M274, `R-0c5e4422`, `D160`'s B). A Single
+     * choice, Multiple choice or Dropdown printed a tick box per choice however many there were, so a list of hundreds —
+     * typed, or a list file's rows written into the version at publish (`M184`) — ran to pages. Past the threshold the
+     * row carries NO options, and that one fact moves everything that reads the row: the template's empty branch draws
+     * the box to write in that a question linked to another form gets, a repeat table gives the column a line to write
+     * on (`tableOf()`), the matcher records no `ticks`, and `OcrAnswerReader::read()` matches the writing to the
+     * nearest of the question's own choices from the snapshot. Yes/No and a Likert scale keep their boxes: neither is a
+     * list someone scrolls.
+     *
+     * {@see self::LAYOUT} stays: the reader reads such a question both ways — as ticks when it finds every label printed (a
+     * sheet from before), else as writing — so no geometry it depends on changed, and a sheet already in the field is
+     * not refused. The builder's long-list note says the same number (`LinkedChoicesEditor.vue`'s `LONG_LIST`), held
+     * equal by `BlankFormLongChoiceListTest`.
+     *
      * @param  array<string, mixed>  $config
      * @return list<array{value: string, label: string}>
      */
@@ -856,7 +870,9 @@ final class BlankFormPrintPresenter
             ];
         }
 
-        return $this->optionList($config, 'options', $locale);
+        $options = $this->optionList($config, 'options', $locale);
+
+        return count($options) > self::WRITE_IN_ABOVE && in_array($type, self::WRITTEN_WHEN_LONG, true) ? [] : $options;
     }
 
     /**
@@ -910,4 +926,10 @@ final class BlankFormPrintPresenter
 
     /** The blank line a reference prints as on the paper form (`D147`). */
     private const WRITE_IN = '________';
+
+    /** Past this many choices, a choice question prints a box to write in rather than a tick box per choice (M274, `D160`). */
+    public const int WRITE_IN_ABOVE = 30;
+
+    /** The choice types a long list turns into a box to write in: every flat list a respondent picks from (M274). */
+    public const array WRITTEN_WHEN_LONG = [FieldType::SingleSelect, FieldType::MultiSelect, FieldType::Dropdown];
 }

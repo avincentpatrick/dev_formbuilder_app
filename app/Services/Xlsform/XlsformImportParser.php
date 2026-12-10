@@ -253,7 +253,7 @@ final class XlsformImportParser
             return [$envelope !== null ? (string) json_encode($envelope) : null, false];
         }
 
-        return [$default, false];
+        return XlsformDynamicDefault::fromImport($default, trim((string) $this->col($row, 'type')));
     }
 
     /**

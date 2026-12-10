@@ -15197,14 +15197,35 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   refusal (`expressionOrdersDateAgainstClock` in `app/Exceptions/Forms/PublishValidationException.php`). **Live.** Filed by `M180`.
   **Tier: during-testing.**
 
-- **`minor` · An exported formula Default value becomes an XLSForm `calculation`, which ODK recalculates live, while this app works it out once when the form opens.**
+- ✅ **CLOSED BY `M273` (2026-12-10) — `minor` · An exported formula Default value becomes an XLSForm `calculation`, which ODK recalculates live, while this app works it out once when the form opens.**
   Found with `D154`. `app/Services/Xlsform/XlsformExporter.php` writes a default marked as a formula to the `calculation`
   column (`applyDefault`), and `app/Services/Xlsform/XlsformImportParser.php` reads a non-calculate question's `calculation` back as a
   formula default, so the round trip holds — but ODK Collect recalculates a visible question's `calculation` as the other answers
   change and overwrites what the respondent typed, while `D154` works the default out once. The remedy: export a formula default to the
   `default` column (ODK's dynamic default, worked out once), read a dynamic `default` back as a formula, and say so in
   `docs/xlsform-interop-spec.md`. **Live.** It needs an export of a form with a formula default. Filed by `M180`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M273` (2026-12-10):** a formula default is exported to `default`, which pyxform turns into a `setvalue` at first load (and per new repeat entry): ODK's dynamic default, worked out once as here. Measured by converting this app's own export with pyxform 5.0.0: no visible question has a `calculate` bind. Import reads a `default` that ODK works out as a formula, by ODK's own rule (`XlsformDynamicDefault`, pyxform's `default_is_dynamic()` ported exactly and pinned by 108 of its token streams and 1,080 of its verdicts, `tests/fixtures/pyxform-dynamic-default.json`). **The row understated itself twice.** (1) The import half was a defect of its own: every `default` was read as text, so Kobo's `default: today()` on a date question filled in nothing; it is now a formula. (2) A literal ODK reads as a formula (`Mon - Fri`, `a + b`) went to ODK as one, and would have come back as a formula on this app's own round trip. It is now written `concat('…')` and read back as the literal. A formula ODK would take as text (`'abc'`, `5 > 3`) is written `concat(…)`; a plain number is left as it is. Red first: 30 of 30. Mutants: 6 of 6 caught; a 7th (`(*UCP)` dropped) was equivalent, because PHP's `u` already turns on Unicode classes, so the flag is gone. 0.33.3. Filed beside it: the two rows below.
+
+- **`minor` · An imported question's `calculation` is worked out once, as a Default value, where ODK keeps working it out, and the import does not say so.**
+  Found by `M273` (2026-12-10) while closing `R-ddbf337d`. `app/Services/Xlsform/XlsformImportParser.php` (`resolveDefault()`)
+  reads a `calculation` on any question but a `calculate` as a formula Default value, which this app works out once, when the
+  form opens (`D154`). pyxform makes the same cell a `calculate` bind, which ODK Collect recomputes whenever an answer changes
+  (measured with pyxform 5.0.0). Until `M273` that column was how this app exported a formula default, so its own older
+  workbooks must keep importing as they do. But a Kobo or ODK form's live calculation on a visible question silently becomes
+  a value set once. The remedy: an import warning naming each such question and saying it is worked out once, when the form
+  opens, not as the answers change. It belongs in `resolveDefault()`, whose signature `M244` (#580) rewrites to carry
+  warnings, so take it after #580 merges. **Live.** It needs an import of a workbook with a `calculation` on a visible
+  question. Filed by `M273`. **Tier: during-testing.**
+
+- **`minor` · An exported formula that divides reaches ODK as a path step, because this grammar's `/` is XPath's `div`.**
+  Found by `M273` (2026-12-10) while measuring `R-ddbf337d`'s remedy. This grammar's `/` is division
+  (`app/Services/Expressions/ExpressionLexer.php`, the arithmetic operators), and `app/Services/Xlsform/XlsformExporter.php`
+  writes every formula as it is — relevant, constraint, calculation and default. pyxform passes `${a} / 2` through as
+  ` /data/a  / 2` (measured, 5.0.0). In XPath 1.0, which ODK runs, `/` there begins a location step, and division is `div`,
+  so the exported form fails ODK's validation or the formula reads a path. The import side only reports `div` as
+  unsupported (`M244`'s translator, #580). The remedy: rewrite `/` as ` div ` token by token on export, so a `/` inside a
+  quoted string stays, and ` div ` as `/` on import, with a round-trip test and a pyxform probe. **Live.** It needs an
+  export of a form whose formula divides. Filed by `M273`. **Tier: during-testing.**
 
 - **`nit` · A formula Default value is never checked at publish, so one with an unknown function is saved and quietly fills nothing in.**
   Found by `M180` while building `R-20784770`. `app/Services/Forms/ExpressionValidationGate.php` checks every relevance, constraint and

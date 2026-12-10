@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.33.3",
+        "title": "XLSForm: a formula Default value now stays put in ODK",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "When you export a form to XLSForm, a question whose Default value is a formula now starts with that value in ODK Collect and KoboToolbox and then keeps whatever the respondent types, as it does here. Before, those apps kept working the formula out again and wrote over the answer."
+            },
+            {
+                "kind": "fixed",
+                "text": "When you import a form from KoboToolbox or ODK, a Default value such as today() is now read as a formula and filled in when the form opens. Before, it came in as plain text and nothing was filled in."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

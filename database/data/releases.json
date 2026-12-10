@@ -1,5 +1,15 @@
 [
     {
+        "version": "0.33.2",
+        "title": "Undo and Redo say what they will undo",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "In the form builder, hold the pointer over Undo or Redo to see what it will undo or redo, for example \"Undo: Edit Age\". Screen readers hear it too, and are told what was just undone or redone."
+            }
+        ]
+    },
+    {
         "version": "0.21.0",
         "title": "Copy a whole section, or several questions at once",
         "items": [

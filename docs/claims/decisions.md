@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D241`, the last filed, was asked and answered on 2026-12-10 in the planning of `M271`. A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+### D241 — The builder's Undo and Redo never say what they will undo or redo (`R-7b52d58b`). The row's remedy reaches screen readers only (each button's description and a polite "Undone: …" after a press) and keeps the hover title "Undo". Should sighted authors see it too? **A — also on hover: the title reads "Undo: Edit Age", "Redo: Edit Age".**
+
+**Asked and answered 2026-12-10 (user decision, in chat), in the planning of `M271`.** `D237`–`D240` are spent on the held pull requests #652, #653, #662 and #666, which is why this is `D241`.
+
+It was asked because most testers are sighted, and the row's remedy changed nothing they can see. The row kept the title as the visible text because `builder-layout.test.ts` pins every compacted toolbar button's title to it — the title being a mouse user's only word for a bare glyph below the compact threshold.
+
+The options:
+- **A — also on hover (chosen, the session's recommendation).** No new toolbar space. The pin's reason still holds when the title STARTS with the visible text, so the pin becomes that for these two buttons only, and names them.
+- **B — screen readers only,** exactly as the row prescribed. Nothing visible changes.
+- **C — hover, plus a short visible "Undone: Edit Age" beside "All changes saved" after each press.** It crowds a toolbar row that already wraps on phones.
+
+**What the answer files:** nothing beyond `M271` itself — the hover title (`resources/js/components/builder/history-title.ts`) and the amended pin in `builder-layout.test.ts`. No row is retiered.
+
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**

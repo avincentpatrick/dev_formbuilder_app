@@ -16,6 +16,48 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory)
+
+Taken 2026-12-10, in the session that built `M271`. It was found by #669's run 48444850208, whose Static analysis job is red at *Composer audit (SCA)* alone (step 23).
+The precedents are `M197`, `M212`, `M238` and `M254`: an advisory found on a run is filed and closed in its own increment, by a lock-only bump of the named package.
+Branch `m272-carbon-advisory`, cut from origin/main at `47e1abbf`, PR into main. It is held for the next merge point and merged **first** there: until the trunk carries it, every Meridian pull request's static job is red.
+**Whether it merges alone now, as #646 did on 2026-12-04, is the user's call.** It is asked in this session.
+Session start: as `M271`'s (0 New, nothing reopened, no comments).
+Row, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2` and `R-c5493280` were:
+- `R-3ecd19f6`, *"nesbot/carbon 3.13.0 carries two advisories published 2026-12-10, so composer audit fails every Meridian CI run."*
+
+### Evidence verified
+- `composer.lock` on main holds `nesbot/carbon` 3.13.0.
+- Run 48444850208 (job 148805787588, step 23) names two advisories, both medium, both affecting every version up to 3.15.1, and both reported 2026-12-10T00:02Z:
+  - PKSA-f7y1-63y2-26n7 (CVE-2026-141398): `isoFormat()` and `translatedFormat()` take quadratic time in the length of the format string.
+  - PKSA-4m8w-st5d-6d84 (CVE-2026-140253): `CarbonInterval::fromString()` takes quadratic time in the number of parts.
+- The same step passed on #668's run 48331576722 the day before.
+- `composer audit --locked` on the host (Composer 2.8.12) reports these two and nothing else.
+
+### Premise verified
+- **It is not any branch's code.** Main's lock is the same, so the trunk's next run fails too, and so does every held PR's re-run.
+- **Reach:** no file under `app/`, `routes/`, `config/` or `database/` calls `isoFormat`, `translatedFormat` or `CarbonInterval`. Here the advisories are a red gate, not a known path from a request. The bump is still the fix, because the gate is what holds the merge.
+- A BHW-only pull request skips Meridian's audit, so jongsky25's merges are not blocked by it.
+- **Held branches:** of the 28, only m244 (#580) touches a Composer file.
+  - It adds `league/commonmark` to `composer.json` and changes only the lock's `content-hash` line.
+  - A lock-only bump leaves `content-hash` alone, so the two should merge clean. This is proved by `git merge-tree` before the PR.
+  - `m254`'s branch also differs, but it is merged (#646).
+- **`M254`'s lesson:** the audit names one batch at a time, so it is run again after the bump.
+
+### Remedy verdict
+**Works, measured by a dry run.** `composer update nesbot/carbon` moves Carbon 3.13.0 → 3.15.2, released 2026-12-02 and the first release outside the affected range. It also locks one new package that Carbon now requires, `symfony/polyfill-time` v1.42.0. Nothing else moves, and `composer.json` is unchanged. The lock's bytes, compared after the dry run, were untouched.
+
+Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `M272`. Nothing from the migration, ADR or decision namespaces. There is no `VERSION` bump: nothing a tester sees changes (`M238`, `M254`).
+Prediction:
+- `composer audit` clean after the one bump.
+- PHPStan can move, because Larastan reads Carbon's types. I expect 0 on the host, with `vendor/` matching the lock.
+- Pest over the date-handling suites is green. CI is green on every job with real step counts, the audit passing.
+- `git merge-tree` against every held branch: conflicts only in `PROGRESS.md` and `docs/pipeline.md`, and in the backlog where both sides add.
+- **The one I most expect to be wrong:** a Pest case that pins a formatted date or a `diffForHumans()` string, because two minor releases of Carbon (3.14 and 3.15) land at once.
+
 ## Status: ACTIVE CLAIM — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what)
 
 Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-temporal-rainbow-of-d3cb47f0-54db-40c3-a60e-6fb7c709d826.md`).

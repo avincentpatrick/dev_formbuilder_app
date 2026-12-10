@@ -16,6 +16,97 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M273`, `R-ddbf337d`: a formula Default value goes to ODK as a default worked out once, not as a calculation, and a dynamic `default` imports as a formula (m273-xlsform-formula-default)
+
+Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/continue-with-the-next-happy-elephant-of-bcd81c3e-1d30-4339-9421-650ed6b526d1.md`).
+Branch `m273-xlsform-formula-default`, cut from origin/main at `adc4b493`, PR into main, held green for a merge point (`D137`) and merged last, after #669.
+Session start: preflight's feedback check found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.
+**The number is `M273`, not the `M255` `state.php` prints:** `M255`–`M272` are this file's HELD headings (PRs #647–#670), and `state.php` reads RELEASED headings only (`R-75b15e4a`).
+Row: `R-ddbf337d`, *"An exported formula Default value becomes an XLSForm `calculation`, which ODK recalculates live, while this app works it out once when the form opens."* Row 12 of the trunk's line.
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, the edit placed where no held hunk is and proved by `git merge-tree`):
+  - Rows 1–3, 5, 6, 7, 8 and 11 are closed by held PRs (#640, #647, #580, #648, #668, #669).
+  - `R-4b57090b` waits on the box's log read, and `R-0e83f0e3` and `R-db5a14dd` on bake-off samples.
+  - This is the next row. No held branch's own `docs/pipeline.md` drops it (all 30 read).
+
+### Evidence verified
+- *"`XlsformExporter.php` writes a default marked as a formula to the `calculation` column (`applyDefault`)"*: **held.** The `default_value_is_expression` branch sets `$row['calculation']`.
+- *"`XlsformImportParser.php` reads a non-calculate question's `calculation` back as a formula default, so the round trip holds"*: **held** (`resolveDefault()`).
+- *"ODK Collect recalculates a visible question's `calculation`"*: **held, measured.** pyxform 5.0.0 (the converter ODK and Kobo run) turns a visible integer's `calculation: ${a} + 1` into `<bind … calculate=" /data/a  + 1"/>`, which ODK recomputes whenever an answer changes.
+- *"say so in `docs/xlsform-interop-spec.md`"*: **held.** §2's `calculation` row already names this row. Its `default` row says the column holds only a literal.
+
+### Premise verified
+- **The row understates itself: the import half is a defect today, not only a round-trip concern.** `resolveDefault()` reads every `default` cell as text. So a Kobo form's `default: today()` on a date question imports as the literal "today()". `defaults.ts` `shape()` then finds no date in it and fills in nothing. A dynamic default is common in Kobo forms, so this is the half a tester would meet.
+- **ODK's own rule for "dynamic", measured** (pyxform 5.0.0, `utils.default_is_dynamic` over `parsing/expression.py`'s Lark lexer; 108 cells × 10 types, vectors kept in the scratchpad):
+  - A `default` is a formula only when its tokens include a math operator (`+ - *`, ` mod `, ` div `), `|`, a `${…}` reference or a function call.
+  - Brackets alone do not count. `XPATH_PRED` in its set names no token, so `x[1]` is a literal.
+  - On a `date`, `dateTime`, `geopoint`, `geotrace` or `geoshape` type cell (not `time`), the first `-` operator makes it a literal.
+  - It reads the raw `type` cell, and the lexer takes the first terminal by priority at each position, not the longest. So `a  mod  b` (two spaces) is a literal and `1-2 years` is two numbers.
+- **A second defect sits beside it, in the same two functions.** A literal text default that pyxform reads as a formula (`Mon - Fri`, `N/A - none`, `a + b`, `2+`) is exported to `default` as it is. ODK then gets `setvalue … value="Mon - Fri"` and computes it as XPath, which measured as a setvalue in the probe. Reading a dynamic `default` back as a formula would also turn such a literal into a formula on this app's own round trip. **So the remedy has to carry the literal too:**
+  - export such a literal as `concat('…')`, with `"'"` pieces for an apostrophe, because this grammar's strings have no escapes;
+  - read exactly that shape back as the literal.
+- **A formula pyxform reads as a literal:**
+  - `5` gives the same value either way.
+  - `'abc'` would be filled in with its quote marks (measured: `<s>'abc'</s>`).
+  - `5 > 3`, `(5)` and `10 / 2` would be filled in as text.
+  - So a formula that is not a plain number is written `concat(…)`, which ODK works out (measured: `setvalue … value="concat('abc')"`).
+- **Repeats:** inside a repeat, pyxform adds `odk-new-repeat` (measured). Each new entry is worked out again, as `defaults.ts` fills every new entry from its members' defaults.
+- **This grammar takes `concat()`** (`FunctionRegistry`: one argument or more) and single- or double-quoted strings without escapes (`ExpressionLexer`). So every shape the export writes, this app can read back.
+- **Held branches.**
+  - m243, m244, m246, m247, m249, m250 and m270 edit `XlsformExporter.php`. None has a hunk in `applyDefault()`'s body.
+  - m244 (#580) changes `resolveDefault()`'s signature, its `calculation` line and both constructors; m243 changes one line in `buildField()`. `resolveDefault()`'s last line is clear of both, so the rule lives in a new class with static methods and no constructor is touched.
+  - #580 routes `calculation` through its Kobo-dialect `formula()`. **Merge obligation:** when this branch takes the trunk after #580, a dynamic `default` goes through the same `formula($row, 'default', …)`.
+  - In the spec, #580 inserts a media row directly after the `default` row. **Expected conflict:** keep this branch's row, then #580's.
+  - The held branches edit `XlsformImportParserTest.php` and `XlsformExportTest.php`, so the cases go in two new files.
+- **Two gaps found beside the row, filed at close-out, not fixed:**
+  - An imported visible question's `calculation` becomes a default worked out once, with no import warning (ODK recomputes it). A warning needs `resolveDefault()`'s signature, which #580 rewrites.
+  - This grammar's `/` is division, but in XPath `/` is a path step and division is `div`. Any exported formula that divides (relevant, constraint, calculation, default) reaches ODK as a path. The exporter writes formulas verbatim; #580's translator only *reports* `div` on import.
+- **Ownership:** every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**Works as prescribed, measured before any test, with the two additions above.** A probe workbook converted with pyxform 5.0.0 (`xls2xform --skip_validate`; there is no Java here for ODK Validate) gives:
+- `default: ${a} + 1` → `setvalue event="odk-instance-first-load"`, worked out once, not a `calculate` bind;
+- `today()` on a date question → a setvalue;
+- `concat('Mon - Fri')` → a setvalue whose value is the text;
+- `concat('it', "'", 's')` → a setvalue;
+- `5` → the instance's own value;
+- inside a repeat → `odk-new-repeat` as well.
+
+The port is exact only if it lexes as Lark does, so its tests take pyxform's own token streams and verdicts as their dataset.
+
+Files:
+- `app/Services/Xlsform/XlsformDynamicDefault.php` (new).
+- `app/Services/Xlsform/XlsformExporter.php`: `applyDefault()`'s docblock and two lines, in place; `emitScalar()`'s one comment line.
+- `app/Services/Xlsform/XlsformImportParser.php`: `resolveDefault()`'s last line.
+- `docs/xlsform-interop-spec.md`: §2's `calculation` and `default` rows.
+- `tests/fixtures/pyxform-dynamic-default.json` (new, generated by pyxform).
+- `tests/Unit/Xlsform/XlsformDynamicDefaultTest.php` (new).
+- `tests/Feature/Xlsform/XlsformFormulaDefaultTest.php` (new).
+- `VERSION` (0.33.3) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `docs/xlsform-interop-spec.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: `M273`. Nothing from the migration, ADR or decision namespaces.
+Prediction:
+- **Unit:** the port agrees with pyxform on every token stream and every verdict. `forExport()`/`fromImport()` are red first (class missing) and green after.
+- **Feature, red first and green after:**
+  - a formula default lands in `default` with `calculation` blank;
+  - a non-number constant formula becomes `concat(…)`;
+  - `Mon - Fri` becomes `concat('Mon - Fri')`;
+  - a Kobo `default: today()` imports as a formula;
+  - a literal date, a word and a choice stay literal;
+  - export → import → publish keeps each default's value and its Fixed or Formula kind;
+  - an old workbook's `calculation` still imports as a formula.
+- **Five mutants, each caught:**
+  - the formula written back to `calculation`;
+  - `isDynamic` always false;
+  - the date `-` exception dropped;
+  - the static-formula wrap dropped;
+  - the literal unwrap on import dropped.
+- **PHPStan 0, Pint clean, CI every job green with real step counts.**
+- **`git merge-tree` against every held branch:** conflicts only in the usual tracker files, `VERSION`/`releases.json`, and the spec's `default` row with #580.
+- **The one I most expect to be wrong: a Unicode or whitespace vector.** Python's `\d` and `\s` are Unicode-aware and PCRE's are not without `(*UCP)`. A no-break space or Arabic-Indic digits may lex differently until the port says so.
+
 ## HELD — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory) — BUILT AND HELD: PR #670, CI 48448550349 every job green with real step counts, Boundary 48448550433
 
 **BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there. The user answered 2026-12-10: first at the next merge point, not alone now (never re-ask).**

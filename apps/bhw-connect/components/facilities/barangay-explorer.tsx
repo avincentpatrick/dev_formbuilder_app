@@ -1,7 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { readFacilityView, type FacilityView } from "@/lib/facilities/record-navigation";
+import {
+  facilityListHref,
+  readFacilityView,
+  type FacilityView,
+} from "@/lib/facilities/record-navigation";
 import dynamic from "next/dynamic";
 import { exploreFacilities, type ExplorationInput } from "@/lib/facilities/exploration";
 import { pointRadius } from "@/lib/geo/facility-points";
@@ -17,7 +21,13 @@ const button = "min-h-11 rounded border border-border px-3 text-sm";
 type ExplorerProps = { input: ExplorationInput | null; query: string; areaHref: string };
 export function BarangayExplorer(props: ExplorerProps) {
   const raw = useSearchParams()?.get("facilityView") ?? "";
-  return <Explorer key={raw} {...props} initialView={readFacilityView(raw)} />;
+  return (
+    <Explorer
+      key={`${props.input?.code ?? props.areaHref}|${raw}`}
+      {...props}
+      initialView={readFacilityView(raw)}
+    />
+  );
 }
 function Explorer({
   input,
@@ -40,6 +50,9 @@ function Explorer({
   const [search, setSearch] = useState(initialView.search);
   const [order, setOrder] = useState<FacilityView["order"]>(initialView.order);
   const [page, setPage] = useState(initialView.page);
+  const [compare, setCompare] = useState(() =>
+    initialView.compare.filter((code) => input?.facilities.some((f) => f.facilityCode === code)),
+  );
   const [mode, setMode] = useState<"inline" | "maximize" | "present">("inline");
   if (!input)
     return (
@@ -129,7 +142,12 @@ function Explorer({
               setOrder("name");
               // The list search lives in the URL, independently of the section's state.
               if (query || JSON.stringify(initialView) !== JSON.stringify(readFacilityView(null)))
-                router.push(areaHref, { scroll: false });
+                router.push(
+                  compare.length
+                    ? facilityListHref(areaHref, "", { ...readFacilityView(null), compare })
+                    : areaHref,
+                  { scroll: false },
+                );
             }}
           >
             Reset map and list filters
@@ -336,7 +354,23 @@ function Explorer({
         query={query}
         areaHref={areaHref}
         filtered
-        view={{ ...initialView, types, ownership, selected, search, order, page: currentPage }}
+        view={{
+          ...initialView,
+          types,
+          ownership,
+          selected,
+          search,
+          order,
+          page: currentPage,
+          compare: compare.filter((code) => input.facilities.some((f) => f.facilityCode === code)),
+        }}
+        comparison={{
+          area: input.code,
+          selected: compare.flatMap((code) =>
+            input.facilities.filter((f) => f.facilityCode === code),
+          ),
+          onChange: setCompare,
+        }}
       />
     </div>
   );

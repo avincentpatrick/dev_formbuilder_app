@@ -71,7 +71,7 @@ export async function GET(request: Request) {
       ["Location", input.name],
       ["Location code", input.code],
       ["Types", q.types.join("; ") || "All recorded types"],
-      ["Ownership", q.ownership || "All ownership"],
+      ["Ownership filter", q.ownership || "All ownership"],
       ["Source", "DOH NHFR"],
       ["Snapshot", "September 2026"],
       ["Geometry source", "faeldon/philippines-json-maps, 2023 PSGC series"],

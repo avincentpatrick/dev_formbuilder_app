@@ -16,12 +16,244 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory)
+## HELD — `M274`, `R-0c5e4422`: a choice question of more than 30 choices prints a box to write in on the paper form, and the scan matches the writing to the nearest choice (m274-long-list-write-in) — BUILT AND HELD: PR #672, CI 48542140991 every job green but Composer audit (Carbon, cleared by #670, and xmlseclibs, `R-b2549437`), Boundary 48542136622
+
+**BUILT AND HELD (2026-12-10): PR #672, cut from main at `30611d69`, this claim. Held for the next merge point (`D137`) and merged last, after #671. 0.33.4.**
+- **CI:** run 48542140991 on `6be70f41`. Every job is green with real step counts except one step: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Static analysis (32 steps) is red at *Composer audit (SCA)* alone (step 23): nine advisories in two packages. Two are Carbon's, which #670 clears. **Seven are new since #671's run that morning,** on `robrichards/xmlseclibs` 3.1.5 under `onelogin/php-saml` 4.3.2, one critical (signature forgery). They are filed as `R-b2549437`, early-testing, because they keep every Meridian PR's static job red after #670 too. Pint, PHPStan and every lint step before the audit passed.
+  - Boundary 48542136622 green, 5 steps. GitHub reads the PR MERGEABLE, BLOCKED by that one required job.
+  - Pest: 7638 passed, 36527 assertions, with the two warnings and one skip main carries: the trunk's 7620 plus this branch's 18. E2E: 924 passed and 84 skipped, the trunk's own count.
+  - The first run, 48533098597 on `e70bf0b3` (before the row was filed), read the same.
+- **Built:** exactly the claimed files.
+  - `choiceOptions()` and two constants at the presenter's end.
+  - The reader's `choices()`, plus new `writtenOption()`, `exactOption()` (`cascade()` uses it now) and the public static `offered()`.
+  - The bake-off layout's choices for a write-in row. The builder note, Help, the template comment and two design-doc lines. Two new test files. `VERSION` 0.33.4 and its release notes.
+  - Close-out: `R-0c5e4422` closed. Filed `R-b2549437` (above). The status bullet, the line (477 rows) and the hand-off were regenerated. No migration.
+- **Proved locally:**
+  - Red first: 15 of 18. Green after: 18 passed, 84 assertions.
+  - `scripts/mutate.php`: 7 of 7 caught. Five of the six predicted, plus the bake-off choices dropped. The fifth's first token did not parse and the harness refused it; rewritten, it was caught.
+  - Pest in the container: `tests/Feature/Ocr`, `tests/Unit/Ocr` and `tests/Feature/Forms`, 452 passed. `tests/Feature/Releases` and `tests/Feature/Docs`, 288 passed. The one red is `SuiteCollectionFloorTest`, the bind-mount trap, which is green in CI.
+  - Vitest: `LinkedChoicesEditor.test.ts` and `manual.test.ts`, 32 passed.
+  - On the host: PHPStan 0 on the changed files, bare Pint, and `preflight --with-gates --with-pint` OK, with citation liveness at its ceiling, 16.
+  - Container PHPStan: its usual phantom 54. The one in a changed file is at an unchanged line (`allow_ocr_single`, the Larastan trap).
+  - E2E: no spec reaches the diff, and none prints or scans the paper form.
+- **`git merge-tree` against every open branch, plus a file-by-file replay of the held branches in merge order before this one:**
+  - The source files merge clean.
+  - Conflicts only in `VERSION`/`releases.json` (keep 0.33.4 on top) and the tracker files (`PROGRESS.md`'s bullets and hand-off, the generated `docs/pipeline.md`).
+  - No held branch changes choice printing. M245 adds note text to what the reader treats as printed, and `writtenOption()` already sets that aside.
+- **How the prediction fared:**
+  - Red first, green after, as predicted, except the count. Three cases were green on the trunk: the yes/no/Likert guard, the old-sheet guard, and the bake-off case, which was green only because the trunk prints options. It went red under its own mutant.
+  - **The one I most expected to be wrong, the old-sheet case, was right:** all 31 labels were found on the typeset sheet and its ticks read.
+  - Mutants: six predicted, seven run, all caught.
+  - **Wrong: *"CI every job green except the Carbon audit"*.** The audit also named xmlseclibs, which reached its database between #671's run and this one. That was not knowable when the claim was written.
+
+Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/continue-with-the-next-elegant-lantern-of-fe5d51c9-6ec6-451a-900f-35480d7287b2.md`).
+Branch `m274-long-list-write-in`, cut from origin/main at `30611d69`, PR into main, held green for a merge point (`D137`) and merged last, after #671.
+Session start: preflight's feedback check found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.
+**The number is `M274`, not the `M255` `state.php` prints:** `M255`–`M273` are this file's HELD headings (PRs #647–#671), and `state.php` reads RELEASED headings only (`R-75b15e4a`).
+Row: `R-0c5e4422`, *"A choice question with a long list prints every choice as a tick box on the paper form, so a list of hundreds runs to pages."* Row 14 of the trunk's line.
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, the edit placed where no held hunk is and proved by `git merge-tree`):
+  - Rows 1–3, 5, 6, 7, 8, 11, 12 and 13 are closed by held PRs (#640, #647, #580, #648, #668, #669, #671, #649).
+  - `R-4b57090b` waits on the box's log read, and `R-0e83f0e3` and `R-db5a14dd` on bake-off samples.
+  - This is the next row. No held branch's own `docs/pipeline.md` drops it (all 32 read).
+- **It is `D160`'s B,** the remedy the user filed for later when they chose A on 2026-10-23: above 30 choices, a write-in box for every choice question, typed or from a list, with the scan matching the writing to the nearest choice and a "may be wrong" note. No new decision.
+
+### Evidence verified
+- *"`BlankFormPrintPresenter.php` (`choiceOptions()`) prints every option of a Single choice, Multiple choice or Dropdown as a tick box, however many there are"*: **held, measured** in the container on unsaved models. A Single choice of 30 and of 31, a Multiple choice of 31 and a Dropdown of 300 each print every option: 392 tick boxes in the rendered sheet, and no write-in box.
+- *"a question whose choices come from a list file (`M184`) carries its whole list in the published version and prints the same way"*: **held.** `PublishService` runs `ChoiceListMaterializer::materialize()` before the snapshot, which writes the list into `config.options`; the presenter reads `config.options`.
+- *"the builder warns above 30 choices"*: **held, narrower than it reads.** Only a list-file list on a Single or Multiple choice gets the note (`LinkedChoicesEditor.vue`'s `LONG_LIST = 30`). A typed list and a Dropdown get none.
+- *"A question linked to another form already prints a write-in box"*: **held,** by its empty option list rather than a flag. The template's empty branch prints `<div class="ruled">`.
+- *"`OcrAnswerReader.php`'s `nearestOption()`, as a cascade's written levels are matched"*: **held.** `cascade()` matches a level exactly (`OcrText::normal()` of value or label), else takes the nearest at 0.5 or more and marks it repaired, capped at 89 (`D117`).
+
+### Premise verified
+- **One fact couples the paper and the scan: the printed row has no options.** The template's empty branch prints the write-in box; `tableOf()` gives a repeat-table column kind `write`; `PrintedFormMatcher` sets `ticks` false, so the ink reader stays off; and the reader's write-in branch fires on an empty list. So emptying the row's options in `choiceOptions()` moves every one of them. Measured: the same model with its three long rows emptied renders 31 tick boxes (the 30-choice question's and the banner's) and 3 write-in boxes.
+- **The reader's write-in branch assumes "empty means linked", and returns the writing raw.** Measured: "MANILA" written for a long list comes back as the value `"MANILA"`, "MANLIA" as `"MANLIA"`, and a multiple choice as raw pieces. `OcrAnswerCarry::valueFits()` would then refuse each as `option_missing`, because the choice's value is `manila`. So the reader must match against the question's own choices, which `read()` already receives as the snapshot `$config`.
+- **The trap beside it: the tick path given the real choices reads writing as blank.** Measured: with the 31 choices handed to `choices()`, a written "MANILA" is taken for the printed label "Manila", finds no mark, and comes back `blank`. This is the yes/no shape `M128` met. So the tick path runs only when **every** label is found.
+- **A Multiple choice is all or nothing at the carry:** `valueFits()` refuses the whole answer for one piece that is not a choice. So a piece near no choice is dropped and the answer marked, never kept raw.
+- **Sheets already printed.** `LAYOUT`'s rule is to bump it when the geometry the reader depends on changes, and a bump refuses every older sheet of every form. The reader reads both shapes for these questions instead (every label found → ticks, as today; else writing), as it did for yes/no, so the geometry it depends on does not change and `LAYOUT` stays 4. The reasoning goes in `choiceOptions()`'s docblock, at the file's end.
+- **Second copies:**
+  - `LinkedChoicesEditor.vue`'s `LONG_LIST = 30` is the builder's copy of the threshold. A test pins it equal to the presenter's.
+  - **The bake-off harness reads the printed rows too** (`OcrBakeoffLayout::questions()`), so a long list would reach `OcrBakeoffAnswers` with no options: a Single choice scored as text against the reader's option value, a Multiple choice refused. Taken here: its options come from the same rule as the reader's.
+- **Carve-outs, each kept:** Yes/No (two fixed boxes), Likert (one row of a scale), a cascade (written per level already), grids (never scanned; their choice columns go through `gridColumns()`, not `choiceOptions()`). A repeat-table column follows by `tableOf()`, and repeat forms are never scanned.
+- **Held branches.** No held branch touches `choiceOptions()` (the file's end), `OcrAnswerReader.php`, the bake-off files or `LinkedChoicesEditor.vue`. Held hunks sit near: `fieldRows()` (m245, m246), `blank-form.blade.php` (m245; m246 and those stacked on it), `manual.ts` (m243; m246 and those stacked on it), `ocr-pipeline-design.md` (m245). Each edit here sits clear of them. `PrintedFormMatcherTest` (m245) and `BlankFormPrintPresenterTest` (m246) carry held hunks, so the cases go in two new files.
+- **Ownership:** every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**Works as prescribed, measured before any test, with the reader half the row does not spell out.** The paper half is one change: `choiceOptions()` returns no options for a Single choice, Multiple choice or Dropdown of more than 30, and the template, the repeat table and the matcher follow (measured above). The scan half needs the reader to match the writing against the question's own choices — exact first, else the nearest at 0.5 or more marked repaired, else unreadable with its text — because today it returns the writing raw (measured above).
+
+Files:
+- `app/Services/Forms/BlankFormPrintPresenter.php`: `choiceOptions()` and its docblock, and a new constant beside `WRITE_IN`, all at the file's end.
+- `app/Services/Ocr/OcrAnswerReader.php`: `read()` passes `$config` to `choices()`; `choices()` reads a write-in long list; new `writtenOption()`, `exactOption()` (taken out of `cascade()`) and a public static for the choices a write-in row is read against.
+- `app/Services/Ocr/Bakeoff/OcrBakeoffLayout.php`: `questions()` takes a write-in row's choices from that same rule.
+- `resources/js/components/builder/LinkedChoicesEditor.vue` and `LinkedChoicesEditor.test.ts`: the long-list note.
+- `resources/js/components/help/manual.ts`: the list-file sentence, and one item under the readiness table.
+- `resources/views/pdf/blank-form.blade.php`: the comment beside the empty branch only.
+- `docs/ocr-pipeline-design.md`: §2.5.2's `choices` row and §2.5's M133 bullet.
+- `tests/Feature/Forms/BlankFormLongChoiceListTest.php` (new) and `tests/Feature/Ocr/LongChoiceListScanTest.php` (new).
+- `VERSION` (0.33.4) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `docs/ocr-pipeline-design.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: `M274`. Nothing from the migration, ADR or decision namespaces.
+Prediction:
+- **Red first, green after:** 31 choices on a Single choice, a Multiple choice and a Dropdown print no options and a write-in box; a list-fed one too; a repeat-table column becomes `write`; the scan reads "MANILA" as `manila`, "MANLIA" as the nearest (repaired, at most 89), "ZZQX" as unreadable with its text, "CEBU, DAVAO" as both, "CEBU, ZZQX" as `cebu` (repaired); the carry keeps the nearest value; the bake-off layout gives the long list its choices; the builder note and `LONG_LIST` agree with the presenter.
+- **Green on the trunk already, kept as guards:** 30 choices print every box; Yes/No and Likert unchanged; a linked question still reads its text; an old sheet printed with every label reads its tick.
+- **Six mutants, each caught:** `>` becomes `>=`; the presenter keeps every option; the every-label check dropped; the exact match skipped; an unmatched piece kept raw; the type guard dropped.
+- **PHPStan 0, Pint clean.** CI every job green with real step counts except the Carbon audit #670 clears; Boundary green.
+- **`git merge-tree` against every held branch:** conflicts only in `VERSION`/`releases.json` and the usual tracker files.
+- **The one I most expect to be wrong: the old-sheet case.** It needs the test typesetter to lay 31 labels side by side across several lines inside one question's region, and every one of them to be found by `labelSpan()` at 0.8; a wrapped label or a region boundary may lose one, and then the case reads writing instead.
+
+## HELD — `M273`, `R-ddbf337d`: a formula Default value goes to ODK as a default worked out once, not as a calculation, and a dynamic `default` imports as a formula (m273-xlsform-formula-default) — BUILT AND HELD: PR #671, CI 48506159078 every job green but Composer audit (Carbon, cleared by #670), Boundary 48506159131
+
+**BUILT AND HELD (2026-12-10): PR #671, cut from main at `adc4b493`, this claim. Held for the next merge point (`D137`) and merged last, after #669. 0.33.3.**
+- **CI:** run 48506159078 on `1699c2e7`. Every job is green with real step counts except one step: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Static analysis (32 steps) is red at *Composer audit (SCA)* alone (step 23). The audit found `nesbot/carbon`'s two advisories, CVE-2026-140253 and CVE-2026-141398. #670 clears them, and this red is accepted until #670 merges first. Pint, PHPStan and every lint step before it passed; the steps after it were skipped.
+  - Boundary 48506159131 green, 5 steps. GitHub reads the PR MERGEABLE, BLOCKED by that one required job.
+  - Pest: 7650 passed, 37703 assertions, with the two warnings and one skip main carries. That is the trunk's 7620 plus this branch's 30. E2E: 924 passed and 84 skipped, the trunk's own count.
+- **Built:** exactly the claimed files.
+  - The new `XlsformDynamicDefault`, with static methods only.
+  - `applyDefault()`'s two statements and its docblock's last two lines, in place. Its first line is kept so #580's methods, inserted above it, merge clean. `emitScalar()`'s one comment line. `resolveDefault()`'s last line.
+  - The spec's two §2 rows. The pyxform fixture, 108 cells × 10 types. The two new test files. `VERSION` 0.33.3 and its release notes.
+  - Close-out: `R-ddbf337d` closed. Filed, both during-testing: `R-783f3242` (an imported visible `calculation` is worked out once, with no warning) and `R-fdcc57d3` (an exported `/` reaches ODK as a path step; XPath divides with `div`). The status bullet, the line (478 rows) and the hand-off were regenerated. No migration.
+- **Proved locally:**
+  - Red first: 30 of 30. Green after: 30 passed, 1,260 assertions.
+  - `scripts/mutate.php`: 6 of 6 caught (the five predicted, plus the parser reading every default as text). A 7th, `(*UCP)` dropped, survived as an equivalent mutant, and the flag was removed.
+  - Pest in the container: `tests/Feature/Xlsform`, `tests/Unit/Xlsform`, `tests/Feature/Forms/Nhete` and `tests/Feature/Releases`, 126 passed. `tests/Feature/Docs`: 264 passed. The one red is `SuiteCollectionFloorTest`, the bind-mount trap, which is green in CI.
+  - On the host: PHPStan 0, bare Pint, and `preflight --with-gates --with-pint` OK, with citation liveness at its ceiling, 16.
+  - pyxform 5.0.0 on this app's own export: a setvalue at first load for every formula default, and no `calculate` bind on any visible question.
+- **`git merge-tree` against all 30 held branches (#545–#670):**
+  - Conflicts only in `VERSION`/`releases.json` (keep 0.33.3 on top) and the usual tracker files.
+  - With #580, the spec's `default` row conflicts: keep this branch's row, then #580's media row.
+  - **Semantic, after #580:** route a dynamic `default` through #580's `formula($row, 'default', …)`, as its `calculation` is.
+- **How the prediction fared:**
+  - Unit and feature cases were red first and green after, as predicted.
+  - Mutants: five predicted, six run, all caught.
+  - **The one I most expected to be wrong, a Unicode or whitespace vector, was not wrong, but the reasoning behind it was.** PHP's `u` modifier already turns on PCRE2's Unicode classes, so the `(*UCP)` the claim said was needed changed nothing (measured).
+  - **Wrong: *"CI every job green"*.** The static job was red at the Carbon audit. That was knowable when the claim was written, because #670 was already held for exactly that.
+  - Not predicted:
+    - container PHPStan's one real error (an offset that might not exist), hidden among its usual phantoms;
+    - a `merge-tree` conflict with #580 that came from rewording `applyDefault()`'s first docblock line, fixed by keeping that line.
+
+Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/continue-with-the-next-happy-elephant-of-bcd81c3e-1d30-4339-9421-650ed6b526d1.md`).
+Branch `m273-xlsform-formula-default`, cut from origin/main at `adc4b493`, PR into main, held green for a merge point (`D137`) and merged last, after #669.
+Session start: preflight's feedback check found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.
+**The number is `M273`, not the `M255` `state.php` prints:** `M255`–`M272` are this file's HELD headings (PRs #647–#670), and `state.php` reads RELEASED headings only (`R-75b15e4a`).
+Row: `R-ddbf337d`, *"An exported formula Default value becomes an XLSForm `calculation`, which ODK recalculates live, while this app works it out once when the form opens."* Row 12 of the trunk's line.
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, the edit placed where no held hunk is and proved by `git merge-tree`):
+  - Rows 1–3, 5, 6, 7, 8 and 11 are closed by held PRs (#640, #647, #580, #648, #668, #669).
+  - `R-4b57090b` waits on the box's log read, and `R-0e83f0e3` and `R-db5a14dd` on bake-off samples.
+  - This is the next row. No held branch's own `docs/pipeline.md` drops it (all 30 read).
+
+### Evidence verified
+- *"`XlsformExporter.php` writes a default marked as a formula to the `calculation` column (`applyDefault`)"*: **held.** The `default_value_is_expression` branch sets `$row['calculation']`.
+- *"`XlsformImportParser.php` reads a non-calculate question's `calculation` back as a formula default, so the round trip holds"*: **held** (`resolveDefault()`).
+- *"ODK Collect recalculates a visible question's `calculation`"*: **held, measured.** pyxform 5.0.0 (the converter ODK and Kobo run) turns a visible integer's `calculation: ${a} + 1` into `<bind … calculate=" /data/a  + 1"/>`, which ODK recomputes whenever an answer changes.
+- *"say so in `docs/xlsform-interop-spec.md`"*: **held.** §2's `calculation` row already names this row. Its `default` row says the column holds only a literal.
+
+### Premise verified
+- **The row understates itself: the import half is a defect today, not only a round-trip concern.** `resolveDefault()` reads every `default` cell as text. So a Kobo form's `default: today()` on a date question imports as the literal "today()". `defaults.ts` `shape()` then finds no date in it and fills in nothing. A dynamic default is common in Kobo forms, so this is the half a tester would meet.
+- **ODK's own rule for "dynamic", measured** (pyxform 5.0.0, `utils.default_is_dynamic` over `parsing/expression.py`'s Lark lexer; 108 cells × 10 types, vectors kept in the scratchpad):
+  - A `default` is a formula only when its tokens include a math operator (`+ - *`, ` mod `, ` div `), `|`, a `${…}` reference or a function call.
+  - Brackets alone do not count. `XPATH_PRED` in its set names no token, so `x[1]` is a literal.
+  - On a `date`, `dateTime`, `geopoint`, `geotrace` or `geoshape` type cell (not `time`), the first `-` operator makes it a literal.
+  - It reads the raw `type` cell, and the lexer takes the first terminal by priority at each position, not the longest. So `a  mod  b` (two spaces) is a literal and `1-2 years` is two numbers.
+- **A second defect sits beside it, in the same two functions.** A literal text default that pyxform reads as a formula (`Mon - Fri`, `N/A - none`, `a + b`, `2+`) is exported to `default` as it is. ODK then gets `setvalue … value="Mon - Fri"` and computes it as XPath, which measured as a setvalue in the probe. Reading a dynamic `default` back as a formula would also turn such a literal into a formula on this app's own round trip. **So the remedy has to carry the literal too:**
+  - export such a literal as `concat('…')`, with `"'"` pieces for an apostrophe, because this grammar's strings have no escapes;
+  - read exactly that shape back as the literal.
+- **A formula pyxform reads as a literal:**
+  - `5` gives the same value either way.
+  - `'abc'` would be filled in with its quote marks (measured: `<s>'abc'</s>`).
+  - `5 > 3`, `(5)` and `10 / 2` would be filled in as text.
+  - So a formula that is not a plain number is written `concat(…)`, which ODK works out (measured: `setvalue … value="concat('abc')"`).
+- **Repeats:** inside a repeat, pyxform adds `odk-new-repeat` (measured). Each new entry is worked out again, as `defaults.ts` fills every new entry from its members' defaults.
+- **This grammar takes `concat()`** (`FunctionRegistry`: one argument or more) and single- or double-quoted strings without escapes (`ExpressionLexer`). So every shape the export writes, this app can read back.
+- **Held branches.**
+  - m243, m244, m246, m247, m249, m250 and m270 edit `XlsformExporter.php`. None has a hunk in `applyDefault()`'s body.
+  - m244 (#580) changes `resolveDefault()`'s signature, its `calculation` line and both constructors; m243 changes one line in `buildField()`. `resolveDefault()`'s last line is clear of both, so the rule lives in a new class with static methods and no constructor is touched.
+  - #580 routes `calculation` through its Kobo-dialect `formula()`. **Merge obligation:** when this branch takes the trunk after #580, a dynamic `default` goes through the same `formula($row, 'default', …)`.
+  - In the spec, #580 inserts a media row directly after the `default` row. **Expected conflict:** keep this branch's row, then #580's.
+  - The held branches edit `XlsformImportParserTest.php` and `XlsformExportTest.php`, so the cases go in two new files.
+- **Two gaps found beside the row, filed at close-out, not fixed:**
+  - An imported visible question's `calculation` becomes a default worked out once, with no import warning (ODK recomputes it). A warning needs `resolveDefault()`'s signature, which #580 rewrites.
+  - This grammar's `/` is division, but in XPath `/` is a path step and division is `div`. Any exported formula that divides (relevant, constraint, calculation, default) reaches ODK as a path. The exporter writes formulas verbatim; #580's translator only *reports* `div` on import.
+- **Ownership:** every file is Meridian's, outside `apps/`.
+
+### Remedy verdict
+**Works as prescribed, measured before any test, with the two additions above.** A probe workbook converted with pyxform 5.0.0 (`xls2xform --skip_validate`; there is no Java here for ODK Validate) gives:
+- `default: ${a} + 1` → `setvalue event="odk-instance-first-load"`, worked out once, not a `calculate` bind;
+- `today()` on a date question → a setvalue;
+- `concat('Mon - Fri')` → a setvalue whose value is the text;
+- `concat('it', "'", 's')` → a setvalue;
+- `5` → the instance's own value;
+- inside a repeat → `odk-new-repeat` as well.
+
+The port is exact only if it lexes as Lark does, so its tests take pyxform's own token streams and verdicts as their dataset.
+
+Files:
+- `app/Services/Xlsform/XlsformDynamicDefault.php` (new).
+- `app/Services/Xlsform/XlsformExporter.php`: `applyDefault()`'s docblock and two lines, in place; `emitScalar()`'s one comment line.
+- `app/Services/Xlsform/XlsformImportParser.php`: `resolveDefault()`'s last line.
+- `docs/xlsform-interop-spec.md`: §2's `calculation` and `default` rows.
+- `tests/fixtures/pyxform-dynamic-default.json` (new, generated by pyxform).
+- `tests/Unit/Xlsform/XlsformDynamicDefaultTest.php` (new).
+- `tests/Feature/Xlsform/XlsformFormulaDefaultTest.php` (new).
+- `VERSION` (0.33.3) and `database/data/releases.json`.
+- The close-out's `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off) and this file.
+
+Shared artefacts taken: `docs/xlsform-interop-spec.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: `M273`. Nothing from the migration, ADR or decision namespaces.
+Prediction:
+- **Unit:** the port agrees with pyxform on every token stream and every verdict. `forExport()`/`fromImport()` are red first (class missing) and green after.
+- **Feature, red first and green after:**
+  - a formula default lands in `default` with `calculation` blank;
+  - a non-number constant formula becomes `concat(…)`;
+  - `Mon - Fri` becomes `concat('Mon - Fri')`;
+  - a Kobo `default: today()` imports as a formula;
+  - a literal date, a word and a choice stay literal;
+  - export → import → publish keeps each default's value and its Fixed or Formula kind;
+  - an old workbook's `calculation` still imports as a formula.
+- **Five mutants, each caught:**
+  - the formula written back to `calculation`;
+  - `isDynamic` always false;
+  - the date `-` exception dropped;
+  - the static-formula wrap dropped;
+  - the literal unwrap on import dropped.
+- **PHPStan 0, Pint clean, CI every job green with real step counts.**
+- **`git merge-tree` against every held branch:** conflicts only in the usual tracker files, `VERSION`/`releases.json`, and the spec's `default` row with #580.
+- **The one I most expect to be wrong: a Unicode or whitespace vector.** Python's `\d` and `\s` are Unicode-aware and PCRE's are not without `(*UCP)`. A no-break space or Arabic-Indic digits may lex differently until the port says so.
+
+## HELD — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory) — BUILT AND HELD: PR #670, CI 48448550349 every job green with real step counts, Boundary 48448550433
+
+**BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there. The user answered 2026-12-10: first at the next merge point, not alone now (never re-ask).**
+- **EXTENDED, ACTIVE AGAIN (2026-12-10, 20:58 PHT), by the user's answers in chat (never re-ask):**
+  - **The xmlseclibs fix goes INTO #670.** `R-b2549437` (filed by `M274`): `onelogin/php-saml` 4.3.2 → 4.6.0 and `robrichards/xmlseclibs` 3.1.5 → 4.0.2. A dry run on #670's lock moves those two packages and nothing else. The row is filed and closed on this branch, under the same heading `M274` used.
+  - **The merge point is TONIGHT, for the link realignment (`D236`):** #670 → #644 → #645, each after the one before has deployed and the site answers, then runbook §8.5 on the box. The user takes the census before and after.
+  - The other held PRs wait. They take version numbers above 0.30.1 when they take the trunk. When #672 takes the trunk, keep #670's closed `R-b2549437`.
+  - Files added to this claim: `composer.lock`, `tests/Support/Sso/FakeIdp.php` if xmlseclibs 4 needs it, and the close-out's `docs/feature-backlog.md`, `docs/pipeline.md` and `PROGRESS.md` (own block).
+- **CI:** run 48448550349 on `9fb72aa5`, every job green with real step counts: Static analysis 33 (Composer audit: *"No security vulnerability advisories found"*) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 48448550433 green, 5 steps. GitHub reads it MERGEABLE, CLEAN.
+  - Pest 7620 passed with 36436 assertions, the two warnings and one skip main carries. Both counts equal the trunk's (`M254`'s run 47307453505), so the bump changed no assertion count. E2E 924 passed and 84 skipped, the trunk's own count.
+- **Built:** exactly the claimed files.
+  - `composer.lock`: Carbon 3.13.0 → 3.15.2 and `symfony/polyfill-time` v1.42.0, newly locked. Compared package by package against main's lock, nothing else moved, and `content-hash` and every other top-level key are unchanged.
+  - `R-3ecd19f6` filed and closed after `R-c5493280`, beside the earlier audit rows. Ten lines clear of where held branches insert (after main's lines 16365 and 16388). `state.php --json` reads it as `R-3ecd19f6`, closed by `M272`, `minor`.
+  - The status bullet, the line (477 rows) and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved locally:**
+  - `composer audit --locked` clean after the one bump.
+  - PHPStan on the host, with `vendor/` matching the lock: 0 errors. Its result cache keys on `composer.lock`.
+  - Pest in the container, 3739 passed, with the two warnings main carries: Submissions, Analytics, Forms, Gamification, Entitlements, Notifications, WhatsNew, Webhooks, Audit, Sso, Releases and all of Unit.
+  - On the host: bare Pint, and `preflight --with-gates --with-pint` OK, including citation-liveness at its ceiling, 16.
+- **`git merge-tree` against all 29 held branches (#545–#669):** only `PROGRESS.md` and `docs/pipeline.md` conflict. `composer.lock` merges clean with #580, whose lock change is its `content-hash` line alone, and the backlog merges clean everywhere.
+- **How the prediction fared:** every line held.
+  - The audit was clean after the one bump. Unlike `M254`'s, no second batch was waiting behind the first.
+  - **The one I most expected to be wrong, a Pest case pinning a formatted date or `diffForHumans()`, was not wrong:** both minor releases landed with no failing case, locally or in CI.
+  - Not predicted: nothing.
 
 Taken 2026-12-10, in the session that built `M271`. It was found by #669's run 48444850208, whose Static analysis job is red at *Composer audit (SCA)* alone (step 23).
 The precedents are `M197`, `M212`, `M238` and `M254`: an advisory found on a run is filed and closed in its own increment, by a lock-only bump of the named package.
 Branch `m272-carbon-advisory`, cut from origin/main at `47e1abbf`, PR into main. It is held for the next merge point and merged **first** there: until the trunk carries it, every Meridian pull request's static job is red.
-**Whether it merges alone now, as #646 did on 2026-12-04, is the user's call.** It is asked in this session.
+**Whether it merges alone now, as #646 did on 2026-12-04, was the user's call. Answered 2026-12-10: first at the next merge point, not alone.**
 Session start: as `M271`'s (0 New, nothing reopened, no comments).
 Row, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2` and `R-c5493280` were:
 - `R-3ecd19f6`, *"nesbot/carbon 3.13.0 carries two advisories published 2026-12-10, so composer audit fails every Meridian CI run."*
@@ -58,7 +290,53 @@ Prediction:
 - `git merge-tree` against every held branch: conflicts only in `PROGRESS.md` and `docs/pipeline.md`, and in the backlog where both sides add.
 - **The one I most expect to be wrong:** a Pest case that pins a formatted date or a `diffForHumans()` string, because two minor releases of Carbon (3.14 and 3.15) land at once.
 
-## Status: ACTIVE CLAIM — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what)
+## HELD — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what) — BUILT AND HELD: PR #669, CI 48444850208 green but for the Carbon audit `M272` clears, Boundary 48444850111 green
+
+**BUILT AND HELD (2026-12-10): PR #669, cut from main at `47e1abbf`, after this claim; main unmoved since but for `M272`'s claim, `4bfa2fbf`. Held for the next merge point and merged last, after #668. 0.33.2.**
+- **CI:** run 48444850208 on `a44a1062`. Every job is green with real step counts except one: E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · BHW Connect 22 · Scope 5.
+  - Static analysis (32 steps) is red at **Composer audit alone**. Two `nesbot/carbon` advisories were reported at 2026-12-10T00:02Z, an hour before the run, and they fail every Meridian run until `M272` (#670) is on the trunk. This branch takes the trunk after #670 merges and runs again.
+  - Boundary 48444850111 green, 5 steps.
+  - Pest 7620 passed, with the two warnings and one skip main carries. E2E 925 passed and 86 skipped: one more pass than #668's run, the new desktop-only spec.
+- **Local gates:**
+  - Vitest in the container (`--pool=forks`) over `Pages/forms`, `components/builder` and `clipped-node-containment.test.ts`: 85 files, 1183 passed. `vue-tsc` clean.
+  - E2E (`docker compose --profile e2e run`): `builder-undo-redo.spec.ts` (desktop) passed. `builder-history.spec.ts` and `builder-axe.spec.ts` at every width: 79 passed, 4 skipped.
+  - Pest: `tests/Feature/Releases`, 24 passed.
+  - On the host: bare Pint, and `preflight --with-gates --with-pint` OK. citation-liveness-lint is at its ceiling, 16.
+  - PHPStan cannot move: nothing in `app/`, `database/` or `routes/` changed.
+  - Vitest's file-count warning (294 on disk against a baseline of 292) is the two new test files. The baseline is regenerated after a merge.
+- **Built:** every claimed file, plus two things beyond the list.
+  - `docs/feature-backlog.md`: 15 line citations re-pointed.
+    - The insertions in `useBuilderStore.ts` and `Builder.vue` moved them. Two landed on blank lines, and citation-liveness refused at 18 against its ceiling of 16.
+    - Each now points at the line holding its trunk text, checked line by line.
+  - Two rows filed, both during-testing:
+    - `R-76a65adb`: the vague undo labels.
+    - Two code-comment citations into the builder that are already wrong on the trunk, in `LogicRail.vue` and `FieldConfigRetentionTest.php`. `LogicRail.vue` is edited by four held branches, so it is not touched here.
+- **Red first:**
+  - Vitest: all four store cases failed on the missing properties, and the title test could not find its module. The layout test's two cases failed against the trunk's `Builder.vue`.
+  - E2E against the trunk's bundle failed at the description: "Edit Household size" expected, "Undo" received.
+- **Mutants: five, run seven times, all caught.** A scratchpad harness applied `scripts/mutate.php`'s rules: the token occurs once, the sha256 moves, and the file is restored by byte comparison. `mutate.php` itself runs Pest only.
+  - The notice set on every outcome, not only `'done'` (store).
+  - `undoLabel` read from the bottom of the stack (store).
+  - `historyTitle()` returning the action alone (unit).
+  - Undo without `aria-describedby`: caught by the layout test, and by the E2E at `toHaveAccessibleDescription`.
+  - The inner `:key` dropped: caught by the layout test, and by the E2E at the replaced-node poll.
+- **`git merge-tree` against all 28 held branches:** the code merges clean.
+  - `PROGRESS.md`, `docs/pipeline.md`, `VERSION` and `releases.json` conflict as usual. `VERSION` and `releases.json`: keep 0.33.2 on top.
+  - `decisions.md` conflicts with #652, #653, #662 and #666: keep `D241` above `D240`.
+  - One backlog line conflicts with #545 (m242), the `whenIdle()` citation: take #545's line, which names it by function.
+  - After `M272` (#670) is on the trunk, it conflicts only in `PROGRESS.md` and `docs/pipeline.md`.
+- **How the prediction fared:**
+  - **Right:**
+    - Vitest red first and green after, and the amended title pin green on its first run.
+    - The E2E red first and green after, and axe clean.
+    - Pint clean, and PHPStan could not move.
+    - The five mutants, each caught. Two were read by both the layout test and the E2E, so seven runs.
+  - **Right in place, wrong in cause.** The one I most expected to be wrong, the E2E's "same label twice", did fail first, but on timing, not the debounce.
+    - An undo shows its text at once, and its notice is written only after its save returns. So a one-shot read of whether the first node was replaced saw it still there.
+    - The spec now polls (`expect.poll`, 20 s).
+  - **Wrong, in the remedy verdict:** *"Playwright's `toHaveAccessibleDescription` agrees on both."* With no `aria-describedby`, Playwright reports a `title` equal to the name as the description ("Undo"), where Chromium's own tree reports none. The spec's "nothing to undo yet" check reads the absence of `aria-describedby` instead.
+  - **Wrong:** *"CI every job green."* Static analysis is red at the Composer audit, from advisories published an hour before the run. They are filed and closed by `M272`.
+  - **Not predicted:** the citation shift, and the 15 re-pointed lines with it.
 
 Taken 2026-12-10, from the plan the user approved in chat the same session (`~/.claude/plans/read-claude-md-run-preflight-temporal-rainbow-of-d3cb47f0-54db-40c3-a60e-6fb7c709d826.md`).
 Branch `m271-undo-redo-say-what`, cut from origin/main at `9059addc`, PR into main, held green for a merge point (`D137`) and merged last, after #668.

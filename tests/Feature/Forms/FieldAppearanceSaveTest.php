@@ -116,9 +116,12 @@ it('keeps an appearance the field already holds, and lets the author replace it'
     $url = "http://acme.meridian.test/forms/{$formId}/fields/{$row['id']}";
 
     // What an XLSForm import stores for `select_multiple` + `minimal`: the type map consumes `minimal` only on
-    // `select_one`, so here it stays in the column. Written raw so `updated_at`, the row's version, is untouched.
+    // `select_one`, so here it stays in the column. Written raw, past the builder's validation. M276: that write moves
+    // the row's `revision`, the builder's token, as any content write does, so the save below carries the token as it
+    // stands now, which is what a builder opened on the imported form would hold.
     enterTenant($tenant->id, $admin->id);
     DB::table('form_fields')->where('id', $row['id'])->update(['appearance' => 'minimal']);
+    $row['version'] = (string) DB::table('form_fields')->where('id', $row['id'])->value('revision');
 
     $kept = test()->actingAs($admin)->patchJson($url, appearanceSavePayload($row, 'minimal'))
         ->assertOk()

@@ -224,72 +224,6 @@ Prediction:
 - **`git merge-tree` against every held branch:** conflicts only in the usual tracker files, `VERSION`/`releases.json`, and the spec's `default` row with #580.
 - **The one I most expect to be wrong: a Unicode or whitespace vector.** Python's `\d` and `\s` are Unicode-aware and PCRE's are not without `(*UCP)`. A no-break space or Arabic-Indic digits may lex differently until the port says so.
 
-## HELD — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory) — BUILT AND HELD: PR #670, CI 48448550349 every job green with real step counts, Boundary 48448550433
-
-**BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there. The user answered 2026-12-10: first at the next merge point, not alone now (never re-ask).**
-- **EXTENDED, ACTIVE AGAIN (2026-12-10, 20:58 PHT), by the user's answers in chat (never re-ask):**
-  - **The xmlseclibs fix goes INTO #670.** `R-b2549437` (filed by `M274`): `onelogin/php-saml` 4.3.2 → 4.6.0 and `robrichards/xmlseclibs` 3.1.5 → 4.0.2. A dry run on #670's lock moves those two packages and nothing else. The row is filed and closed on this branch, under the same heading `M274` used.
-  - **The merge point is TONIGHT, for the link realignment (`D236`):** #670 → #644 → #645, each after the one before has deployed and the site answers, then runbook §8.5 on the box. The user takes the census before and after.
-  - The other held PRs wait. They take version numbers above 0.30.1 when they take the trunk. When #672 takes the trunk, keep #670's closed `R-b2549437`.
-  - Files added to this claim: `composer.lock`, `tests/Support/Sso/FakeIdp.php` if xmlseclibs 4 needs it, and the close-out's `docs/feature-backlog.md`, `docs/pipeline.md` and `PROGRESS.md` (own block).
-- **CI:** run 48448550349 on `9fb72aa5`, every job green with real step counts: Static analysis 33 (Composer audit: *"No security vulnerability advisories found"*) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
-  - Boundary 48448550433 green, 5 steps. GitHub reads it MERGEABLE, CLEAN.
-  - Pest 7620 passed with 36436 assertions, the two warnings and one skip main carries. Both counts equal the trunk's (`M254`'s run 47307453505), so the bump changed no assertion count. E2E 924 passed and 84 skipped, the trunk's own count.
-- **Built:** exactly the claimed files.
-  - `composer.lock`: Carbon 3.13.0 → 3.15.2 and `symfony/polyfill-time` v1.42.0, newly locked. Compared package by package against main's lock, nothing else moved, and `content-hash` and every other top-level key are unchanged.
-  - `R-3ecd19f6` filed and closed after `R-c5493280`, beside the earlier audit rows. Ten lines clear of where held branches insert (after main's lines 16365 and 16388). `state.php --json` reads it as `R-3ecd19f6`, closed by `M272`, `minor`.
-  - The status bullet, the line (477 rows) and the hand-off regenerated. No `VERSION` bump, no migration.
-- **Proved locally:**
-  - `composer audit --locked` clean after the one bump.
-  - PHPStan on the host, with `vendor/` matching the lock: 0 errors. Its result cache keys on `composer.lock`.
-  - Pest in the container, 3739 passed, with the two warnings main carries: Submissions, Analytics, Forms, Gamification, Entitlements, Notifications, WhatsNew, Webhooks, Audit, Sso, Releases and all of Unit.
-  - On the host: bare Pint, and `preflight --with-gates --with-pint` OK, including citation-liveness at its ceiling, 16.
-- **`git merge-tree` against all 29 held branches (#545–#669):** only `PROGRESS.md` and `docs/pipeline.md` conflict. `composer.lock` merges clean with #580, whose lock change is its `content-hash` line alone, and the backlog merges clean everywhere.
-- **How the prediction fared:** every line held.
-  - The audit was clean after the one bump. Unlike `M254`'s, no second batch was waiting behind the first.
-  - **The one I most expected to be wrong, a Pest case pinning a formatted date or `diffForHumans()`, was not wrong:** both minor releases landed with no failing case, locally or in CI.
-  - Not predicted: nothing.
-
-Taken 2026-12-10, in the session that built `M271`. It was found by #669's run 48444850208, whose Static analysis job is red at *Composer audit (SCA)* alone (step 23).
-The precedents are `M197`, `M212`, `M238` and `M254`: an advisory found on a run is filed and closed in its own increment, by a lock-only bump of the named package.
-Branch `m272-carbon-advisory`, cut from origin/main at `47e1abbf`, PR into main. It is held for the next merge point and merged **first** there: until the trunk carries it, every Meridian pull request's static job is red.
-**Whether it merges alone now, as #646 did on 2026-12-04, was the user's call. Answered 2026-12-10: first at the next merge point, not alone.**
-Session start: as `M271`'s (0 New, nothing reopened, no comments).
-Row, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2` and `R-c5493280` were:
-- `R-3ecd19f6`, *"nesbot/carbon 3.13.0 carries two advisories published 2026-12-10, so composer audit fails every Meridian CI run."*
-
-### Evidence verified
-- `composer.lock` on main holds `nesbot/carbon` 3.13.0.
-- Run 48444850208 (job 148805787588, step 23) names two advisories, both medium, both affecting every version up to 3.15.1, and both reported 2026-12-10T00:02Z:
-  - PKSA-f7y1-63y2-26n7 (CVE-2026-141398): `isoFormat()` and `translatedFormat()` take quadratic time in the length of the format string.
-  - PKSA-4m8w-st5d-6d84 (CVE-2026-140253): `CarbonInterval::fromString()` takes quadratic time in the number of parts.
-- The same step passed on #668's run 48331576722 the day before.
-- `composer audit --locked` on the host (Composer 2.8.12) reports these two and nothing else.
-
-### Premise verified
-- **It is not any branch's code.** Main's lock is the same, so the trunk's next run fails too, and so does every held PR's re-run.
-- **Reach:** no file under `app/`, `routes/`, `config/` or `database/` calls `isoFormat`, `translatedFormat` or `CarbonInterval`. Here the advisories are a red gate, not a known path from a request. The bump is still the fix, because the gate is what holds the merge.
-- A BHW-only pull request skips Meridian's audit, so jongsky25's merges are not blocked by it.
-- **Held branches:** of the 28, only m244 (#580) touches a Composer file.
-  - It adds `league/commonmark` to `composer.json` and changes only the lock's `content-hash` line.
-  - A lock-only bump leaves `content-hash` alone, so the two should merge clean. This is proved by `git merge-tree` before the PR.
-  - `m254`'s branch also differs, but it is merged (#646).
-- **`M254`'s lesson:** the audit names one batch at a time, so it is run again after the bump.
-
-### Remedy verdict
-**Works, measured by a dry run.** `composer update nesbot/carbon` moves Carbon 3.13.0 → 3.15.2, released 2026-12-02 and the first release outside the affected range. It also locks one new package that Carbon now requires, `symfony/polyfill-time` v1.42.0. Nothing else moves, and `composer.json` is unchanged. The lock's bytes, compared after the dry run, were untouched.
-
-Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off).
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
-Paired files taken: none.
-Namespaces spent: `M272`. Nothing from the migration, ADR or decision namespaces. There is no `VERSION` bump: nothing a tester sees changes (`M238`, `M254`).
-Prediction:
-- `composer audit` clean after the one bump.
-- PHPStan can move, because Larastan reads Carbon's types. I expect 0 on the host, with `vendor/` matching the lock.
-- Pest over the date-handling suites is green. CI is green on every job with real step counts, the audit passing.
-- `git merge-tree` against every held branch: conflicts only in `PROGRESS.md` and `docs/pipeline.md`, and in the backlog where both sides add.
-- **The one I most expect to be wrong:** a Pest case that pins a formatted date or a `diffForHumans()` string, because two minor releases of Carbon (3.14 and 3.15) land at once.
-
 ## HELD — `M271`, `R-7b52d58b`: Undo and Redo say what they will undo or redo — a hover tooltip ("Undo: Edit Age"), the label as each button's accessible description, and a polite "Undone: …" / "Redone: …" after each press (m271-undo-redo-say-what) — BUILT AND HELD: PR #669, CI 48444850208 green but for the Carbon audit `M272` clears, Boundary 48444850111 green
 
 **BUILT AND HELD (2026-12-10): PR #669, cut from main at `47e1abbf`, after this claim; main unmoved since but for `M272`'s claim, `4bfa2fbf`. Held for the next merge point and merged last, after #668. 0.33.2.**
@@ -1976,255 +1910,6 @@ Prediction:
 - Both new cases go red against their mutant: a backticked `D102` in the gate sentence, and the Board restored in `next.php`.
 - **The one I most expect to be wrong:** a pipeline-lint control or `NextSectionClassTest` that reads the gate block's exact wording, which nothing found by search but a regex over a prefix could still reach.
 
-## HELD — `M253`, `R-43038865` by `D236`: the portal at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` and iConnect Collection at `collection.iconnect.com.de` — the repository half: a shared sign-in pass that only `whoami` honours, the layout pinned by a test, the portal's redirect block generated from the route table, the BHW deploy's health URL taken from the box, a retiring service worker for the old address, ADR-0024 amended, and the runbook (m253-three-addresses) — BUILT AND HELD: PR #645, CI 45776980298 green but for Composer audit (an external advisory, cleared by `M254`)
-
-**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #645's merge `cc82cc0b` holds main at `89d6efca`; CI 47354170680 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47354163940 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
-
-Taken 2026-11-26, from the same approved plan as `M252` (Part 2).
-Branch `m253-three-addresses`, **stacked on #644** (cut from `m252-iconnect-rename` at `2d6bcd60`), PR into main, so its diff shows #644 until #644 merges. It is held green for the next merge point (`D137`) and merges straight after #644, in the same sitting as the box switch (the plan, Part 3).
-Row, filed by `M252` on #644's branch, tier `during-testing`:
-- `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."*
-
-### Evidence verified
-Measured at `2d6bcd60`.
-- **`iconnect.com.de/` is Collection's workspace itself, held.** Runbook §8.3: `CENTRAL_DOMAIN=com.de`, `domains` label `iconnect`, and the console at `com.de/admin` through the box's hosts file only.
-- **BHW sits under it at `/bhw-connect`, held.** §8.4's `ProxyPass` sits in Collection's own `*:443` vhost, with `basePath` from `NEXT_PUBLIC_BASE_PATH`.
-- **Collection's session cookie is host-only, held:** `SESSION_DOMAIN=null` (`config/session.php`; §8.2 step 3 "⛔ Keep it"; ADR-0009, ADR-0019, ADR-0012).
-- **`whoami` is reachable by a session alone, held.** It sits in `routes/api.php`'s Group A behind `auth` (the `web` guard), and BHW forwards `meridian-session` by name.
-
-### Premise verified
-- **Collection cannot live under a path** (`D46`), so it takes a host. A workspace host is exactly one label plus `CENTRAL_DOMAIN`: `SubdomainLabel` refuses a dot, and `PlatformHost::subdomainLabel()` reads one label. So `collection.iconnect.com.de` means `CENTRAL_DOMAIN=iconnect.com.de` with the label `collection`. The central host is then the portal's own host, and the console moves to `iconnect.com.de/admin`. That is box-only today (`com.de` is not ours), and it stays box-only: Apache serves `/admin` there to loopback alone.
-- **A middleware "before `auth`" cannot be relied on.** `auth` is in `bootstrap/app.php`'s priority list and is pulled ahead of every non-priority middleware written before it (`routes/tenant.php`'s own note). So the pass is a **second guard**, `auth:web,signin-pass`, on `whoami` alone, not a pre-auth middleware.
-- **The configuration judge is `M251`'s, held in #640, and is not on main.** This branch cannot edit it. Its three-name extension is filed as a row by this increment, for after #640 merges and the switch gives a real report to fixture (`M251`'s own method).
-- **ADR numbering:** held #625 adds ADR 0026, so a new ADR here would need a reservation in `state.php`, and that reservation breaks the moment #625 merges first (`state.php` refuses a recorded gap that no longer exists). So ADR-0024 is **amended in place**, as 0005 and 0023 were. `D236`'s "ADR 0027" line is corrected in this push.
-- **What jongsky25's app needs is his** (`D210`, the user's answer to `D236`'s third question). The message is drafted for the user to send, and none of it is a row in our line.
-- **Stacked on #644** because `R-43038865` and `config('app.analytics_url')` exist only on that branch, and the two merge in that order in one sitting.
-
-### Remedy verdict
-The plan's Part 2 works as prescribed, with two changes measured above:
-- the configuration judge part becomes a row for after the switch;
-- the new ADR becomes an amendment to ADR-0024.
-
-Files:
-- `config/session.php`, `config/auth.php`
-- new `app/Support/Auth/SignInPass.php`, `app/Http/Middleware/IssueSignInPass.php`, `app/Listeners/Auth/ForgetSignInPass.php` (or the provider's closure)
-- `app/Providers/AppServiceProvider.php`, `routes/api.php`, `routes/tenant.php`
-- new `app/Console/Commands/PortalRedirectsCommand.php`, new `public/sw-retire.js`
-- `.github/workflows/deploy.yml`, `.github/workflows/bhw-settings.yml`, `scripts/staging-headers-judge.php`, `scripts/feedback-pull.php` (its docblock), `deploy.ps1` (one comment)
-- `.env.example`
-- tests: new `SignInPassTest`, `CollectionLayoutTest`, `PortalRedirectsCommandTest`; `WhoamiTest`, `DeployWorkflowTest`, the headers judge's test
-- `docs/adr/0024-second-application-under-one-host.md`, `docs/deployment-infrastructure.md`, `docs/working-agreement.md`
-- `VERSION`, `database/data/releases.json`
-- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
-
-Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
-Paired files taken: `.github/workflows/deploy.yml` with `bhw-settings.yml` (the same BHW step, `DeployWorkflowTest` pins both).
-Namespaces spent: none. There is no migration (the pass is checked against the existing `sessions` table) and no new ADR (ADR-0024 is amended). `VERSION` becomes 0.30.1, the number it holds after #644, following `M235`'s precedent that a new address is the last number.
-Prediction:
-- Pest green with the new cases.
-- PHPStan on the host at 0.
-- `DeployWorkflowTest` reddens on the literal deploy-bhw call until it is updated with the health URL.
-- **The one I most expect to be wrong:** the second guard. Every `RequestGuard` resolves its user once per request, and the `rls_aware` provider reads `users` on its own connection, so the pass's user lookup may need that provider rather than `User::find()`.
-
-**BUILT AND HELD (2026-11-26): PR #645, stacked on #644 (cut from `m252-iconnect-rename` at `2d6bcd60`), held for the same merge point and merged straight after #644, in the sitting that runs the switch (runbook §8.5).**
-- **CI:** run 45776980298 on `04caa64e`. Every job is green with real step counts except one: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 45776977939 green (5).
-  - Static analysis (32 steps) is red at **Composer audit alone**: two `symfony/routing` advisories (CVE-2026-133746, CVE-2026-133754, affecting every version before 8.1.12) reached the advisory database between #644's run and this one. They fail every Meridian run from now on, the trunk's included, and none of it is this branch's code.
-  - Filed and taken as `M254`, which merges first at the merge point. Then this branch takes the trunk and re-runs.
-- **Built:**
-  - The sign-in pass (`SignInPass`, `IssueSignInPass`, the `signin-pass` guard on `whoami` alone, cleared at sign-out): `SignInPassTest`, 14 cases, 6 of 6 mutants caught.
-  - `CollectionLayoutTest`; `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught, one only after a case for a domain-bound route under a new name was added).
-  - `public/sw-retire.js`; BHW's health URL from the box's base path in both workflows (exercised in Windows PowerShell on four `.env` shapes, and caught as a mutant); the headers judge on `collection.`.
-  - ADR-0024 amended in place; runbook §8.5; the working agreement §8.
-  - Rows: `R-43038865` closed for its repository half. Filed: `R-e4a70045` (the switch), `R-ce9a5f2d` (the configuration judge for three names), `R-93e358f2` (the headers judge for the portal and Analytics).
-- **A design correction while building, recorded in §8.5:** the console stays on the portal's name through a **loopback-only** vhost (`127.0.0.1:443`). The first design would have redirected the console's own `/login` away from it.
-- **How the prediction fared:**
-  - **Right about the guard being the risk, wrong about why.** The `users` provider was right first time, because it is named in the guard's closure. What was wrong was the TEST: Laravel's client sends no cookie with a JSON request without `withCredentials()`, so every refusal case was vacuously green and only the positive case was red. A scratch probe of `userFrom()` found it.
-  - `DeployWorkflowTest` needed its new case rather than a changed one (the literal call still matches as a prefix), and Pest's `toContain()` read a message as a second needle until it was removed.
-  - PHPStan stayed at 0 on the host.
-
-### Follow-up claim (2026-12-01): runbook §8.5's Apache half rehearsed on the PC, on #645's branch
-
-Taken 2026-12-01, by the user's request ("rehearse runbook §8.5's Apache config on Laragon, ahead of the merge point"). This
-is the precondition row `R-e4a70045` names, *"Rehearse the Apache half on the PC's Laragon Apache first"*. It stays
-`M253`'s: the text it corrects exists only on #645's branch, so the corrections are commits on that branch after it takes the
-trunk (claim files only). The row stays open: the box has not switched.
-
-#### Evidence verified
-- **§8.5, held.** At `04caa64e`, step 4 lists the four vhosts as prose plus a few exact lines. The portal's routing is what
-  `php artisan portal:redirects` prints.
-- **Today's `*:443` vhost, held: the box's `conf\extra\meridian.conf`, all 65 lines.** The D216 session printed it in full,
-  at 2026-11-13 03:50, with SHA-256 `E96A66540C8DFF43…`. The `M251` probe measured the same hash on 2026-11-25
-  (`tests/fixtures/staging-config/measured.txt`, on #640's branch). So the text the rehearsal starts from is the box's own,
-  and no box step is needed.
-
-#### Premise verified
-- **Laragon's Apache 2.4.65 serves the user's other local sites on 80 and 443,** with `mod_php` and no proxy, md or fcgi
-  modules loaded. The rehearsal therefore runs Laragon's binaries under a box-shaped configuration of its own, in the
-  scratchpad. It touches none of Laragon's files, and stops Laragon's Apache only while it runs.
-- **The box runs 2.4.66.** The rehearsal runs 2.4.65.
-- **A hosts file cannot rehearse the split §8.5 depends on.** It gives one name one address. The design needs
-  `iconnect.com.de` to reach the public vhost from outside and the loopback vhost from the box. `curl --resolve` sends each
-  name to 127.0.0.1 or to the LAN address in turn, and leaves the PC's view of the real testing site alone.
-- **The PC must never contact Let's Encrypt for these names.** The rehearsal-only `MDCertificateAuthority` points at an
-  unreachable local URL. It lives in the rehearsal's `httpd.conf`, never in `meridian.conf`.
-- **BHW forwards only `meridian-session` to `whoami`,** so the pass cannot be rehearsed through BHW until jongsky25's change
-  (`D210`). It is rehearsed against `whoami` directly.
-- **The held PRs may add routes,** so the portal block rehearsed here comes from #645's route table. On the box it is
-  regenerated after the deploy, as §8.5 already says.
-- **A host `npm run build` fails,** because the root `node_modules` holds Linux binaries. The assets are built in the node
-  container at the same commit.
-- **A native PostgreSQL 18 holds 5432.** The rehearsal's database is a throwaway PostGIS container on 5433.
-
-#### Remedy verdict
-The row's remedy works, with two changes:
-- its "three names in the PC's hosts file" is replaced by `--resolve`, for the reason above;
-- the rehearsal writes §8.5's vhosts as exact text, which the merge-point session pastes. A PC copy differs from the box
-  copy by three path prefixes only, and a diff proves it.
-
-Files:
-- `docs/deployment-infrastructure.md` (§8.5);
-- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block);
-- `app/Support/Platform/PortalRedirects.php` and `tests/Feature/Platform/PortalRedirectsTest.php`, only if the run proves
-  the generated block wrong.
-- **Extended mid-build (2026-12-01), comment-only, before the files are opened for editing:**
-  - `app/Support/Platform/PortalRedirects.php`, `app/Console/Commands/PortalRedirectsCommand.php` and
-    `tests/Feature/Tenancy/CollectionLayoutTest.php` cite "runbook §8.3" for the section that is §8.5.
-  - `PortalRedirects`' note on `STAYS` reads as if the central callbacks were served on the portal. The
-    rehearsal measured that from outside they reach BHW (`R-64a5c6e2`, filed on #645's branch).
-  - No line of code changes.
-
-**DONE, STILL HELD WITH #645 (2026-12-01): §8.5 rehearsed on the PC's Apache, its text corrected on #645's branch at `e8dbeddf`.**
-- **CI:** run 46555413955 on `e8dbeddf`: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 46555409224 green (5). Static analysis (32 steps) is red at Composer audit alone: five Symfony advisories in `http-kernel`, `mailer` and `routing`, the batch `M254` (#646) clears when it merges first (run 45776980298 named only the two in `routing`). The rest of the job passed.
-- **Ran:** Laragon's httpd 2.4.65 under a box-shaped configuration in the scratchpad (`MDCertificateAuthority` at a dead
-  local address, `MDStoreDir` there).
-  - The app: this app at `04caa64e` in a detached worktree, with `CENTRAL_DOMAIN=iconnect.com.de`, the label
-    `collection` and DemoSeeder data. It ran behind two `php-cgi` processes on 9000/9001, with its assets built in the
-    node container at the same commit.
-  - The database: a throwaway PostGIS container on 5433.
-  - BHW: built with an empty base path, run as the box runs it (`.next/standalone`), on 3100.
-  - Probes: `curl --resolve` sent each name to 127.0.0.1 and to the LAN address. `mod_md`'s per-name decisions were
-    read at `LogLevel md:debug`.
-  - States measured:
-    - §8.5 as written;
-    - the corrected text;
-    - the state after step 3 as first written (a three-name `<MDomain>` over today's vhost alone);
-    - the corrected "alongside" state.
-- **The PC copy differed from the box text** by three path prefixes and the contact address only, which a script
-  checked line by line. The runbook's two blocks were then checked equal to the rehearsed text.
-- **Teardown:** Laragon's Apache restarted as it ran, and its three local sites answered. The container, the
-  worktree and Docker Desktop were stopped or removed, as found. Nothing touched the box, DNS or a hosts file.
-- **Filed:** `R-64a5c6e2`, `before-launch`, latent.
-- **The extension:** comment-only section numbers in three files, and the `STAYS` note.
-- **How the prediction fared:**
-  - **Right on all five named defects.** `Protocols` was missing; the portal had no `<Directory>` (`/sw.js` 403); the
-    loopback copy carried dead `/bhw-connect` lines; 127.0.0.1 lands on the loopback vhost for every name; the
-    central callbacks reach BHW.
-  - **Worse than predicted on the first.** `mod_md`'s own check for `iconnect.com.de` was satisfied by the loopback
-    copy, which carries the line, while Let's Encrypt would reach the public portal, which does not. So `mod_md`
-    would have attempted a validation bound to fail.
-  - **Wrong about which `mod_md` behaviour was the risk.** One `<MDomain>` over an IP-specific vhost and three
-    wildcard ones held: no 503, no complaint. The real `mod_md` defect was one I did not predict: the step order.
-    The `<MDomain>` change came a restart before the vhosts it needs (`AH10168`), so step 3's wait for `AH10059`
-    would never have ended. The fix is `D216`'s own pattern: the new names are certified alongside, and the old name
-    switches inside the window.
-  - **Unpredicted traps on the PC, recorded in memory:**
-    - Laragon's `openssl.exe` will not start from Git Bash.
-    - Git Bash's curl is Schannel and needs `--ssl-no-revoke` with a private CA.
-    - Apache loads OpenSSL 3.0.16 DLLs, where its build expects 3.5.1 (`AH01882`).
-    - The first `next build` stopped on a check inside the Next.js CLI, and the second completed.
-    - The worktree's BHW `node_modules` was too deep for `git worktree remove`.
-
-Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
-
-Prediction:
-- §8.5 as written lacks `Protocols http/1.1 acme-tls/1` on the new analytics, portal and loopback vhosts.
-- The portal vhost has no `<Directory>` grant, so `/sw.js` answers 403.
-- A loopback "copy of today's" carries dead `/bhw-connect` lines.
-- A connection to 127.0.0.1 for `collection.` lands on the loopback vhost.
-- The central callbacks `/auth/google/*` and `/oauth/*` reach BHW from outside.
-- **The one I most expect to be wrong:** how `mod_md` treats one `<MDomain>` spread across an IP-specific vhost and three
-  wildcard ones, while it has no certificate yet.
-
-## HELD — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename) — BUILT AND HELD: PR #644, CI 45772526551 every job green with real step counts
-
-**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #644's merge `bbec5ca0` holds main at `89d6efca`; CI 47353667010 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47353661361 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
-
-Taken 2026-11-26, from the plan the user approved in chat the same day (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`).
-Branch `m252-iconnect-rename`, cut from origin/main at `6de682a8`, PR into main, held green for the next merge point (`D137`) and merged after #640.
-Row, filed by this increment on its branch, tier `during-testing`:
-- `R-54516e0c`, *"The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection."*
-
-**Forward queue, which is part of this claim:** `M253`, `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."* It covers the portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`, and the sign-in pass (`D236`), plus ADR 0027. Its branch is cut from origin/main once this PR is held, and it merges straight after this one, in the same sitting as the box switch. The box steps and the message to jongsky25 are in the plan, Parts 3 and 4.
-
-### Evidence verified
-Measured at `6de682a8`.
-- **The display name has one partial source.** `APP_NAME=Meridian` (`.env.example`) reaches:
-  - the three Blade `<title>`s (`app.blade.php`, `public-runtime.blade.php`, `partials/maintenance-page.blade.php`);
-  - email's brand through `BrandPalette::product()`;
-  - the Welcome page's `appName` (`PlatformLandingController`);
-  - the authenticator-app issuer, and the Inertia title through `VITE_APP_NAME` (`resources/js/app.ts`).
-  The shared page data (`HandleInertiaRequests`) carries `app.version` and no name.
-- **19 hard-coded Vue/TS sites, held:**
-  - the shell wordmarks: `TopNav`, `AdminLayout`, `AuthLayout` ×2, the `AppLayout` footer;
-  - `Welcome`'s version line;
-  - `Settings/Index` ×2 and `admin/Settings` ×2;
-  - `MaintenanceCard`, `Templates` ×2 and `LibraryPicker`;
-  - `WhatsNewModal` and `whats-new/Index`;
-  - `integrationsClient`, and `mapping-model` ×2.
-- **6 hard-coded PHP strings, held:** `WelcomeNotification` ×2, `PlatformSettings` (the default maintenance message), `TabularDestinationDirectory`, `ConnectionPresenter`, and `GoogleSheetsDirectory` (the fallback Drive title).
-- **The links to BHW, held:** `AppLayout.vue`'s footer link and `AccountMenu.vue`'s `BHW_CONNECT_HREF` plus its label.
-
-### Premise verified
-- **Renaming is not one setting, and that is the sentence most likely to be wrong in a reader's head.** `APP_NAME` also names three things:
-  - the session cookie (`config/session.php`, `Str::slug(APP_NAME).'-session'`);
-  - the cache prefix (`config/cache.php`);
-  - the Redis prefix (`config/database.php`).
-  None is pinned in `.env.example`. BHW forwards the cookie **by that name**, as `MERIDIAN_SESSION_COOKIE = "meridian-session"` in `apps/bhw-connect/lib/db/meridian-identity-cookie.ts`. So changing `APP_NAME` alone would sign everyone out, break BHW's admin sign-in, and orphan every cache key, `queue:restart`'s signal included.
-- **The identifiers named `meridian` stay.** IndexedDB `meridian-offline` holds unsent answers on testers' devices. The `meridian:*` storage keys, `X-Meridian-Challenge`, the `#meridian` XLSForm markers in exported workbooks, the `_meridian-*` DNS records, the database roles and `C:\meridian\…` are each read back by something already deployed or already in a user's hands.
-- **`apps/bhw-connect/` is jongsky25's** (`.github/CODEOWNERS`), and `D236` gives his app's own name to him. This PR changes only the text of Meridian's two links to his app.
-- **The box's `.env` is not in the repository.** `deploy.ps1` copies it into the build stage, and `VITE_APP_NAME` is compiled in. So the title must come from the shared page data, and then the box's `APP_NAME` edit at the sitting needs no rebuild.
-
-### Remedy verdict
-No row prescribed a fix, because the row is new. `D236`'s answers prescribe three things: the name, an "iC" icon, and "iConnect" alone in the phone-size top bar.
-- **Measured:** `TopNav.vue`'s own note says the wordmark has about 31 px to spare at 375 px, and "iConnect Collection" is eleven characters longer than "Meridian". The short name below the phone breakpoint is therefore required, not cosmetic.
-- **Works:** pinning the three names as literal defaults in `config/` keeps them independent of `APP_NAME`, whatever the box's `.env` says.
-
-Files:
-- `config/session.php`, `config/cache.php`, `config/database.php`, `config/app.php`, `config/scramble.php`, `.env.example`
-- `app/Http/Middleware/HandleInertiaRequests.php`, `resources/js/app.ts`, one new composable
-- the 14 Vue/TS files and 5 PHP files above
-- `openapi.json`, `public/icons/*`, `public/favicon.ico`, one new icon generator under `scripts/`
-- the tests that assert the name
-- `VERSION`, `database/data/releases.json`
-- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
-
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `openapi.json`, `PROGRESS.md` (own block), `tests/e2e/whats-new.spec.ts`.
-Paired files taken: `openapi.json` with `config/scramble.php`, re-exported together.
-Namespaces spent: nothing from either namespace. `D236` is recorded with this claim. `VERSION` becomes 0.30.0, the number it holds once the held chain's 0.29.0 is merged.
-Prediction:
-- Pest, Vitest and Contract are green once the listed tests are updated.
-- PHPStan does not move, because only strings and config defaults change in `app/`.
-- **The one I most expect to be wrong:** a test the inventory missed that asserts "Meridian", most likely an e2e spec or a `truncation-title` case on the longer wordmark at 375 px.
-
-**BUILT AND HELD (2026-11-26): PR #644, cut from `origin/main` at `6de682a8`, held for the next merge point and merged after #640, with #645 (`M253`) straight after it.**
-- **CI:** run 45772526551 on `2d6bcd60`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45777017005 green (5).
-  - The first run, 45765805430, was red on Frontend alone. Two Vitest files the local run had not covered failed. `letter-spacing-tokens.test.ts`'s allow-list only shrinks, and the first build had changed the wordmarks' letting. `MaintenanceCard.test.ts`'s Inertia mock had no `usePage`. Fixed in `2d6bcd60`. The whole suite was then green locally: 292 of 292 files, 4,654 tests.
-- **Built:**
-  - The cookie and both cache prefixes are literals now (`ProductNameTest`, 3 of 3 mutants caught).
-  - The name is `config('app.name')` and `app.short_name`, shared with every page and read through `useAppName()`. The tab title is read from the props, not `VITE_APP_NAME`. 19 Vue/TS and 6 PHP strings read it.
-  - The icon is drawn by `scripts/generate-app-icons.php`. The links to BHW read "iConnect Analytics", pointed by `ANALYTICS_URL`.
-- **Measured in a browser** at 375, 481, 768, 1025 and 1280 px:
-  - The full name needs 177–183 px, so "iConnect" shows up to the 1024 px band. On phones the bar's gap is halved and the wordmark is one step smaller.
-  - The search field now takes the squeeze (`flex-basis: 0`); at 481 px the name used to get only 56 px. The old uppercase MERIDIAN needed 94 px on a phone and was cut off there too.
-  - E2E `whats-new` and `search-nav` at three widths: 28 passed, 2 skipped (desktop-only by design).
-- **How the prediction fared:**
-  - The test it named was right in kind: `truncation-title` did need its wordmark entry, which was removed, not changed, because the wordmark now carries a `title`.
-  - But the miss was elsewhere: two Vitest files the inventory could not see, because neither asserts the name. Each reacts to an edit made for the rename.
-  - PHPStan: 0 on the host (the container's 54 are `M193`'s known phantoms).
-  - Pest, Contract and E2E were green on the first run, as predicted.
-
 ## HELD — `M251`, `R-e6e340c0`, `R-a3918bf4` and `R-5e9f620f`: what this repository says about the testing box is checked against the box — a read-only probe of its Apache configuration and a judge that rules on the probe's output, the port-80 site sends `X-Robots-Tag` too, and the runbook stops saying what the off-repo checklist contains (m251-testing-box-config) — BUILT AND HELD: PR #640, CI 45525334810 every job green with real step counts
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #640's merge `dcc2a06a` holds main at `89d6efca`; CI 47353171968 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47353167359 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
@@ -3155,6 +2840,340 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
 
 ---
+
+## RELEASED — `M253`, `R-43038865` by `D236`: the portal at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` and iConnect Collection at `collection.iconnect.com.de` — the repository half: a shared sign-in pass that only `whoami` honours, the layout pinned by a test, the portal's redirect block generated from the route table, the BHW deploy's health URL taken from the box, a retiring service worker for the old address, ADR-0024 amended, and the runbook (m253-three-addresses) (merged as PR #645, `e31d0f15`, third of three at the merge point of 2026-12-10/11 on the user's word, after merging the trunk into its branch at `1693836e`; every required check green with real step counts on its run 48616807494; the box switched the same sitting)
+
+**RELEASED AT THE MERGE POINT OF 2026-12-10/11, THIRD OF THREE, AND THE BOX SWITCHED (runbook §8.5; `R-e4a70045` closed, its close records each step).**
+- **Folded in by the user's answers.** #644's merge left main's audit red (Guzzle 7.15.2), so its deploy was skipped and one deploy was to carry both. `76bc2526`: Guzzle 7.17.5 and Laravel 13.46.0, with two Laravel advisories Packagist misrecords ignored by id (PKSA-4hy6-m98j-dz9f, PKSA-8qx3-n5y5-vvnd; their removal is filed). `fd328518`: phpseclib 3.0.59, for three advisories that reached the database during the run.
+- **The E2E job hung, and why.** Run 48582066007 on `fd328518` failed `builder-settings-refresh.spec.ts:188` twice at desktop, then sat two hours after its last test until it was cancelled. Laravel 13.46.0 (#62747) starts `PHP_CLI_SERVER_WORKERS` workers in `artisan serve` whenever pcntl and posix load, as in CI, and they outlived the server. Main's nightly run on the old Laravel passed the same spec, and so did a local desktop run. `55c04dc5` gives the E2E server one process again and files the save-beside-refresh race it exposed. Run 48616807494 on `55c04dc5`: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, Boundary 48616801749 green (5). Merged with an explicit body; no surgery marker.
+- **One deploy carried #644 and #645.** Trunk run 48624801426, every job green with real step counts. Deploy 48631776122 backed up `deploy-20261210-194842.dump` (1,192,313 B), counted 71 tables / 54,706 rows, had nothing to migrate and held; `releases` 2 added (newest 0.30.1); BHW's step skipped, since no BHW path changed. `/up` answered 200.
+- **The switch, 2026-12-11.** Step 4a built BHW's release with an empty base path; its first `npm ci` failed `EBUSY` on `esbuild.exe`, most likely Defender scanning the new file, since nothing held the folder afterwards, and the retry built. Step 4b's window ran 12:39:17–12:39:42 PHT. Step 6 passed from the PC, step 7 on the box and the PC.
+- **The merge point's census.** The user's census before, 2026-12-10 13:29:31 UTC, read 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74 (tenants · users · forms · form_versions · submissions · attachments · feedback_reports · notifications); the census after, 2026-12-11 05:15:56 UTC, after the box switch, read the same, so no row was lost.
+- **How the follow-up's prediction fared (the rehearsal):** the rehearsed configuration ran on the box as written: the dry run and the window's `httpd -t` passed, all three names answered, and the redirects went where the rehearsal sent them. Not predicted: the BHW build's `EBUSY`, which is the box's antivirus, not the configuration.
+- **Still with others:** signing in on `collection.` and then opening Analytics' admin waits on jongsky25's change to read the pass (`D210`). The tester notice is approved; the user sends it.
+- **Gate baselines** regenerated from the trunk's run 48624801426: Pest 7,678 cases (58 more, from #644 and #645), E2E 924 passed.
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #645's merge `cc82cc0b` holds main at `89d6efca`; CI 47354170680 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47354163940 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
+Taken 2026-11-26, from the same approved plan as `M252` (Part 2).
+Branch `m253-three-addresses`, **stacked on #644** (cut from `m252-iconnect-rename` at `2d6bcd60`), PR into main, so its diff shows #644 until #644 merges. It is held green for the next merge point (`D137`) and merges straight after #644, in the same sitting as the box switch (the plan, Part 3).
+Row, filed by `M252` on #644's branch, tier `during-testing`:
+- `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."*
+
+### Evidence verified
+Measured at `2d6bcd60`.
+- **`iconnect.com.de/` is Collection's workspace itself, held.** Runbook §8.3: `CENTRAL_DOMAIN=com.de`, `domains` label `iconnect`, and the console at `com.de/admin` through the box's hosts file only.
+- **BHW sits under it at `/bhw-connect`, held.** §8.4's `ProxyPass` sits in Collection's own `*:443` vhost, with `basePath` from `NEXT_PUBLIC_BASE_PATH`.
+- **Collection's session cookie is host-only, held:** `SESSION_DOMAIN=null` (`config/session.php`; §8.2 step 3 "⛔ Keep it"; ADR-0009, ADR-0019, ADR-0012).
+- **`whoami` is reachable by a session alone, held.** It sits in `routes/api.php`'s Group A behind `auth` (the `web` guard), and BHW forwards `meridian-session` by name.
+
+### Premise verified
+- **Collection cannot live under a path** (`D46`), so it takes a host. A workspace host is exactly one label plus `CENTRAL_DOMAIN`: `SubdomainLabel` refuses a dot, and `PlatformHost::subdomainLabel()` reads one label. So `collection.iconnect.com.de` means `CENTRAL_DOMAIN=iconnect.com.de` with the label `collection`. The central host is then the portal's own host, and the console moves to `iconnect.com.de/admin`. That is box-only today (`com.de` is not ours), and it stays box-only: Apache serves `/admin` there to loopback alone.
+- **A middleware "before `auth`" cannot be relied on.** `auth` is in `bootstrap/app.php`'s priority list and is pulled ahead of every non-priority middleware written before it (`routes/tenant.php`'s own note). So the pass is a **second guard**, `auth:web,signin-pass`, on `whoami` alone, not a pre-auth middleware.
+- **The configuration judge is `M251`'s, held in #640, and is not on main.** This branch cannot edit it. Its three-name extension is filed as a row by this increment, for after #640 merges and the switch gives a real report to fixture (`M251`'s own method).
+- **ADR numbering:** held #625 adds ADR 0026, so a new ADR here would need a reservation in `state.php`, and that reservation breaks the moment #625 merges first (`state.php` refuses a recorded gap that no longer exists). So ADR-0024 is **amended in place**, as 0005 and 0023 were. `D236`'s "ADR 0027" line is corrected in this push.
+- **What jongsky25's app needs is his** (`D210`, the user's answer to `D236`'s third question). The message is drafted for the user to send, and none of it is a row in our line.
+- **Stacked on #644** because `R-43038865` and `config('app.analytics_url')` exist only on that branch, and the two merge in that order in one sitting.
+
+### Remedy verdict
+The plan's Part 2 works as prescribed, with two changes measured above:
+- the configuration judge part becomes a row for after the switch;
+- the new ADR becomes an amendment to ADR-0024.
+
+Files:
+- `config/session.php`, `config/auth.php`
+- new `app/Support/Auth/SignInPass.php`, `app/Http/Middleware/IssueSignInPass.php`, `app/Listeners/Auth/ForgetSignInPass.php` (or the provider's closure)
+- `app/Providers/AppServiceProvider.php`, `routes/api.php`, `routes/tenant.php`
+- new `app/Console/Commands/PortalRedirectsCommand.php`, new `public/sw-retire.js`
+- `.github/workflows/deploy.yml`, `.github/workflows/bhw-settings.yml`, `scripts/staging-headers-judge.php`, `scripts/feedback-pull.php` (its docblock), `deploy.ps1` (one comment)
+- `.env.example`
+- tests: new `SignInPassTest`, `CollectionLayoutTest`, `PortalRedirectsCommandTest`; `WhoamiTest`, `DeployWorkflowTest`, the headers judge's test
+- `docs/adr/0024-second-application-under-one-host.md`, `docs/deployment-infrastructure.md`, `docs/working-agreement.md`
+- `VERSION`, `database/data/releases.json`
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: `.github/workflows/deploy.yml` with `bhw-settings.yml` (the same BHW step, `DeployWorkflowTest` pins both).
+Namespaces spent: none. There is no migration (the pass is checked against the existing `sessions` table) and no new ADR (ADR-0024 is amended). `VERSION` becomes 0.30.1, the number it holds after #644, following `M235`'s precedent that a new address is the last number.
+Prediction:
+- Pest green with the new cases.
+- PHPStan on the host at 0.
+- `DeployWorkflowTest` reddens on the literal deploy-bhw call until it is updated with the health URL.
+- **The one I most expect to be wrong:** the second guard. Every `RequestGuard` resolves its user once per request, and the `rls_aware` provider reads `users` on its own connection, so the pass's user lookup may need that provider rather than `User::find()`.
+
+**BUILT AND HELD (2026-11-26): PR #645, stacked on #644 (cut from `m252-iconnect-rename` at `2d6bcd60`), held for the same merge point and merged straight after #644, in the sitting that runs the switch (runbook §8.5).**
+- **CI:** run 45776980298 on `04caa64e`. Every job is green with real step counts except one: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 45776977939 green (5).
+  - Static analysis (32 steps) is red at **Composer audit alone**: two `symfony/routing` advisories (CVE-2026-133746, CVE-2026-133754, affecting every version before 8.1.12) reached the advisory database between #644's run and this one. They fail every Meridian run from now on, the trunk's included, and none of it is this branch's code.
+  - Filed and taken as `M254`, which merges first at the merge point. Then this branch takes the trunk and re-runs.
+- **Built:**
+  - The sign-in pass (`SignInPass`, `IssueSignInPass`, the `signin-pass` guard on `whoami` alone, cleared at sign-out): `SignInPassTest`, 14 cases, 6 of 6 mutants caught.
+  - `CollectionLayoutTest`; `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught, one only after a case for a domain-bound route under a new name was added).
+  - `public/sw-retire.js`; BHW's health URL from the box's base path in both workflows (exercised in Windows PowerShell on four `.env` shapes, and caught as a mutant); the headers judge on `collection.`.
+  - ADR-0024 amended in place; runbook §8.5; the working agreement §8.
+  - Rows: `R-43038865` closed for its repository half. Filed: `R-e4a70045` (the switch), `R-ce9a5f2d` (the configuration judge for three names), `R-93e358f2` (the headers judge for the portal and Analytics).
+- **A design correction while building, recorded in §8.5:** the console stays on the portal's name through a **loopback-only** vhost (`127.0.0.1:443`). The first design would have redirected the console's own `/login` away from it.
+- **How the prediction fared:**
+  - **Right about the guard being the risk, wrong about why.** The `users` provider was right first time, because it is named in the guard's closure. What was wrong was the TEST: Laravel's client sends no cookie with a JSON request without `withCredentials()`, so every refusal case was vacuously green and only the positive case was red. A scratch probe of `userFrom()` found it.
+  - `DeployWorkflowTest` needed its new case rather than a changed one (the literal call still matches as a prefix), and Pest's `toContain()` read a message as a second needle until it was removed.
+  - PHPStan stayed at 0 on the host.
+
+### Follow-up claim (2026-12-01): runbook §8.5's Apache half rehearsed on the PC, on #645's branch
+
+Taken 2026-12-01, by the user's request ("rehearse runbook §8.5's Apache config on Laragon, ahead of the merge point"). This
+is the precondition row `R-e4a70045` names, *"Rehearse the Apache half on the PC's Laragon Apache first"*. It stays
+`M253`'s: the text it corrects exists only on #645's branch, so the corrections are commits on that branch after it takes the
+trunk (claim files only). The row stays open: the box has not switched.
+
+#### Evidence verified
+- **§8.5, held.** At `04caa64e`, step 4 lists the four vhosts as prose plus a few exact lines. The portal's routing is what
+  `php artisan portal:redirects` prints.
+- **Today's `*:443` vhost, held: the box's `conf\extra\meridian.conf`, all 65 lines.** The D216 session printed it in full,
+  at 2026-11-13 03:50, with SHA-256 `E96A66540C8DFF43…`. The `M251` probe measured the same hash on 2026-11-25
+  (`tests/fixtures/staging-config/measured.txt`, on #640's branch). So the text the rehearsal starts from is the box's own,
+  and no box step is needed.
+
+#### Premise verified
+- **Laragon's Apache 2.4.65 serves the user's other local sites on 80 and 443,** with `mod_php` and no proxy, md or fcgi
+  modules loaded. The rehearsal therefore runs Laragon's binaries under a box-shaped configuration of its own, in the
+  scratchpad. It touches none of Laragon's files, and stops Laragon's Apache only while it runs.
+- **The box runs 2.4.66.** The rehearsal runs 2.4.65.
+- **A hosts file cannot rehearse the split §8.5 depends on.** It gives one name one address. The design needs
+  `iconnect.com.de` to reach the public vhost from outside and the loopback vhost from the box. `curl --resolve` sends each
+  name to 127.0.0.1 or to the LAN address in turn, and leaves the PC's view of the real testing site alone.
+- **The PC must never contact Let's Encrypt for these names.** The rehearsal-only `MDCertificateAuthority` points at an
+  unreachable local URL. It lives in the rehearsal's `httpd.conf`, never in `meridian.conf`.
+- **BHW forwards only `meridian-session` to `whoami`,** so the pass cannot be rehearsed through BHW until jongsky25's change
+  (`D210`). It is rehearsed against `whoami` directly.
+- **The held PRs may add routes,** so the portal block rehearsed here comes from #645's route table. On the box it is
+  regenerated after the deploy, as §8.5 already says.
+- **A host `npm run build` fails,** because the root `node_modules` holds Linux binaries. The assets are built in the node
+  container at the same commit.
+- **A native PostgreSQL 18 holds 5432.** The rehearsal's database is a throwaway PostGIS container on 5433.
+
+#### Remedy verdict
+The row's remedy works, with two changes:
+- its "three names in the PC's hosts file" is replaced by `--resolve`, for the reason above;
+- the rehearsal writes §8.5's vhosts as exact text, which the merge-point session pastes. A PC copy differs from the box
+  copy by three path prefixes only, and a diff proves it.
+
+Files:
+- `docs/deployment-infrastructure.md` (§8.5);
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block);
+- `app/Support/Platform/PortalRedirects.php` and `tests/Feature/Platform/PortalRedirectsTest.php`, only if the run proves
+  the generated block wrong.
+- **Extended mid-build (2026-12-01), comment-only, before the files are opened for editing:**
+  - `app/Support/Platform/PortalRedirects.php`, `app/Console/Commands/PortalRedirectsCommand.php` and
+    `tests/Feature/Tenancy/CollectionLayoutTest.php` cite "runbook §8.3" for the section that is §8.5.
+  - `PortalRedirects`' note on `STAYS` reads as if the central callbacks were served on the portal. The
+    rehearsal measured that from outside they reach BHW (`R-64a5c6e2`, filed on #645's branch).
+  - No line of code changes.
+
+**DONE, STILL HELD WITH #645 (2026-12-01): §8.5 rehearsed on the PC's Apache, its text corrected on #645's branch at `e8dbeddf`.**
+- **CI:** run 46555413955 on `e8dbeddf`: BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 46555409224 green (5). Static analysis (32 steps) is red at Composer audit alone: five Symfony advisories in `http-kernel`, `mailer` and `routing`, the batch `M254` (#646) clears when it merges first (run 45776980298 named only the two in `routing`). The rest of the job passed.
+- **Ran:** Laragon's httpd 2.4.65 under a box-shaped configuration in the scratchpad (`MDCertificateAuthority` at a dead
+  local address, `MDStoreDir` there).
+  - The app: this app at `04caa64e` in a detached worktree, with `CENTRAL_DOMAIN=iconnect.com.de`, the label
+    `collection` and DemoSeeder data. It ran behind two `php-cgi` processes on 9000/9001, with its assets built in the
+    node container at the same commit.
+  - The database: a throwaway PostGIS container on 5433.
+  - BHW: built with an empty base path, run as the box runs it (`.next/standalone`), on 3100.
+  - Probes: `curl --resolve` sent each name to 127.0.0.1 and to the LAN address. `mod_md`'s per-name decisions were
+    read at `LogLevel md:debug`.
+  - States measured:
+    - §8.5 as written;
+    - the corrected text;
+    - the state after step 3 as first written (a three-name `<MDomain>` over today's vhost alone);
+    - the corrected "alongside" state.
+- **The PC copy differed from the box text** by three path prefixes and the contact address only, which a script
+  checked line by line. The runbook's two blocks were then checked equal to the rehearsed text.
+- **Teardown:** Laragon's Apache restarted as it ran, and its three local sites answered. The container, the
+  worktree and Docker Desktop were stopped or removed, as found. Nothing touched the box, DNS or a hosts file.
+- **Filed:** `R-64a5c6e2`, `before-launch`, latent.
+- **The extension:** comment-only section numbers in three files, and the `STAYS` note.
+- **How the prediction fared:**
+  - **Right on all five named defects.** `Protocols` was missing; the portal had no `<Directory>` (`/sw.js` 403); the
+    loopback copy carried dead `/bhw-connect` lines; 127.0.0.1 lands on the loopback vhost for every name; the
+    central callbacks reach BHW.
+  - **Worse than predicted on the first.** `mod_md`'s own check for `iconnect.com.de` was satisfied by the loopback
+    copy, which carries the line, while Let's Encrypt would reach the public portal, which does not. So `mod_md`
+    would have attempted a validation bound to fail.
+  - **Wrong about which `mod_md` behaviour was the risk.** One `<MDomain>` over an IP-specific vhost and three
+    wildcard ones held: no 503, no complaint. The real `mod_md` defect was one I did not predict: the step order.
+    The `<MDomain>` change came a restart before the vhosts it needs (`AH10168`), so step 3's wait for `AH10059`
+    would never have ended. The fix is `D216`'s own pattern: the new names are certified alongside, and the old name
+    switches inside the window.
+  - **Unpredicted traps on the PC, recorded in memory:**
+    - Laragon's `openssl.exe` will not start from Git Bash.
+    - Git Bash's curl is Schannel and needs `--ssl-no-revoke` with a private CA.
+    - Apache loads OpenSSL 3.0.16 DLLs, where its build expects 3.5.1 (`AH01882`).
+    - The first `next build` stopped on a check inside the Next.js CLI, and the second completed.
+    - The worktree's BHW `node_modules` was too deep for `git worktree remove`.
+
+Shared artefacts taken: `docs/**` as listed, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. There is no `VERSION` bump: nothing a tester sees changes.
+
+Prediction:
+- §8.5 as written lacks `Protocols http/1.1 acme-tls/1` on the new analytics, portal and loopback vhosts.
+- The portal vhost has no `<Directory>` grant, so `/sw.js` answers 403.
+- A loopback "copy of today's" carries dead `/bhw-connect` lines.
+- A connection to 127.0.0.1 for `collection.` lands on the loopback vhost.
+- The central callbacks `/auth/google/*` and `/oauth/*` reach BHW from outside.
+- **The one I most expect to be wrong:** how `mod_md` treats one `<MDomain>` spread across an IP-specific vhost and three
+  wildcard ones, while it has no certificate yet.
+
+## RELEASED — `M252`, `R-54516e0c` by `D236`: Meridian is called iConnect Collection everywhere a person sees it, with an "iC" icon and "iConnect" alone in the phone-size top bar; its two links to BHW Connect read "iConnect Analytics"; the names its session cookie and caches are built from stay exactly as they are (m252-iconnect-rename) (merged as PR #644, `164964e5`, second of three at the merge point of 2026-12-10/11 on the user's word, after merging the trunk into its branch at `19143fed`; every required check green with real step counts on its run 48559437626; live with #645's deploy)
+
+**RELEASED AT THE MERGE POINT OF 2026-12-10/11, SECOND OF THREE.** Run 48559437626 on `19143fed`: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5; Boundary 48559430502 green. Only tracker files conflicted when it took the trunk.
+- **Not live at once.** Its trunk run 48569070428 failed at Composer audit alone (Guzzle 7.15.2, five advisories new that evening), so deploy 48576512803 was skipped. By the user's answer the fix went into #645, and #645's deploy 48631776122 carried both. `M253`'s record holds that deploy.
+- **The merge point's census.** The user's census before, 2026-12-10 13:29:31 UTC, read 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74 (tenants · users · forms · form_versions · submissions · attachments · feedback_reports · notifications); the census after, 2026-12-11 05:15:56 UTC, after the box switch, read the same, so no row was lost.
+
+**Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #644's merge `bbec5ca0` holds main at `89d6efca`; CI 47353667010 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47353661361 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
+
+Taken 2026-11-26, from the plan the user approved in chat the same day (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`).
+Branch `m252-iconnect-rename`, cut from origin/main at `6de682a8`, PR into main, held green for the next merge point (`D137`) and merged after #640.
+Row, filed by this increment on its branch, tier `during-testing`:
+- `R-54516e0c`, *"The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection."*
+
+**Forward queue, which is part of this claim:** `M253`, `R-43038865`, *"Collection, Analytics and the portal still share one address, though the user gave each its own."* It covers the portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`, and the sign-in pass (`D236`), plus ADR 0027. Its branch is cut from origin/main once this PR is held, and it merges straight after this one, in the same sitting as the box switch. The box steps and the message to jongsky25 are in the plan, Parts 3 and 4.
+
+### Evidence verified
+Measured at `6de682a8`.
+- **The display name has one partial source.** `APP_NAME=Meridian` (`.env.example`) reaches:
+  - the three Blade `<title>`s (`app.blade.php`, `public-runtime.blade.php`, `partials/maintenance-page.blade.php`);
+  - email's brand through `BrandPalette::product()`;
+  - the Welcome page's `appName` (`PlatformLandingController`);
+  - the authenticator-app issuer, and the Inertia title through `VITE_APP_NAME` (`resources/js/app.ts`).
+  The shared page data (`HandleInertiaRequests`) carries `app.version` and no name.
+- **19 hard-coded Vue/TS sites, held:**
+  - the shell wordmarks: `TopNav`, `AdminLayout`, `AuthLayout` ×2, the `AppLayout` footer;
+  - `Welcome`'s version line;
+  - `Settings/Index` ×2 and `admin/Settings` ×2;
+  - `MaintenanceCard`, `Templates` ×2 and `LibraryPicker`;
+  - `WhatsNewModal` and `whats-new/Index`;
+  - `integrationsClient`, and `mapping-model` ×2.
+- **6 hard-coded PHP strings, held:** `WelcomeNotification` ×2, `PlatformSettings` (the default maintenance message), `TabularDestinationDirectory`, `ConnectionPresenter`, and `GoogleSheetsDirectory` (the fallback Drive title).
+- **The links to BHW, held:** `AppLayout.vue`'s footer link and `AccountMenu.vue`'s `BHW_CONNECT_HREF` plus its label.
+
+### Premise verified
+- **Renaming is not one setting, and that is the sentence most likely to be wrong in a reader's head.** `APP_NAME` also names three things:
+  - the session cookie (`config/session.php`, `Str::slug(APP_NAME).'-session'`);
+  - the cache prefix (`config/cache.php`);
+  - the Redis prefix (`config/database.php`).
+  None is pinned in `.env.example`. BHW forwards the cookie **by that name**, as `MERIDIAN_SESSION_COOKIE = "meridian-session"` in `apps/bhw-connect/lib/db/meridian-identity-cookie.ts`. So changing `APP_NAME` alone would sign everyone out, break BHW's admin sign-in, and orphan every cache key, `queue:restart`'s signal included.
+- **The identifiers named `meridian` stay.** IndexedDB `meridian-offline` holds unsent answers on testers' devices. The `meridian:*` storage keys, `X-Meridian-Challenge`, the `#meridian` XLSForm markers in exported workbooks, the `_meridian-*` DNS records, the database roles and `C:\meridian\…` are each read back by something already deployed or already in a user's hands.
+- **`apps/bhw-connect/` is jongsky25's** (`.github/CODEOWNERS`), and `D236` gives his app's own name to him. This PR changes only the text of Meridian's two links to his app.
+- **The box's `.env` is not in the repository.** `deploy.ps1` copies it into the build stage, and `VITE_APP_NAME` is compiled in. So the title must come from the shared page data, and then the box's `APP_NAME` edit at the sitting needs no rebuild.
+
+### Remedy verdict
+No row prescribed a fix, because the row is new. `D236`'s answers prescribe three things: the name, an "iC" icon, and "iConnect" alone in the phone-size top bar.
+- **Measured:** `TopNav.vue`'s own note says the wordmark has about 31 px to spare at 375 px, and "iConnect Collection" is eleven characters longer than "Meridian". The short name below the phone breakpoint is therefore required, not cosmetic.
+- **Works:** pinning the three names as literal defaults in `config/` keeps them independent of `APP_NAME`, whatever the box's `.env` says.
+
+Files:
+- `config/session.php`, `config/cache.php`, `config/database.php`, `config/app.php`, `config/scramble.php`, `.env.example`
+- `app/Http/Middleware/HandleInertiaRequests.php`, `resources/js/app.ts`, one new composable
+- the 14 Vue/TS files and 5 PHP files above
+- `openapi.json`, `public/icons/*`, `public/favicon.ico`, one new icon generator under `scripts/`
+- the tests that assert the name
+- `VERSION`, `database/data/releases.json`
+- `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block)
+
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `openapi.json`, `PROGRESS.md` (own block), `tests/e2e/whats-new.spec.ts`.
+Paired files taken: `openapi.json` with `config/scramble.php`, re-exported together.
+Namespaces spent: nothing from either namespace. `D236` is recorded with this claim. `VERSION` becomes 0.30.0, the number it holds once the held chain's 0.29.0 is merged.
+Prediction:
+- Pest, Vitest and Contract are green once the listed tests are updated.
+- PHPStan does not move, because only strings and config defaults change in `app/`.
+- **The one I most expect to be wrong:** a test the inventory missed that asserts "Meridian", most likely an e2e spec or a `truncation-title` case on the longer wordmark at 375 px.
+
+**BUILT AND HELD (2026-11-26): PR #644, cut from `origin/main` at `6de682a8`, held for the next merge point and merged after #640, with #645 (`M253`) straight after it.**
+- **CI:** run 45772526551 on `2d6bcd60`, every job green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 45777017005 green (5).
+  - The first run, 45765805430, was red on Frontend alone. Two Vitest files the local run had not covered failed. `letter-spacing-tokens.test.ts`'s allow-list only shrinks, and the first build had changed the wordmarks' letting. `MaintenanceCard.test.ts`'s Inertia mock had no `usePage`. Fixed in `2d6bcd60`. The whole suite was then green locally: 292 of 292 files, 4,654 tests.
+- **Built:**
+  - The cookie and both cache prefixes are literals now (`ProductNameTest`, 3 of 3 mutants caught).
+  - The name is `config('app.name')` and `app.short_name`, shared with every page and read through `useAppName()`. The tab title is read from the props, not `VITE_APP_NAME`. 19 Vue/TS and 6 PHP strings read it.
+  - The icon is drawn by `scripts/generate-app-icons.php`. The links to BHW read "iConnect Analytics", pointed by `ANALYTICS_URL`.
+- **Measured in a browser** at 375, 481, 768, 1025 and 1280 px:
+  - The full name needs 177–183 px, so "iConnect" shows up to the 1024 px band. On phones the bar's gap is halved and the wordmark is one step smaller.
+  - The search field now takes the squeeze (`flex-basis: 0`); at 481 px the name used to get only 56 px. The old uppercase MERIDIAN needed 94 px on a phone and was cut off there too.
+  - E2E `whats-new` and `search-nav` at three widths: 28 passed, 2 skipped (desktop-only by design).
+- **How the prediction fared:**
+  - The test it named was right in kind: `truncation-title` did need its wordmark entry, which was removed, not changed, because the wordmark now carries a `title`.
+  - But the miss was elsewhere: two Vitest files the inventory could not see, because neither asserts the name. Each reacts to an edit made for the rename.
+  - PHPStan: 0 on the host (the container's 54 are `M193`'s known phantoms).
+  - Pest, Contract and E2E were green on the first run, as predicted.
+
+## RELEASED — `M272`, `R-3ecd19f6`: `nesbot/carbon` 3.13.0 → 3.15.2, clearing the two advisories published 2026-12-10 that fail `composer audit` on every Meridian CI run (m272-carbon-advisory) (merged as PR #670, `20a73b2c`, first of three at the merge point of 2026-12-10/11 on the user's word, with `R-b2549437`'s xmlseclibs fix folded in; every required check green with real step counts on its run 48552520997)
+
+**RELEASED AT THE MERGE POINT OF 2026-12-10/11, FIRST OF THREE.** Run 48552520997 on `43150756`: Static analysis 33, the audit clean · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5; Boundary 48552513892 green.
+- **The deploy.** Trunk run 48559254261, every job green with real step counts. Deploy 48567812045 backed up 1,185,771 B, counted 71 tables / 54,632 rows, had nothing to migrate and held. `/up` answered 200.
+- **The audit stayed clean for under an hour:** #644's trunk run failed it on Guzzle (`M253`'s record).
+- **The merge point's census.** The user's census before, 2026-12-10 13:29:31 UTC, read 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74 (tenants · users · forms · form_versions · submissions · attachments · feedback_reports · notifications); the census after, 2026-12-11 05:15:56 UTC, after the box switch, read the same, so no row was lost.
+
+**BUILT AND HELD (2026-12-10): PR #670, cut from main at `4bfa2fbf`, this claim. Held for the next merge point and merged FIRST there. The user answered 2026-12-10: first at the next merge point, not alone now (never re-ask).**
+- **EXTENDED, ACTIVE AGAIN (2026-12-10, 20:58 PHT), by the user's answers in chat (never re-ask):**
+  - **The xmlseclibs fix goes INTO #670.** `R-b2549437` (filed by `M274`): `onelogin/php-saml` 4.3.2 → 4.6.0 and `robrichards/xmlseclibs` 3.1.5 → 4.0.2. A dry run on #670's lock moves those two packages and nothing else. The row is filed and closed on this branch, under the same heading `M274` used.
+  - **The merge point is TONIGHT, for the link realignment (`D236`):** #670 → #644 → #645, each after the one before has deployed and the site answers, then runbook §8.5 on the box. The user takes the census before and after.
+  - The other held PRs wait. They take version numbers above 0.30.1 when they take the trunk. When #672 takes the trunk, keep #670's closed `R-b2549437`.
+  - Files added to this claim: `composer.lock`, `tests/Support/Sso/FakeIdp.php` if xmlseclibs 4 needs it, and the close-out's `docs/feature-backlog.md`, `docs/pipeline.md` and `PROGRESS.md` (own block).
+- **CI:** run 48448550349 on `9fb72aa5`, every job green with real step counts: Static analysis 33 (Composer audit: *"No security vulnerability advisories found"*) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 48448550433 green, 5 steps. GitHub reads it MERGEABLE, CLEAN.
+  - Pest 7620 passed with 36436 assertions, the two warnings and one skip main carries. Both counts equal the trunk's (`M254`'s run 47307453505), so the bump changed no assertion count. E2E 924 passed and 84 skipped, the trunk's own count.
+- **Built:** exactly the claimed files.
+  - `composer.lock`: Carbon 3.13.0 → 3.15.2 and `symfony/polyfill-time` v1.42.0, newly locked. Compared package by package against main's lock, nothing else moved, and `content-hash` and every other top-level key are unchanged.
+  - `R-3ecd19f6` filed and closed after `R-c5493280`, beside the earlier audit rows. Ten lines clear of where held branches insert (after main's lines 16365 and 16388). `state.php --json` reads it as `R-3ecd19f6`, closed by `M272`, `minor`.
+  - The status bullet, the line (477 rows) and the hand-off regenerated. No `VERSION` bump, no migration.
+- **Proved locally:**
+  - `composer audit --locked` clean after the one bump.
+  - PHPStan on the host, with `vendor/` matching the lock: 0 errors. Its result cache keys on `composer.lock`.
+  - Pest in the container, 3739 passed, with the two warnings main carries: Submissions, Analytics, Forms, Gamification, Entitlements, Notifications, WhatsNew, Webhooks, Audit, Sso, Releases and all of Unit.
+  - On the host: bare Pint, and `preflight --with-gates --with-pint` OK, including citation-liveness at its ceiling, 16.
+- **`git merge-tree` against all 29 held branches (#545–#669):** only `PROGRESS.md` and `docs/pipeline.md` conflict. `composer.lock` merges clean with #580, whose lock change is its `content-hash` line alone, and the backlog merges clean everywhere.
+- **How the prediction fared:** every line held.
+  - The audit was clean after the one bump. Unlike `M254`'s, no second batch was waiting behind the first.
+  - **The one I most expected to be wrong, a Pest case pinning a formatted date or `diffForHumans()`, was not wrong:** both minor releases landed with no failing case, locally or in CI.
+  - Not predicted: nothing.
+
+Taken 2026-12-10, in the session that built `M271`. It was found by #669's run 48444850208, whose Static analysis job is red at *Composer audit (SCA)* alone (step 23).
+The precedents are `M197`, `M212`, `M238` and `M254`: an advisory found on a run is filed and closed in its own increment, by a lock-only bump of the named package.
+Branch `m272-carbon-advisory`, cut from origin/main at `47e1abbf`, PR into main. It is held for the next merge point and merged **first** there: until the trunk carries it, every Meridian pull request's static job is red.
+**Whether it merges alone now, as #646 did on 2026-12-04, was the user's call. Answered 2026-12-10: first at the next merge point, not alone.**
+Session start: as `M271`'s (0 New, nothing reopened, no comments).
+Row, filed and closed by this increment on its branch, tier `during-testing` as `R-ae22eae2` and `R-c5493280` were:
+- `R-3ecd19f6`, *"nesbot/carbon 3.13.0 carries two advisories published 2026-12-10, so composer audit fails every Meridian CI run."*
+
+### Evidence verified
+- `composer.lock` on main holds `nesbot/carbon` 3.13.0.
+- Run 48444850208 (job 148805787588, step 23) names two advisories, both medium, both affecting every version up to 3.15.1, and both reported 2026-12-10T00:02Z:
+  - PKSA-f7y1-63y2-26n7 (CVE-2026-141398): `isoFormat()` and `translatedFormat()` take quadratic time in the length of the format string.
+  - PKSA-4m8w-st5d-6d84 (CVE-2026-140253): `CarbonInterval::fromString()` takes quadratic time in the number of parts.
+- The same step passed on #668's run 48331576722 the day before.
+- `composer audit --locked` on the host (Composer 2.8.12) reports these two and nothing else.
+
+### Premise verified
+- **It is not any branch's code.** Main's lock is the same, so the trunk's next run fails too, and so does every held PR's re-run.
+- **Reach:** no file under `app/`, `routes/`, `config/` or `database/` calls `isoFormat`, `translatedFormat` or `CarbonInterval`. Here the advisories are a red gate, not a known path from a request. The bump is still the fix, because the gate is what holds the merge.
+- A BHW-only pull request skips Meridian's audit, so jongsky25's merges are not blocked by it.
+- **Held branches:** of the 28, only m244 (#580) touches a Composer file.
+  - It adds `league/commonmark` to `composer.json` and changes only the lock's `content-hash` line.
+  - A lock-only bump leaves `content-hash` alone, so the two should merge clean. This is proved by `git merge-tree` before the PR.
+  - `m254`'s branch also differs, but it is merged (#646).
+- **`M254`'s lesson:** the audit names one batch at a time, so it is run again after the bump.
+
+### Remedy verdict
+**Works, measured by a dry run.** `composer update nesbot/carbon` moves Carbon 3.13.0 → 3.15.2, released 2026-12-02 and the first release outside the affected range. It also locks one new package that Carbon now requires, `symfony/polyfill-time` v1.42.0. Nothing else moves, and `composer.json` is unchanged. The lock's bytes, compared after the dry run, were untouched.
+
+Files: `composer.lock`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block and hand-off).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `M272`. Nothing from the migration, ADR or decision namespaces. There is no `VERSION` bump: nothing a tester sees changes (`M238`, `M254`).
+Prediction:
+- `composer audit` clean after the one bump.
+- PHPStan can move, because Larastan reads Carbon's types. I expect 0 on the host, with `vendor/` matching the lock.
+- Pest over the date-handling suites is green. CI is green on every job with real step counts, the audit passing.
+- `git merge-tree` against every held branch: conflicts only in `PROGRESS.md` and `docs/pipeline.md`, and in the backlog where both sides add.
+- **The one I most expect to be wrong:** a Pest case that pins a formatted date or a `diffForHumans()` string, because two minor releases of Carbon (3.14 and 3.15) land at once.
 
 ## RELEASED — `M254`, `R-ae22eae2`, `R-c5493280` and `R-df832ba9`: four Symfony packages to 8.1.12 and `laravel/framework` 13.42.0 → 13.45.0, clearing the nineteen advisories that failed `composer audit` on every Meridian CI run, and one `.gitleaksignore` fingerprint for M261's `.htaccess` checksum, the gitleaks false positive that reddened every pull request (merged as PR #646, `9bd4086a`, alone at the merge point of 2026-12-04 on the user's word, after merging the trunk into its branch at `22a1aa35`; every required check green with real step counts on its run 47280000013 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 47307377327 green (5); the trunk's run 47307453505 on `9bd4086a` 8/8, with BHW Connect at 23)
 

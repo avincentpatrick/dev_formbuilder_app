@@ -67,7 +67,7 @@ Prediction: four workers reproduce a loss within five repeats; the trace shows a
   - Pest: 7678 passed, 36715 assertions, with the two warnings and one skip main carries. E2E: 924 passed and 84 skipped, the trunk's own count.
 - **Built:** `composer update league/commonmark`, 2.10.3 → 2.10.12, lock only. Only that package's block moved (version, source and dist references, time, and a `published-time` field Composer now writes); `composer.json` and the lock's `content-hash` are unchanged. The row is filed and closed in the PR, in the shape of `M272`'s Carbon row.
 - **Proved locally:** `composer audit --locked` exit 0 (the two ignored Laravel ids stay ignored). The markdown-mail and NHETE tests: 96 passed.
-- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. Conflicts with the held branches: only `docs/pipeline.md`.
+- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. `git merge-tree` against every open branch: `composer.lock` conflicts with none. The tracker and version files it meets are the trunk's own changes since those branches were cut, which every held branch meets when it takes the trunk.
 - **How the prediction fared:** right throughout. Only the commonmark block moved; no new dependency entered the lock, the thing I named most likely to be wrong.
 
 

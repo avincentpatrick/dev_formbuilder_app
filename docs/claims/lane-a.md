@@ -16,6 +16,30 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M275`: `league/commonmark` 2.10.3 carries three advisories that fail every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories)
+
+Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).
+Row: filed and closed in this PR, in the shape of `M272`'s Carbon row — *`league/commonmark` 2.10.3 carries three advisories, so composer audit fails every Meridian CI run*.
+
+### Evidence verified
+- `main`'s close-out `b44235b9`: CI 48721326764, every job green with real step counts but *Static analysis, style & security* (32 steps), which failed at *Composer audit (SCA)*: `PKSA-2bmm-q557-5vc9` (medium, `<=2.10.8`, inefficient regular expressions), `PKSA-r8hh-2rbv-9n38` (medium, `>=2.0.0,<2.10.8`, backtracking in AttributesExtension), `PKSA-m1cp-gj4q-vmzp` (low, `>=2.6.0,<2.10.8`, `max_delimiters_per_line`). So its docs-only deploy 48726820169 was skipped; nothing live changed. #645's run 48624801426 passed the same step on 2026-12-10.
+- `composer.lock` on main locks `league/commonmark` 2.10.3; Packagist's newest is 2.10.12 (2026-12-10).
+
+### Premise verified
+- Only `laravel/framework` v13.46.0 requires it (`^2.8.1`, `composer why`), so the fix is lock-only. App code on main does not call CommonMark; Laravel's markdown mail does (`AppServiceProvider`'s note on `htmlspecialchars` before CommonMark).
+- Of the held pull requests only #580 (`M244`) touches the Composer files: it adds `league/commonmark` to `composer.json` (for `XlsformMarkdown`) and changes the lock's `content-hash` only. When #580 takes the trunk after this merges, its lock keeps this version and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests re-run on 2.10.12.
+
+### Remedy verdict
+`composer update league/commonmark`, nothing else: measured below before the PR.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed).
+Shared artefacts taken: `docs/feature-backlog.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the `league/commonmark` block moves in the lock (version, source/dist references, time); `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; the static job then passes. Most likely wrong: a new dependency of 2.10.12 enters the lock.
+
+---
+
 ## HELD — `M274`, `R-0c5e4422`: a choice question of more than 30 choices prints a box to write in on the paper form, and the scan matches the writing to the nearest choice (m274-long-list-write-in) — BUILT AND HELD: PR #672, CI 48542140991 every job green but Composer audit (Carbon, cleared by #670, and xmlseclibs, `R-b2549437`), Boundary 48542136622
 
 **BUILT AND HELD (2026-12-10): PR #672, cut from main at `30611d69`, this claim. Held for the next merge point (`D137`) and merged last, after #671. 0.33.4.**

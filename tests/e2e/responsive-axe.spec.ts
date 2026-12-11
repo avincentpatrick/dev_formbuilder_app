@@ -163,6 +163,10 @@ const pages = [
     // workspace's `security.require_two_factor` setting is irrelevant to reaching it, and the seeded demo
     // owner has never enrolled.
     { name: 'Two-factor required', path: '/two-factor/required' },
+    // M277 (`R-57dc6d64`): the log-out page iConnect Analytics links to. Behind `auth` like the two above, so it is
+    // scanned here and not in `auth-axe.spec.ts`. Opening it signs nobody out (the button does), so this visit
+    // leaves the shared session the cases after it need.
+    { name: 'Log out', path: '/logout' },
 ];
 
 const themes = ['light', 'dark'] as const;

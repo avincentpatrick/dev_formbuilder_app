@@ -284,13 +284,13 @@ const pitch = [
 }
 </style>
 
-<!-- ⚠️ GUEST-SHELL HELPERS, OWNED HERE AND DELIBERATELY NOT SCOPED. Three classes, consumed by all nine
+<!-- ⚠️ GUEST-SHELL HELPERS, OWNED HERE AND DELIBERATELY NOT SCOPED. Three classes, consumed by all ten
      pages that mount this layout, so they belong to the auth shell rather than to any one page.
 
      `:slotted()` is the obvious way to scope them and it does NOT work here: it applies to slot-content
      ROOT nodes only, and `auth/VerifyEmail.vue` nests a `.auth-note` INSIDE a `.auth-form`. Writing the
      descendant chains that would cover every nesting a page might invent is more fragile than the leak,
-     and the leak is bounded — this file is chunk-loaded by those nine pages and by nothing else.
+     and the leak is bounded — this file is chunk-loaded by those ten pages and by nothing else.
 
      Two former members of this block are gone, replaced by real components rather than restyled:
      `.auth-remember` → `MdsCheckbox` (its only consumer was Login's raw checkbox) and

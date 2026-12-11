@@ -53,6 +53,7 @@ use App\Http\Controllers\Tenant\PreferencesController;
 use App\Http\Controllers\Tenant\ResourceGrantController;
 use App\Http\Controllers\Tenant\ScopeNodeController;
 use App\Http\Controllers\Tenant\SearchController;
+use App\Http\Controllers\Tenant\SignOutPageController;
 use App\Http\Controllers\Tenant\Sso\SsoAcsController;
 use App\Http\Controllers\Tenant\Sso\SsoLoginCompletionController;
 use App\Http\Controllers\Tenant\Sso\SsoLoginController;
@@ -1242,6 +1243,12 @@ Route::middleware([
     AppSecurityHeaders::class,
 ])->group(function (): void {
     Route::get('/two-factor/required', TwoFactorRequiredController::class)->name('two-factor.required');
+
+    // M277 (`R-57dc6d64`, `D242` A): the log-out page iConnect Analytics links to, since a POST from its own host
+    // carries no Collection CSRF token. The GET only asks; its button sends Fortify's `POST /logout`. Here, not in
+    // the main group, for the reason above: a member held at the email or two-factor gate must still be able to
+    // leave. `SignOutPageTest` asserts both, by request and by the route table.
+    Route::get('/logout', SignOutPageController::class)->name('logout.page');
 });
 
 /*

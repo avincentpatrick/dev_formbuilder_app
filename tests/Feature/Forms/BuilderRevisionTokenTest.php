@@ -117,20 +117,34 @@ it('leaves the token alone on a move, so the next ordinary save is not refused (
     $first = $this->actingAs($this->admin)->postJson("{$this->base}/fields", ['field_type' => 'integer'])->assertOk();
     $second = $this->actingAs($this->admin)->postJson("{$this->base}/fields", ['field_type' => 'integer'])->assertOk();
 
-    // The builder sends every section and question on each move: new sequence, new section, new place in it.
+    enterTenant($this->tenant->id, $this->admin->id);
+    $before = FormField::query()->whereIn('id', [$first->json('id'), $second->json('id')])->pluck('sequence', 'id')->all();
+
+    // The builder sends every section and question on each move: new sequence, new section, new place in it. The two
+    // swap places, so EVERY position column of each moves — the case proves nothing about one that stays put.
     $this->actingAs($this->admin)
         ->postJson("{$this->base}/reorder", [
             'sections' => [['id' => $section->json('id'), 'sequence' => 0]],
             'fields' => [
-                ['id' => $second->json('id'), 'form_section_id' => $section->json('id'), 'sequence' => 0, 'section_sequence' => 0],
-                ['id' => $first->json('id'), 'form_section_id' => $section->json('id'), 'sequence' => 1, 'section_sequence' => 1],
+                ['id' => $second->json('id'), 'form_section_id' => $section->json('id'), 'sequence' => $before[$first->json('id')], 'section_sequence' => 0],
+                ['id' => $first->json('id'), 'form_section_id' => $section->json('id'), 'sequence' => $before[$second->json('id')], 'section_sequence' => 1],
             ],
         ])
         ->assertOk();
 
-    $this->actingAs($this->admin)
-        ->patchJson("{$this->base}/fields/{$first->json('id')}", revisionFieldBody(['version' => $first->json('version')]))
-        ->assertOk();
+    enterTenant($this->tenant->id, $this->admin->id);
+    $after = FormField::query()->whereIn('id', [$first->json('id'), $second->json('id')])->get()->keyBy('id');
+    foreach ([$first, $second] as $moved) { // premise: the move changed sequence, section and place in it
+        expect($after[$moved->json('id')]->sequence)->not->toBe($before[$moved->json('id')])
+            ->and($after[$moved->json('id')]->form_section_id)->toBe($section->json('id'))
+            ->and($after[$moved->json('id')]->section_sequence)->not->toBeNull();
+    }
+
+    foreach ([$first, $second] as $index => $moved) {
+        $this->actingAs($this->admin)
+            ->patchJson("{$this->base}/fields/{$moved->json('id')}", revisionFieldBody(['key' => "moved_{$index}", 'version' => $moved->json('version')]))
+            ->assertOk();
+    }
     $this->actingAs($this->admin)
         ->patchJson("{$this->base}/sections/{$section->json('id')}", ['key' => 'household', 'label' => 'Household', 'version' => $section->json('version')])
         ->assertOk();

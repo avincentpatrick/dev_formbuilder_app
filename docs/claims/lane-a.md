@@ -37,6 +37,7 @@ Row: `R-57dc6d64` — *iConnect Analytics' admin "Sign out" cannot sign anyone o
 The row prescribes `GET /logout` showing one Log out button that POSTs to Fortify's `/logout`, with Fortify's POST untouched. Taken as prescribed: a small invokable controller rendering `auth/SignOut` in the 2FA interstitial group (a guest is sent to `/login` by `auth`), and a page on `AuthLayout` with the design system's button and a way back. The CSRF exemption for `/logout` stays refused (`native-form-submission.test.ts`).
 
 Files (expected; any other is an extension pushed first): `routes/tenant.php`, `app/Http/Controllers/Tenant/SignOutPageController.php` (new), `resources/js/Pages/auth/SignOut.vue` (new), `tests/Feature/Auth/SignOutPageTest.php` (new), `tests/e2e/responsive-axe.spec.ts` (the page joins the authenticated list), `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/ACCESS-MATRIX.md` (if it lists the 2FA page's route).
+Extension, pushed before the file was edited: `resources/js/Layouts/AuthLayout.vue`, whose note on its unscoped helpers counts the pages that mount it (nine) and that this page makes ten. `docs/ACCESS-MATRIX.md` lists neither route, so it is not touched.
 Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/responsive-axe.spec.ts`, `PROGRESS.md` (own block only).
 Paired files taken: none.
 Namespaces spent: nothing from either namespace. `VERSION` 0.34.0 (a new page; the held branches end at `M276`'s 0.33.5).

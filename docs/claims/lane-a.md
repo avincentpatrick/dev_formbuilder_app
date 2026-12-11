@@ -16,6 +16,33 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M276`, `R-9511b200`: a builder setting changed just before a refresh must survive a server that answers requests side by side, and one spec keeps running against such a server (m276-refresh-beside-save)
+
+Taken 2026-12-11. Branch `m276-refresh-beside-save`, cut from origin/main at `ce18d361`, PR into main. Held for the next merge point, merging after #672 (and after `M275`'s #674, which merges first).
+Row: `R-9511b200` — *The builder's "still there after a refresh straight after the change" is proved only against a test server that answers one request at a time; with four server processes the desktop case failed.* Possibly also `R-4b2ff279` (*the builder's concurrency token cannot see two edits in one second, or a rules-only save*), if the reproduction shows it is the mechanism; that extension is pushed here before its first file.
+
+### Evidence verified
+- `tests/e2e/builder-settings-refresh.spec.ts`'s desktop case (`Builder — every Whole Number setting … after a refresh straight after the change`): held. #645's run 48582066007, E2E job 149278672167: `✘ 745 [desktop] … (48.1s)` and `✘ 746 … (retry #1) (1.1m)`; `✓ 74 [mobile] … phone … (3.3s)`. The job was cancelled before the list reporter's summary, so the log names no lost setting (read 2026-12-11).
+- `playwright.config.ts`'s webServer passes `PHP_CLI_SERVER_WORKERS: '1'` (`55c04dc5`): held.
+- laravel/framework 13.46.0's `ServeCommand` starts `PHP_CLI_SERVER_WORKERS` workers when pcntl and posix load, in their own process group: held (vendor).
+
+### Premise verified
+- **The box answers side by side:** `docs/deployment-infrastructure.md` §5 and the vhost text balance Apache over two `php-cgi` processes (`BalancerMember "fcgi://127.0.0.1:9000"` and `:9001`). True today.
+- **Nothing on the client orders PATCHes across pages:** one store sends one write at a time (`useBuilderStore.ts` `enqueue`), every write up to 60,000 bytes is `keepalive` (`builderClient.ts`), and a refresh's put-back (`restoreJournal`) runs beside the dying page's `flushForLeave` PATCH.
+- **The token:** `FormBuilderService::rowVersion()` is `updated_at` at second precision, and a rules-only save does not move it (`R-4b2ff279`, open, during-testing).
+- **The 409 own-write check** (`persistField`, M176) reads only the page's in-memory `sentSinceHeld`, empty on a fresh page; the journal's `sent` (sessionStorage) is not consulted there.
+
+### Remedy verdict
+The row prescribes: reproduce with four workers, read which settings are lost and why, then fix the builder or show it is the test's timing, and keep one spec running with workers. **Measured before any fix, in an extension pushed here.**
+
+Files (expected; any other is an extension pushed first): `tests/e2e/builder-settings-refresh.spec.ts`, `playwright.config.ts`, `.github/workflows/ci.yml` (E2E step only), `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/edit-journal.ts`, `resources/js/components/builder/settings-save-matrix.test.ts`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`.
+Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/builder-settings-refresh.spec.ts`, `PROGRESS.md` (own block only).
+Paired files taken: none yet.
+Namespaces spent: nothing yet. If `R-4b2ff279` is taken, migration prefix `2026_08_17_000155` (the held pull requests took `000150`–`000154`; `state.php` reads `000150` because it cannot see them).
+Prediction: four workers reproduce a loss within five repeats; the trace shows a 409 "changed elsewhere" dialog over the tab's own earlier write (H1) and/or a silent server revert visible only after a later reload (H2). Most likely wrong: that it reproduces at all on this PC inside five repeats.
+
+---
+
 ## Status: ACTIVE CLAIM — `M275`: `league/commonmark` 2.10.3 carries three advisories that fail every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories)
 
 Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).

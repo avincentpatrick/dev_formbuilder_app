@@ -144,6 +144,13 @@ $MoveRetryMilliseconds = 250
 # Inertia at all), so the previous release's orphaned assets are carried forward into the new build and
 # aged out instead. Additive and collision-free: the filenames are content hashes. The window bounds the
 # accumulation, and only assets\ is carried — manifest.json and sw.js are always the new build's alone.
+#
+# ⛔ THE WINDOW IS COUNTED FROM THE SWAP THAT ORPHANED A FILE, NOT FROM THE BUILD THAT MADE IT (M278,
+# R-4b57090b). Until M278 it was counted from the build, so a release that stayed live longer than the
+# window lost EVERY file at the next swap, whatever the age of the tab: the deploy of 2026-12-04 (run
+# 47312346680, the previous release live 18 days) carried 0 and aged out 1,548. Merge points are weeks
+# apart, so that was the usual case and not a tail. Each carried file costs about 20 ms inside the
+# window (79 in 1.8 s, 167 in 3.4 s, measured from the 2026-12-10 deploys' logs).
 $BuildRetentionDays = 7
 
 function Move-DirectoryWithRetry {
@@ -196,9 +203,19 @@ function Remove-FileIfPresent {
 
 # Carry the previous release's orphaned hashed chunks into the new build, so a tab opened before the
 # swap can still fetch one. Additive only: a hashed name that exists in the new build is never
-# overwritten, and manifest.json and sw.js are not touched at all, so the new release describes itself.
-# Copy-Item preserves LastWriteTime, which is what lets a carried file age out on a later deploy
-# instead of living forever.
+# overwritten, and manifest.json and sw.js are never copied or written, so the new release describes
+# itself. The PREVIOUS build's manifest is READ, because it names exactly that build's own files
+# (measured, M278: 165 of 165): those were served until this swap, so they are orphaned NOW and are
+# stamped with this moment once carried. Every other file in the previous build was carried there by
+# an earlier deploy, and its LastWriteTime is already the moment it was orphaned — Copy-Item preserves
+# it, which is what lets it age out on a later deploy instead of living forever. A previous build with
+# no manifest could not have served a page, so its files are judged by their own time, as before M278.
+#
+# ⚠️ The first deploy carrying this change judges the files carried before it by their build time, as
+# the old rule did, so those may still age out early, once.
+#
+# Proven by scripts/build-retention-harness.ps1, which runs THIS function out of this file; CI cannot,
+# because this script runs on the box's Windows PowerShell and the suite in a Linux container.
 #
 # ⛔ THIS RUNS INSIDE THE WINDOW, DELIBERATELY. Doing it after `up` would leave a gap in which the new
 # build is live and the old chunks are already unreachable, which is the exact defect being closed.
@@ -217,22 +234,42 @@ function Copy-RetainedBuildAssets {
     if (-not [IO.Directory]::Exists($toAssets)) {
         throw "Deploy step failed: the new build has no assets directory at '$toAssets', so the swap did not produce a usable build."
     }
-    $cutoff = (Get-Date).AddDays(-$RetentionDays)
+    # Read, never copied: the previous build's manifest says which of its files were its own.
+    $fromManifest = Join-Path $FromBuild 'manifest.json'
+    $ownNames = $null
+    if ([IO.File]::Exists($fromManifest)) {
+        $ownNames = [IO.File]::ReadAllText($fromManifest)
+    }
+    else {
+        Write-Host "--> retain: no previous manifest at $fromManifest, so every file is judged by its own time"
+    }
+    $now = Get-Date
+    $cutoff = $now.AddDays(-$RetentionDays)
     $carried = 0
+    $own = 0
     $aged = 0
     foreach ($file in [IO.Directory]::GetFiles($fromAssets)) {
-        $dest = Join-Path $toAssets ([IO.Path]::GetFileName($file))
+        $name = [IO.Path]::GetFileName($file)
+        $dest = Join-Path $toAssets $name
         if ([IO.File]::Exists($dest)) {
             continue
         }
-        if ([IO.File]::GetLastWriteTime($file) -lt $cutoff) {
+        # The quotes make the match exact: "assets/x.js" is not found inside "assets/x.js.map".
+        $isOwn = ($null -ne $ownNames) -and $ownNames.Contains('"assets/' + $name + '"')
+        # An own file was served until this swap. Any other was orphaned when it was first carried.
+        $orphanedAt = if ($isOwn) { $now } else { [IO.File]::GetLastWriteTime($file) }
+        if ($orphanedAt -lt $cutoff) {
             $aged++
             continue
         }
         Copy-Item -LiteralPath $file -Destination $dest -Force
+        if ($isOwn) {
+            [IO.File]::SetLastWriteTime($dest, $now)
+            $own++
+        }
         $carried++
     }
-    Write-Host "--> retain: carried $carried chunk(s) forward from the previous release, aged out $aged"
+    Write-Host "--> retain: carried $carried chunk(s) forward from the previous release ($own of them its own, stamped with this swap), aged out $aged"
 }
 
 # 7. A Stopped worker drains nothing, so start it. Every caller runs this after `up`, so it can

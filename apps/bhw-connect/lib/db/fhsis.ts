@@ -10,7 +10,7 @@ export const FHSIS_BRAND_LABEL = "Health services";
 export const FHSIS_RELEASE_LABEL = "FHSIS 2025 (partial release)";
 export const FHSIS_OVER_100_NOTE =
   "† The source recorded more services than its stated denominator; for population-based coverage this is a projected eligible population. The true coverage is unknown.";
-export const FHSIS_HEADLINES = ["fic", "anc4", "anc8", "water_basic", "tb_tsr_dstb"];
+
 export type IndicatorDefinition = Database["public"]["Tables"]["ref_fhsis_indicator"]["Row"];
 export type IndicatorRow = Database["public"]["Tables"]["fact_fhsis_indicator"]["Row"];
 export type WorkforceRow = Database["public"]["Tables"]["fact_fhsis_workforce"]["Row"];
@@ -45,7 +45,10 @@ export function toFhsisIndicator(
     over100: percentage && !!row && (row.over_100 || (row.rate_pct !== null && row.rate_pct > 100)),
   };
 }
-export function fhsisRateLabel(indicator: FhsisIndicator): string {
+export function fhsisRateLabel(
+  indicator: FhsisIndicator,
+  formatPercentage?: (rate: number) => string,
+): string {
   if (!indicator.reported) return "Not reported in 2025";
   if (indicator.unit === "count") return "Count only";
   if (indicator.unit.startsWith("persons per ") && indicator.denominator === 0)
@@ -64,6 +67,8 @@ export function fhsisRateLabel(indicator: FhsisIndicator): string {
     if (indicator.denominator === null) return "Not defined (denominator missing)";
   }
   if (indicator.rate === null) return "Rate not reported";
+  if (formatPercentage && indicator.unit.startsWith("percent"))
+    return formatPercentage(indicator.rate) + (indicator.over100 ? "†" : "");
   const value = indicator.rate.toLocaleString(
     "en-PH",
     indicator.rate !== 0 && Math.abs(indicator.rate) < 1

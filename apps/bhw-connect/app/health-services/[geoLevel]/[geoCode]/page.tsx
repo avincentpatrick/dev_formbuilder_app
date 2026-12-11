@@ -18,7 +18,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const geo = await loadGeo(geoLevel, geoCode);
   return { title: geo?.geoName ?? "Area not found" };
 }
-export default async function HealthServicesArea({ params }: { params: Promise<Params> }) {
+export default async function HealthServicesArea({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>;
+  searchParams: Promise<{ indicators?: string }>;
+}) {
   const { geoLevel, geoCode } = await params;
   if (geoLevel === "barangay") {
     const barangay = await getGeoByCode(geoCode);
@@ -50,7 +56,11 @@ export default async function HealthServicesArea({ params }: { params: Promise<P
       <p className="text-muted">
         {FHSIS_RELEASE_LABEL} · {geo.geoLevel === "citymun" ? "City / municipality" : geo.geoLevel}
       </p>
-      <AreaDashboard geo={geo} />
+      <AreaDashboard
+        geo={geo}
+        parent={ancestors.province ?? ancestors.region}
+        showAll={(await searchParams).indicators === "all"}
+      />
     </div>
   );
 }

@@ -18,6 +18,10 @@ test("health services is discoverable and drills down without borrowing census c
   await expect(
     page.getByRole("navigation", { name: "Health services", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Chronic disease screening", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('article a[href="#indicator-ncd_20_59_assessed"]')).toBeVisible();
   await page.getByRole("link", { name: "REGION I (ILOCOS REGION)", exact: true }).click();
   await expect(page).toHaveURL(/\/health-services\/region\/01$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("REGION I");
@@ -27,6 +31,11 @@ test("health services is discoverable and drills down without borrowing census c
   await firstTown.click();
   await expect(page).toHaveURL(/\/health-services\/citymun\//);
   await expect(page.getByRole("heading", { name: "All service indicators" })).toBeVisible();
+  const allDefinitions = page.getByRole("link", { name: "Show all indicator definitions" });
+  await allDefinitions.click();
+  await expect(page).toHaveURL(/indicators=all/);
+  await page.getByRole("link", { name: "Show locally reported indicators" }).click();
+  await expect(page).not.toHaveURL(/indicators=all/);
   await page
     .getByRole("navigation", { name: "Health services", exact: true })
     .getByRole("link", { name: "Methodology" })

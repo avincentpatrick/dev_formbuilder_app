@@ -1,14 +1,15 @@
+import { StatValue } from "@/components/home/stat-value";
+import { formatPct, percentageFormatter } from "@/lib/format";
 import Link from "next/link";
 import { getBhwCounts } from "@/lib/db/indicators";
 import {
-  FHSIS_HEADLINES,
+  type FhsisIndicator,
   FHSIS_RELEASE_LABEL,
   FHSIS_OVER_100_NOTE,
   getFhsisArea,
   getFhsisChildren,
   getFhsisReconciliation,
   fhsisAreaHref,
-  fhsisCaption,
   fhsisRateLabel,
   fhsisPeriodLabel,
   workforceRatio,
@@ -31,7 +32,27 @@ const CADRES: Record<string, string> = {
   sanitary_inspector: "Sanitary inspectors",
 };
 
-export async function AreaDashboard({ geo }: { geo: GeoOption }) {
+const overview = [
+  { title: "Child immunisation", keys: ["fic"], related: ["vax_pentavalent3_0_12m"] },
+  { title: "Maternal care", keys: ["anc4", "anc8"], related: [] },
+  {
+    title: "Chronic disease screening",
+    keys: ["ncd_20_59_assessed", "ncd_60plus_assessed"],
+    related: [],
+  },
+  { title: "Water and sanitation", keys: ["water_basic", "sanitation_basic"], related: [] },
+  { title: "Tuberculosis", keys: ["tb_tsr_dstb"], related: ["tb_notified", "tb_tpt"] },
+];
+
+export async function AreaDashboard({
+  geo,
+  parent,
+  showAll = false,
+}: {
+  geo: GeoOption;
+  parent?: GeoOption | null;
+  showAll?: boolean;
+}) {
   const [area, children, reconciliation, bhw, breakdowns] = await Promise.all([
     getFhsisArea(geo.geoCode, geo.geoLevel),
     getFhsisChildren(geo.geoCode, geo.geoLevel),
@@ -43,9 +64,22 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
     return (
       <p role="status">Health services data is not available right now. Please try again later.</p>
     );
-  const headlines = FHSIS_HEADLINES.flatMap((key) =>
-    area.indicators.filter((i) => i.indicator_key === key),
-  );
+  const isMunicipality = geo.geoLevel === "citymun";
+  const reported = area.indicators.filter((indicator) => indicator.reported);
+  const visible = isMunicipality && !showAll ? reported : area.indicators;
+  const byKey = new Map(visible.map((indicator) => [indicator.indicator_key, indicator]));
+  const findIndicators = (keys: string[]) =>
+    keys.map((key) => byKey.get(key)).filter((i): i is FhsisIndicator => !!i);
+  const programMeasures = findIndicators([
+    "fp_demand_q4",
+    "birth_shp",
+    "pnc2",
+    "nutrition_early_bf",
+    "nutrition_mam_enrolled",
+    "child_pneumonia_abx",
+    "oral_infant_first",
+    "vital_infant_deaths",
+  ]).filter((i) => i.reported);
   const labels = new Map(area.indicators.map((i) => [i.indicator_key, i.label]));
   const childHeading =
     geo.geoLevel === "national"
@@ -64,20 +98,45 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
           averaged across places.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {headlines.map((i) => (
-            <article
-              key={i.indicator_key}
-              className="rounded-lg border border-border bg-background p-5"
-            >
-              <h3 className="font-semibold">{i.label}</h3>
-              <p className="my-3 text-2xl font-semibold text-accent">{fhsisRateLabel(i)}</p>
-              <p className="text-sm">
-                Numerator: {count(i.numerator)} · Denominator: {count(i.denominator)}
-              </p>
-              <p className="mt-2 text-xs text-muted">{fhsisCaption(i, geo.geoName)}</p>
-              {i.over100 && <p className="mt-2 text-xs text-muted">{FHSIS_OVER_100_NOTE}</p>}
-            </article>
-          ))}
+          {overview.map(({ title, keys, related }) => {
+            const measures = findIndicators(keys);
+            if (!measures.length) return null;
+            const percent =
+              keys.length === 1
+                ? (rate: number) => formatPct(rate, "single")
+                : percentageFormatter(measures.flatMap((i) => (i.rate === null ? [] : [i.rate])));
+            return (
+              <article key={title} className="rounded-lg border border-border bg-background p-5">
+                <h3 className="font-semibold">{title}</h3>
+                {measures.map((i) => {
+                  return (
+                    <div key={i.indicator_key} className="mt-3">
+                      <a className="underline" href={`#indicator-${i.indicator_key}`}>
+                        {i.label}
+                      </a>
+                      <p className="text-sm text-muted">
+                        {geo.geoName} · {fhsisPeriodLabel(i.indicator_key)}
+                      </p>
+                      <StatValue value={fhsisRateLabel(i, percent)} />
+                      <p className="text-sm">
+                        Numerator: {count(i.numerator)} · Denominator: {count(i.denominator)}
+                      </p>
+                      <p className="text-xs text-muted">{i.denominator_def}</p>
+                    </div>
+                  );
+                })}
+                {findIndicators(related).map((i) => (
+                  <a
+                    key={i.indicator_key}
+                    className="mt-2 block text-sm underline"
+                    href={`#indicator-${i.indicator_key}`}
+                  >
+                    {i.label}
+                  </a>
+                ))}
+              </article>
+            );
+          })}
         </div>
         <p className="mt-3 text-sm text-muted">{FHSIS_OVER_100_NOTE}</p>
         <p className="mt-2 text-sm text-muted">
@@ -85,6 +144,42 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
           full-year four-visit figure. Water and sanitation are Q4 snapshots.
         </p>
       </section>
+
+      {programMeasures.length > 0 && (
+        <section aria-labelledby="program-heading">
+          <h2 id="program-heading" className="text-xl font-semibold">
+            Program indicators for {geo.geoName}
+          </h2>
+          <table className="mt-3 w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th scope="col" className="p-2">
+                  Indicator
+                </th>
+                <th scope="col" className="p-2">
+                  Period
+                </th>
+                <th scope="col" className="p-2">
+                  Rate
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {programMeasures.map((i) => (
+                <tr key={i.indicator_key} className="border-t border-border">
+                  <th scope="row" className="p-2 font-medium">
+                    <a className="underline" href={`#indicator-${i.indicator_key}`}>
+                      {i.label}
+                    </a>
+                  </th>
+                  <td className="p-2">{fhsisPeriodLabel(i.indicator_key)}</td>
+                  <td className="p-2">{fhsisRateLabel(i, formatPct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       {geo.geoLevel !== "citymun" && (
         <section aria-labelledby="areas-heading">
@@ -163,6 +258,34 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
           provinces/HUCs and selected separately listed cities; they do not provide every
           municipality separately.
         </p>
+        {isMunicipality && (
+          <div className="my-3 text-sm">
+            <p>
+              {reported.length} of {area.indicators.length} indicators have local totals for{" "}
+              {geo.geoName}.
+            </p>
+            {reported.length < area.indicators.length && (
+              <Link
+                className="underline"
+                href={
+                  fhsisAreaHref(geo.geoLevel, geo.geoCode) +
+                  (showAll ? "" : "?indicators=all") +
+                  "#indicators-heading"
+                }
+              >
+                {showAll ? "Show locally reported indicators" : "Show all indicator definitions"}
+              </Link>
+            )}
+            {parent && (
+              <Link
+                className="mt-2 block underline"
+                href={fhsisAreaHref(parent.geoLevel, parent.geoCode) + "#indicators-heading"}
+              >
+                View service indicators for {parent.geoName}
+              </Link>
+            )}
+          </div>
+        )}
         <div className="overflow-x-auto" role="region" aria-label="Service indicators" tabIndex={0}>
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">
@@ -185,8 +308,12 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
               </tr>
             </thead>
             <tbody>
-              {area.indicators.map((i) => (
-                <tr key={i.indicator_key} className="border-b border-border align-top">
+              {visible.map((i) => (
+                <tr
+                  id={`indicator-${i.indicator_key}`}
+                  key={i.indicator_key}
+                  className="border-b border-border align-top"
+                >
                   <th scope="row" className="p-3 font-medium">
                     {i.label}
                     {i.indicator_key.startsWith("morb_") && i.reported && (
@@ -222,7 +349,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         <p className="mt-3 text-sm text-muted">{FHSIS_OVER_100_NOTE}</p>
       </section>
 
-      {area.indicators.some((i) => i.indicator_key.startsWith("fp_")) && (
+      {visible.some((i) => i.indicator_key.startsWith("fp_")) && (
         <p className="text-sm text-muted">
           Family-planning beginning and ending users are snapshots. New acceptors, other acceptors
           and dropouts are separate annual flows; do not add them to user totals. Method totals
@@ -232,7 +359,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some((i) => i.indicator_key.startsWith("ncd_")) && (
+      {visible.some((i) => i.indicator_key.startsWith("ncd_")) && (
         <p className="text-sm text-muted">
           NCD medicine access is a December 2025 snapshot. Other included NCD measures are annual.
           Risk factors and cancer screening pathways can overlap; do not add them as unique people.
@@ -243,7 +370,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some((i) =>
+      {visible.some((i) =>
         ["ncd_60plus_assessed", "ncd_60plus_htn", "ncd_60plus_dm"].includes(i.indicator_key),
       ) && (
         <p className="text-sm text-muted">
@@ -253,7 +380,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some(
+      {visible.some(
         (i) => i.indicator_key === "infect_schisto_treated" && i.unit.startsWith("percent"),
       ) && (
         <p className="text-sm text-muted">
@@ -262,7 +389,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some((i) => i.indicator_key.startsWith("oral_")) && (
+      {visible.some((i) => i.indicator_key.startsWith("oral_")) && (
         <p className="text-sm text-muted">
           Oral-health first visits and completed two visits are separate measures. Facility and
           non-facility reports may overlap; do not add them as unique people. For ages 5 and above,
@@ -272,7 +399,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some((i) => i.indicator_key.startsWith("oral_pregnant_")) && (
+      {visible.some((i) => i.indicator_key.startsWith("oral_pregnant_")) && (
         <p className="text-sm text-muted">
           Pregnant-women oral-health counts use the cohort confirmed in the 2025 annual report,
           despite a conflicting senior-citizen workbook heading. Ages 10–14, 15–19 and 20–49 are
@@ -282,7 +409,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some((i) => i.program_area === "vital_statistics") && (
+      {visible.some((i) => i.program_area === "vital_statistics") && (
         <p className="text-sm text-muted">
           Vital statistics distinguish live births from deliveries. Adolescent birth rates are per
           1,000 source estimated population in the stated age group; infant mortality is per 1,000
@@ -291,7 +418,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
           maternal deaths are separate source groups.
         </p>
       )}
-      {area.indicators.some((i) => i.program_area === "morbidity") && (
+      {visible.some((i) => i.program_area === "morbidity") && (
         <p className="text-sm text-muted">
           Morbidity covers cumulative January–December case reports, not unique patients. Region
           XII’s May report is missing. The source counts blank submitted cells as zero; a zero does
@@ -302,7 +429,7 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
         </p>
       )}
 
-      {area.indicators.some((i) => i.program_area === "demographics") && (
+      {visible.some((i) => i.program_area === "demographics") && (
         <p className="text-sm text-muted">
           FHSIS demographic summaries report population, household estimates and counts of
           barangays, rural health units and barangay health stations. Population per unit is a
@@ -402,8 +529,8 @@ export async function AreaDashboard({ geo }: { geo: GeoOption }) {
           The workforce alongside BHWs
         </h2>
         <p className="my-2 text-sm text-muted">
-          {FHSIS_RELEASE_LABEL} · LGU- and DOH-hired staff. Ratios use profiled BHWs from BHW Profiles
-          2025, not a FHSIS BHW count.
+          {FHSIS_RELEASE_LABEL} · LGU- and DOH-hired staff. Ratios use profiled BHWs from BHW
+          Profiles 2025, not a FHSIS BHW count.
         </p>
         {area.workforce.length === 0 ? (
           <p>Workforce not reported in 2025 for this area.</p>

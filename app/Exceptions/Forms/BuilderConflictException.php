@@ -10,8 +10,8 @@ use RuntimeException;
 
 /**
  * Optimistic-concurrency drift on a builder content edit (form-versioning-schema-migration.md §8). The
- * client PATCHed a field/section carrying the `updated_at` token it last read, but the row has since been
- * changed by someone else. The mutation is refused with HTTP 409 and the CURRENT server state is attached
+ * client PATCHed a field/section carrying the token it last read (its `revision` since M276, `updated_at` before),
+ * but the row has since been changed by someone else. The mutation is refused with HTTP 409 and the CURRENT server state is attached
  * so the controller can hand it back — the builder's ConflictDialog preserves the user's in-flight value
  * and offers merge/overwrite rather than silently discarding either side.
  */

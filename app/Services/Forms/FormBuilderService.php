@@ -38,8 +38,8 @@ use Ramsey\Uuid\Uuid;
  * has mapped it to 422 since it was written).
  *
  * Concurrency model (§8):
- *  - CONTENT edits (updateField/updateSection) are optimistic: the client MUST echo the `updated_at` token it
- *    last read (required since M196, `D189`), and the token is compared with the row re-read UNDER ITS ROW LOCK,
+ *  - CONTENT edits (updateField/updateSection) are optimistic: the client MUST echo the token it last read
+ *    ({@see self::rowVersion()}, the row's `revision` since M276; required since M196, `D189`), and the token is compared with the row re-read UNDER ITS ROW LOCK,
  *    never with the copy route binding loaded; a drift throws {@see BuilderConflictException} (→ 409) carrying
  *    the fresh row. Until M196 the check ran before the transaction against the bound copy, so two saves that
  *    both bound the row before either wrote both passed — the lost update the token exists to stop.
@@ -697,9 +697,11 @@ final class FormBuilderService
      * change is the one edit that must never land on a row the author did not see. This method's lock-then-check
      * order is the one those two adopted.
      *
-     * ⛔ AND THE TOKEN IS NOT ENOUGH, WHICH IS WHY THE FINGERPRINT EXISTS. The token is `updated_at` at
-     * second precision, and an edit to validation rows alone never bumps it — so the plan is RECOMPUTED
-     * under the lock and must hash to what the author confirmed. A null $fingerprint is accepted only for
+     * ⛔ AND THE TOKEN WAS NOT ENOUGH, WHICH IS WHY THE FINGERPRINT EXISTS. Until M276 the token was `updated_at`
+     * at second precision, and an edit to validation rows alone never bumped it — so the plan is RECOMPUTED
+     * under the lock and must hash to what the author confirmed. The revision token sees a rule edit now; the
+     * fingerprint stays, because a page can hold a token newer than the plan it shows (a save of its own
+     * landed after the plan was read), and only the plan's own hash refuses that. A null $fingerprint is accepted only for
      * a plan that needs no confirmation (a lossless flip such as short text to long text); anything else
      * refuses with the same 409 a stale token gets, because the remedy is the same: read the plans again.
      *

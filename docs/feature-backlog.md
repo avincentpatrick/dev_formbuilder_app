@@ -14533,7 +14533,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M172` (2026-10-15) — ****`minor` · A key clash is refused instead of avoided, the refusal shows only on a tab that selecting the question never opens, and an undo or a journal replay can bring a taken key back.**
   The clash the testers can still hit after the stale-tab row above is fixed: an author types a key another question holds, or an
   undo (`resources/js/components/builder/useBuilderStore.ts:289-307`) or the journal's put-back (`:986-1010`) re-sends a key freed
-  and retaken meanwhile. The server's own keys never clash (`app/Services/Forms/FormBuilderService.php:922-952`, `uniqueKey()` and
+  and retaken meanwhile. The server's own keys never clash (`app/Services/Forms/FormBuilderService.php:1280-1290`, `uniqueKey()` and
   `copyKey()`); the client never creates one. The refusal is shown under Field key on the Advanced tab only
   (`resources/js/components/builder/ConfigPanel.vue:645-652`), while selecting a question always opens Basics (`:168-173`); the
   alert names every other refused question as "has a change that was not saved. Select it to see why" (`:80`) with no reason and
@@ -14552,7 +14552,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M172` (2026-10-15) — ****`minor` · Deleting a question that a published version with responses still uses gives no warning, and nothing on a response or an export says the question was removed from the form.**
   The testers' request (2026-10-15): delete when the published form has no responses; otherwise ask, retire the question, keep the
   submitted answers with a note, and keep the history. Measured: a delete hard-deletes the row from the draft and nothing else
-  (`app/Services/Forms/FormBuilderService.php:326-338`); older responses keep their answers under their own version
+  (`app/Services/Forms/FormBuilderService.php:419-431`, `deleteField()`); older responses keep their answers under their own version
   (`submission_answers.answers` keyed by field key, `database/migrations/2026_07_09_000302_create_submission_answers_table.php:28`;
   shown against the submission's version by `app/Services/Submissions/SubmissionInboxPresenter.php:251-295`; exports union keys
   across versions, `app/Services/Submissions/SubmissionRowProjector.php:82`), so no answer is lost today — but no response page,

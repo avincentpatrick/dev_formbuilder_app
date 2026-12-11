@@ -16,6 +16,34 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M277`, `R-57dc6d64` `collection-logout-page`: iConnect Collection gets a log-out page a browser can open, `GET /logout`, with one Log out button, which iConnect Analytics links to (`D242` A) (m277-logout-page)
+
+Taken 2026-12-11. Branch `m277-logout-page`, cut from origin/main, PR into main. Held for the next merge point and merged after `M276`'s #675. At that merge point, once live, the user tells jongsky25 the page is live (his link waits on it; `D210`: his steps are never ours to wait on).
+Row: `R-57dc6d64` — *iConnect Analytics' admin "Sign out" cannot sign anyone out since the move to three addresses, and iConnect Collection has no log-out page a browser can open.*
+
+### Evidence verified
+- `routes/tenant.php` on main has no `GET /logout`. Its one mention is the 2FA interstitial group's note that Fortify's `POST /logout` keeps that page's second door open.
+- Every log-out control in Collection POSTs: `AccountMenu.vue:63` and `AdminLayout.vue:51` (`router.post`), `TwoFactorRequired.vue:42` (`<Link method="post">`), `VerifyEmail.vue:67` and `invitations/Show.vue:59` (`useForm().post`). A browser opening `/logout` meets a POST-only route.
+- `D242` answered A (2026-12-11) and the row filed at `f7ee1f02`.
+
+### Premise verified
+- **The portal already sends `/logout` to Collection:** `php artisan portal:redirects` lists `logout` among Collection's first segments, because it reads the route table and Fortify's `POST /logout` is in it. So the box's rules hold it today, and the new GET needs no change there.
+- **One log-out ends both apps:** `FortifyServiceProvider`'s `Logout` listener forgets the sign-in pass. True today.
+- **Where the route belongs:** the 2FA interstitial group (`two-factor.required`) is the authenticated pipeline without `verified` and without `EnforceTenantTwoFactor`. Leaving must never require verifying a mailbox or enrolling a second factor first, so the page goes there.
+- **Analytics' half is jongsky25's** (`D210`): his link to `meridianUrl("/logout")` is his to build and merge after we say the page is live.
+- Held branches near these files: #625 changes `routes/tenant.php` and #648 `tests/e2e/responsive-axe.spec.ts`, elsewhere in each (to be measured by `git merge-tree` before the PR).
+
+### Remedy verdict
+The row prescribes `GET /logout` showing one Log out button that POSTs to Fortify's `/logout`, with Fortify's POST untouched. Taken as prescribed: a small invokable controller rendering `auth/SignOut` in the 2FA interstitial group (a guest is sent to `/login` by `auth`), and a page on `AuthLayout` with the design system's button and a way back. The CSRF exemption for `/logout` stays refused (`native-form-submission.test.ts`).
+
+Files (expected; any other is an extension pushed first): `routes/tenant.php`, `app/Http/Controllers/Tenant/SignOutPageController.php` (new), `resources/js/Pages/auth/SignOut.vue` (new), `tests/Feature/Auth/SignOutPageTest.php` (new), `tests/e2e/responsive-axe.spec.ts` (the page joins the authenticated list), `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/ACCESS-MATRIX.md` (if it lists the 2FA page's route).
+Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/responsive-axe.spec.ts`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. `VERSION` 0.34.0 (a new page; the held branches end at `M276`'s 0.33.5).
+Prediction: the Pest test is red first on main (404 for the GET) and green after; a mutant moving the route into the main authenticated group turns the unverified-member case red. Most likely wrong: that `responsive-axe.spec.ts`'s authenticated pass needs nothing beyond one list entry.
+
+---
+
 ## Status: ACTIVE CLAIM — `M276`, `R-9511b200`: a builder setting changed just before a refresh must survive a server that answers requests side by side, and one spec keeps running against such a server (m276-refresh-beside-save)
 
 Taken 2026-12-11. Branch `m276-refresh-beside-save`, cut from origin/main at `ce18d361`, PR into main. Held for the next merge point, merging after #672 (and after `M275`'s #674, which merges first).

@@ -60,7 +60,16 @@ Prediction: four workers reproduce a loss within five repeats; the trace shows a
 
 ---
 
-## Status: ACTIVE CLAIM — `M275`: `league/commonmark` 2.10.3 carries three advisories that fail every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories)
+## HELD — `M275`: `league/commonmark` 2.10.3 carries three advisories that fail every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories) — BUILT AND HELD: PR #674, CI 48734445354 every job green with real step counts, Boundary 48734445455
+
+**BUILT AND HELD (2026-12-11): PR #674, cut from main at `f7ee1f02`, this claim. Held for the next merge point (`D137`) and merged FIRST there (the user, 2026-12-11), as #670 was. No `VERSION` bump.**
+- **CI:** run 48734445354 on `fbc2b980`, every job green with real step counts: Static analysis 33 (Composer audit passes) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 48734445455 green, 5 steps.
+  - Pest: 7678 passed, 36715 assertions, with the two warnings and one skip main carries. E2E: 924 passed and 84 skipped, the trunk's own count.
+- **Built:** `composer update league/commonmark`, 2.10.3 → 2.10.12, lock only. Only that package's block moved (version, source and dist references, time, and a `published-time` field Composer now writes); `composer.json` and the lock's `content-hash` are unchanged. The row is filed and closed in the PR, in the shape of `M272`'s Carbon row.
+- **Proved locally:** `composer audit --locked` exit 0 (the two ignored Laravel ids stay ignored). The markdown-mail and NHETE tests: 96 passed.
+- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. Conflicts with the held branches: only `docs/pipeline.md`.
+- **How the prediction fared:** right throughout. Only the commonmark block moved; no new dependency entered the lock, the thing I named most likely to be wrong.
+
 
 Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).
 Row: filed and closed in this PR, in the shape of `M272`'s Carbon row — *`league/commonmark` 2.10.3 carries three advisories, so composer audit fails every Meridian CI run*.

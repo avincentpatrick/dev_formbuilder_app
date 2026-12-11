@@ -82,6 +82,8 @@ Namespaces spent: migration prefix `2026_08_17_000155`.
 
 **Extension, pushed 2026-12-11 before they are opened:** `app/Exceptions/Forms/BuilderConflictException.php`, `app/Support/Forms/ConversionPlan.php` and `app/Support/Migrations/OcrCompatibilityBackfill.php`, docblocks only: each still says the builder's token is `updated_at` (found by grepping the tree for the old token's description).
 
+**Extension, pushed 2026-12-11 before it is edited:** `tests/Feature/Forms/FieldAppearanceSaveTest.php`. PR #675's run 48747401172 failed one case, *keeps an appearance the field already holds*: it writes `appearance` raw and then saves at the token it read before, on the stated premise that a raw write leaves the version untouched. The revision counts that write, so the save got 409. The test takes the token as it stands after its raw write, as a freshly loaded builder would. Missed locally because the Pest families run before the PR did not include this file; CI's full suite found it.
+
 Files (expected; any other is an extension pushed first): `tests/e2e/builder-settings-refresh.spec.ts`, `playwright.config.ts`, `.github/workflows/ci.yml` (E2E step only), `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/edit-journal.ts`, `resources/js/components/builder/settings-save-matrix.test.ts`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`.
 Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/builder-settings-refresh.spec.ts`, `PROGRESS.md` (own block only).
 Paired files taken: none yet.

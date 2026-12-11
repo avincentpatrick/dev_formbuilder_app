@@ -50,6 +50,8 @@ Namespaces spent: migration prefix `2026_08_17_000155`.
 
 **Extension, pushed 2026-12-11 AFTER the files were edited (recorded as a miss):** `tests/Feature/Forms/BuilderRoutesTest.php` (one case faked another tab's edit with a bare `updated_at` bump, which no longer moves the token), `tests/Feature/Forms/FieldConversionServiceTest.php` (one case's premise was that the token cannot see a rule edit), `tests/Pest.php` (two helper docblocks), and `tests/Unit/BuilderRevisionTriggersTest.php` (new: ADR-0013 asks a second trigger family for a text-pinning test). No other lane holds any of them.
 
+**Extension, pushed 2026-12-11 before they are opened:** `app/Exceptions/Forms/BuilderConflictException.php`, `app/Support/Forms/ConversionPlan.php` and `app/Support/Migrations/OcrCompatibilityBackfill.php`, docblocks only: each still says the builder's token is `updated_at` (found by grepping the tree for the old token's description).
+
 Files (expected; any other is an extension pushed first): `tests/e2e/builder-settings-refresh.spec.ts`, `playwright.config.ts`, `.github/workflows/ci.yml` (E2E step only), `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/edit-journal.ts`, `resources/js/components/builder/settings-save-matrix.test.ts`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`.
 Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/builder-settings-refresh.spec.ts`, `PROGRESS.md` (own block only).
 Paired files taken: none yet.

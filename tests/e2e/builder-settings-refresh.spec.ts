@@ -210,8 +210,16 @@ test('Builder — every Whole Number setting on Basics, Validation and Advanced 
 
         const lost: string[] = [];
         for (const setting of SETTINGS) {
-            await openQuestion(page);
-            await tab(page, setting.tab);
+            const reached = await openQuestion(page)
+                .then(() => tab(page, setting.tab))
+                .then(() => true, () => false);
+            if (!reached) {
+                const blocked = await blockedBy(page);
+                lost.push(`${setting.tab} → ${setting.name} (could not be reached${blocked})`);
+                // The dialog stays over the page and comes back on every load: each later step would only wait out its 15 s.
+                if (blocked !== '') break;
+                continue;
+            }
             const changed = await setting.change(page).then(() => true, () => false);
             await refreshNow(page);
             if (!changed) {
@@ -231,8 +239,9 @@ test('Builder — every Whole Number setting on Basics, Validation and Advanced 
         await page.waitForTimeout(1_000);
         await page.reload({ waitUntil: 'networkidle' });
         const notHeld: string[] = [];
-        await openQuestion(page).catch(async () => notHeld.push(`the question did not open${await blockedBy(page)}`));
-        for (const setting of SETTINGS) {
+        const opened = await openQuestion(page).then(() => true, () => false);
+        if (!opened) notHeld.push(`the question could not be opened${await blockedBy(page)}`);
+        for (const setting of opened ? SETTINGS : []) {
             const held = await tab(page, setting.tab)
                 .then(() => setting.check(page))
                 .then(() => true, () => false);

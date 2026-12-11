@@ -214,6 +214,11 @@ lives in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md) and in git — do **not** re
 
 ## Current Status
 
+- **🅰️ `M276` IS BUILT AND HELD, CUT FROM MAIN, AND MERGES AFTER #672 (AND AFTER `M275`'S #674, WHICH MERGES FIRST). A BUILDER SETTING CHANGED JUST BEFORE A REFRESH IS KEPT WHEN THE SERVER ANSWERS REQUESTS SIDE BY SIDE, AS THE BOX DOES, AND AN OLDER SAVE CAN NO LONGER UNDO A NEWER ONE (`R-9511b200`, `R-4b2ff279`). 0.33.5.**
+  - Measured first: 5 runs of 5 failed on four workers, each with "This item changed elsewhere" over the tab's own edit. The reload's GET read the question before the save the old page sent as it went had committed, and the builder took that stale read for somebody else's write.
+  - The token is now a `revision` that database triggers move on every content write (rules-only saves included, moves excepted; migration `2026_08_17_000155`, ADR-0013's second member). The builder keeps a landed save as a held record and tells a stale read by the token's order. A page from before the deploy still saves while its old token matches.
+  - `builder-settings-refresh.spec.ts` runs again with workers, as `desktop-workers` against `php -S` on port 8001, and reads every setting back from the server: 10 of 10 green. CI's E2E step gains a 75-minute backstop.
+  - The record is `M276`'s claim in `docs/claims/lane-a.md`.
 - **🅰️ THE MERGE POINT OF 2026-12-10/11 IS DONE AND THE BOX SERVES THREE ADDRESSES (`D236`): #670 (`M272`) → #644 (`M252`) → #645 (`M253`), ALL LIVE AT 0.30.1 — THE PORTAL AT `iconnect.com.de`, ICONNECT ANALYTICS AT `analytics.iconnect.com.de`, ICONNECT COLLECTION AT `collection.iconnect.com.de`. The census before equals the census after, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74.**
   - #644's deploy was skipped by main's audit, so #645 carried the fix (Guzzle, Laravel 13.46.0, phpseclib) and one deploy, 48631776122, shipped both, with nothing to migrate.
   - Laravel 13.46.0 made the E2E server start four workers that outlived it, and the job hung; `55c04dc5` gives it one process again.

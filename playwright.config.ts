@@ -19,6 +19,16 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.E2E_BASE_URL ?? 'http://acme.meridian.test:8000';
 
+// ⛔ M276 (`R-9511b200`) — ONE SPEC ALSO RUNS AGAINST A SERVER THAT ANSWERS REQUESTS SIDE BY SIDE, as the testing box does
+// (Apache balancing two `php-cgi` processes). Everything else keeps the one-process server below, which is what lets a
+// reload be served only after the save it follows. Measured on four workers: the reload's GET read a question BEFORE the
+// save the old page sent as it went had committed, and the builder took that stale read for someone else's write — the
+// screen lost the setting and the next save met "This item changed elsewhere" over the tab's own edit. Only a server
+// with workers can show that, so `builder-settings-refresh.spec.ts`'s desktop case runs again as `desktop-workers`.
+// In CI on its own port; locally only when E2E_WORKERS_BASE_URL names a running one (TESTING-GUIDE's scratch-database
+// recipe, with PHP_CLI_SERVER_WORKERS=4), because a local run reuses the stack's server and starts none.
+const workersURL = process.env.E2E_WORKERS_BASE_URL ?? (process.env.CI ? baseURL.replace(/:8000$/, ':8001') : null);
+
 export default defineConfig({
     testDir: './tests/e2e',
     // php artisan serve is single-process — keep requests serialized so it isn't overwhelmed.
@@ -78,8 +88,17 @@ export default defineConfig({
         { name: 'mobile', use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 667 } } },
         { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 834, height: 1112 } } },
         { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+        ...(workersURL === null
+            ? []
+            : [
+                  {
+                      name: 'desktop-workers',
+                      testMatch: /builder-settings-refresh\.spec\.ts$/,
+                      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: workersURL },
+                  },
+              ]),
     ],
-    webServer: {
+    webServer: [{
         command: 'php artisan serve --host=0.0.0.0 --port=8000',
         // ⛔ ONE SERVER PROCESS, AS THIS GATE HAS ALWAYS RUN (`workers: 1` above says why). `.env.example` sets
         // PHP_CLI_SERVER_WORKERS=4, which `artisan serve` ignored while it reloads on `.env` changes — until
@@ -93,4 +112,21 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
     },
+    ...(workersURL === null || !process.env.CI
+        ? []
+        : [
+              {
+                  // ⛔ PHP's OWN SERVER, NOT `artisan serve`. Laravel 13.46's `artisan serve` puts its workers in a process
+                  // group of their own, so Playwright's teardown, which kills the group it started, missed them: that is
+                  // how #645's E2E job sat two hours after its last test. `php -S` forks its workers into ITS group, which
+                  // the teardown reaches. The same router `artisan serve` uses, from `public/`, as it runs it.
+                  command: 'php -S 0.0.0.0:8001 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
+                  cwd: 'public',
+                  env: { PHP_CLI_SERVER_WORKERS: '4' },
+                  url: `${workersURL}/login`,
+                  reuseExistingServer: false,
+                  timeout: 180_000,
+              },
+          ]),
+    ],
 });

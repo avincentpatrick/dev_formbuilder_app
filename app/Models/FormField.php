@@ -10,6 +10,7 @@ use App\Enums\RequiredMode;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuidv7;
 use App\Models\Concerns\TenantScoped;
+use App\Support\Migrations\BuilderRevisionTriggers;
 use Database\Factories\FormFieldFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +43,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_sensitive
  * @property string $lineage_id the question's identity across versions and renames (M188, `R-3894369d`): the database's
  *                              `gen_random_uuid()` on insert, carried by `replicate()`, never mass-assigned
+ * @property int $revision the builder's save token (M276, `R-9511b200`): moved by database triggers on every content
+ *                         write, never mass-assigned ({@see BuilderRevisionTriggers})
  */
 class FormField extends Model implements TenantScoped
 {
@@ -113,6 +116,7 @@ class FormField extends Model implements TenantScoped
             'default_value_is_expression' => 'boolean',
             'sequence' => 'integer',
             'section_sequence' => 'integer',
+            'revision' => 'integer',
             'is_pii' => 'boolean',
             'is_sensitive' => 'boolean',
             'is_queryable' => 'boolean',

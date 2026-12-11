@@ -20,6 +20,7 @@ use App\Support\Forms\ConversionPlan;
 use App\Support\Forms\DefaultFieldRules;
 use App\Support\Forms\FieldTypeConversion;
 use App\Support\Forms\OtherSpecify;
+use App\Support\Migrations\BuilderRevisionTriggers;
 use App\Support\Tenancy\PlatformRowCounter;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,24 +53,41 @@ use Ramsey\Uuid\Uuid;
  */
 final class FormBuilderService
 {
-    /** Optimistic-concurrency token format. The client always echoes back the exact string. */
-    private const VERSION_FORMAT = 'Y-m-d\TH:i:s.uP';
+    /** The token's format before M276: `updated_at`, which a page open across that deploy still holds. */
+    private const LEGACY_VERSION_FORMAT = 'Y-m-d\TH:i:s.uP';
 
     /**
-     * The optimistic-concurrency token for a content row — its `updated_at`, at SECOND precision.
+     * The optimistic-concurrency token for a content row: its REVISION, as a string of digits (M276, `R-9511b200`,
+     * `R-4b2ff279`). Database triggers move it on every content write — a rules-only save and a mass update included,
+     * a move excepted ({@see BuilderRevisionTriggers}). The client echoes it back exactly, and
+     * compares two of them as numbers: a page that rendered a row OLDER than a token it has already seen confirmed read
+     * the row before its own save committed, which the builder must not take for someone else's write.
      *
-     * The format string carries `.u`, but the underlying column does not: Laravel's
-     * `Schema\Builder::$defaultTimePrecision` is 0 and this repo never overrides it, so `timestampsTz()`
-     * emits `timestamp(0) with time zone` and the sub-second digits are always zeroes. Corrected here in
-     * H25 (it read "microsecond precision", which was never true). The consequence is real and is NOT
-     * fixed here because it is not R5: two builder edits landing inside the same second produce the same
-     * token, so the second one is an undetectable lost update.
+     * Until M276 it was `updated_at` at SECOND precision (`timestampsTz()` is `timestamp(0)`), so two edits inside one
+     * second carried one token, and a rules-only save, which issues no UPDATE on `form_fields`, did not move it at all.
      */
     public static function rowVersion(Model $row): ?string
     {
+        $revision = $row->getAttribute('revision');
+
+        // A row created in this request never loaded the column's default, and a rule inserted after it moves it: read
+        // the stored value rather than guess one. Every other path hands the presenter a row read after its write.
+        if (! is_int($revision) && $row->exists) {
+            $stored = $row->newQuery()->whereKey($row->getKey())->value('revision');
+            $revision = $stored === null ? null : (int) $stored;
+            $row->setAttribute('revision', $revision);
+            $row->syncOriginalAttribute('revision');
+        }
+
+        return is_int($revision) ? (string) $revision : null;
+    }
+
+    /** The pre-M276 token, kept only so a page open across that deploy can still save ({@see assertNoDrift()}). */
+    private static function legacyRowVersion(Model $row): ?string
+    {
         $updatedAt = $row->getAttribute('updated_at');
 
-        return $updatedAt instanceof Carbon ? $updatedAt->format(self::VERSION_FORMAT) : null;
+        return $updatedAt instanceof Carbon ? $updatedAt->format(self::LEGACY_VERSION_FORMAT) : null;
     }
 
     // ── Sections ────────────────────────────────────────────────────────────────
@@ -1015,7 +1033,15 @@ final class FormBuilderService
      */
     private function assertNoDrift(FormSection|FormField $row, string $expectedVersion): void
     {
-        if (self::rowVersion($row) !== $expectedVersion) {
+        if (self::rowVersion($row) === $expectedVersion) {
+            return;
+        }
+
+        // M276: a page loaded before the deploy holds the old timestamp token. It passes while it still equals the row's
+        // own — exactly the check every save had before M276, no weaker — and the reply hands that page a revision.
+        $legacy = ! ctype_digit($expectedVersion) && self::legacyRowVersion($row) === $expectedVersion;
+
+        if (! $legacy) {
             throw new BuilderConflictException($row);
         }
     }

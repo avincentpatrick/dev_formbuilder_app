@@ -8898,7 +8898,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - 36 existing cases had sent `'version' => null`. Each now sends the row's token, read just before each save.
   - The token's one-second precision and the rules-only save are filed below, as one row.
 
-- **`minor` · The builder's concurrency token cannot see two edits in one second, or a rules-only save, so either can still be a lost update.**
+- ✅ **CLOSED BY `M276` (2026-12-11) — `minor` · The builder's concurrency token cannot see two edits in one second, or a rules-only save, so either can still be a lost update.**
   Found by `M196` (2026-10-29), which closed the race the token was meant to stop. Two weaknesses of the token itself remain:
   - **One-second precision.** The token is `updated_at`, and `timestampsTz()` makes it `timestamp(0)`. `FormBuilderService::rowVersion()`
     has recorded this since H25. Two saves to one row inside the same second carry the same token, so the second passes.
@@ -8908,7 +8908,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   The remedy is a revision counter, incremented on every content save, as the token for both. It is an additive integer column on
   `form_fields` and `form_sections`, and the builder sends whatever token it was given. **Live** — rare, but reachable by two
-  collaborators today. Filed by `M196`. **Tier: during-testing.**
+  collaborators today. Filed by `M196`. **Tier: during-testing.** ✅ **CLOSED BY `M276` (2026-12-11), by its own remedy, taken
+  because `R-9511b200` needed a token with an order:** an additive `revision` on both tables (migration `2026_08_17_000155`), moved
+  by database triggers on every content write, a rules-only save and a `toBase()` update included, a move excepted (M176). A rule
+  written by a foreign-key cascade does not move its question: that would take a second row lock in an order no builder path takes,
+  and that question's next save already refuses a rule naming a deleted question. A page loaded before the deploy holds the old
+  `updated_at` token; it is accepted while it still equals the row's own.
 - **`minor` · Three more lock-holding transitions DELETE the child rows a concurrent builder edit is
   writing, and for all three the RLS backstop does not fire.** Measured by `M88`'s fan-out (2026-09-08).
   Publish is not the only transition a builder edit races: `RestoreService` and `XlsformImporter` each run
@@ -16448,14 +16453,17 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** — the two entries are in `composer.json` from #645. Filed by `M253` on #645's branch. **Tier: during-testing.**
 
-- **`major` · The builder's "still there after a refresh straight after the change" is proved only against a test server that answers one request at a time; with four server processes the desktop case failed.**
+- ✅ **CLOSED BY `M276` (2026-12-11) — `major` · The builder's "still there after a refresh straight after the change" is proved only against a test server that answers one request at a time; with four server processes the desktop case failed.**
   Found by `M253` (2026-12-11) on #645's run 48582066007. laravel/framework 13.46.0 (#62747) made `artisan serve` start the four workers `.env.example` asks for (`PHP_CLI_SERVER_WORKERS=4`); before it, serve ignored them while reloading on `.env` changes. With four workers, `builder-settings-refresh.spec.ts:188` (desktop) failed twice, at 48.1 s and 1.1 min. It had passed on every run before, in 10–12 s: runs 48559437626, 48569070428 and 48569283481 that day. Which setting was lost is not known. The workers outlived the server, the job hung for two hours after its last test and was cancelled, and the report uploads only on failure.
   - `playwright.config.ts` now gives the test server one process, as this gate always ran. That restores the gate. It does not answer this row.
   - **Premise:** the box's Apache answers requests side by side, so a tester's refresh can be served beside the save it follows. Whether the builder's put-back-on-load (`M170`, the user's urgent report of 2026-10-14) covers that has never been tested.
 
   The remedy, when taken: run that one spec in the e2e container with `PHP_CLI_SERVER_WORKERS=4` and read which settings it names as lost, and why. Then fix the builder if a refresh loses a setting under a server that answers side by side, or show the failure is the test's own timing. Keep one spec running with workers, so the gate sees what the box does.
 
-  **Live** — unproven on the box; the measured failure is the test server's. Filed by `M253` on #645's branch. **Tier: early-testing.**
+  **Live** — unproven on the box; the measured failure is the test server's. Filed by `M253` on #645's branch. **Tier: early-testing.** ✅ **CLOSED BY `M276` (2026-12-11): it was the builder, not the test.** Reproduced 5 runs of 5 on four workers (one worker: 3 of 3 green). Every failure was "This item changed elsewhere" over the tab's own edit, its "Your version" older than the saved one.
+  - **Why, read from the traces:** the reload's GET, served beside the save the old page sent as it went, read the question before that save committed. Either the old page then got the save's 200 and forgot the edit, or the new page took the older row for somebody else's write and dropped it. The screen showed the older value, and the next setting's save, at the older token, met a 409. Had the two saves fallen in one second, or changed only rules, that save would have passed and quietly put the older content back on the server (`R-4b2ff279`, closed with this).
+  - **Fixed in both halves.** The token is a revision that database triggers move on every content write, so it has an order. The builder keeps a landed save as a held record: a page that read the question before that save committed shows it, sends nothing, and counts what the page before sent as its own.
+  - **The spec runs again with workers,** as `desktop-workers`, against PHP's own server with four workers (CI port 8001; `php -S`, whose workers a group kill reaches). Its closing check now reads every setting back from the server, not only the label. Green 10 of 10 on four workers.
 
 - **`minor` · `next-increment-ignores-held` — `scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone, so while increments are held it, and the hand-off built from it, name a number a held pull request already carries.**
   Found by `M254`'s close-out (2026-12-04). Before the close-out the hand-off read `next=M242`; after `M254`'s release it reads `next=M255`. Every number from `M242` to `M261` but `M254` is claimed, pushed and held under a `## HELD` heading in `docs/claims/lane-a.md` (#545 to #653), and `derive_increment()` reads only `## RELEASED` headings and merged pull-request titles, neither of which a held increment has. `M255` is #647's.

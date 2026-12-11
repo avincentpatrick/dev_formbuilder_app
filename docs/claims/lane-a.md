@@ -16,6 +16,40 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time)
+
+Taken 2026-12-11. Branch `m278-retain-from-orphan-time`, cut from origin/main at `ec46f8f0`, PR into main. Held for the next merge point, merging last, after `M277`'s #676.
+Row: `R-4b57090b` — *A tab open longer than the build-retention window still asks for a chunk that no longer exists.* And `R-39367d38` (`box-mail-ehlo-old-host`) — *The testing server's `MAIL_EHLO_DOMAIN` still names the old `pitahc.gov.ph` host after `D216`.*
+Why this row: it is the top ready row that no held PR closes. Rows 1 and 2 are held (#675, #676), and the three box rows above it (`R-e6e340c0`, `R-a3918bf4`, `R-5e9f620f`) are closed by #640 (`M251`), which does not touch this one.
+
+### Evidence verified
+- `deploy.ps1`: `$BuildRetentionDays = 7`. `Copy-RetainedBuildAssets` skips a name the new build already has, and ages a file out when `[IO.File]::GetLastWriteTime($file)` is older than the cutoff. It is called strictly between the swap and the tidy. Held.
+- The row's partial measurement at `M216` (402 asset 404s since 2026-09-17, the newest 20 to a doubled `/build/assets/assets/` path) is recorded on the row and is re-read by this increment's box read.
+- `R-39367d38`: `config/mail.php` sends `MAIL_EHLO_DOMAIN` as the SMTP `local_domain`, falling back to `APP_URL`'s host. Held.
+
+### Premise verified
+- ⛔ **FALSE, AND THE DEFECT IS FAR LARGER THAN THE ROW.** The row says the carry-forward *"closes `R-e7d6f223` for every tab younger than"* the window and leaves only a tail. But `LastWriteTime` is when the file was **built**, not when it stopped being served: the staged build writes it and `Copy-Item` preserves it. Whenever the previous release was live for more than seven days, the next deploy ages out **every** file of it at the swap, so every open tab, of any age, loses the parts it loads later. Measured from the deploy logs:
+  - 2026-12-04, deploy 47312346680 (the previous release live 18 days): *"carried 0 chunk(s) forward from the previous release, aged out 1548"*.
+  - 2026-12-10, deploys 48567812045 and 48631776122 (previous release under seven days): carried 79 and 167.
+
+  With merge points weeks apart, the full drop is the usual case, not the tail.
+- The cost of carrying, from the same logs' timestamps, is about 20 ms a file inside the maintenance window: 79 files in about 1.8 s, 167 in about 3.4 s.
+- A build's own `manifest.json` names every file of that build: on this PC's build, 165 of 165 assets appear as `"assets/<name>"`. So a previous release's own files can be told from files it had carried, with no new bookkeeping.
+- `deploy.ps1` is Meridian's. No open pull request, ours or jongsky25's, touches it, `tests/Feature/Deploy/BuildRetentionTest.php`, or a retention harness. The one PowerShell file a held branch changes is #640's `scripts/staging-config-probe.ps1`.
+- `R-39367d38`'s remedy was carried out by the operator in the switch's step 4b on 2026-12-11 at 12:39 PHT: `MAIL_EHLO_DOMAIN` set to `iconnect.com.de`, then `config:cache` and `queue:restart`. The box read prints the line as evidence.
+
+### Remedy verdict
+- `R-4b57090b` prescribes none it trusts: raising the constant is *"NOT obviously the remedy"*, a reload was rejected, and an immutable asset host is a deployment change. The remedy is the clock. A previous release's own file, one its manifest names, is judged orphaned at this swap and stamped then. A file carried earlier keeps the stamp it was given. The window's length is then checked against how long real tabs live, by one read-only read of the box's access log. A change to the window is the user's decision, with options, asked in chat.
+- `R-39367d38`: done as prescribed, by the operator, in the switch.
+
+Files (expected; any other is an extension pushed first): `deploy.ps1`, `scripts/build-retention-harness.ps1` (new), `tests/Feature/Deploy/BuildRetentionTest.php`, `docs/feature-backlog.md`, `docs/pipeline.md` (generated), `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. `VERSION` 0.34.1 (a fix; the held branches end at `M277`'s 0.34.0). A decision id only if the box read calls for one.
+Prediction: the harness's regression scenario fails against main's function and passes after, and the static Pest case on the stamp reddens on a mutant that drops the own-file branch. Most likely wrong: that the box read shows no tab asking for an old file more than a week after an update, because testers may leave the builder open for days.
+
+---
+
 ## HELD — `M277`, `R-57dc6d64` `collection-logout-page`: iConnect Collection gets a log-out page a browser can open, `GET /logout`, with one Log out button, which iConnect Analytics links to (`D242` A) (m277-logout-page) — BUILT AND HELD: PR #676, CI 48750979719 every job green but Composer audit (commonmark, cleared by #674), Boundary 48750979707
 
 **BUILT AND HELD (2026-12-11): PR #676, cut from main at `4e7deb99` and rebased onto the claim extension `60578587`; this claim. Held for the next merge point (`D137`) and merged after `M276`'s #675. Once it is live, the user tells jongsky25, whose #673 (Analytics' Sign out as a plain link to `meridianUrl("/logout")`, BHW-only, merges cleanly) is his to merge then (`D210`).**

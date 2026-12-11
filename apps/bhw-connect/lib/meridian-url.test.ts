@@ -1,15 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { meridianUrl } from "./meridian-url";
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("meridianUrl", () => {
-  it("is Meridian's page on the origin this app is served from, with no base path", () => {
-    expect(meridianUrl("/login", "https://staging.pitahc.gov.ph/bhw-connect")).toBe("https://staging.pitahc.gov.ph/login");
-    expect(meridianUrl("/", "https://staging.pitahc.gov.ph/bhw-connect/")).toBe("https://staging.pitahc.gov.ph/");
+  it("prefers the Collection origin for its pages", () => {
+    vi.stubEnv("NEXT_PUBLIC_COLLECTION_URL", "https://collection.iconnect.com.de");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://analytics.iconnect.com.de");
+    expect(meridianUrl("/login")).toBe("https://collection.iconnect.com.de/login");
   });
 
-  it("is null where no Meridian runs beside this app", () => {
-    expect(meridianUrl("/login", undefined)).toBeNull();
-    expect(meridianUrl("/login", "  ")).toBeNull();
-    expect(meridianUrl("/login", "not a url")).toBeNull();
+  it.each([undefined, "", "  "])("uses the site origin when the Collection setting is %s", (value) => {
+    vi.stubEnv("NEXT_PUBLIC_COLLECTION_URL", value);
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://iconnect.com.de/bhw-connect/");
+    expect(meridianUrl("/")).toBe("https://iconnect.com.de/");
+    expect(meridianUrl("/login")).toBe("https://iconnect.com.de/login");
+  });
+
+  it.each([undefined, "  ", "not a url"])("returns null without a usable origin (%s)", (value) => {
+    vi.stubEnv("NEXT_PUBLIC_COLLECTION_URL", undefined);
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", value);
+    expect(meridianUrl("/login")).toBeNull();
   });
 });

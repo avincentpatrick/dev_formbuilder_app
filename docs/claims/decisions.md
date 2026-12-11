@@ -24,10 +24,22 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D242`, the last filed on `main`, was asked and answered on 2026-12-11 (`D237`–`D241` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D242 — jongsky25 asked where iConnect Analytics should send a person to log out, now that Collection is on its own address and Analytics' script `POST` to Collection's `/logout` can no longer carry Collection's `XSRF-TOKEN` cookie. **A — Collection gets a log-out page a browser can open: `GET /logout` shows one Log out button, which logs the person out of both apps; Analytics links to it.**
+
+**Asked and answered 2026-12-11 (user decision, in chat), in the session after the merge point of 2026-12-10/11.**
+
+It was asked because Collection's only log-out was Fortify's `POST /logout`, so a plain visit to `collection.iconnect.com.de/logout` got an error page, and exempting `/logout` from CSRF had been refused before (`native-form-submission.test.ts`). A log-out on Collection already ends the shared sign-in pass (`SignInPass` and the `Logout` listener in `FortifyServiceProvider`), so one page there logs a person out of both apps.
+
+- **A — a log-out page on Collection (chosen, the session's recommendation).** `GET /logout` in the authenticated group answers with a page holding one Log out button that posts with Collection's own token. Analytics replaces its button with a plain link to `meridianUrl("/logout")`. jongsky25 builds his half now and merges it after we tell him, through the user, that the page is live.
+- The other option put to the user that evening was not written down; only the choice and the ruled-out CSRF exemption were recorded.
+
+**What the answer files:**
+- `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**

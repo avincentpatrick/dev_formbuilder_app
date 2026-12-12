@@ -1,5 +1,15 @@
 [
     {
+        "version": "0.34.0",
+        "title": "A log-out page",
+        "items": [
+            {
+                "kind": "new",
+                "text": "iConnect Collection has a log-out page: collection.iconnect.com.de/logout. It shows which account is signed in and has one Log out button, which signs you out of iConnect Collection and iConnect Analytics in this browser. Opening the page does not sign you out; only the button does."
+            }
+        ]
+    },
+    {
         "version": "0.30.1",
         "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
         "items": [

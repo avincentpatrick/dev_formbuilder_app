@@ -51,10 +51,10 @@ import { centralOrigin, tenantOrigin } from './support/hosts';
  *   · Invitation — the seeder's invite row, whose token was `Str::random(48)` and is now a constant. The
  *     stored column is its SHA-256, so a fixed plaintext leaks nothing a fixed seeded password does not.
  *
- * Two pages sit behind `auth` and are therefore scanned by `responsive-axe.spec.ts`, where a session
- * exists: Confirm password (since I8c) and, from J3b, `/two-factor/required` — which was scanned by
+ * Three pages sit behind `auth` and are therefore scanned by `responsive-axe.spec.ts`, where a session
+ * exists: Confirm password (since I8c); from J3b, `/two-factor/required` — which was scanned by
  * nothing at all despite embedding the widest content in the auth family, the shared `TwoFactorSetup`
- * panel with its QR code and recovery-code list.
+ * panel with its QR code and recovery-code list; and from M277, the Log out page at `GET /logout`.
  *
  * ⚠️ EVERY CASE BELOW THAT NEEDS ITS OWN IDENTITY OPENS ITS OWN CONTEXT. The file-level
  * `test.use({ storageState: … })` empties the session for the unauthenticated pages; a page behind `auth`

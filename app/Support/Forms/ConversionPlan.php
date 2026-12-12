@@ -18,12 +18,13 @@ use BackedEnum;
  * {@see FormBuilderService::convertField()}, which recomputes it inside the write and refuses if it
  * differs from the one the author confirmed.
  *
- * ⛔ THE FINGERPRINT EXISTS BECAUSE THE VERSION TOKEN CANNOT SEE WHAT A CONVERSION DEPENDS ON.
- * The builder's optimistic-concurrency token is the field's `updated_at` at SECOND precision, and an edit
- * that touches only validation rows never bumps it — a save whose field columns are unchanged issues no
- * UPDATE on `form_fields` at all ({@see FormBuilderService::rowVersion()}). So between the author reading
- * a plan and confirming it, a second tab can add a rule the conversion will drop and the token will not
- * move. {@see self::fingerprint()} hashes every CONTENT column of every rule row (never an id, so a
+ * ⛔ THE FINGERPRINT EXISTS BECAUSE THE VERSION TOKEN COULD NOT SEE WHAT A CONVERSION DEPENDS ON.
+ * Until M276 the builder's optimistic-concurrency token was the field's `updated_at` at SECOND precision, and
+ * an edit that touched only validation rows never bumped it — a save whose field columns were unchanged issued
+ * no UPDATE on `form_fields` at all. So between the author reading a plan and confirming it, a second tab could
+ * add a rule the conversion would drop and the token would not move. Since M276 the token is a `revision` that
+ * a rule edit moves too ({@see FormBuilderService::rowVersion()}); the fingerprint stays as the plan's own
+ * check, and `FieldConversionServiceTest` proves it refuses on its own. {@see self::fingerprint()} hashes every CONTENT column of every rule row (never an id, so a
  * content-identical re-save does not refuse), the dropped config keys, the column changes and the
  * warnings. It deliberately does NOT hash config values or labels: an option relabelled in another tab
  * changes nothing the author was asked to confirm.

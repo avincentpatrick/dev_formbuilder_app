@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.33.5",
+        "title": "Form builder: a change made just before a refresh is kept",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A setting you change in the form builder and then refresh the page straight away is kept. Before, on the testing server, it could go back to the old value after the refresh, and your next change could show \"This item changed elsewhere\" although nobody else was editing."
+            },
+            {
+                "kind": "fixed",
+                "text": "When two saves of the same question arrive close together, the older one can no longer quietly undo the newer one, including a change to a question's rules only."
+            }
+        ]
+    },
+    {
         "version": "0.30.1",
         "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
         "items": [

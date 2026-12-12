@@ -24,6 +24,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ConfigPanel from './ConfigPanel.vue';
 import { ENUMS, PALETTE, fetchMock, jsonResponse, pageProps, requestLog, serverField } from './builder-store-fixtures';
+import { isOlderToken } from './edit-journal';
 import { useBuilderStore, type BuilderStore } from './useBuilderStore';
 import type { BuilderEnums, PaletteGroup, ServerField } from './types';
 
@@ -529,5 +530,130 @@ describe('"Save to library" copies the question with its latest edit (R-4d50e3c8
 
         const order = requestLog(mock).map((request) => `${request.method} ${request.url.split('/').slice(-1)[0]}`);
         expect(order).toEqual(['PATCH f1', 'POST save-to-library']);
+    });
+});
+
+describe('a reload the server read before this tab\'s own save committed (M276, R-9511b200)', () => {
+    /*
+     * Measured under a server answering four requests side by side, as the testing box's Apache does: the reload's GET
+     * read the question BEFORE the save the old page sent as it went had committed. The new page held the older content
+     * at the older token, took it for someone else's write, and dropped the edit — and the next save met "This item
+     * changed elsewhere" over the tab's own edit. Tokens are revisions since M276, so these cases use digits: a token
+     * that is not one (the 'v7' of every case above, a page from before the deploy) keeps the behaviour those cases prove.
+     */
+    let revision = 5;
+
+    /** The server keeps whatever it is sent and answers with the next revision. */
+    function serverCountsRevisions(): void {
+        mock.mockImplementation((_url: string, init?: RequestInit) => {
+            const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+            revision += 1;
+
+            return Promise.resolve(jsonResponse(200, { ...WHOLE_NUMBER, ...body, id: 'f1', version: String(revision) }));
+        });
+    }
+
+    const at = (version: string, overrides: Partial<ServerField> = {}) => serverField({ ...WHOLE_NUMBER, ...overrides, version });
+
+    beforeEach(() => {
+        revision = 5;
+        serverCountsRevisions();
+    });
+
+    it('orders two revisions as numbers, and says nothing of a token that is not one', () => {
+        expect(isOlderToken('5', '6')).toBe(true);
+        expect(isOlderToken('9', '10')).toBe(true); // not as text, where "9" sorts after "10"
+        expect(isOlderToken('6', '6')).toBe(false);
+        expect(isOlderToken('7', '6')).toBe(false);
+        expect(isOlderToken('v5', '6')).toBe(false);
+        expect(isOlderToken('2026-12-11T00:00:00.000000+00:00', '6')).toBe(false);
+        expect(isOlderToken(null, '6')).toBe(false);
+    });
+
+    it('shows what this tab\'s save confirmed when the reload read the question before that save committed, and sends nothing', async () => {
+        const first = makeStore(at('5'));
+        first.fields.value[0].label = 'People here';
+        first.touch(first.fields.value[0].uid, 'field');
+        await debounceElapses(first); // landed: the server holds "People here" at 6
+        expect(first.fields.value[0].version).toBe('6');
+
+        const second = makeStore(at('5')); // the GET read the row before that save committed
+        expect(second.fields.value[0].label).toBe('People here');
+        expect(second.fields.value[0].version).toBe('6');
+        await second.whenIdle();
+        await flushPromises();
+
+        expect(patches()).toHaveLength(1);
+        expect(second.saveState.value).toBe('idle'); // nothing is owed: the page says what an untouched builder says
+    });
+
+    it('forgets what a save confirmed once a reload reads the question at that revision or later', async () => {
+        const first = makeStore(at('5'));
+        first.fields.value[0].label = 'People here';
+        first.touch(first.fields.value[0].uid, 'field');
+        await debounceElapses(first);
+
+        const second = makeStore(at('7', { label: 'Renamed elsewhere' })); // somebody else's write, after ours
+        expect(second.fields.value[0].label).toBe('Renamed elsewhere');
+        await second.whenIdle();
+        expect(patches()).toHaveLength(1);
+
+        const third = makeStore(at('5')); // nothing is kept to put back any more
+        expect(third.fields.value[0].label).toBe('Household size');
+    });
+
+    it('puts an unsent edit back over a stale read, sends it at the newer revision, and takes its own landed save as saved', async () => {
+        const first = makeStore(at('5'));
+        const [field] = first.fields.value;
+        field.label = 'People here';
+        first.touch(field.uid, 'field');
+        await debounceElapses(first); // the server holds the label at 6
+
+        field.placeholder = 'e.g. 4';
+        first.touch(field.uid, 'field');
+        mock.mockImplementationOnce(() => new Promise<Response>(() => undefined)); // sent as the page goes; lands later, at 7
+        first.flushForLeave();
+        await flushPromises();
+
+        // The reload's GET read the question before even the label's save committed.
+        mock.mockImplementationOnce(() =>
+            Promise.resolve(jsonResponse(409, { current: { ...WHOLE_NUMBER, label: 'People here', placeholder: 'e.g. 4', version: '7' }, message: 'Changed elsewhere.' })),
+        );
+        const second = makeStore(at('5'));
+        expect(second.fields.value[0]).toMatchObject({ label: 'People here', placeholder: 'e.g. 4' });
+        await second.whenIdle();
+        await flushPromises();
+
+        expect(patches().at(-1)).toMatchObject({ label: 'People here', placeholder: 'e.g. 4', version: '6' });
+        expect(second.conflict.value).toBeNull();
+        expect(second.fields.value[0].version).toBe('7');
+        expect(second.saveState.value).toBe('saved');
+    });
+
+    it('takes a 409 showing what the page before sent as that page\'s own write, and sends the put-back again', async () => {
+        const first = makeStore(at('5'));
+        const [field] = first.fields.value;
+        field.placeholder = 'e.g. 3';
+        first.touch(field.uid, 'field');
+        mock.mockImplementationOnce(() => new Promise<Response>(() => undefined)); // on its way when the page goes
+        await vi.advanceTimersByTimeAsync(600);
+        field.placeholder = 'e.g. 4'; // typed while it was out; the queue never got to send it
+        first.touch(field.uid, 'field');
+        first.flushForLeave();
+        await flushPromises();
+
+        // The reload read the row before "e.g. 3" committed; then it landed, so the put-back of "e.g. 4" meets a 409
+        // showing "e.g. 3" — something the page before sent, and nobody else's.
+        mock.mockImplementationOnce(() =>
+            Promise.resolve(jsonResponse(409, { current: { ...WHOLE_NUMBER, placeholder: 'e.g. 3', version: '6' }, message: 'Changed elsewhere.' })),
+        );
+        const second = makeStore(at('5'));
+        expect(second.fields.value[0].placeholder).toBe('e.g. 4');
+        await second.whenIdle();
+        await flushPromises();
+
+        expect(second.conflict.value).toBeNull();
+        expect(patches().at(-1)).toMatchObject({ placeholder: 'e.g. 4', version: '6' });
+        expect(second.saveState.value).toBe('saved');
     });
 });

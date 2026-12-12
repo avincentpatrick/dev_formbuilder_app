@@ -310,23 +310,24 @@ function builderHeaders(Form $form): array
 /**
  * M196 (`R-036f3226`, `D189`) — the token every builder content save must carry since it became required: the row's own,
  * as the builder would have read it. Read off the model as the test holds it, like builderHeaders(), so a case that
- * means to play a stale copy passes that copy. A row with no `updated_at` has no token, and says so rather than
- * sending an empty one that would read as a conflict.
+ * means to play a stale copy passes that copy. Since M276 the token is the row's `revision`, which the database moves on
+ * every content write; a row with none has no token, and says so rather than sending an empty one.
  */
 function builderToken(FormField|FormSection $row): string
 {
     $token = FormBuilderService::rowVersion($row);
 
-    expect($token)->toBeString('the row has no updated_at, so it has no token to send');
+    expect($token)->toBeString('the row has no revision, so it has no token to send');
 
     return (string) $token;
 }
 
 /**
  * M196 — the token of a field as it stands NOW, for a case that saves the same question more than once. The builder
- * always holds the token its last save returned; a case that captured one at the add would 409 its own second save
- * whenever the two straddled a second (the token has one-second precision). A read after an HTTP request has lost the
- * tenant context, so the context is entered first — which the next request's middleware replaces with its own.
+ * always holds the token its last save returned; a case that captured one at the add would 409 its own second save,
+ * every time since M276 (the revision moves on each content save; it used to only when the two straddled a second). A
+ * read after an HTTP request has lost the tenant context, so the context is entered first — which the next request's
+ * middleware replaces with its own.
  */
 function currentFieldToken(Form $form, User $user, string $fieldId): string
 {

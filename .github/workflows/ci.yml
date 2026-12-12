@@ -879,6 +879,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run responsive + axe gate
+        # M276: a backstop, about twice the step's measured length (33 min on run 48624801426, before the
+        # `desktop-workers` case). #645's step sat two hours after its last test while server workers outlived the
+        # teardown; a hang now fails here instead of holding a runner for the job's six-hour default.
+        timeout-minutes: 75
         run: npx playwright test
 
       - name: Upload Playwright report on failure

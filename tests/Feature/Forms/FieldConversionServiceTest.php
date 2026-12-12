@@ -314,16 +314,20 @@ it('refuses when a validations-only edit changed the plan after it was read', fu
 
     // The edit a second tab makes: a rule row, and nothing on the field row itself.
     conversionServiceRule($field, ['rule_type' => ValidationRuleType::MinLength, 'rule_value' => '2', 'sequence' => 0]);
-    expect(FormBuilderService::rowVersion($field->refresh()))->toBe($token); // premise: the token cannot see it
 
-    expect(fn () => $this->builder->convertField($form, $field, $this->user, FieldType::LongText, $token, $read))
+    // M276 (`R-4b2ff279`): the token sees a rule edit now too. So the case holds the token as it stands AFTER the edit
+    // and leaves only the plan stale — the fingerprint must refuse on its own, as it had to while the token could not.
+    $current = (string) FormBuilderService::rowVersion($field->refresh());
+    expect($current)->not->toBe($token);
+
+    expect(fn () => $this->builder->convertField($form, $field, $this->user, FieldType::LongText, $current, $read))
         ->toThrow(BuilderConflictException::class)
         ->and($field->refresh()->field_type)->toBe(FieldType::ShortText);
 
     // Positive control: re-reading the plan is exactly the remedy.
     $reread = conversionServicePlanTo($this->builder, $form, $field, FieldType::LongText)->fingerprint();
     expect($reread)->not->toBe($read)
-        ->and($this->builder->convertField($form, $field, $this->user, FieldType::LongText, $token, $reread)->field_type)->toBe(FieldType::LongText);
+        ->and($this->builder->convertField($form, $field, $this->user, FieldType::LongText, $current, $reread)->field_type)->toBe(FieldType::LongText);
 });
 
 it('accepts no fingerprint for a plan that needs no confirmation, and refuses it for one that does', function (): void {

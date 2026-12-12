@@ -10,8 +10,8 @@ export default function HealthServices() {
         What health services are being delivered?
       </h1>
       <p className="max-w-2xl text-muted">
-        The DOH Field Health Services Information System reports immunisation, maternal care, water
-        and sanitation, and TB services. Explore the 2025 partial release from the Philippines down
+        The DOH Field Health Services Information System reports immunisation, maternal care, chronic disease screening,
+        water and sanitation, and TB services. Explore the 2025 partial release from the Philippines down
         to cities and municipalities.
       </p>
       <AreaDashboard

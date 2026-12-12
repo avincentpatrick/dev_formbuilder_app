@@ -1,5 +1,15 @@
 [
     {
+        "version": "0.34.1",
+        "title": "Open pages keep working after an update",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A form or page left open while the app is updated keeps working: the parts it loads later, such as the map, stay available for a week after the update. Before, an update that came after a quiet week removed them at once, and those parts of an open page stopped loading."
+            }
+        ]
+    },
+    {
         "version": "0.30.1",
         "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
         "items": [

@@ -14,7 +14,7 @@ declare(strict_types=1);
 | fires only on an Inertia GET, and the guest runtime is not Inertia at all.
 |
 | `Copy-RetainedBuildAssets` carries the orphans forward and ages them out. What THIS file can check
-| is the shape, and there are three ways the shape could be wrong:
+| is the shape, and there are four ways the shape could be wrong:
 |
 |   (1) THE STEP IS GONE, or never called. Then the defect is simply back, silently, and the only
 |       symptom is a user's failed chunk fetch days later.
@@ -23,15 +23,38 @@ declare(strict_types=1);
 |       step is only correct strictly between them, so the ORDER is the assertion, not the presence.
 |   (3) THE WINDOW IS GONE. Without the age test the directory grows without bound, and "it kept
 |       working" is indistinguishable from "it never pruned".
+|   (4) THE WINDOW RUNS ON THE WRONG CLOCK (M278, R-4b57090b). Until M278 the age was a file's
+|       LastWriteTime, which is when it was BUILT. A release live longer than the window therefore lost
+|       every file at the next swap: the deploy of 2026-12-04 (run 47312346680) carried 0 and aged out
+|       1,548. A previous release's own files, which its manifest names, were served until this swap,
+|       so they are stamped with it; a file carried earlier keeps the stamp it was given then.
 |
 | ⚠️ THIS IS A STATIC READING AND IT PROVES NOTHING ABOUT BEHAVIOUR — the same caveat
 | `DeploySkipAllowlistTest.php` states, and for the same reason: the script runs on Windows
 | PowerShell 5.1 on the self-hosted box and this suite runs in a Linux container. The behaviour is
-| proved by the PowerShell harness recorded in `docs/claims/lane-a.md` for this increment, which
-| extracts this very function from `deploy.ps1` by AST and runs seven scenarios against a scratch
-| tree — including the two that matter most, a name colliding with the new build (the new bytes must
-| win) and a swap that produced no build at all (it must throw rather than pass).
+| proved by `scripts/build-retention-harness.ps1` (M278), which takes this very function out of
+| `deploy.ps1` by its syntax tree and runs nine cases against a scratch tree on the host — among them
+| the clock (a release built 18 days ago keeps its files), a name colliding with the new build (the
+| new bytes must win) and a swap that produced no build at all (it must throw rather than pass).
+| M109's harness was never committed, which is how the clock went unseen for eleven weeks.
 */
+
+/**
+ * `Copy-RetainedBuildAssets`'s whole body: from its declaration to the first line that is a bare
+ * closing brace. A fixed-length slice would silently stop reading as the function grows.
+ */
+function retentionFunctionBody(): string
+{
+    $script = deployScript();
+
+    $start = strpos($script, 'function Copy-RetainedBuildAssets');
+    expect($start)->not->toBeFalse('Copy-RetainedBuildAssets is no longer declared in deploy.ps1.');
+
+    $matched = preg_match('/\R\}\R/u', $script, $end, PREG_OFFSET_CAPTURE, (int) $start);
+    expect($matched)->toBe(1, 'Copy-RetainedBuildAssets has no closing brace at the start of a line.');
+
+    return substr($script, (int) $start, (int) $end[0][1] - (int) $start);
+}
 
 /** `deploy.ps1` as it ships, read once per case. */
 function deployScript(): string
@@ -87,12 +110,7 @@ it('bounds what it retains, so the build directory cannot grow without end', fun
 });
 
 it('is additive only — it never overwrites the new release or its manifest', function (): void {
-    $script = deployScript();
-
-    $start = strpos($script, 'function Copy-RetainedBuildAssets');
-    expect($start)->not->toBeFalse('Copy-RetainedBuildAssets is no longer declared in deploy.ps1.');
-
-    $body = substr($script, (int) $start, 2000);
+    $body = retentionFunctionBody();
 
     // Scoped to assets\: manifest.json and sw.js describe the release and must always be the new
     // build's own. A retention that carried the manifest forward would serve the OLD release.
@@ -100,11 +118,33 @@ it('is additive only — it never overwrites the new release or its manifest', f
         'the retention no longer reads the previous release\'s assets directory.');
     expect(str_contains($body, "Join-Path \$ToBuild 'assets'"))->toBeTrue(
         'the retention no longer writes into the new release\'s assets directory.');
-    expect(str_contains($body, 'manifest.json'))->toBeFalse(
-        'the retention names manifest.json, which would let a previous release describe the new one.');
+    // Since M278 the PREVIOUS manifest is read, to tell that build's own files from older carried
+    // ones. The new build's manifest is still never named, and the one copy lands in assets\.
+    expect(str_contains($body, "Join-Path \$ToBuild 'manifest.json'"))->toBeFalse(
+        'the retention names the new build\'s manifest.json, which would let a previous release describe the new one.');
+    expect(substr_count($body, 'Copy-Item'))->toBe(1,
+        'the retention copies more than one thing, or nothing at all; it carries assets\ files and nothing else.');
+    expect(str_contains($body, 'Copy-Item -LiteralPath $file -Destination $dest -Force'))->toBeTrue(
+        'the retention\'s one copy no longer goes from a previous asset to its own name in the new assets\ directory.');
 
     // The collision guard: a hashed name the new build also produced is never replaced by the old bytes.
     expect(str_contains($body, '[IO.File]::Exists($dest)'))->toBeTrue(
         'the retention no longer skips a file the new build already produced, so a stale chunk can '
         .'overwrite a fresh one whenever a content hash repeats.');
+});
+
+it('counts the window from the swap that orphaned a file, not from the build that made it', function (): void {
+    $body = retentionFunctionBody();
+
+    expect(str_contains($body, "Join-Path \$FromBuild 'manifest.json'"))->toBeTrue(
+        'the retention no longer reads the previous build\'s manifest, so it cannot tell that build\'s own '
+        .'files, served until this swap, from files an earlier deploy carried.');
+    expect(str_contains($body, '$orphanedAt -lt $cutoff'))->toBeTrue(
+        'the retention no longer ages a file by when it was orphaned. Aged by its build time, a release live '
+        .'longer than the window loses every file at the next swap (2026-12-04: carried 0, aged out 1,548).');
+    expect(str_contains($body, '$orphanedAt = if ($isOwn) { $now }'))->toBeTrue(
+        'a previous release\'s own file is no longer judged orphaned at this swap.');
+    expect(str_contains($body, '[IO.File]::SetLastWriteTime($dest, $now)'))->toBeTrue(
+        'a carried own file is no longer stamped with this swap, so at the next deploy it would be judged by '
+        .'its build time and aged out however recently it was served.');
 });

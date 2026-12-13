@@ -16,6 +16,31 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M279`: `laravel/pint` 1.29.3 carries an advisory that fails `main`'s audit, #674's own merge run included, so jongsky25's #677 still cannot deploy (m279-pint-advisory)
+
+Taken 2026-12-13. Branch `m279-pint-advisory`, cut from origin/main at `083a4f6f`, PR into main.
+⛔ **The user chose, 2026-12-13, to build it and merge it alone as soon as it is green** (*"Build it, merge alone"*), the second lone merge after #674 (the user, 2026-12-12, *"#674 alone, now"*), census before and after. The held queue stays held.
+Row: filed and closed in this PR, in the shape of `M275`'s commonmark row — *`laravel/pint` 1.29.3 carries an advisory, so composer audit fails every Meridian CI run, #674's merge run included*.
+
+### Evidence verified
+- #674's merge run on main, CI 49105201564 on `083a4f6f`: every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)* on one advisory: `PKSA-dsy9-9bhh-pkx6` (`laravel/pint`, medium, *Arbitrary file write outside the project*, GHSA-x3fj-vxgr-g763, affected `<1.32.2`, reported 2026-11-18). So Deploy 49108246913 was skipped and nothing went live. #674's own PR run 48963400582 (2026-12-12) passed the same step, and so did `composer audit --locked` on the PR's lock, measured 2026-12-12: the advisory reached the database between the two runs.
+- `composer.lock` on main locks `laravel/pint` v1.29.3; `composer.json` requires `^1.27` in `require-dev`.
+
+### Premise verified
+- It is a dev-only tool: `require-dev`, run by `composer lint` and CI's Pint step. The box installs without dev packages, so the advisory never reaches it. It is still a red gate, and every deploy needs a green CI.
+- `composer audit --locked` on main's lock today names this advisory alone, so one bump clears it.
+
+### Remedy verdict
+**Works, measured before the claim.** `composer update laravel/pint --dry-run` moves one package in the lock, v1.29.3 → v1.32.3, and nothing else. Pint 1.32.3, installed in the scratchpad and run as `pint --test` over a clean worktree of `083a4f6f`, passed: it finds nothing to reformat.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/pipeline.md`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only, at the close-out).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the `laravel/pint` block moves in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; bare `vendor/bin/pint --test` passes on the host; every job green. Most likely wrong: CI's Pint step disagrees with the scratch run, because it reads the repository's `pint.json` through the new version's defaults.
+
+---
+
 ## HELD — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time) — BUILT AND HELD: PR #678, CI 48810924924 every job green but Composer audit (commonmark, #674)
 
 **BUILT AND HELD (2026-12-11): PR #678, cut from main and rebased onto `5a09275e` (#677, BHW only); this claim. Held for the next merge point (`D137`) and merged last, after `M277`'s #676. 0.34.1. Closes `R-4b57090b` and `R-39367d38`.**

@@ -16,31 +16,6 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M279`: `laravel/pint` 1.29.3 carries an advisory that fails `main`'s audit, #674's own merge run included, so jongsky25's #677 still cannot deploy (m279-pint-advisory)
-
-Taken 2026-12-13. Branch `m279-pint-advisory`, cut from origin/main at `083a4f6f`, PR into main.
-⛔ **The user chose, 2026-12-13, to build it and merge it alone as soon as it is green** (*"Build it, merge alone"*), the second lone merge after #674 (the user, 2026-12-12, *"#674 alone, now"*), census before and after. The held queue stays held.
-Row: filed and closed in this PR, in the shape of `M275`'s commonmark row — *`laravel/pint` 1.29.3 carries an advisory, so composer audit fails every Meridian CI run, #674's merge run included*.
-
-### Evidence verified
-- #674's merge run on main, CI 49105201564 on `083a4f6f`: every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)* on one advisory: `PKSA-dsy9-9bhh-pkx6` (`laravel/pint`, medium, *Arbitrary file write outside the project*, GHSA-x3fj-vxgr-g763, affected `<1.32.2`, reported 2026-11-18). So Deploy 49108246913 was skipped and nothing went live. #674's own PR run 48963400582 (2026-12-12) passed the same step, and so did `composer audit --locked` on the PR's lock, measured 2026-12-12: the advisory reached the database between the two runs.
-- `composer.lock` on main locks `laravel/pint` v1.29.3; `composer.json` requires `^1.27` in `require-dev`.
-
-### Premise verified
-- It is a dev-only tool: `require-dev`, run by `composer lint` and CI's Pint step. The box installs without dev packages, so the advisory never reaches it. It is still a red gate, and every deploy needs a green CI.
-- `composer audit --locked` on main's lock today names this advisory alone, so one bump clears it.
-
-### Remedy verdict
-**Works, measured before the claim.** `composer update laravel/pint --dry-run` moves one package in the lock, v1.29.3 → v1.32.3, and nothing else. Pint 1.32.3, installed in the scratchpad and run as `pint --test` over a clean worktree of `083a4f6f`, passed: it finds nothing to reformat.
-
-Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/pipeline.md`.
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only, at the close-out).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
-Prediction: only the `laravel/pint` block moves in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; bare `vendor/bin/pint --test` passes on the host; every job green. Most likely wrong: CI's Pint step disagrees with the scratch run, because it reads the repository's `pint.json` through the new version's defaults.
-
----
-
 ## HELD — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time) — BUILT AND HELD: PR #678, CI 48810924924 every job green but Composer audit (commonmark, #674)
 
 **BUILT AND HELD (2026-12-11): PR #678, cut from main and rebased onto `5a09275e` (#677, BHW only); this claim. Held for the next merge point (`D137`) and merged last, after `M277`'s #676. 0.34.1. Closes `R-4b57090b` and `R-39367d38`.**
@@ -174,39 +149,6 @@ Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/builder-settings-r
 Paired files taken: none yet.
 Namespaces spent: nothing yet. If `R-4b2ff279` is taken, migration prefix `2026_08_17_000155` (the held pull requests took `000150`–`000154`; `state.php` reads `000150` because it cannot see them).
 Prediction: four workers reproduce a loss within five repeats; the trace shows a 409 "changed elsewhere" dialog over the tab's own earlier write (H1) and/or a silent server revert visible only after a later reload (H2). Most likely wrong: that it reproduces at all on this PC inside five repeats.
-
----
-
-## HELD — `M275`: `league/commonmark` 2.10.3 carries three advisories that fail every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories) — BUILT AND HELD: PR #674, CI 48734445354 every job green with real step counts, Boundary 48734445455
-
-**BUILT AND HELD (2026-12-11): PR #674, cut from main at `f7ee1f02`, this claim. Held for the next merge point (`D137`) and merged FIRST there (the user, 2026-12-11), as #670 was. No `VERSION` bump.**
-- **CI:** run 48734445354 on `fbc2b980`, every job green with real step counts: Static analysis 33 (Composer audit passes) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 48734445455 green, 5 steps.
-  - Pest: 7678 passed, 36715 assertions, with the two warnings and one skip main carries. E2E: 924 passed and 84 skipped, the trunk's own count.
-- **Built:** `composer update league/commonmark`, 2.10.3 → 2.10.12, lock only. Only that package's block moved (version, source and dist references, time, and a `published-time` field Composer now writes); `composer.json` and the lock's `content-hash` are unchanged. The row is filed and closed in the PR, in the shape of `M272`'s Carbon row.
-- **Proved locally:** `composer audit --locked` exit 0 (the two ignored Laravel ids stay ignored). The markdown-mail and NHETE tests: 96 passed.
-- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. `git merge-tree` against every open branch: `composer.lock` conflicts with none. The tracker and version files it meets are the trunk's own changes since those branches were cut, which every held branch meets when it takes the trunk.
-- **How the prediction fared:** right throughout. Only the commonmark block moved; no new dependency entered the lock, the thing I named most likely to be wrong.
-
-
-Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).
-Row: filed and closed in this PR, in the shape of `M272`'s Carbon row — *`league/commonmark` 2.10.3 carries three advisories, so composer audit fails every Meridian CI run*.
-
-### Evidence verified
-- `main`'s close-out `b44235b9`: CI 48721326764, every job green with real step counts but *Static analysis, style & security* (32 steps), which failed at *Composer audit (SCA)*: `PKSA-2bmm-q557-5vc9` (medium, `<=2.10.8`, inefficient regular expressions), `PKSA-r8hh-2rbv-9n38` (medium, `>=2.0.0,<2.10.8`, backtracking in AttributesExtension), `PKSA-m1cp-gj4q-vmzp` (low, `>=2.6.0,<2.10.8`, `max_delimiters_per_line`). So its docs-only deploy 48726820169 was skipped; nothing live changed. #645's run 48624801426 passed the same step on 2026-12-10.
-- `composer.lock` on main locks `league/commonmark` 2.10.3; Packagist's newest is 2.10.12 (2026-12-10).
-
-### Premise verified
-- Only `laravel/framework` v13.46.0 requires it (`^2.8.1`, `composer why`), so the fix is lock-only. App code on main does not call CommonMark; Laravel's markdown mail does (`AppServiceProvider`'s note on `htmlspecialchars` before CommonMark).
-- Of the held pull requests only #580 (`M244`) touches the Composer files: it adds `league/commonmark` to `composer.json` (for `XlsformMarkdown`) and changes the lock's `content-hash` only. When #580 takes the trunk after this merges, its lock keeps this version and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests re-run on 2.10.12.
-
-### Remedy verdict
-`composer update league/commonmark`, nothing else: measured below before the PR.
-
-Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed).
-Shared artefacts taken: `docs/feature-backlog.md`, `PROGRESS.md` (own block only).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
-Prediction: only the `league/commonmark` block moves in the lock (version, source/dist references, time); `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; the static job then passes. Most likely wrong: a new dependency of 2.10.12 enters the lock.
 
 ---
 
@@ -3032,6 +2974,90 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - The settings modal seeds the thank-you message from the page's `form` prop, so a carried message needs that prop reloaded. A later save from the stale copy would put the old key back.
   - Its sibling store case, the renamed row's own text, had a mutant survive until the case checked a no-change touch.
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
+
+---
+
+## RELEASED — `M279`, `laravel/pint` 1.29.3 → 1.32.3, clearing the advisory that failed #674's merge run at Composer audit, so jongsky25's #677 could deploy (m279-pint-advisory) (merged as PR #679, `01007f57`, alone on the user's word, 2026-12-13; every required check green with real step counts on its run 49113816865 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 49113816749 green (5); the trunk's run 49120744995 on `01007f57` 8/8, with BHW Connect at 23)
+
+**RELEASED ALONE, 2026-12-13: the second lone merge after #674.** The user chose it (*"Build it, merge alone"*) once #674's merge run 49105201564 failed the audit on Pint alone. **Deploy 49124539390 carried #674, #679 and jongsky25's #677 live, the first deploy since `e31d0f15` (48631776122).**
+- **Meridian's half:**
+  - backup `deploy-20261213-150137.dump` (1,184,072 B);
+  - 71 tables and 54,636 rows counted, nothing to migrate, every table held;
+  - `releases:sync` changed nothing (26 entries, newest 0.30.1);
+  - `retain:` carried 167 chunks forward from the previous release and aged out 79.
+- **BHW's half:** the plan was a deploy, since 7 served paths changed (#677). Release `01007f57…` was built and its standalone extractor verified; no migrations were pending. It swapped from `e31d0f15…` and is live.
+- **From outside:** `collection.iconnect.com.de/up` and `/login` answer 200, still at 0.30.1. `analytics.iconnect.com.de/health-services` and the portal answer 200.
+- **The census:** before, 2026-12-13 14:19:38 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74; after, 2026-12-13 16:10:54 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, equal to before.
+- **Built:** a lock-only bump, Pint's block alone (version, source and dist references, time, and its own `require`/`require-dev`). `composer.json` and `content-hash` are unchanged. This host's Composer 2.8.12 also dropped the `published-time` fields a newer Composer had written on eight other packages, so the lock was rebuilt from main's with Pint's block alone swapped in. `composer validate` passes. Pint 1.32.3 requires PHP `^8.3`, and the app requires `^8.4`.
+- **How the prediction fared:**
+  - *"Only the `laravel/pint` block moves; `composer.json` and `content-hash` unchanged"* **held, but only by hand**: the stripped `published-time` fields were not predicted.
+  - *"`composer audit --locked` exit 0, bare `pint --test` passes on the host, every job green"* **held** on the first run.
+  - **The one I most expected to be wrong, CI's Pint step disagreeing with the scratch run, was not:** CI's Static analysis passed it.
+  - **Not predicted, the lesson:** the advisory (reported 2026-11-18) reached the database between #674's PR run (2026-12-12) and its merge run (2026-12-13). A PR's green audit holds only for the day it ran, so `composer audit --locked` was run again just before #679 merged.
+
+### The claim (2026-12-13)
+
+Taken 2026-12-13. Branch `m279-pint-advisory`, cut from origin/main at `083a4f6f`, PR into main.
+⛔ **The user chose, 2026-12-13, to build it and merge it alone as soon as it is green** (*"Build it, merge alone"*), the second lone merge after #674 (the user, 2026-12-12, *"#674 alone, now"*), census before and after. The held queue stays held.
+Row: filed and closed in this PR, in the shape of `M275`'s commonmark row — *`laravel/pint` 1.29.3 carries an advisory, so composer audit fails every Meridian CI run, #674's merge run included*.
+
+### Evidence verified
+- #674's merge run on main, CI 49105201564 on `083a4f6f`: every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)* on one advisory: `PKSA-dsy9-9bhh-pkx6` (`laravel/pint`, medium, *Arbitrary file write outside the project*, GHSA-x3fj-vxgr-g763, affected `<1.32.2`, reported 2026-11-18). So Deploy 49108246913 was skipped and nothing went live. #674's own PR run 48963400582 (2026-12-12) passed the same step, and so did `composer audit --locked` on the PR's lock, measured 2026-12-12: the advisory reached the database between the two runs.
+- `composer.lock` on main locks `laravel/pint` v1.29.3; `composer.json` requires `^1.27` in `require-dev`.
+
+### Premise verified
+- It is a dev-only tool: `require-dev`, run by `composer lint` and CI's Pint step. The box installs without dev packages, so the advisory never reaches it. It is still a red gate, and every deploy needs a green CI.
+- `composer audit --locked` on main's lock today names this advisory alone, so one bump clears it.
+
+### Remedy verdict
+**Works, measured before the claim.** `composer update laravel/pint --dry-run` moves one package in the lock, v1.29.3 → v1.32.3, and nothing else. Pint 1.32.3, installed in the scratchpad and run as `pint --test` over a clean worktree of `083a4f6f`, passed: it finds nothing to reformat.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/pipeline.md`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only, at the close-out).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the `laravel/pint` block moves in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; bare `vendor/bin/pint --test` passes on the host; every job green. Most likely wrong: CI's Pint step disagrees with the scratch run, because it reads the repository's `pint.json` through the new version's defaults.
+
+---
+
+## RELEASED — `M275`, `league/commonmark` 2.10.3 → 2.10.12, clearing the three advisories that failed every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories) (merged as PR #674, `083a4f6f`, alone on the user's word, 2026-12-13, after merging the trunk into its branch at `d56e6725` and regenerating the line at `9917a182`; every required check green with real step counts on its run 48963400582 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 48963398560 green (5); the trunk's run 49105201564 on `083a4f6f` green but Composer audit, on Pint's new advisory, which `M279` cleared)
+
+**RELEASED ALONE, 2026-12-13, ahead of the next merge point.** jongsky25 asked for it to move forward so his merged #677 could deploy, and the user chose it (*"#674 alone, now"*, 2026-12-12). It was the same exception as #646 (`M254`) and broke `D137`'s *never a lone small PR* once, on purpose. It was due to merge FIRST at the next merge point. The held queue stays held and now starts at #545.
+- **Taking the trunk:** `git merge-tree` showed no conflict, but `docs/pipeline.md` had changed on both sides and the automatic merge left it stale. `pipeline.php` rewrote it (`9917a182`); `pipeline-lint`, `state.php --check` and `composer audit --locked` passed.
+- **Census before:** 2026-12-13 11:39:50 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74.
+- **The trunk's run failed the audit on a new advisory**, `laravel/pint` `PKSA-dsy9-9bhh-pkx6`, so its Deploy 49108246913 was skipped and nothing went live. `M279` (#679) cleared it, and that deploy, 49124539390, carried this change live. Its record above holds the deploy's lines and the census after.
+- **How the prediction fared:** the build's prediction held throughout (below). The merge's was wrong in one place: a green PR audit did not mean a green merge run, a day later.
+
+### The build (2026-12-11)
+
+**BUILT AND HELD (2026-12-11): PR #674, cut from main at `f7ee1f02`, this claim. Held for the next merge point (`D137`) and merged FIRST there (the user, 2026-12-11), as #670 was. No `VERSION` bump.**
+- **CI:** run 48734445354 on `fbc2b980`, every job green with real step counts: Static analysis 33 (Composer audit passes) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 48734445455 green, 5 steps.
+  - Pest: 7678 passed, 36715 assertions, with the two warnings and one skip main carries. E2E: 924 passed and 84 skipped, the trunk's own count.
+- **Built:** `composer update league/commonmark`, 2.10.3 → 2.10.12, lock only. Only that package's block moved (version, source and dist references, time, and a `published-time` field Composer now writes); `composer.json` and the lock's `content-hash` are unchanged. The row is filed and closed in the PR, in the shape of `M272`'s Carbon row.
+- **Proved locally:** `composer audit --locked` exit 0 (the two ignored Laravel ids stay ignored). The markdown-mail and NHETE tests: 96 passed.
+- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. `git merge-tree` against every open branch: `composer.lock` conflicts with none. The tracker and version files it meets are the trunk's own changes since those branches were cut, which every held branch meets when it takes the trunk.
+- **How the prediction fared:** right throughout. Only the commonmark block moved; no new dependency entered the lock, the thing I named most likely to be wrong.
+
+
+Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).
+Row: filed and closed in this PR, in the shape of `M272`'s Carbon row — *`league/commonmark` 2.10.3 carries three advisories, so composer audit fails every Meridian CI run*.
+
+### Evidence verified
+- `main`'s close-out `b44235b9`: CI 48721326764, every job green with real step counts but *Static analysis, style & security* (32 steps), which failed at *Composer audit (SCA)*: `PKSA-2bmm-q557-5vc9` (medium, `<=2.10.8`, inefficient regular expressions), `PKSA-r8hh-2rbv-9n38` (medium, `>=2.0.0,<2.10.8`, backtracking in AttributesExtension), `PKSA-m1cp-gj4q-vmzp` (low, `>=2.6.0,<2.10.8`, `max_delimiters_per_line`). So its docs-only deploy 48726820169 was skipped; nothing live changed. #645's run 48624801426 passed the same step on 2026-12-10.
+- `composer.lock` on main locks `league/commonmark` 2.10.3; Packagist's newest is 2.10.12 (2026-12-10).
+
+### Premise verified
+- Only `laravel/framework` v13.46.0 requires it (`^2.8.1`, `composer why`), so the fix is lock-only. App code on main does not call CommonMark; Laravel's markdown mail does (`AppServiceProvider`'s note on `htmlspecialchars` before CommonMark).
+- Of the held pull requests only #580 (`M244`) touches the Composer files: it adds `league/commonmark` to `composer.json` (for `XlsformMarkdown`) and changes the lock's `content-hash` only. When #580 takes the trunk after this merges, its lock keeps this version and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests re-run on 2.10.12.
+
+### Remedy verdict
+`composer update league/commonmark`, nothing else: measured below before the PR.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed).
+Shared artefacts taken: `docs/feature-backlog.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the `league/commonmark` block moves in the lock (version, source/dist references, time); `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; the static job then passes. Most likely wrong: a new dependency of 2.10.12 enters the lock.
 
 ---
 

@@ -1,5 +1,15 @@
 [
     {
+        "version": "0.35.1",
+        "title": "An imported XLSForm whose names had to change now publishes",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "When an imported XLSForm has a question or group name that has to change (for example Age becomes age, or q1-a becomes q1_a), every condition, formula, label and hint that named it now uses the new name too. Before, the form would not publish until you fixed each one by hand. The import's notes say how many were changed."
+            }
+        ]
+    },
+    {
         "version": "0.30.1",
         "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
         "items": [

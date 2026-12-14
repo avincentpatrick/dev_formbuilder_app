@@ -16,33 +16,6 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M280`: `masterminds/html5` 2.10.1 carries two advisories that fail `main`'s audit, so the trunk cannot deploy and jongsky25's next merge would be skipped (m280-html5-advisory)
-
-Taken 2026-12-14. Branch `m280-html5-advisory`, cut from origin/main at `82a99431`, PR into main.
-⛔ **The user chose, 2026-12-14, to build it and merge it alone as soon as it is green** (*"Merge alone"*), the third lone merge after #674 and #679, census before and after. The held queue stays held. It answers jongsky25's message of 2026-12-14, which asked for the Pint bump `M279` had already merged: the failure he now sees is this one.
-Row: filed and closed in this PR, in the shape of `M279`'s Pint row — *`masterminds/html5` 2.10.1 carries two advisories, so composer audit fails every Meridian CI run on main*.
-
-### Evidence verified
-- Main's scheduled CI 49139514228 on `82a99431` (2026-12-13 17:17 UTC): every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)* on two advisories, both `masterminds/html5`, medium, affected `<=2.11.0`: `PKSA-cnsr-z4mf-dxg5` (GHSA-pj59-fvjc-74pp, quadratic parse-error bookkeeping, unescaped `xmlns:*` serialization, invalid UTF-8 deletion) and `PKSA-hwqc-tm2g-7g35` (GHSA-6c7p-58mg-f5jv, form feeds turn a safe attribute into a dangerous one). So Deploy 49144254123 was skipped. The push run 49132724265 on the same sha an hour earlier passed the step: the records reached the database in between.
-- `composer audit --locked` on main's lock, run on this host 2026-12-14, names these two and nothing else.
-- `composer.lock` on main locks `masterminds/html5` 2.10.1.
-
-### Premise verified
-- `dompdf/dompdf` v3.1.6 is its only dependent (`^2.0`); the app never calls it directly. It is a **production** package, unlike Pint: the box installs it, and it parses every submission PDF and blank-form print.
-- 2.12.0 adds `ext-mbstring` to its requirements; dompdf already requires it, so nothing new is asked of the box.
-- #677's merge run 48796776043 failed the audit and its Deploy 48803254981 was skipped: a jongsky25 merge to main does not deploy while the audit is red.
-
-### Remedy verdict
-**Works, measured before the claim.** `composer update masterminds/html5 --no-install` on a scratch copy of main's lock moves one package, 2.10.1 → 2.13.0, and `composer audit --locked` then exits 0 ("No security vulnerability advisories found", the two Laravel ids still ignored). This host's Composer 2.8.12 again also strips `published-time` from eight other packages and rewrites `plugin-api-version`, so the lock is main's with the html5 block alone swapped in, as in `M279`.
-
-Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/pipeline.md`.
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only, at the close-out).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees is meant to change.
-Prediction: only the `masterminds/html5` block moves in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0; the PDF and print suites pass unchanged; every job green. Most likely wrong: a PDF or print test that pins rendered bytes or text, because 2.13.0 changes how the parser treats numeric character references and autoclosed tags.
-
----
-
 ## HELD — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time) — BUILT AND HELD: PR #678, CI 48810924924 every job green but Composer audit (commonmark, #674)
 
 **BUILT AND HELD (2026-12-11): PR #678, cut from main and rebased onto `5a09275e` (#677, BHW only); this claim. Held for the next merge point (`D137`) and merged last, after `M277`'s #676. 0.34.1. Closes `R-4b57090b` and `R-39367d38`.**
@@ -3001,6 +2974,32 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - The settings modal seeds the thank-you message from the page's `form` prop, so a carried message needs that prop reloaded. A later save from the stale copy would put the old key back.
   - Its sibling store case, the renamed row's own text, had a mutant survive until the case checked a no-change touch.
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
+
+---
+
+## RELEASED — `M280`, `masterminds/html5` 2.10.1 → 2.13.0, clearing the two advisories that failed main's nightly run at Composer audit, so a merge to main deploys again (m280-html5-advisory) (merged as PR #680, `b37df618`, alone on the user's word, 2026-12-14; every required check green with real step counts on its run 49243939883 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 49243940066 green (5); the trunk's run 49256076872 on `b37df618` 8/8, with BHW Connect at 23)
+
+**RELEASED ALONE, 2026-12-14: the third lone merge after #674 and #679.** The user chose it (*"Merge alone"*), on jongsky25's message of 2026-12-14. He had asked for the Pint bump that `M279` had already merged; the failure he was seeing was this one. He was told on #680, at the user's request: #677 was live, then #680 was live.
+- **Meridian's half (Deploy 49262362644):**
+  - backup `deploy-20261214-101528.dump` (1,187,714 B);
+  - 71 tables and 54,695 rows counted, nothing to migrate, every table held;
+  - `retain:` carried 246 chunks forward from the previous release and aged out 0;
+  - `composer install --no-dev` upgraded `masterminds/html5` 2.10.1 → 2.13.0.
+- **BHW's half:** the plan was skip; no path under `apps/bhw-connect` changed.
+- **From outside:** `collection.iconnect.com.de/up` and `/login` answer 200, still at 0.30.1. `analytics.iconnect.com.de/health-services` and the portal answer 200.
+- **The census:** before, 2026-12-14 09:35:26 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74; after, 2026-12-14 10:33:05 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, equal to before.
+- **Built:** a lock-only bump, html5's block alone (version, source and dist references, time, and its own `require`/`require-dev`). `composer.json` and `content-hash` are unchanged.
+  - The lock is main's with that block spliced in by a script. The script checked that the decoded lock differed from main's only in that package.
+  - This host's Composer 2.8.12 again stripped `published-time` from eight other packages and rewrote `plugin-api-version`.
+  - `composer validate` passes. The row was filed and closed in the PR.
+- **How the prediction fared:**
+  - *"Only the `masterminds/html5` block moves; `composer.json` and `content-hash` unchanged"* **held**: the `published-time` trap was predicted this time.
+  - *"`composer audit --locked` exit 0, every job green"* **held** on the first run; the audit passed again just before the merge.
+  - **The one I most expected to be wrong, a PDF or print test pinning rendered output, was not.** 167 passed (1,144 assertions) in the container, and both renderers parse through dompdf's `loadHtml`.
+- **Not predicted:**
+  - Docker Desktop was off at the start, so the container suites and preflight's Pint probe waited for it.
+  - The first CI watcher exited 1 mid-run with nothing failed, most likely a dropped connection; a polling loop replaced it.
+  - The deploy's staged `vendor` also moved `league/commonmark` 2.10.3 → 2.10.12, a package the live tree already carried since #674. The stage directory keeps its own older `vendor`; the result is the lock either way.
 
 ---
 

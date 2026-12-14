@@ -35,6 +35,9 @@ final class UpdateSectionRequest extends FormRequest
             'relevant_expression' => ['nullable', 'string', 'max:2000'],
             // M196 (`R-036f3226`, `D189`): required — a save without the token it last read is refused, not taken as an overwrite.
             'version' => ['required', 'string'],
+            // M281 (`R-ed3b1699`): the history entry a Put back restores. Honoured only for this section's own entry; any
+            // other is saved as an ordinary edit (`SectionRevisionRecorder`).
+            'put_back_of' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 

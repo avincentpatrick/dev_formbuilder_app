@@ -430,6 +430,37 @@ it('locks exactly ONE row when the payload names no sibling, which is §3.4 left
     );
 });
 
+it('writes the section’s history after its save, naming no row the publisher or the archive locks (M281)', function (): void {
+    // `R-ed3b1699`: as the question's history below — the revision is inserted inside updateSection(), after the section
+    // row's lock and its UPDATE, and `form_section_revisions` has no foreign key to `forms` or `form_versions`.
+    $form = builderLockOrderDraft($this->tenant, $this->user);
+    $section = app(FormBuilderService::class)->addSection($form)->refresh();
+
+    $log = builderLockOrderSqlDuring(function () use ($form, $section): void {
+        app(FormBuilderService::class)->updateSection($form, $section, ['key' => $section->key, 'label' => 'A title the history records'], builderToken($section), $this->user);
+    });
+
+    $lock = builderLockOrderFirstIndex($log, 'form_sections', 'for update');
+    $update = builderLockOrderFirstIndex($log, 'update "form_sections"');
+    $history = builderLockOrderFirstIndex($log, 'insert into "form_section_revisions"');
+
+    expect($lock)->not->toBeNull('no locking select on `form_sections` was issued');
+    expect($update)->not->toBeNull('the save wrote no section row');
+    expect($history)->not->toBeNull('the save recorded no history, so the ordering proves nothing');
+    expect($history)->toBeGreaterThan($update, 'the history was written before the save had taken its row');
+    expect(builderLockOrderFirstIndex($log, 'from "forms"', 'for update'))->toBeNull('the save locked the form row')
+        ->and(builderLockOrderFirstIndex($log, 'from "forms"', 'for share'))->toBeNull('the save share-locked the form row');
+
+    $parents = array_map(static fn (object $row): string => (string) $row->parent, DB::select(
+        "select ccu.table_name as parent from information_schema.table_constraints tc
+         join information_schema.constraint_column_usage ccu on ccu.constraint_name = tc.constraint_name
+         where tc.table_name = 'form_section_revisions' and tc.constraint_type = 'FOREIGN KEY'"
+    ));
+    expect($parents)->not->toBeEmpty()
+        ->and($parents)->not->toContain('forms')
+        ->and($parents)->not->toContain('form_versions');
+});
+
 it('writes the question’s history last, naming no row the publisher or the archive locks (M188)', function (): void {
     // `R-3894369d`: the revision is inserted inside writeField(), after its locks. A foreign key from it to `forms` or
     // `form_versions` would take FOR KEY SHARE on a row publish holds FOR UPDATE (and archive deletes) while this

@@ -97,6 +97,28 @@ export interface FieldHistoryPage {
     next: string | null;
 }
 
+/**
+ * M281 (`R-ed3b1699`) — one change in a section's history, as `GET …/sections/{section}/history` lists it (newest first).
+ * A question's entry's shape, less its type: every one can be put back, so `reason` is always null.
+ */
+export interface SectionHistoryEntry {
+    id: string;
+    kind: 'edited' | 'put_back';
+    at: string;
+    from: string;
+    by: string | null;
+    section_key: string;
+    changes: FieldHistoryChange[];
+    put_back_of_at: string | null;
+    can_put_back: boolean;
+    reason: null;
+}
+
+export interface SectionHistoryPage {
+    data: SectionHistoryEntry[];
+    next: string | null;
+}
+
 export interface ServerSection {
     id: string;
     key: string;

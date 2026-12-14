@@ -15419,12 +15419,35 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   than the longest draft lifetime. It deletes rows, so it waits until staging data may be removed. **Live.** Filed by `M187`.
   **Tier: before-launch.**
 
-- **`minor` · A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.**
+- ✅ **CLOSED BY `M281` (2026-12-14) — `minor` · A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.**
   `M188` gave every question a history (`form_field_revisions`) and the right panel a History tab, but `FormBuilderService::updateSection()`
   records nothing and a section's panel has only Basics and Advanced (`resources/js/components/builder/ConfigPanel.vue`, the `tabs`
   computed). The testers' comment asked "per field", so it was decided not to widen `M188`. The remedy: the same recorder over a
   section's settings, keyed by a section lineage, and the same tab. **Live** on the trunk since `M188` merged at merge point 6 (`2dfb0baa`, 2026-10-26). Filed by `M188`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M281` (2026-12-14), held for the next merge point:** `form_sections.lineage_id` and an
+  append-only `form_section_revisions`; `FormBuilderService::updateSection()` records every setting a save changed
+  (`App\Services\Forms\SectionRevisionRecorder`), and a section's panel has a History tab with Put back — the question's own
+  `FieldHistory.vue`, given the section. A copied section starts its own history; publish and restore keep it.
+
+- **`nit` · A section's move is not in its history, as a question's move is.**
+  `FormBuilderService::reorder()` records a question's move in the question's history (a `moved` entry, listed and not put back), but a
+  section dragged to another place writes nothing to its own (`app/Enums/SectionRevisionKind.php` has no `moved`). The remedy: `reorder()`
+  records a section whose place changed as a `moved` entry, listed and not put back, as a question's is. Decided not to widen `M281`.
+  **Not live** — it arrives with `M281`, held for the next merge point. Filed by `M281`. **Tier: during-testing.**
+
+- **`nit` · Undo of a deleted section starts its history afresh, so the changes made before the delete no longer show.**
+  The builder undoes a section delete by creating the section again (`resources/js/components/builder/useBuilderStore.ts`,
+  `restoreSectionServer()`), so the server gives it a new `form_sections.lineage_id` and `SectionHistoryPresenter` reads only the new
+  one. The question's twin of this row is filed by `M188`; one remedy closes both: the create the undo sends names the deleted row's
+  lineage, which the server honours only for a row of the same form with no live row. **Not live** — it arrives with `M281`, held for
+  the next merge point. Filed by `M281`. **Tier: during-testing.**
+
+- **`nit` · A key rename carried into another section's condition is not recorded in that section's history.**
+  `M242` (#545, held) carries a renamed key into every other question's and section's expressions (`KeyRenameCarrier`) and records each
+  rewritten question in its history, but no section history existed when it was written, so a rewritten section's condition is saved
+  with no entry. The remedy: `KeyRenameCarrier::carry()` snapshots each section it rewrites, other than the renamed one, and records it
+  through `SectionRevisionRecorder`, as it does a question — best done at the merge point, where `M281` takes `M242`'s
+  `updateSectionCarrying()`. **Latent** — it needs both held PRs merged. Filed by `M281`. **Tier: during-testing.**
 
 - **`nit` · Undo of a deleted question starts its history afresh, so the changes made before the delete no longer show.**
   The builder undoes a delete by creating the question again (`resources/js/components/builder/useBuilderStore.ts`, the delete's undo),

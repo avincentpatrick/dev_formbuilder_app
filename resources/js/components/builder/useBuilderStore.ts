@@ -801,8 +801,8 @@ export function useBuilderStore(props: BuilderPageProps) {
         await whenIdle();
         sectionPutBacks.delete(uid);
 
-        // A refusal is marked in `fieldErrors`, a failure with none to mark in `unsaved` (`settled`): either means not held.
-        return !conflict.value && save.fieldErrors[uid] === undefined && save.unsaved[uid] === undefined;
+        // A section's PATCH names no owner (`guard`), so a refusal is never in `fieldErrors`: `settled` records it in `unsaved`.
+        return !conflict.value && save.unsaved[uid] === undefined;
     }
 
     // ── "Other, please specify" (M177, `R-71509975`) ────────────────────────────────

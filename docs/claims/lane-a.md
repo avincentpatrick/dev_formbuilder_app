@@ -16,7 +16,57 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M281`, `R-ed3b1699`: a section keeps a history — who changed its title, description, key, condition or repeat settings, when, from what to what — in a History tab like a question's, with Put back (m281-section-history)
+## HELD — `M281`, `R-ed3b1699`: a section keeps a history — who changed its title, description, key, condition or repeat settings, when, from what to what — in a History tab like a question's, with Put back (m281-section-history) — BUILT AND HELD: PR #681, CI 49290074742 every job green with real step counts, Boundary 49290074712
+
+**BUILT AND HELD (2026-12-14): PR #681, cut from main at `8843ddad` and rebased onto this claim's extension (`40c6eac5`). Held for the next merge point (`D137`, on the user's word) and merged last, after `M278`'s #678. 0.35.0. Closes `R-ed3b1699`; files `R-2ad457fa`, `R-6c581f51` and `R-31b07b24` (during-testing).**
+- **CI:** run 49290074742 on `d5d13d66`, every job with real step counts: Static analysis 33 (Composer audit included) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 49290074712: 5 steps.
+  - Pest: 7694 passed, 36852 assertions, with the two warnings and one skip main carries. E2E: 925 passed and 86 skipped (32.0 min).
+- **Built:**
+  - Migrations `000156` (`form_sections.lineage_id`, `gen_random_uuid()`) and `000157` (append-only `form_section_revisions`, no foreign key to `forms` or `form_versions`).
+  - `SectionRevisionRecorder`, called in `updateSection()` after its lock, diffs every key `BuilderPresenter::section()` presents but `id`, `sequence` and `version`. A Put back is honoured only for the section's own entry.
+  - `SectionHistoryPresenter` at `GET /forms/{form}/sections/{section}/history`. The burst merge, names and put-back times moved from `FieldHistoryPresenter` into `HistoryMerge`, shared by both presenters.
+  - `DraftCopier::copySection()` leaves the lineage behind.
+  - In the builder: `FieldHistory.vue` takes a `section`, the section's panel has a History tab, and the store gains `sectionHistoryFor()` and `putBackSection()`.
+  - Data dictionary §45 (and its two prose counts of database-side defaults), one sentence each in the audit spec and the manual, and the 0.35.0 notes.
+- **Proved locally:**
+  - **Pest**, in the container, with files named one by one: a directory run there saw 251 of the Forms folder's 983 tests.
+    - `tests/Feature/Forms`, all 106 files: 473 + 331 + 427 passed. The last batch included `BuilderRoutesTest`, for its `builderTenant()` helper.
+    - `tests/Feature/Tenancy`: 387 passed.
+    - Migrations, Releases and the doc-drift files: 98 passed.
+    - `tests/Feature/Docs`: 264 passed and 5 skipped. `SuiteCollectionFloorTest` is red on this PC's bind mount (79 files unseen), as at `M278`.
+  - **Seven `scripts/mutate.php` mutants, each CAUGHT and restored by sha:**
+    - the section save records nothing — main's behaviour, so this is also the red-first proof;
+    - a Put back of any lineage is honoured;
+    - unchanged settings are recorded;
+    - an empty entry is written;
+    - a copy keeps its lineage;
+    - no burst merge;
+    - no 404 for another form's section.
+  - **Vitest:** the whole suite passed, 292 files and 4660 tests, and a store mutant (Put back blind to a refused save) was caught.
+    - The first `putBackSection()` also checked `fieldErrors`. A mutant dropping that clause survived, which showed that a section's PATCH names no owner in `guard()`, so its refusal lands in `unsaved` only. The dead clause was removed.
+  - **E2E**, local, on built assets:
+    - `builder-history.spec.ts`, both cases at desktop, the new one being rename a section, History, Put back, reload.
+    - `builder-axe.spec.ts:133`, which scans every section tab and now History too, at mobile, tablet and desktop, light and dark.
+    - `builder-structure.spec.ts`, 3 of 3 at desktop.
+    - A whole-file run of the two axe/structure specs was stopped after 19 of 87 had passed, as too long for its timeout.
+  - **Host:** bare Pint; PHPStan 0 (the container's 54 are the known bind-mount phantoms); `type-check`; `tracker-lint`; `pipeline-lint`; `state.php --check`; `citation-liveness-lint` (15, ceiling 16); `preflight --with-gates --with-pint` OK.
+- **At the merge point** (`git merge-tree` against every held branch, counting only the conflicts this branch adds beyond main's own):
+  - **#545 (`M242`):** `FormBuilderService`, the controller and `persistSection`'s PATCH line. Keep #545's `updateSectionCarrying(…, ?User $user)` and record inside its transaction with that `$user`, and send `body` (with `put_back_of`) in place of `sent`. Then add the section recording to `KeyRenameCarrier::carry()`, which closes `R-31b07b24`.
+  - **#675, #610, #626 and #631:** `TenantExtractColumnDriftTest`'s `form_sections` line. Keep both sides, plus `lineage_id`.
+  - **#589:** `data-dictionary.md`. Its §44, then this §45.
+  - **#675, #676 and #678:** `VERSION` and `releases.json`. 0.35.0 on top.
+  - `PROGRESS.md` and `docs/pipeline.md`: regenerate.
+  - One dead citation is left to the merge: the backlog's `routes/tenant.php:790`, now `:793`, because #625 rewrites that line.
+  - **Live proof:** open a section's History on the testing server, change its title, and see the entry; Put back restores it.
+- **How the prediction fared:**
+  - **Right:** the recorder case is red on main (mutant 1); the copy mutant reddens; and the M188 tests stay green through the move into `HistoryMerge` (`FieldRevisionRecorderTest` 9, `FieldHistoryEndpointTest` 4, `FormFieldRevisionRlsTest` 3).
+  - **The merge-tree was wrong in the good direction.** #626 does not conflict: its `fill`/`save` block merges clean. The thing named most likely wrong did not happen either: `ConfigPanel.vue`, `manual.ts` and `useBuilderStore.ts` conflict only with #545.
+  - **What it missed:**
+    - the census line conflicts with four branches;
+    - the data dictionary conflicts with #589;
+    - five backlog citations were moved by this increment's insertions;
+    - three files were edited before the claim named them, and the extension was pushed late.
+
 
 Taken 2026-12-14. Branch `m281-section-history`, cut from origin/main at `8843ddad`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M278`'s #678.
 Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.

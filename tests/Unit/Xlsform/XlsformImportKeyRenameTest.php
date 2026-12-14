@@ -57,11 +57,12 @@ it('carries a renamed question into every condition, formula, constraint, label 
 
     expect(renameImportField($plan, 'age')->label)->toBe('Age');
 
+    // The translations' text, not their keys: a held change (#580) keys a language by its code (`fil`).
     $greet = renameImportField($plan, 'greet');
     expect($greet->label)->toBe('You are ${age}')
-        ->and($greet->labelTranslations)->toBe(['Filipino (fil)' => 'Ikaw ay ${age}'])
+        ->and(array_values($greet->labelTranslations ?? []))->toBe(['Ikaw ay ${age}'])
         ->and($greet->hint)->toBe('Check ${age}')
-        ->and($greet->hintTranslations)->toBe(['Filipino (fil)' => 'Tingnan ${age}'])
+        ->and(array_values($greet->hintTranslations ?? []))->toBe(['Tingnan ${age}'])
         ->and($greet->relevantExpression)->toBe('${age} >= 18')
         ->and($greet->validations[0]->expression)->toBe('. != ${age}');
 

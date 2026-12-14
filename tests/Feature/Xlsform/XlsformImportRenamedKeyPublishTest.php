@@ -184,9 +184,10 @@ it('rewrites on a parsed form exactly the columns the builder rewrites on a stor
 
     // A question. The flag and the config are given: an expression default is rewritten only as an expression,
     // and `calculated_formula` is the config site the import carries (`other_specify_key` is relinked by the
-    // parser itself once the keys are final, so it is left out of both).
+    // parser itself once the keys are final, so it is left out of both). The row has the spec's type: a held
+    // change (#597) has the builder read a grid's own rules by type, and an import never makes a grid.
     $field = new FieldSpec(key: 'q', fieldType: FieldType::ShortText);
-    $fieldRow = new FormField;
+    $fieldRow = (new FormField)->forceFill(['field_type' => $field->fieldType]);
     $seeded = renamedKeySeed($field, $fieldRow, Schema::getColumnListing('form_fields'), [
         'default_value_is_expression' => true,
         'config' => ['calculated_formula' => '${old}'],

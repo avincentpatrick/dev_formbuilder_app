@@ -7580,7 +7580,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `routes/tenant.php` with **no** PATCH-the-draft twin anywhere in that block, and:
   ⛔ **THE SHARPER FINDING THE SWEEP MISSED:** `.../fields/{field}/validations` exists on **neither**
   surface. Validations are written inline from the field payload —
-  `app/Services/Forms/FormBuilderService.php:252`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
+  `app/Services/Forms/FormBuilderService.php:264`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
   them as an addressable resource at all. ⚠️ Adjacent and deliberately in scope of the same repair:
   `docs/architecture/technical-architecture.md:441` also pins `POST /api/v1/forms` and
   `PATCH/DELETE /api/v1/forms/{form}`, and only the two GETs exist. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Form draft row is marked **not built (`D38`)** — sections and fields have tenant-web twins only, the draft is read through the builder page, and validations are saved inline with their field — and the Forms row says the two `GET`s are implemented (Increment E) and `POST`, `PATCH` and `DELETE` are not, the tenant-web app creating, editing and archiving forms. `FormApiController`'s class docblock, which said the writes "extend this same pattern in Phase 1", now says only the reads are built; `openapi.json` exported byte-identical. Drift: the forms family is one line lower (`:169` to `:201`), the builder block is `routes/tenant.php:621-680` and no longer all on `FormBuilderController`, and `FormBuilderService` writes validations at `:276`, `:319` and `:993`.
@@ -7613,7 +7613,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - **`minor` · §7.1's flat webhook-delivery paths and §7.4's per-tenant delivery-log UI both contradict the
   same document's per-endpoint spec, and only the per-endpoint form was built.** Measured by `M79`'s sweeps
   (2026-09-06), joined and refuted by `M80`. Every delivery listing in the tree is parent-scoped —
-  `routes/api.php:323`, `routes/api.php:328`, `routes/tenant.php:790`, and the query chains opening at
+  `routes/api.php:323`, `routes/api.php:328`, `routes/tenant.php:793`, and the query chains opening at
   `app/Http/Controllers/Api/V1/WebhookDeliveryController.php:31` and
   `app/Services/Webhooks/WebhookEndpointPresenter.php:105`, whose `webhook_endpoint_id` predicates sit on
   the following line in each — and `openapi.json` carries the nested pair only. ⛔ **DO NOT TAKE THIS AS
@@ -11995,7 +11995,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - **`minor` · The builder and PHP disagree about whether a duration field takes an ordered comparison, and the
   disagreement is now pinned rather than resolved.** Found by `M113` (2026-09-26) while building the client
-  field-type mirror census. `ConfigPanel.vue:372`'s `NUMERIC_TYPES` is `['integer', 'decimal', 'calculated',
+  field-type mirror census. `ConfigPanel.vue:373`'s `NUMERIC_TYPES` is `['integer', 'decimal', 'calculated',
   'likert_scale']` — four members. `ValueShape::allowsOperator()` (`ValueShape.php:218-242`) permits
   `gt`/`lt`/`gte`/`lte` for `Number`, `Duration` and `Scale`, which is **five** types: the same four plus
   `duration`. ⛔ **`R-09f73330` SAYS THIS SET "MIRRORS NOTHING", AND THAT STOPPED BEING TRUE IN THE INCREMENT
@@ -14504,7 +14504,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Select it to see why"*, and on a delete *"That item belongs to a published version and can no longer be edited"*. Measured on
   `0432d03b`: `app/Http/Requests/Forms/UpdateFieldRequest.php:55-60` checks the key against the form's CURRENT draft, ignoring only
   the bound field's id, and a FormRequest runs before `FormBuilderService::assertDraftChild()`
-  (`app/Services/Forms/FormBuilderService.php:671-676`); a publish clones the draft into a new one with new ids and the same keys
+  (`app/Services/Forms/FormBuilderService.php:683-676`); a publish clones the draft into a new one with new ids and the same keys
   (`app/Services/Forms/PublishService.php:175-186`). So a tab still holding the old ids — a publish from the hub
   (`resources/js/Pages/forms/Show.vue:246-253`), the forms list, another tab, the API, or the browser's Back button, which Inertia
   serves from history without asking the server (`docs/feature-backlog.md:2974-2976`; nothing under `resources/js` handles
@@ -14990,7 +14990,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`minor` · The builder's help text and messages use words a first-time author does not know.**
   The testers' comment (2026-10-11, comment 1) asks for wording a smart high-schooler understands, and its screenshot is one dialog
-  of many: `resources/js/components/builder/ConfigPanel.vue:577` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
+  of many: `resources/js/components/builder/ConfigPanel.vue:578` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
   (*"Referenced in expressions and exports"*), the help texts of the builder's other editors, the store's messages and the preview's
   list of limits all speak of keys, expressions and references. The remedy: the voice rule that the type-dialog row writes into
   `docs/ux/design-system-reference.md`, applied to every builder help text and message; `manual.ts` follows.

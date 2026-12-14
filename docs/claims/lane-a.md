@@ -16,7 +16,37 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M282`, `R-c260bb0b`: an XLSForm import carries each renamed key into every reference, so a form whose names had to change publishes without hand fixes (m282-xlsform-import-carries-renames)
+## HELD — `M282`, `R-c260bb0b`: an XLSForm import carries each renamed key into every reference, so a form whose names had to change publishes without hand fixes (m282-xlsform-import-carries-renames) — BUILT AND HELD: PR #682, CI 49307294632 every job green with real step counts, Boundary 49307294747
+
+**BUILT AND HELD (2026-12-14): PR #682, cut from main at `794963aa` after this claim (`df730b5c`); main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M281`'s #681. 0.35.1. Closes `R-c260bb0b`.**
+- **CI:** run 49307294632 on `98ecfe52`, every job with real step counts:
+  - Static analysis 33 (Composer audit included) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 49307294747: 5 steps. GitHub reads it CLEAN.
+  - Pest 7687 passed, with the two warnings and one skip main carries. E2E 924 passed and 84 skipped.
+- **Local gates:**
+  - Host: bare Pint, PHPStan 0 errors, and `preflight --with-gates --with-pint` OK (the lint gates, pipeline-lint, citation liveness). Also tracker-lint and `state.php --check`.
+  - Pest in the container, 307 passed: `tests/Unit/Xlsform`, `tests/Feature/Xlsform`, `NheteXlsformImportTest`, the three publish gates' tests and `tests/Feature/Releases`.
+  - No front-end change, so Vitest, E2E and axe had nothing to read locally.
+- **Built:** every claimed file and no other. `XlsformImportParser.php` changed only inside `sanitizeKeys()`.
+- **Red first:**
+  - 6 of the 7 parser cases failed on the unchanged parser. The seventh, a name used twice, passes on `main` by design: it guards the once-only rule.
+  - The import-then-publish case failed on `main` too. Measured with a throwaway probe: `main` refused the publish with `PublishValidationException … (unknown_field_reference)`, and with the fix it published.
+- **Mutants: 4, all caught,** through `scripts/mutate.php`, with the bytes restored and checked equal each time:
+  - a field's condition not carried (8 red, the parity case among them);
+  - the quote rule removed (1 red);
+  - the once-only rule removed (1 red);
+  - the validation row never rebuilt (3 red).
+- **Found while building:** the validation rewrites were rewritten but not counted. An arrow function inside `array_map` counted into a copy of the counter. The import-then-publish case's warning caught it (5 references against 6), and it is a plain loop now.
+- **`git merge-tree` against all 33 held branches:**
+  - No code file conflicts.
+  - The usual files conflict: `VERSION` and `releases.json` (keep 0.35.1 on top), `PROGRESS.md`, `docs/pipeline.md`, and `docs/feature-backlog.md` with #545, #568, #648, #649, #653, #661, #662, #664, #672 and #676. `docs/claims/decisions.md` conflicts with #652, #653, #662, #666 and #669, but it conflicts with `main` already, before this branch.
+- **Trial merges** (a throwaway branch, `git merge --no-commit`, tracker files taken as ours, then aborted): the two new test files pass 9 of 9 merged beside #545, #568, #580, #631 (with #597, #610 and #626 under it) and #671. They found two breaks `merge-tree` cannot see, both in the tests, fixed before the PR:
+  - #580 keys a translation by its language code (`fil`), so the unit case reads the translations' text, not their keys;
+  - #597 has `KeyReferenceRewriter` read a grid's rules by the question's type, so the parity case's row carries the spec's type. An import never makes a grid; a matrix imports as separate questions.
+- **At the merge point:** re-run both new test files after #580, #545 and #631 land. The parity case then checks `KeyReferenceRewriter`'s list again.
+- **How the prediction fared:**
+  - **Right:** the red set, the four mutants, and a `merge-tree` list of only the version and tracker files. The thing named most likely wrong, `sanitizeKeys()` beside #580's hunk two lines below, merged clean.
+  - **What it missed:** the counter bug; and that `merge-tree` alone proves only the text merges. The trial merges were not in the plan, and both breaks they found were real.
 
 Taken 2026-12-14. Branch `m282-xlsform-import-carries-renames`, cut from origin/main at `794963aa`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M281`'s #681.
 Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. `state.php` reads the next increment as `M281` because it counts RELEASED headings only and `M281` is HELD (`R-75b15e4a`); this is `M282`.

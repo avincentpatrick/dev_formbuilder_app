@@ -16,6 +16,45 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M281`, `R-ed3b1699`: a section keeps a history — who changed its title, description, key, condition or repeat settings, when, from what to what — in a History tab like a question's, with Put back (m281-section-history)
+
+Taken 2026-12-14. Branch `m281-section-history`, cut from origin/main at `8843ddad`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M278`'s #678.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.
+Row: `R-ed3b1699` — *A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.*
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, each edit placed where no held hunk is and proved by `git merge-tree`):
+  - The line's two Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676); the line reads `main` only.
+  - Rows 3–10 and 13–16 are closed by held PRs (#640, #678, #647, #580, #648, #668, #669, #671, #649, #672). `R-0e83f0e3` and `R-db5a14dd` wait on bake-off samples.
+  - This is row 17. None of the 32 held branches' own `docs/pipeline.md` drops it (all read 2026-12-14).
+
+### Evidence verified
+- *"`M188` gave every question a history (`form_field_revisions`) and the right panel a History tab"*: **held.** `FieldRevisionRecorder` writes inside `FormBuilderService`'s transactions; `FieldHistoryPresenter` reads it at `GET /forms/{form}/fields/{field}/history`; `FieldHistory.vue` is the tab.
+- *"`FormBuilderService::updateSection()` records nothing"*: **held.** It locks the row, checks the token, fills and saves; no recorder is called, and it is not handed the user.
+- *"a section's panel has only Basics and Advanced (`ConfigPanel.vue`, the `tabs` computed)"*: **held**, and the computed says so in a comment (*"every question keeps a history; a section does not (a row is filed for that)"*).
+
+### Premise verified
+- **One writer of a section's settings on `main`:** `updateSection()`. Every other writer creates a row (`addSection`, `DraftCopier::copySection`, `SchemaBlueprintMaterializer`, `XlsformImporter`, `SchemaTreeCloner` for publish and restore) or moves only `sequence` (`reorder()`, a raw `toBase()` update). True today.
+- **A second writer is held, not on `main`:** #545 (`M242`)'s `KeyRenameCarrier` rewrites other sections' conditions when a key is renamed, and #545 also turns `updateSection()` into `updateSectionCarrying(…, ?User $user)` and rewrites the controller's `updateSection()`. Section history built from `main` cannot see the carrier; that gap is filed as a latent row, and the signature overlap is a planned merge-point conflict (below).
+- **Held branches add section settings:** #610 `page_width`, #626 `chapter` / `progress_label` (and `chapter_translations`), each presented by `BuilderPresenter::section()` on its branch. A recorder that diffs a fixed column list would miss them at the merge; this one diffs the presented shape.
+- **Lineage through publish and restore:** `SchemaTreeCloner::clone()` copies each section with `replicate()`, so a new column with a database default rides through both, as `form_fields.lineage_id` does. **But `DraftCopier::copySection()` also uses a bare `replicate()`**, so a copied section would share its source's history unless the copy leaves the lineage behind, as `copyField` already does (`replicate([..., 'lineage_id'])`). The row does not say so.
+- **The migration prefix:** `main`'s next is `000150`, but the held branches hold `000150`–`000155` (#589, #610, #625, #626, #656, #675), read from every open branch's added migrations. This increment takes `000156` and `000157`.
+- **Who owns the files:** all Meridian's; nothing under `apps/`.
+
+### Remedy verdict
+The row prescribes *"the same recorder over a section's settings, keyed by a section lineage, and the same tab"*. **Right in kind, not literally:** `FieldRevisionRecorder` and `form_field_revisions` are question-shaped (`field_key` and `field_type` NOT NULL, a fixed `COLUMNS` list, type-change and move kinds), and `FieldHistory.vue` reads `config.*` and refuses by question type. What works:
+- `form_sections.lineage_id` (`gen_random_uuid()` default, as `000147`), and an append-only `form_section_revisions` with no foreign key to `forms` or `form_versions` (`000148`'s lock-order reason);
+- a `SectionRevisionRecorder` diffing every key of `BuilderPresenter::section()` but `id`, `sequence` and `version`, called inside `updateSection()` after its lock, with Put back honoured only for this section's own entry;
+- the history presenter's merging moved into one helper both presenters use, rather than a second copy;
+- `FieldHistory.vue` taught a section, rather than a second component, and a History tab on a section's panel;
+- `DraftCopier::copySection()` leaves the lineage behind.
+
+Files (expected; any other is an extension pushed first): `database/migrations/2026_08_17_000156_add_lineage_id_to_form_sections_table.php` (new), `database/migrations/2026_08_17_000157_create_form_section_revisions_table.php` (new), `app/Enums/SectionRevisionKind.php` (new), `app/Models/FormSectionRevision.php` (new), `app/Models/FormSection.php`, `app/Services/Forms/SectionRevisionRecorder.php` (new), `app/Services/Forms/SectionHistoryPresenter.php` (new), `app/Services/Forms/HistoryMerge.php` (new), `app/Services/Forms/FieldHistoryPresenter.php`, `app/Services/Forms/FormBuilderService.php`, `app/Services/Forms/DraftCopier.php`, `app/Http/Controllers/Tenant/FormBuilderController.php`, `app/Http/Requests/Forms/UpdateSectionRequest.php`, `routes/tenant.php`, `app/Support/Tenancy/TenantScopedTables.php`, `resources/js/components/builder/types.ts`, `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/FieldHistory.vue`, `resources/js/components/builder/ConfigPanel.vue`, `resources/js/components/help/manual.ts`, tests (`tests/Feature/Forms/SectionRevisionRecorderTest.php`, `SectionHistoryEndpointTest.php`, `FormSectionRevisionRlsTest.php` (new), `BuilderLockOrderTest.php`, `tests/Feature/Tenancy/TenantExtractColumnDriftTest.php`, `resources/js/components/builder/FieldHistory.test.ts`, `tests/e2e/builder-history.spec.ts`), `docs/data-dictionary.md`, `docs/feature-backlog.md`, `docs/pipeline.md` (generated), `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/data-dictionary.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `tests/e2e/builder-history.spec.ts`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: migration prefixes `2026_08_17_000156` and `000157`. No ADR. `VERSION` 0.35.0 (a feature; the held branches end at `M278`'s 0.34.1).
+Prediction: the new recorder case is red on `main` (a section save writes nothing) and green after; the copy case reddens under a mutant that drops `copySection()`'s lineage exclusion; the existing M188 history tests stay green through the move into the shared helper. `git merge-tree` against the held branches conflicts in code only with #545 (`updateSection()` and the controller's `updateSection()`) and #626 (the `fill`/`save` block), besides the usual files. Most likely wrong: that the merge-tree list is that short, because `ConfigPanel.vue`, `useBuilderStore.ts` and `manual.ts` are edited by many held branches.
+
+---
+
 ## HELD — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time) — BUILT AND HELD: PR #678, CI 48810924924 every job green but Composer audit (commonmark, #674)
 
 **BUILT AND HELD (2026-12-11): PR #678, cut from main and rebased onto `5a09275e` (#677, BHW only); this claim. Held for the next merge point (`D137`) and merged last, after `M277`'s #676. 0.34.1. Closes `R-4b57090b` and `R-39367d38`.**

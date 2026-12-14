@@ -93,13 +93,17 @@ final class FormBuilderService
     }
 
     /**
+     * M281 (`R-ed3b1699`): a save that changes a setting writes the section's history, inside this transaction and after
+     * the section row's lock ({@see SectionRevisionRecorder}); `$data['put_back_of']` names the entry a Put back restores.
+     * `$user` is who the history names — null only for a caller with no member behind it.
+     *
      * @param  array<string, mixed>  $data
      */
-    public function updateSection(Form $form, FormSection $section, array $data, string $expectedVersion): FormSection
+    public function updateSection(Form $form, FormSection $section, array $data, string $expectedVersion, ?User $user = null): FormSection
     {
         $this->assertDraftChild($form, $section);
 
-        return DB::transaction(function () use ($form, $section, $data, $expectedVersion): FormSection {
+        return DB::transaction(function () use ($form, $section, $data, $expectedVersion, $user): FormSection {
             $this->assertStillDraftChild($form, $section);
 
             // M196 (`R-036f3226`, `D189`): the one section row, locked, then the token checked against it — convertField()'s
@@ -113,6 +117,10 @@ final class FormBuilderService
 
             $this->assertNoDrift($locked, $expectedVersion);
 
+            // M281: the section as it was, read from the row this save holds the lock on.
+            $recorder = app(SectionRevisionRecorder::class);
+            $before = $recorder->snapshot($locked);
+
             $section->fill([
                 'key' => $this->freeKey(FormSection::query(), $section, (string) $data['key']),
                 'label' => $data['label'],
@@ -125,7 +133,11 @@ final class FormBuilderService
                 'relevant_expression' => $data['relevant_expression'] ?? null,
             ])->save();
 
-            return $section->refresh();
+            $section->refresh();
+            $putBackOf = $data['put_back_of'] ?? null;
+            $recorder->recordEdit($form, $section, $user, $before, $recorder->snapshot($section), is_string($putBackOf) ? $putBackOf : null);
+
+            return $section;
         });
     }
 

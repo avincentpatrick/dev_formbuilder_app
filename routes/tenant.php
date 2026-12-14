@@ -649,6 +649,9 @@ Route::middleware([
         ->middleware('can:update,form')->name('forms.fields.answers');
     Route::get('/forms/{form}/fields/{field}/history', [FormBuilderController::class, 'history'])
         ->middleware('can:update,form')->name('forms.fields.history');
+    // M281 (`R-ed3b1699`): a section's history. A read, as a question's is.
+    Route::get('/forms/{form}/sections/{section}/history', [FormBuilderController::class, 'sectionHistory'])
+        ->middleware('can:update,form')->name('forms.sections.history');
     Route::post('/forms/{form}/fields/{field}/duplicate', [FormBuilderController::class, 'duplicateField'])
         ->middleware(['can:update,form', 'builder.draft'])->name('forms.fields.duplicate');
     // M240 (`builder-copy-section`, `D224`): copy ticked questions, or a section with its questions, every link inside the

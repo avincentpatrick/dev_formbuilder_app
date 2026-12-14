@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Services\Forms\BuilderPresenter;
 use App\Services\Forms\FieldHistoryPresenter;
 use App\Services\Forms\FormBuilderService;
+use App\Services\Forms\SectionHistoryPresenter;
 use App\Services\Forms\StepGraphInspector;
 use App\Support\Forms\GraphNotice;
 use App\Support\Navigation\CrumbTrail;
@@ -76,7 +77,7 @@ final class FormBuilderController extends Controller
     public function updateSection(UpdateSectionRequest $request, Form $form, FormSection $section): JsonResponse
     {
         return $this->respond(fn (): array => $this->presenter->section(
-            $this->builder->updateSection($form, $section, $request->validated(), $request->string('version')->toString()),
+            $this->builder->updateSection($form, $section, $request->validated(), $request->string('version')->toString(), $this->actor($request)),
         ));
     }
 
@@ -166,6 +167,19 @@ final class FormBuilderController extends Controller
         $before = $request->query('before');
 
         return response()->json($history->present($form, $field, is_string($before) ? $before : null));
+    }
+
+    /**
+     * M281 (`R-ed3b1699`) — a section's history for the right panel's History tab, in {@see self::history()}'s shape and
+     * paging. A READ: no `builder.draft` check and no `respond()` mapping, and a section of another form is not this form's
+     * to read.
+     */
+    public function sectionHistory(Request $request, Form $form, FormSection $section, SectionHistoryPresenter $history): JsonResponse
+    {
+        abort_unless($section->version()->where('form_id', $form->id)->exists(), 404);
+        $before = $request->query('before');
+
+        return response()->json($history->present($form, $section, is_string($before) ? $before : null));
     }
 
     public function duplicateField(Request $request, Form $form, FormField $field): JsonResponse

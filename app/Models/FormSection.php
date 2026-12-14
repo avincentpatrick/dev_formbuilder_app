@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $id
  * @property string $tenant_id
  * @property string $form_version_id
+ * @property string $lineage_id the section's identity across versions and renames (M281, `R-ed3b1699`): the database's
+ *                              `gen_random_uuid()` on insert, carried by `replicate()`, never mass-assigned
  * @property string $key
  * @property string $label
  * @property ?array<string, string> $label_translations

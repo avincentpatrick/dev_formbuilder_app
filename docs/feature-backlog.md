@@ -7580,7 +7580,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `routes/tenant.php` with **no** PATCH-the-draft twin anywhere in that block, and:
   ⛔ **THE SHARPER FINDING THE SWEEP MISSED:** `.../fields/{field}/validations` exists on **neither**
   surface. Validations are written inline from the field payload —
-  `app/Services/Forms/FormBuilderService.php:252`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
+  `app/Services/Forms/FormBuilderService.php:264`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
   them as an addressable resource at all. ⚠️ Adjacent and deliberately in scope of the same repair:
   `docs/architecture/technical-architecture.md:441` also pins `POST /api/v1/forms` and
   `PATCH/DELETE /api/v1/forms/{form}`, and only the two GETs exist. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Form draft row is marked **not built (`D38`)** — sections and fields have tenant-web twins only, the draft is read through the builder page, and validations are saved inline with their field — and the Forms row says the two `GET`s are implemented (Increment E) and `POST`, `PATCH` and `DELETE` are not, the tenant-web app creating, editing and archiving forms. `FormApiController`'s class docblock, which said the writes "extend this same pattern in Phase 1", now says only the reads are built; `openapi.json` exported byte-identical. Drift: the forms family is one line lower (`:169` to `:201`), the builder block is `routes/tenant.php:621-680` and no longer all on `FormBuilderController`, and `FormBuilderService` writes validations at `:276`, `:319` and `:993`.
@@ -11995,7 +11995,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - **`minor` · The builder and PHP disagree about whether a duration field takes an ordered comparison, and the
   disagreement is now pinned rather than resolved.** Found by `M113` (2026-09-26) while building the client
-  field-type mirror census. `ConfigPanel.vue:372`'s `NUMERIC_TYPES` is `['integer', 'decimal', 'calculated',
+  field-type mirror census. `ConfigPanel.vue:373`'s `NUMERIC_TYPES` is `['integer', 'decimal', 'calculated',
   'likert_scale']` — four members. `ValueShape::allowsOperator()` (`ValueShape.php:218-242`) permits
   `gt`/`lt`/`gte`/`lte` for `Number`, `Duration` and `Scale`, which is **five** types: the same four plus
   `duration`. ⛔ **`R-09f73330` SAYS THIS SET "MIRRORS NOTHING", AND THAT STOPPED BEING TRUE IN THE INCREMENT
@@ -14504,7 +14504,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Select it to see why"*, and on a delete *"That item belongs to a published version and can no longer be edited"*. Measured on
   `0432d03b`: `app/Http/Requests/Forms/UpdateFieldRequest.php:55-60` checks the key against the form's CURRENT draft, ignoring only
   the bound field's id, and a FormRequest runs before `FormBuilderService::assertDraftChild()`
-  (`app/Services/Forms/FormBuilderService.php:671-676`); a publish clones the draft into a new one with new ids and the same keys
+  (`app/Services/Forms/FormBuilderService.php:683-676`); a publish clones the draft into a new one with new ids and the same keys
   (`app/Services/Forms/PublishService.php:175-186`). So a tab still holding the old ids — a publish from the hub
   (`resources/js/Pages/forms/Show.vue:246-253`), the forms list, another tab, the API, or the browser's Back button, which Inertia
   serves from history without asking the server (`docs/feature-backlog.md:2974-2976`; nothing under `resources/js` handles
@@ -14990,7 +14990,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`minor` · The builder's help text and messages use words a first-time author does not know.**
   The testers' comment (2026-10-11, comment 1) asks for wording a smart high-schooler understands, and its screenshot is one dialog
-  of many: `resources/js/components/builder/ConfigPanel.vue:577` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
+  of many: `resources/js/components/builder/ConfigPanel.vue:578` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
   (*"Referenced in expressions and exports"*), the help texts of the builder's other editors, the store's messages and the preview's
   list of limits all speak of keys, expressions and references. The remedy: the voice rule that the type-dialog row writes into
   `docs/ux/design-system-reference.md`, applied to every builder help text and message; `manual.ts` follows.
@@ -15419,12 +15419,35 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   than the longest draft lifetime. It deletes rows, so it waits until staging data may be removed. **Live.** Filed by `M187`.
   **Tier: before-launch.**
 
-- **`minor` · A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.**
+- ✅ **CLOSED BY `M281` (2026-12-14) — `minor` · A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.**
   `M188` gave every question a history (`form_field_revisions`) and the right panel a History tab, but `FormBuilderService::updateSection()`
   records nothing and a section's panel has only Basics and Advanced (`resources/js/components/builder/ConfigPanel.vue`, the `tabs`
   computed). The testers' comment asked "per field", so it was decided not to widen `M188`. The remedy: the same recorder over a
   section's settings, keyed by a section lineage, and the same tab. **Live** on the trunk since `M188` merged at merge point 6 (`2dfb0baa`, 2026-10-26). Filed by `M188`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M281` (2026-12-14), held for the next merge point:** `form_sections.lineage_id` and an
+  append-only `form_section_revisions`; `FormBuilderService::updateSection()` records every setting a save changed
+  (`App\Services\Forms\SectionRevisionRecorder`), and a section's panel has a History tab with Put back — the question's own
+  `FieldHistory.vue`, given the section. A copied section starts its own history; publish and restore keep it.
+
+- **`nit` · A section's move is not in its history, as a question's move is.**
+  `FormBuilderService::reorder()` records a question's move in the question's history (a `moved` entry, listed and not put back), but a
+  section dragged to another place writes nothing to its own (`app/Enums/SectionRevisionKind.php` has no `moved`). The remedy: `reorder()`
+  records a section whose place changed as a `moved` entry, listed and not put back, as a question's is. Decided not to widen `M281`.
+  **Not live** — it arrives with `M281`, held for the next merge point. Filed by `M281`. **Tier: during-testing.**
+
+- **`nit` · Undo of a deleted section starts its history afresh, so the changes made before the delete no longer show.**
+  The builder undoes a section delete by creating the section again (`resources/js/components/builder/useBuilderStore.ts`,
+  `restoreSectionServer()`), so the server gives it a new `form_sections.lineage_id` and `SectionHistoryPresenter` reads only the new
+  one. The question's twin of this row is filed by `M188`; one remedy closes both: the create the undo sends names the deleted row's
+  lineage, which the server honours only for a row of the same form with no live row. **Not live** — it arrives with `M281`, held for
+  the next merge point. Filed by `M281`. **Tier: during-testing.**
+
+- **`nit` · A key rename carried into another section's condition is not recorded in that section's history.**
+  `M242` (#545, held) carries a renamed key into every other question's and section's expressions (`KeyRenameCarrier`) and records each
+  rewritten question in its history, but no section history existed when it was written, so a rewritten section's condition is saved
+  with no entry. The remedy: `KeyRenameCarrier::carry()` snapshots each section it rewrites, other than the renamed one, and records it
+  through `SectionRevisionRecorder`, as it does a question — best done at the merge point, where `M281` takes `M242`'s
+  `updateSectionCarrying()`. **Latent** — it needs both held PRs merged. Filed by `M281`. **Tier: during-testing.**
 
 - **`nit` · Undo of a deleted question starts its history afresh, so the changes made before the delete no longer show.**
   The builder undoes a delete by creating the question again (`resources/js/components/builder/useBuilderStore.ts`, the delete's undo),

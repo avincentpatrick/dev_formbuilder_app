@@ -165,12 +165,13 @@ As-built import decisions (honest deviations from a naive reading of §2–§4):
   import as separate single-selects). Each narrowing emits a warning; `calculate`, `page_break`, `email`/
   `url`/`phone` and `hidden` round-trip via their `#meridian` markers.
 - **Key sanitization** rewrites an XLSForm `name` to `^[a-z][a-z0-9_]*$`, de-duplicated across the version's
-  sections + fields, with a warning on rewrite. **⚠️ Known gap:** it rewrites the `key` columns only — it does
-  **not** rewrite `${…}` references inside the imported expressions that point at them, so importing a form
-  whose names need sanitizing (or that collide and get a `_2` suffix) leaves those references dangling, to be
-  caught at publish rather than at import. Piping inherits this: from Phase 3 a `label` may also carry `${…}`
-  holes (§2), widening the same gap to respondent-facing text. Recorded, not fixed here — Doc #26 §8 assigns it
-  to whichever increment next touches the importer. A dynamic (expression) `repeat_count` imports as an unbounded
+  sections + fields, with a warning on rewrite. **Since `M282` the rename is carried** (`XlsformKeyRenames`):
+  every `${old}` in a condition, a constraint, a formula, an expression default, a label, a hint, a section's
+  title or description, and their translations, becomes `${new}` before the draft is written, and the warning
+  says how many references were changed. It reads ODK names with `-` and `.` (`${q1-a}`), keeps a quoted
+  `'${…}'` in a formula and a `$${` escape in a label as text, as the app reads them, and renames in one pass.
+  A name the workbook uses twice is not carried, because a reference to it cannot say which one it means.
+  `XlsformImportRenamedKeyPublishTest` pins these sites to the builder's (`KeyReferenceRewriter`). A dynamic (expression) `repeat_count` imports as an unbounded
   repeat (`max_instances = null`) + warning; XLSForm has no `min_instances` column, so it does not round-trip.
 
 Both HTTP surfaces expose import: tenant-web `POST /forms/{form}/draft/xlsform-import` (Inertia builder

@@ -15549,11 +15549,18 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   idiom, so the remedy is a decision first: allow it in both with a stated meaning (captured or not), or refuse it in both.
   **Latent** until an author writes one. Filed by `M190`. **Tier: after-launch.**
 
-- **`minor` · An XLSForm question renamed on import keeps every `${old}` reference pointing at the old name, so the form will not publish until each is fixed by hand.**
+- ✅ **CLOSED BY `M282` (2026-12-14) — `minor` · An XLSForm question renamed on import keeps every `${old}` reference pointing at the old name, so the form will not publish until each is fixed by hand.**
   `XlsformImportParser::sanitizeKeys()` lowercases and slugs each `name` (`Age` becomes `age`) and warns, and nothing rewrites the
   `${…}` references in `relevant`, `constraint`, `calculation`, labels or hints, so each one dangles. `R-ade0b598` is the builder-side
   sibling (a key edited in the builder) and does not reach import. The remedy: carry the rename map into the parse and rewrite every
   reference before the draft is written, warning once per renamed key. **Live.** Filed by `M190`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M282` (2026-12-14), held for the next merge point:** the remedy as written. `sanitizeKeys()` builds the
+  rename map and `App\Services\Xlsform\XlsformKeyRenames` rewrites every `${old}` the builder's `KeyReferenceRewriter` would
+  (conditions, constraints, formulas, expression defaults, labels, hints, a section's title and description, and their
+  translations) before the draft is written; one warning per renamed key says how many references moved. Three cases the row did
+  not name: an ODK name with `-` or `.` (which the expression grammar cannot lex) is read, a name used twice is not carried, and
+  sections are carried too. Measured before: the publish refused `unknown_field_reference`; after, it publishes
+  (`XlsformImportRenamedKeyPublishTest`).
 
 - **`minor` · No page sets a `script-src` or `default-src` content-security policy, so one escaping slip would run script with nothing behind it.**
   `App\Http\Middleware\AppSecurityHeaders` and `PublicRuntimeSecurityHeaders` set `frame-ancestors` and the other app headers;

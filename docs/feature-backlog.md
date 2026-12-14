@@ -7613,7 +7613,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - **`minor` · §7.1's flat webhook-delivery paths and §7.4's per-tenant delivery-log UI both contradict the
   same document's per-endpoint spec, and only the per-endpoint form was built.** Measured by `M79`'s sweeps
   (2026-09-06), joined and refuted by `M80`. Every delivery listing in the tree is parent-scoped —
-  `routes/api.php:323`, `routes/api.php:328`, `routes/tenant.php:793`, and the query chains opening at
+  `routes/api.php:323`, `routes/api.php:328`, `routes/tenant.php:790`, and the query chains opening at
   `app/Http/Controllers/Api/V1/WebhookDeliveryController.php:31` and
   `app/Services/Webhooks/WebhookEndpointPresenter.php:105`, whose `webhook_endpoint_id` predicates sit on
   the following line in each — and `openapi.json` carries the nested pair only. ⛔ **DO NOT TAKE THIS AS

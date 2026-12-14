@@ -16,6 +16,43 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M282`, `R-c260bb0b`: an XLSForm import carries each renamed key into every reference, so a form whose names had to change publishes without hand fixes (m282-xlsform-import-carries-renames)
+
+Taken 2026-12-14. Branch `m282-xlsform-import-carries-renames`, cut from origin/main at `794963aa`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M281`'s #681.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. `state.php` reads the next increment as `M281` because it counts RELEASED headings only and `M281` is HELD (`R-75b15e4a`); this is `M282`.
+Row: `R-c260bb0b` — *An XLSForm question renamed on import keeps every `${old}` reference pointing at the old name, so the form will not publish until each is fixed by hand.*
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, each edit placed where no held hunk is and proved by `git merge-tree`):
+  - The line's two Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676).
+  - Every ready row ahead of it is closed by a held branch's own backlog (read from all 33 held branches, 2026-12-14), but `R-0e83f0e3` and `R-db5a14dd`, which wait on bake-off samples, as earlier claims record.
+  - No held branch closes `R-c260bb0b`.
+
+### Evidence verified
+- *"`XlsformImportParser::sanitizeKeys()` lowercases and slugs each `name` (`Age` becomes `age`) and warns"*: **held**, through `sanitizeKey()`; a clash gets `_2`.
+- *"nothing rewrites the `${…}` references in `relevant`, `constraint`, `calculation`, labels or hints"*: **held.** Nothing in `app/Services/Xlsform/` rewrites a reference, and `XlsformImporter::repopulate()` writes each spec as parsed.
+- *"`R-ade0b598` is the builder-side sibling and does not reach import"*: **held.** #545's `KeyRenameCarrier` runs on a builder save only.
+
+### Premise verified
+- **The publish refusal is real:** `ExpressionValidationGate` refuses an unknown key and `TemplateValidationGate` an unknown hole, so a dangling `${Age}` stops the publish.
+- **The existing rewriters cannot be reused as they are.** `ExpressionKeyRewriter` and `TemplateParser::rewriteKeys()` read a key as `[A-Za-z_][A-Za-z0-9_]*`. ODK names may hold `-` and `.`, which is exactly why they are renamed, so `${q1-a}` does not lex and would be skipped whole. The import needs its own reading of `${name}`, with the same quote rule (expressions) and escape rule (templates).
+- **The row does not name three cases:**
+  - **A name that occurs twice** (a `_2` rename by clash, not by invalid characters) must not be carried, or every `${name}` would point at the copy. Only names that occur once are carried.
+  - **Sections are referenced too** (`count(${roster})`), and share the key namespace.
+  - **One pass:** `Age → age` beside `age → age_2` must not chain.
+- **Already safe:** `or_other` pairs are relinked after the keys are final (`relinkOtherPairs()`); #580's "Required when" rules hold their question as an object (its `ValidationSpec` docblock says so); `choiceFilter` is never stored; cascade `levels[].key` is internal to the field.
+- **Held branches:** #580 (`M244`) rewrites `parse()`, the constructor and `ValidationSpec` (six new properties), but leaves `sanitizeKeys()`'s body alone; its nearest hunk is in `sanitizeKey()`'s docblock. #568, #626/#631 and #671 edit other methods. A rebuilt validation row must copy every property, so it is rebuilt only when its expression changes, from `get_object_vars()`.
+- **Who owns the files:** all Meridian's; nothing under `apps/`.
+
+### Remedy verdict
+*"Carry the rename map into the parse and rewrite every reference before the draft is written, warning once per renamed key"*: **works as written**, with the three cases above. A new pure `XlsformKeyRenames` rewrites the sites `KeyReferenceRewriter` covers for stored models (a section's and a field's condition, an expression default, `calculated_formula`, a validation expression, labels, hints, placeholder, description and their translations); `sanitizeKeys()` builds the map and keeps one warning per renamed key, saying how many references moved. A parity test pins the import's sites to `KeyReferenceRewriter`'s, so a site a held branch adds to one reddens rather than drifts.
+
+Files (expected; any other is an extension pushed first): `app/Services/Xlsform/XlsformKeyRenames.php` (new), `app/Services/Xlsform/XlsformImportParser.php` (`sanitizeKeys()` only), `tests/Unit/Xlsform/XlsformImportKeyRenameTest.php` (new), `tests/Feature/Xlsform/XlsformImportRenamedKeyPublishTest.php` (new), `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/xlsform-interop-spec.md` (the Key sanitization bullet), `docs/piping-output-encoding-design.md` (the line queued on this row), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No migration, no ADR. `VERSION` 0.35.1 (a fix on top of `M281`'s 0.35.0).
+Prediction: the new parser cases and the import-then-publish case are red on `main` and green after; four mutants (an expression site dropped, the quote skip removed, the once-only rule removed, the validation rebuild skipped) each redden. `git merge-tree` against the 33 held branches conflicts only in `VERSION`, `releases.json`, `PROGRESS.md`, `docs/pipeline.md`, `docs/feature-backlog.md` and `lane-a.md`. Most likely wrong: that `sanitizeKeys()` merges clean beside #580, whose `sanitizeKey()` hunk starts two lines below it.
+
+---
+
 ## HELD — `M281`, `R-ed3b1699`: a section keeps a history — who changed its title, description, key, condition or repeat settings, when, from what to what — in a History tab like a question's, with Put back (m281-section-history) — BUILT AND HELD: PR #681, CI 49290074742 every job green with real step counts, Boundary 49290074712
 
 **BUILT AND HELD (2026-12-14): PR #681, cut from main at `8843ddad` and rebased onto this claim's extension (`40c6eac5`). Held for the next merge point (`D137`, on the user's word) and merged last, after `M278`'s #678. 0.35.0. Closes `R-ed3b1699`; files `R-2ad457fa`, `R-6c581f51` and `R-31b07b24` (during-testing).**

@@ -16,7 +16,37 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M285`, `R-23f29a9e` `ocr-printed-run-answer`, `R-7f042923` and `R-f38988ee`: a scan drops a region's printed text once, from where it was printed, so an answer that repeats printed words is read; `useFormRuntime.ts` is text again; and the two Packagist ignores come out (m285-ocr-printed-place)
+## HELD — `M285`, `R-23f29a9e` `ocr-printed-run-answer`, `R-7f042923` and `R-f38988ee`: a scan drops a region's printed text once, from where it was printed, so an answer that repeats printed words is read; `useFormRuntime.ts` is text again; and the two Packagist ignores come out (m285-ocr-printed-place) — BUILT AND HELD: PR #685, CI 49555980777 every job green with real step counts, Boundary 49555976669
+
+**BUILT AND HELD (2026-12-15): PR #685, cut from main at `28cde45d` before this claim (`e02cbcac`), which it carries; main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M284`'s #684. 0.35.2. Closes `R-23f29a9e`, `R-7f042923` and `R-f38988ee`; files `ocr-wrapped-label` (during-testing) and one row found and closed here.**
+- **CI:** run 49555980777 on `b1621b36`, every job with real step counts:
+  - Static analysis 33 (Composer audit and gitleaks included) · BHW Connect 22 (it skipped itself: the PR leaves the folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Pest 7684 passed, with the two warnings and one skip main carries. E2E 924 passed. The run took 35 minutes.
+  - Boundary 49555976669: 5 steps.
+  - **The first run, 49547460522 on `259fc3e8`, failed the secret scan alone.** gitleaks' `generic-api-key` read the backlog sentence *"read from its API on 2026-12-15:"* followed by a Packagist advisory id as a key. That was a false positive; every other job was green. The sentence was reworded inside its own commit (`b3e3528d` became `3c0df640`) and the unmerged branch was force-pushed with a lease. A squash merge never lands the old string, so `.gitleaksignore` is unchanged. A local gitleaks v8.21.2 scan over the branch's commits finds nothing.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+640 bytes), pipeline-lint, `state.php --check`, and PHPStan 0 with `vendor/` matching the lock.
+  - Container: the OCR directories 210 passed (1,878 assertions); `PrintAnswerAreaTest` 7; `ReleaseNotesFileTest` 5; `tests/Feature/Docs` 264 passed and 5 skipped, with `SuiteCollectionFloorTest` red on the bind-mount truncation its own header documents. Container PHPStan reported its 54 phantom `undefined property` errors, none in this diff's files.
+  - Vitest over `resources/public-runtime`, `--pool=forks`: 57 files, 1,467 tests. `composer audit --locked` exits 0 with no ignore; `composer validate` finds the lock fresh.
+- **Built:** every claimed file and no other. The typesetter was needed: it now prints a section's heading (with its number and "(if applicable)") and its description as the paper does.
+- **Red first, on main's code:** the four placed cases read blank ("THIS FORM" above the footer, "KEYED IN", an answer repeating its own hint, one repeating the note after it), and the section-heading case read "JUAN DELA CRUZ Pregnancy (if applicable)".
+- **Mutants**, five through `scripts/mutate.php`, each caught and its sha restored:
+  - the whole printed string reused on every line (3 red);
+  - the footer's sentences as separate entries (2 red);
+  - the bottom walked top-down (3 red);
+  - the not-found fallback removed (1 red);
+  - the heading without "(if applicable)" (1 red).
+  - The exact run tried before the fuzzy match was shown by `M228`'s wrapped-hint case, red in the first build.
+- **Merge:** `git merge-tree` against all 36 held branches. The conflicts this branch adds:
+  - #589 (`M245`): `PrintedFormMatcher.php` and `PrintedFormMatcherTest.php`, resolved as the claim below says. Its typesetter additions merge clean.
+  - #675 (`M276`): adjacent rows in `docs/feature-backlog.md`. Keep both.
+  - #675 to #684: the usual tracker files.
+  - #672 (`M274`) merges clean. `useFormRuntime.ts` merges clean over the NHETE stack (#597 to #631), and the merged file holds no NUL byte.
+- **How the prediction fared:**
+  - Right: the four placed cases were red on main's code; `M228`'s three cases and the rest of the OCR suite pass unchanged.
+  - Wrong: the not-found fallback case was red on main's code too. The cause was not the rule: the omitted question's printed "2." stayed in the region above, which is the not-found case itself. The fixture now leaves numbers off.
+  - The one I most expected to be wrong, a wrapped piece read before the piece above it, did not happen. Instead the fuzzy whole-string match took a wrapped hint whole on its first line and left the second line as an answer ("carefully JUAN DELA CRUZ"), so the exact run is now tried first.
+  - Not predicted: the section heading, found and closed here, and the wrapped label, filed.
 
 Taken 2026-12-15. Branch `m285-ocr-printed-place`, cut from origin/main at `28cde45d`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M284`'s #684.
 Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. No decision is open. The trunk's `state.php` reads the next increment as `M281`; `M281` to `M284` are HELD, and #683's `state.php` would read past them, so this is `M285`.

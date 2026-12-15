@@ -16,6 +16,49 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M283`, `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`: `state.php` names the next number past every held increment, ADR and migration; a push to `main` carries paths-ignored files only and the line regenerates on the pull request; the nightly headers judge reads the portal and iConnect Analytics too; and the OCR key's project gets a budget alert (m283-held-numbers-three-hosts)
+
+Taken 2026-12-15. Branch `m283-held-numbers-three-hosts`, cut from origin/main at `7158748d`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M282`'s #682.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. `state.php` reads the next increment as `M281`, though `M281` and `M282` are HELD; that is `R-75b15e4a`, taken here, so this is `M283`.
+Rows, and why these:
+- **The line's order.** Its two Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676). Diffing each of the 35 held branches' `docs/pipeline.md` against its merge base shows every ready row up to `R-c260bb0b` closed by a held branch, but `R-0e83f0e3` and `R-db5a14dd`, which wait on bake-off samples. The first rows no held branch closes are `R-5413902d`, `R-27ec4043`, `R-f0663272`, `R-23f29a9e`, `R-93e358f2` and `R-75b15e4a`.
+- **`R-5413902d`** — *The OCR key's Google Cloud project has billing on and no budget alert.* The remedy is the user's, in the console, step by step in chat. The user chose "Do it this session" (2026-12-15). It closes only once they confirm the alert is set; if they do not, it stays open.
+- **`R-27ec4043`** — *`CLAUDE.md` says a push that records a decision regenerates `docs/pipeline.md` in the same push, and that path is outside `ci.yml`'s `paths-ignore`.*
+- **`R-93e358f2`** — *The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.*
+- **`R-75b15e4a`** `next-increment-ignores-held` — *`scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone.*
+- **Not taken:**
+  - `R-f0663272`: `deploy.ps1` ships `main`'s tip, so a BHW-only push that skipped Meridian's jobs could deploy an earlier Meridian commit whose own run failed. Its remedy has to design and measure that guard first; its own increment, next.
+  - `R-23f29a9e`: a nit that needs printed positions carried into `OcrAnswerReader`.
+
+### Evidence verified
+- `R-75b15e4a`, *"`derive_increment()` reads only `## RELEASED` headings and merged pull-request titles"*: **held.** It matches `^## RELEASED — `?M(\d{1,3})` in each claim file's live part, and `remote_highest()` reads `M<n>:` titles of merged pull requests. *"the hand-off prints `next=` as derived"*: **held**, `scripts/next.php` renders `[state next=M… adr=… migration=…]` from it, and `preflight` prints the same number.
+- `R-27ec4043`, *"`CLAUDE.md` requires it regenerated in the same push"*: **held**, the "Taking a row" bullet beginning *"A push that changes `PROGRESS.md`, `docs/claims/decisions.md`, or any row's tier, awaits or liveness regenerates `docs/pipeline.md` in the same push"*, and `scripts/next.php` prints the same sentence into the hand-off. *"that path is outside `paths-ignore`"*: **held**, `ci.yml`'s list is `PROGRESS.md`, `PROGRESS_ARCHIVE.md`, `docs/claims/**`, `docs/gate-baselines.md`, `docs/backlog-triage.md`.
+- `R-93e358f2`, *"`scripts/staging-headers-judge.php` probes six paths on `STAGING_HOST`, `collection.iconnect.com.de`"*: **held**, and the CI fetch step reads its URLs from `--probes`, so `ci.yml` carries no host.
+- `R-5413902d`, *"`docs/deployment-infrastructure.md:62` records the alert as owed"*: **held**, *"(a budget alert is still owed)"* in the Environment secrets bullet.
+
+### Premise verified
+- **`R-75b15e4a` reaches two more namespaces, measured.** The held branches already add migrations `2026_08_17_000150` to `000157` (#589, #610, #625, #626, #656, #675, #681) and `docs/adr/0026-respondent-changes-own-response.md` (#625), while `state.php` and the hand-off name `000150` and `0026` as free. The next increment needing a migration would collide. Same defect, same function family, same file, so it is taken here as part of this row rather than filed apart. The held branches' trees are read from their remote-tracking refs; the branch is the one each `## HELD` heading names.
+- **Where state.php runs.** `backlog-triage.php` runs `state.php --json --no-rows --offline`, and CI runs `pipeline-lint` and the triage controls, where no held branch's ref exists. So a held branch that cannot be read is reported, never a refusal, and nothing the generated line prints depends on it: only the hand-off (`next.php`, host only) and the human report read these numbers.
+- **`R-27ec4043`.** `scripts/pre-push-guard.php`'s `PROTOCOL_PATHS` already allows `docs/pipeline.md` and `docs/feature-backlog.md` on a direct trunk push and requires neither beside `decisions.md`, so remedy (b) needs no guard change. Since `M195` every claim push has carried paths-ignored files only and left the line to the pull request; this makes the rule say so. Remedy (a), the line in `paths-ignore`, would stop CI's `pipeline-lint` seeing the line on a trunk push, which the guard's comment on `PROTOCOL_PATHS` says it must. A retier or an Awaits edit is in `docs/feature-backlog.md`, which is not paths-ignored either, so those ride the pull request too.
+- **`R-93e358f2`, measured read-only 2026-12-15.** Both hosts send `X-Robots-Tag: noindex, nofollow, noarchive` and `Strict-Transport-Security: max-age=300` on `/`, `/robots.txt` and a 404. The identity anchor must not read `apps/` (BHW's tree): the portal's `/sw.js` is byte-identical to the tracked `public/sw-retire.js` (`M253`, runbook §8.5), and iConnect Analytics' `/` answers 302 to exactly `https://iconnect.com.de/`, the runbook's own `RewriteRule "^/$" "https://iconnect.com.de/" [R=302,L]`. `X-Content-Type-Options` stays judged on Collection's two static files only.
+- **`R-5413902d`.** The project's name is in no file; the user names it. Budget alerts are free.
+- **Held branches:** `scripts/state.php` and `scripts/next.php` carry `#647`'s Decision Board hunks, away from `derive_increment()`, `derive_adr()`, `derive_migration()` and the push sentence. `CLAUDE.md` carries `#650`'s hunk in "Start every session". `docs/deployment-infrastructure.md` carries `#640`, `#650` and `#666` hunks, none on the Environment secrets bullet or §8.5's *Owed after the switch*. `ci.yml` is not edited.
+- **Who owns the files:** all Meridian's; nothing under `apps/`.
+
+### Remedy verdict
+- `R-75b15e4a`, *"count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both"*: **works**, both halves. A pure `scripts/held-claims.php` reads the headings and their branches, so a test can call it; `state.php` takes `next_free` past released, held and active, and the ADR and migration maxima past what the held branches add. The merged-title cross-check and `D5`'s window keep comparing released numbers only.
+- `R-27ec4043`, remedy (b), *"a claim push records the decision, and the line is regenerated on the next pull request"*: **works as written**; (a) is refuted above.
+- `R-93e358f2`, *"give the judge a probe on each of the two hosts, judged for `X-Robots-Tag` and HSTS"*: **works**, with an identity anchor per host as above and a floor per host. The probes print after Collection's six, so the CI fetch step is unchanged.
+- `R-5413902d`: the user's, in chat.
+
+Files (expected; any other is an extension pushed first): `scripts/held-claims.php` (new), `scripts/state.php`, `scripts/preflight.php` (the increment line), `scripts/next.php` (the push sentence), `CLAUDE.md` (the "Taking a row" bullet), `scripts/staging-headers-judge.php`, `tests/Feature/Docs/HeldClaimsTest.php` (new), `tests/Feature/Docs/StagingHeadersJudgeTest.php`, `tests/fixtures/staging-headers/**` (captures for the two hosts, and scenarios for them).
+Shared artefacts taken: `docs/deployment-infrastructure.md` (the Environment secrets bullet, and §8.5's *Owed after the switch* headers half), `docs/security-threat-model.md` (only if it says the judge reads one host), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No migration, no ADR, no `VERSION` bump: nothing here is visible to a tester.
+Prediction: a held heading above the released maximum, an active heading, and a held branch's migration and ADR each turn a new case red on today's code and green after; four mutants (held headings ignored, the active heading ignored, a new host's probe dropped, its HSTS forbid list emptied) each redden. `state.php` then reads `next=M284` while this claim is active. `git merge-tree` against the 35 held branches conflicts only in the tracker files. Most likely wrong: that `next.php`'s push sentence merges clean beside `#647`'s hunks in the same function.
+
+---
+
 ## HELD — `M282`, `R-c260bb0b`: an XLSForm import carries each renamed key into every reference, so a form whose names had to change publishes without hand fixes (m282-xlsform-import-carries-renames) — BUILT AND HELD: PR #682, CI 49307294632 every job green with real step counts, Boundary 49307294747
 
 **BUILT AND HELD (2026-12-14): PR #682, cut from main at `794963aa` after this claim (`df730b5c`); main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M281`'s #681. 0.35.1. Closes `R-c260bb0b`.**

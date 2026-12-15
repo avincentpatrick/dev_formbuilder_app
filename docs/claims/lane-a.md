@@ -16,7 +16,36 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M284`, `R-f0663272` `trunk-suite-holds-deploys`: a push to `main` that changes only BHW Connect skips Meridian's jobs when every other path matches a commit a green CI run on `main` already judged (m284-bhw-push-fast-path)
+## HELD — `M284`, `R-f0663272` `trunk-suite-holds-deploys`: a push to `main` that changes only BHW Connect skips Meridian's jobs when every other path matches a commit a green CI run on `main` already judged (m284-bhw-push-fast-path) — BUILT AND HELD: PR #684, CI 49484795563 every job green with real step counts, Boundary 49484795644
+
+**BUILT AND HELD (2026-12-15): PR #684, cut from main at `d2cf97e7` before this claim (`0289f11f`), which it carries; main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M283`'s #683. No version bump. Closes `R-f0663272`.**
+- **CI:** run 49484795563 on `b98b1331`, every job with real step counts:
+  - Static analysis 33 (Composer audit included) · BHW Connect 22 (it skipped itself: the PR leaves the folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 6 (the push-only listing step skipped, as it must on a pull request).
+  - Pest 7683 passed, with the two warnings and one skip main carries. E2E 924 passed. The run took 35 minutes.
+  - Boundary 49484795644: 5 steps.
+  - Scope read `bhw_only=false`, as it must for a pull request that changes Meridian.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint, pipeline-lint, `state.php --check`, `pipeline.php --check`, `boundary-check-controls.php` 47 of 47, `pre-push-guard-controls.php` 6, `backlog-triage-controls.php` 10.
+  - Pest in the container over `tests/Feature/Docs`, `tests/Feature/Deploy` and `QueuedMailContractTest`: 385 passed, 5 skipped, and `SuiteCollectionFloorTest` failed on the bind-mount truncation its own header documents; CI is the authority there.
+  - PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff touches none.
+- **Built:** every claimed file and no other. `docs/deployment-infrastructure.md` was edited: its trigger line said every push to `main` runs the suite before a deploy. `scripts/pre-push-guard.php` keeps its own `paths-ignore` line scan; filed as the after-launch nit `paths-ignore-second-parser` rather than edited beside #683.
+- **`state.php` after the parser moved:** `--json` and the text report byte-identical to before.
+- **Replay:** the built `ci-scope.php`, given each of the 123 BHW-only pushes in main's last 200 runs and the green runs as they stood at that push, answered `true` for 121 and `false` for 2 (`4aa8f524`, `5a09275e`), the split measured before any code.
+- **Red first:**
+  - `boundary-check-controls.php` against the trunk's `ci-scope.php`: 10 of 47 red — P1, P2, P3, P4, P6 three times, P12, P13 and P16 — then 47 of 47 green against this one.
+  - `BoundaryWorkflowTest` red against the trunk's `ci.yml` at its permissions assertion.
+  - `GateBaselinesTest` against the trunk's `gate-baselines.php`: 3 red (the default passes over a BHW-only run; every green run BHW-only; `--run=` names a BHW-only run), the outage partner green.
+- **Mutants**, every one committed and its sha restored:
+  - `ci-scope.php` on the host, six, each landing a named case red: no ancestor check (P7); a diff against the push's parent instead of the green commit (P3, P12); an empty list answers `true` (P9); a `/**` pattern loses its slash boundary (P6 `docs/claimsX/`); `ops/` no longer shared (S3, S4, P5); an exact file pattern matched as a prefix (P6 `PROGRESS.md.bak`).
+  - `ci.yml` through `scripts/mutate.php`, four, all caught: `actions: read` dropped; the list step on `schedule` instead of `push`; `${{ github.repository }}` in the run line; an unreadable list that fails the job. The third **survived** at first: Pest's `not->toContain($needle, $message)` reads the message as a second needle, so it asserted nothing. The scan now asserts with `str_contains()` (`dbec5bc9`), and the mutant is caught.
+  - `gate-baselines.php` through `scripts/mutate.php`, three, all caught: the default path takes a BHW-only run; `--run=` reads a BHW-only run as an outage; a cancelled zero-step job reads as skipped.
+- **Merge:** `git merge-tree` against all 35 held branches. The one conflict this branch adds is `docs/pipeline.md` against m281, m282 and m283, regenerated at the merge. Every other conflict (`PROGRESS.md`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`) already exists between each held branch and main. #683 merges clean beside this branch's `state.php` and `CLAUDE.md` edits.
+- **The hand-off on this branch reads `next=M281`:** the branch has main's `state.php`, without #683's held-aware fix. The true next is `M285`, ADR `0027`, migration `2026_08_17_000158`, as #683 derives; it reads so once #683 merges.
+- **Owed at the merge point, by the merging session:** the first BHW-only push after it should read `bhw_only=true` against a named green commit. Record its run minutes and merge-to-live against the 10 to 15 minute prediction in this claim's RELEASED record.
+- **How the prediction fared:**
+  - Right: `state.php --json` byte-identical; the pull request's own Scope read `bhw_only=false`; the `gh` stub's `run list` arm, the one I most expected to be wrong, did answer a single run and had to learn a list.
+  - Wrong: the controls' red-first set was wider than predicted. P3, P6 (three) and P13 run in full on the trunk too, but each also asserts the offending path in its reason, which the trunk never names; P16 failed because the trunk answers a push with no `--head` as `false`, exit 0. `GateBaselinesTest` turned 3 red, not 2: a third case was added (every green run BHW-only).
+  - Not predicted at all: the `toContain` mutant that survived.
 
 Taken 2026-12-15. Branch `m284-bhw-push-fast-path`, cut from origin/main at `d2cf97e7`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M283`'s #683.
 Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. The trunk's `state.php` reads the next increment as `M281`; `M281`, `M282` and `M283` are HELD, and #683's `state.php` reads `M284`, so this is `M284`.

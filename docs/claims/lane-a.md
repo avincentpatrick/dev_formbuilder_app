@@ -16,7 +16,26 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M283`, `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`: `state.php` names the next number past every held increment, ADR and migration; a push to `main` carries paths-ignored files only and the line regenerates on the pull request; the nightly headers judge reads the portal and iConnect Analytics too; and the OCR key's project gets a budget alert (m283-held-numbers-three-hosts)
+## HELD — `M283`, `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`: `state.php` names the next number past every held increment, ADR and migration; a push to `main` carries paths-ignored files only and the line regenerates on the pull request; the nightly headers judge reads the portal and iConnect Analytics too; and the OCR key's project gets a budget alert (m283-held-numbers-three-hosts) — BUILT AND HELD: PR #683, CI 49458272226 every job green with real step counts, Boundary 49458266761
+
+**BUILT AND HELD (2026-12-15): PR #683, cut from main at `7158748d` after this claim (`54f0e57b`, extended `e14b8417`); main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M282`'s #682. No version bump. Closes `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`.**
+- **CI:** run 49458272226 on `c880c029`, every job with real step counts:
+  - Static analysis 33 (Composer audit included) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 49458266761: 5 steps. GitHub reads it CLEAN.
+  - Pest 7695 passed, with the two warnings and one skip main carries. E2E 924 passed. The earlier run 49452659857 on `bdfefa97` was green too; the budget closure moved the head.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK (the lint gates, pipeline-lint, citation liveness), tracker-lint, `state.php --check`, `pipeline.php --check`.
+  - Pest in the container over `tests/Feature/Docs`: 281 passed, 5 skipped, and `SuiteCollectionFloorTest` failed on the bind-mount truncation its own header documents; CI is the authority there. `HeldClaimsTest` (10) and `StagingHeadersJudgeTest` (21) also ran by file, all green.
+  - PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff touches none.
+- **Built:** every claimed file plus the pushed extension, and no other. `docs/security-threat-model.md` was not edited: it never said the judge reads one host.
+- **Red first:** `HeldClaimsTest`'s wiring case failed before `state.php` was wired. The 7 new `StagingHeadersJudgeTest` cases failed against main's judge (7 failed, 14 passed), which was then restored by sha.
+- **Mutants** (`scripts/mutate.php`, committed, sha restored), all five caught: the held heading never matches; the active heading never matches; the portal's robots probe dropped; HSTS dropped from the other hosts' judged headers; Analytics' redirect identity made `false`.
+- **Measured:** `state.php` reads `next=M284`, ADR `0027` (held `0026` on m248), migration `2026_08_17_000158` (held `000157` on m281), held branches read 34 of 34. The judge on real captures of 2026-12-15 exits 0 over 6 + 4 + 4 probes.
+- **`R-5413902d`:** the user set it the same day, guided in chat, and sent a screenshot of the console page Google now calls *Budgets & caps*: `OCR Vision monthly`, monthly, a specified amount, alerting at 50%, 90% and 100%. Email only; no spend cap, so it never pauses scanning.
+- **How the prediction fared:**
+  - Right: `next=M284` while this claim was active; a held heading above the released maximum and an active heading each red on the old code; the merge-tree against every held branch conflicts only in tracker files, and those conflicts already exist between each branch and main.
+  - Right where I expected wrong: `next.php`'s push sentence merges clean beside `#647`'s hunks.
+  - Wrong: the held branches are 34, not 35; I had miscounted. The held ADR and migration halves are proved by the source-reading wiring case and by the live run, not by a case that reads a held branch's tree, as predicted. The mutants were five, not four: the fourth emptied the judged-header list's HSTS entry rather than a forbid list, and a fifth broke the redirect identity.
 
 Taken 2026-12-15. Branch `m283-held-numbers-three-hosts`, cut from origin/main at `7158748d`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M282`'s #682.
 Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. `state.php` reads the next increment as `M281`, though `M281` and `M282` are HELD; that is `R-75b15e4a`, taken here, so this is `M283`.

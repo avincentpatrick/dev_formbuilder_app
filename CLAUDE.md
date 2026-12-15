@@ -124,11 +124,16 @@ file, never copy out of it. `state.php` reports how far behind the trunk that fi
   document may hold an unqueued obligation.** A threat-model item, a runbook gap, a product question and a
   stale sentence claiming something is unbuilt are all work, and the line cannot see work that lives only
   in prose.
-- ⛔ **A push that changes `PROGRESS.md`, `docs/claims/decisions.md`, or any row's tier, awaits or liveness
-  regenerates `docs/pipeline.md` in the same push.** The first two sit in `paths-ignore`, so a stale line
-  reaches the trunk with no run to notice it. **Recording an answer also strips or retargets every Awaits
+- ⛔ **A branch push that changes `PROGRESS.md`, `docs/claims/decisions.md`, or any row's tier, awaits or
+  liveness regenerates `docs/pipeline.md` in the same push.** The first two sit in `paths-ignore`, so a stale
+  line reaches the trunk with no run to notice it. **Recording an answer also strips or retargets every Awaits
   token that names it, and performs every retier it answers at the row itself**, written on the answer's
   *What the answer files* line as `` `R-x` retiered `tier` `` — the shape `state.php --check` reads.
+- ⛔ **Between merge points, a push straight to `main` — a claim, a held record, an answer recorded between
+  pull requests — carries `paths-ignore` files only.** The line and the backlog are not in that list, so a
+  push carrying either runs CI and deploys under the testers: a merge outside a merge point. An answer
+  recorded there leaves its retiers, its Awaits edits, the work it files and the line to the increment's own
+  pull request, which makes them and regenerates the line in the same push.
 - ⛔ **The session that closes the last open `before-testing` row tells the user the app is ready for a
   testing server** — a push notification, then the Testing Server Checklist page, sent to them as a file.
   **It is owed ONCE, by that session, and the gate records that it was sent.** The zero is not the signal
@@ -153,7 +158,7 @@ file, never copy out of it. `state.php` reports how far behind the trunk that fi
   comes. One left unanswered is asked again first thing by the next session, before any row it blocks.
   **Never leave a decision unasked, and never read the board at the user:** ask the questions themselves, a
   few at a time, never a count or a list of ids. A recommendation creates work as often as it ratifies what
-  is built, so recording an answer files that work with a tier in the same push.
+  is built, so recording an answer files that work with a tier, in the push that carries the line.
 - **A held row is unscheduled, not invisible.** It sits in the line, in its position, with its blocker
   named. Do not start one, do not offer it as the next step, and do not re-derive its blocker for the
   user — it becomes work only on their explicit signal. **Progress is counted over the whole pipeline,

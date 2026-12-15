@@ -179,13 +179,15 @@ it('lists main\'s green runs on a push alone, through env, and never fails the s
         if (preg_match('/^        run:(.*)$/', $line, $match) === 1) {
             $inRun = true;
             $runs++;
-            expect($match[1])->not->toContain('${{', 'a scope run line holds an expression: '.$line);
+            // ⚠️ str_contains and toBeFalse, never `not->toContain($needle, $message)`: toContain reads every argument
+            // as a needle, so the message would be one more needle and the negation would pass (caught by M284's mutant).
+            expect(str_contains($match[1], '${{'))->toBeFalse('a scope run line holds an expression: '.$line);
 
             continue;
         }
 
         if ($inRun && ($line === '' || str_starts_with($line, '          '))) {
-            expect($line)->not->toContain('${{', 'a scope run line holds an expression: '.$line);
+            expect(str_contains($line, '${{'))->toBeFalse('a scope run line holds an expression: '.$line);
 
             continue;
         }

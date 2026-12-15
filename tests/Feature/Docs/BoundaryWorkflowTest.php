@@ -153,6 +153,49 @@ it('asks one job whether a pull request is BHW-only, and always scans for secret
     expect(implode("\n", ciJobLines('bhw-connect')))->not->toContain('needs:');
 });
 
+it('lists main\'s green runs on a push alone, through env, and never fails the scope job for it (M284)', function (): void {
+    $scope = ciJobLines('scope');
+    $text = implode("\n", $scope);
+
+    // The token lists runs with `actions: read`, and the job is granted nothing it does not read with.
+    expect($text)->toContain("    permissions:\n      contents: read\n      actions: read")
+        ->and($text)->not->toContain(': write');
+
+    // The list is taken on a push alone, and the answer is handed it; a push's own sha stands in for a head.
+    expect($text)->toContain("        if: github.event_name == 'push'")
+        ->and($text)->toContain('--verified-file="$RUNNER_TEMP/green-runs.txt"')
+        ->and($text)->toContain('HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}');
+
+    // ⛔ An unreadable list becomes an empty one and the step goes on. A failed step fails the scope job, a failed
+    // job turns the trunk's run red, and a red run skips its deploy, though every Meridian job ran and passed.
+    expect($text)->toContain('if ! gh api ')
+        ->and($text)->toContain(': > "$list"')
+        ->and($text)->not->toContain('exit 1');
+
+    // ⛔ No expression inside a run line: what the shell sees arrives through env, as in boundary.yml.
+    $inRun = false;
+    $runs = 0;
+    foreach ($scope as $line) {
+        if (preg_match('/^        run:(.*)$/', $line, $match) === 1) {
+            $inRun = true;
+            $runs++;
+            expect($match[1])->not->toContain('${{', 'a scope run line holds an expression: '.$line);
+
+            continue;
+        }
+
+        if ($inRun && ($line === '' || str_starts_with($line, '          '))) {
+            expect($line)->not->toContain('${{', 'a scope run line holds an expression: '.$line);
+
+            continue;
+        }
+
+        $inRun = false;
+    }
+
+    expect($runs)->toBe(2, 'the scan found the wrong number of run steps in the scope job, so it is not reading it');
+});
+
 it('skips a Meridian job only on the literal answer, so a failed detection job runs everything', function (string $job): void {
     $head = implode("\n", array_slice(ciJobLines($job), 0, 4));
 

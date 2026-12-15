@@ -12438,7 +12438,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   ordinal at all. ⚠️ Nothing is broken today and no surgery was performed wrongly; the cost is a number that reads
   as authoritative and is off by one for every future session. **Live.** Filed by `M119`. **Tier: after-launch.**
 
-- **`minor` · `useFormRuntime.ts` contains a NUL byte, so ripgrep classifies it as binary and silently drops
+- ✅ **CLOSED BY `M285` (2026-12-15) — `minor` · `useFormRuntime.ts` contains a NUL byte, so ripgrep classifies it as binary and silently drops
   it from every sweep run without `--text` — including the runtime's own read of `single_page_mode`.** Measured
   by `M120` while verifying `R-f1332829`'s census: an exhaustive grep for `single_page_mode` across the tree
   missed `resources/public-runtime/composables/useFormRuntime.ts:135` (the declaration
@@ -12452,7 +12452,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the NUL byte (it is almost certainly an accident of an earlier edit — nothing reads the file as binary) or
   to make the repo's grep idiom `--text` by default and say so where sweeps are prescribed. Stripping it is
   the smaller change and removes the trap rather than documenting it. **Live.** Filed by `M120`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M285` (2026-12-15), held for the next merge point:** not by stripping
+  the bytes, because they were no accident. `instanceTouchKey()` joins a section, an instance and a question with
+  a NUL between each (`` `${sectionKey}<NUL>${uid}<NUL>${fieldKey}` ``), and a stripped byte would change every
+  touched key. The two bytes are now written as the escape `\u0000`, which JavaScript reads as the same
+  character, so the key is unchanged and the file is text. A scan of the 3,141 tracked text files finds no other
+  NUL byte; `rg single_page_mode` now finds the file's line (it found nothing in it before); the
+  runtime's tests pass (57 files, 1,467 tests).
 
 - **`minor` · The `save_and_resume` writer stack has no HTTP-level test and no client test, so the one
   per-form setting with a plan gate is the one nothing exercises through its route.** Measured by `M120` while
@@ -15967,7 +15973,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live.** Filed by `M226`. **Tier: during-testing.**
 
-- **`nit` · `ocr-printed-run-answer` — A written answer of two or more words that repeats a run of whole printed words in its region (for example "THIS FORM" above the footer) is still dropped as printed text.**
+- ✅ **CLOSED BY `M285` (2026-12-15) — `nit` · `ocr-printed-run-answer` — A written answer of two or more words that repeats a run of whole printed words in its region (for example "THIS FORM" above the footer) is still dropped as printed text.**
   Found by `M228` (2026-11-08), narrowing `OcrAnswerReader::isStatic()` for `R-5d7128da`.
   - A wrapped hint's middle line is a run of whole words too, so the text alone cannot tell the two apart.
   - Only where the line sits can: whether it is in the answer box or where the printed text was set. The reader has no printed positions today, only the strings.
@@ -15975,6 +15981,27 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: give the reader each printed string's place in the region, and drop a line as printed only where it sits there.
 
   **Live.** Filed by `M228`. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M285` (2026-12-15), held for the next merge point:** the remedy, with place meaning order, because a photo carries no printed coordinates.
+  - `PrintedFormMatcher::match()` hands the reader each question's printed text by where the paper sets it (`App\Services\Ocr\PrintedText`): its hint above the answer; below it, the notes that follow, the next section's heading and description, and, on the last question, the footer.
+  - The footer's three scanning sentences count as one entry, since a sheet prints one.
+  - `OcrAnswerReader` takes the hint walking down from the top of the region and the rest walking up from the bottom, each printed word at most once, so a line repeating words already taken is the respondent's.
+  - Where the next question was not found, the region holds that question's printing too, places are unknown, and the old rule stands.
+  - Measured on main's code: "THIS FORM" above the footer, "KEYED IN" on a sheet that printed "can be read automatically", an answer repeating its own hint and one repeating the note after it were all read blank. After, all four are read, and the OCR tests pass (210).
+  - Five mutants, each caught by `PrintedFormMatcherTest`: the whole string reused on every line, the footer's sentences as separate entries, the bottom walked top-down, the fallback removed, and the heading without "(if applicable)".
+  - Found while building it, two rows below: a conditional or repeated section's heading read into the answer above it (closed here), and a wrapped label's second line read into its answer (live).
+
+- ✅ **CLOSED BY `M285` (2026-12-15) — `minor` · The heading of a conditional or repeated section is read into the scanned answer above it.**
+  Found by `M285` (2026-12-15), building `ocr-printed-run-answer`. The paper prints a conditional section's heading as "Pregnancy (if applicable)" and a repeat's with its number, and `PrintedFormMatcher` knew the label alone. The heading line was neither near the label nor a run of it, so it stayed in the region, and the answer above read "JUAN DELA CRUZ Pregnancy (if applicable)". The test pages printed the label alone too, so no case had seen it.
+
+  **Live** on main. Filed by `M285`. **Tier: during-testing.** ✅ **CLOSED BY `M285` (2026-12-15), held for the next merge point:** the matcher builds the heading as the paper prints it, with the label alone kept as the other choice, and the test pages now print the heading and the section's description as the paper does. The case was red on main's code and passes.
+
+- **`minor` · `ocr-wrapped-label` — A question label long enough to wrap onto a second printed line has that line read into its scanned answer.**
+  Found by `M285` (2026-12-15), building `ocr-printed-run-answer`. A label too long for its printed line, which the key stamp shares, is anchored by its first line, and the reader never sees the question's label among the printed text, so the wrapped part stays in the answer's region. Measured on a hand-set test page: "Did the patient receive counselling on exclusive breastfeeding during this visit", wrapped before "this visit", with "YES ALL TOPICS" written below, read "this visit YES ALL TOPICS".
+  - The scan prefills that value with its "may be wrong" note, so the person checking sees it and can fix it, but every long question carries the wrong start.
+  The remedy, when taken: after the anchor line, put the rest of the label (the words the anchor line did not hold) at the head of the question's printed text above the answer, so it is taken walking down. It must come from what the anchor line actually held, so that an answer repeating the label's own words is still read.
+
+  **Live** on main and in `M285`. Filed by `M285`. **Tier: during-testing.**
 
 - **`minor` · `ocr-translated-printout` — A blank form printed in a language other than the form's default cannot be read by the scanner, so its responses must be keyed in.**
   Found by `M229` (2026-11-09), under `D215` = A, which shipped printing in another language and left reading it for later.
@@ -16439,7 +16466,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** — main's lock holds Guzzle 7.15.2 and Laravel 13.45.0 today, and #644 merged but did not deploy. Filed by `M253` on #645's branch. **Tier: early-testing.** ✅ **CLOSED BY `M253` (2026-12-10):** folded into #645 by the user's answer, so the one deploy carries #644 and #645 together. `composer update guzzlehttp/guzzle guzzlehttp/psr7 guzzlehttp/promises`: 7.15.2 → 7.17.5, 2.13.0 → 2.13.7, 2.5.1 → 2.6.2. `composer update laravel/framework`: 13.45.0 → 13.46.0, and nothing else moved; auth, HTTP, security, tenancy, public, guest, platform, navigation and RBAC feature tests: 870 passed. Every test that fakes outbound HTTP (23 files): 281 passed. Then #645's run 48579910777 found three more, on `phpseclib/phpseclib` 3.0.58 (one high: ChaCha20-Poly1305 skips its tag check on the libsodium engine), under Socialite and xmlseclibs, newly in the database twelve minutes after the local audit: `composer update phpseclib/phpseclib`, 3.0.58 → 3.0.59. `composer audit --locked`: exit 0, with only the two ignores of the next row.
 
-- **`minor` · Packagist mis-records two Laravel advisories' ranges, so `composer.json` ignores them by id until it is corrected.**
+- ✅ **CLOSED BY `M285` (2026-12-15) — `minor` · Packagist mis-records two Laravel advisories' ranges, so `composer.json` ignores them by id until it is corrected.**
   Found by `M253` (2026-12-10) while clearing the row above. Packagist's copies join two ranges with `|` (an OR) where a comma belongs, so every Laravel 12 and 13 version reads as affected, 13.46.0 included, and no update can pass the audit. #670's audit passed that afternoon, so the error is new that day. GitHub's own records, read with `gh api advisories/<id>`:
   - `PKSA-4hy6-m98j-dz9f` = GHSA-5wcm-3v2w-8362, *Unauthorized Data Destruction*: Packagist `>=12.45.0|<13.27.0`, GitHub `>= 13.0.0, < 13.27.0` (and `>= 12.45.0, < 12.68.0`).
   - `PKSA-8qx3-n5y5-vvnd` = GHSA-78fx-h6xr-vch4, *File Validation Bypass*: Packagist `<11.44.1|>=12|<12.1.1`, GitHub `>= 12.0.0, < 12.1.1` (and `>= 11.0.0, < 11.44.1`, `< 10.48.29`).
@@ -16447,6 +16474,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   By the user's answer (2026-12-10), `composer.json`'s `config.audit.ignore` names those two ids and nothing else, each with this reason; any other advisory still fails the audit. The remedy, when taken: once `composer audit --locked --format=json` without the two entries shows both ranges with a comma, delete both entries and prove the audit passes without them.
 
   **Live** — the two entries are in `composer.json` from #645. Filed by `M253` on #645's branch. **Tier: during-testing.**
+
+  ✅ **CLOSED BY `M285` (2026-12-15), held for the next merge point:** the remedy as written.
+  - Packagist now records both ranges with commas (read 2026-12-15). `PKSA-4hy6-m98j-dz9f` reads `>=12.45.0,<12.68.0|>=13.0.0,<13.27.0`, and `PKSA-8qx3-n5y5-vvnd` reads `<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1`.
+  - The lock's `laravel/framework` 13.46.0 is outside both.
+  - `config.audit` is deleted from `composer.json`. `composer audit --locked` finds no advisory and exits 0, and `composer validate` finds the lock fresh, because `config` is not in its content-hash.
 
 - **`major` · The builder's "still there after a refresh straight after the change" is proved only against a test server that answers one request at a time; with four server processes the desktop case failed.**
   Found by `M253` (2026-12-11) on #645's run 48582066007. laravel/framework 13.46.0 (#62747) made `artisan serve` start the four workers `.env.example` asks for (`PHP_CLI_SERVER_WORKERS=4`); before it, serve ignored them while reloading on `.env` changes. With four workers, `builder-settings-refresh.spec.ts:188` (desktop) failed twice, at 48.1 s and 1.1 min. It had passed on every run before, in 10–12 s: runs 48559437626, 48569070428 and 48569283481 that day. Which setting was lost is not known. The workers outlived the server, the job hung for two hours after its last test and was cancelled, and the report uploads only on failure.

@@ -91,13 +91,16 @@ final class OcrAnswerReader
      * @param  array<string, mixed>  $row  one printed row from `BlankFormPrintPresenter::present()`
      * @param  array<string, mixed>  $config  the field's `config` from the version snapshot
      * @param  list<OcrLine>  $lines  the question's region, top to bottom
-     * @param  list<string>  $static  normalised printed text that may sit in a region and is not an answer
+     * @param  PrintedText  $printed  the printed text that may sit in this region and is not an answer, by where it was set (M285)
      * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true, labels?: list<array{value: string, label: string, word: OcrWord, page: int}>}
      *                                                                                                                                                                                    `labels`, on a question whose boxes were found, is each option's label as found — its first word and its
      *                                                                                                                                                                                    page (M159) — for the ink in its box to be measured beside it; nothing stores it
      */
-    public function read(array $row, ?FieldType $type, array $config, array $lines, array $static): array
+    public function read(array $row, ?FieldType $type, array $config, array $lines, PrintedText $printed): array
     {
+        // The region's printed lines, worked out once. Every area below is handed them as `$static`.
+        $static = $this->printedLines($lines, $printed);
+
         return match ($row['area'] ?? null) {
             'comb' => $this->comb($row, $type, $config, $lines, $static),
             'line', 'ruled' => $this->ruled($type, $this->answerLines($lines, $static, [])),
@@ -112,7 +115,7 @@ final class OcrAnswerReader
      * @param  array<string, mixed>  $row
      * @param  array<string, mixed>  $config
      * @param  list<OcrLine>  $lines
-     * @param  list<string>  $static
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
      * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true}
      */
     private function comb(array $row, ?FieldType $type, array $config, array $lines, array $static): array
@@ -515,7 +518,7 @@ final class OcrAnswerReader
     /**
      * @param  array<string, mixed>  $row
      * @param  list<OcrLine>  $lines
-     * @param  list<string>  $static
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
      * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true, labels?: list<array{value: string, label: string, word: OcrWord, page: int}>}
      */
     private function choices(array $row, ?FieldType $type, array $lines, array $static): array
@@ -774,7 +777,7 @@ final class OcrAnswerReader
      * The region's lines that are neither printed text nor an excluded line, top to bottom.
      *
      * @param  list<OcrLine>  $lines
-     * @param  list<string>  $static
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
      * @param  list<OcrLine>  $exclude
      * @return list<OcrLine>
      */
@@ -792,9 +795,136 @@ final class OcrAnswerReader
     }
 
     /**
-     * Printed text the model predicts can sit inside a question's region: its hint, a note between
-     * questions, the next section's heading, the footer. Compared on normal forms, as a piece of a wrapped
-     * string or near enough to the whole string.
+     * Whether a line is one of the region's printed lines.
+     *
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
+     */
+    private function isStatic(OcrLine $line, array $static): bool
+    {
+        return in_array($line, $static, true);
+    }
+
+    /**
+     * The region's lines that are printed text, not an answer (M285, `R-23f29a9e`), top to bottom.
+     *
+     * A line with nothing but marks and punctuation in it is printed, as it always was. The question's hint is taken walking
+     * DOWN from the top of the region, and what follows its answer (notes, the next section's heading, the footer) walking UP
+     * from the bottom, each from where the paper set it ({@see PrintedText}). Each printed word is taken at most once, and an
+     * alternative taken retires the others. So printed text read in full takes its own lines, and an answer that repeats a
+     * run of its words stays an answer: "THIS FORM" above a footer that says "Scans of this form…". Until M285 a line was
+     * printed whenever it was a piece of ANY printed string, and that answer read as blank.
+     *
+     * Neither walk stops at a line it cannot take, so a wrapped label's second line, or one noise line between the label and
+     * the hint, does not leave the hint to be read as an answer. Printed text the recognizer missed altogether still lets an
+     * answer repeating it be taken in its place: the rule before M285, now only there.
+     *
+     * @param  list<OcrLine>  $lines  top to bottom
+     * @return list<OcrLine>
+     */
+    private function printedLines(array $lines, PrintedText $printed): array
+    {
+        $above = $this->takeInOrder($lines, $printed->above, true, []);
+        $below = $this->takeInOrder(array_reverse($lines), $printed->below, false, $above);
+
+        $out = [];
+        foreach ($lines as $line) {
+            if (in_array($line, $above, true) || in_array($line, $below, true) || $this->printedAnywhere($line, $printed->anywhere)) {
+                $out[] = $line;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The lines one walk takes as printed text, each printed word at most once.
+     *
+     * @param  list<OcrLine>  $walk  the region's lines, in the order walked
+     * @param  list<list<string>>  $entries  printed text, each entry the alternatives a sheet carries one of
+     * @param  bool  $downward  walking down from the top, where what is left of a string follows the piece taken; or up from
+     *                          the bottom, where it precedes it
+     * @param  list<OcrLine>  $skip  lines the other walk took
+     * @return list<OcrLine>
+     */
+    private function takeInOrder(array $walk, array $entries, bool $downward, array $skip): array
+    {
+        /** @var array<int, string> $left entry => what is left of the alternative taken from it */
+        $left = [];
+        $taken = [];
+
+        foreach ($walk as $line) {
+            $text = OcrText::normal($line->text());
+            if ($text === '' || in_array($line, $skip, true)) {
+                continue;
+            }
+            foreach ($entries as $e => $alternatives) {
+                $untouched = ! array_key_exists($e, $left);
+                if (! $untouched && $left[$e] === '') {
+                    continue;
+                }
+                foreach ($untouched ? $alternatives : [$left[$e]] as $candidate) {
+                    $rest = $this->piece($text, $candidate, $downward, $untouched);
+                    if ($rest !== null) {
+                        $taken[] = $line;
+                        $left[$e] = $rest;
+
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        return $taken;
+    }
+
+    /**
+     * What is left of printed text once a line is taken from it, or null when the line is no piece of it.
+     *
+     * A piece is a run of its whole words a wrapped line could be, four letters at least, or else near enough all that is left
+     * (0.85). A piece of one word can only be the text's LAST word, because the lines before it take the words before it
+     * (M228, `R-5d7128da`): walking down, that is the end of what is left; walking up, only before anything of the text is
+     * taken. Walking down, what is left is what follows the piece; walking up, what precedes it.
+     *
+     * The exact run is tried FIRST: a wrapped hint's first line can be 0.85 of the whole hint, and taken as the whole it left
+     * the last word, alone on the next line, to be read as an answer (measured on `M228`'s own case).
+     */
+    private function piece(string $text, string $printed, bool $downward, bool $untouched): ?string
+    {
+        if (strlen($text) >= 4) {
+            $rest = str_contains($text, ' ') ? $this->run($text, $printed, $downward) : $this->lastWord($text, $printed, $downward, $untouched);
+            if ($rest !== null) {
+                return $rest;
+            }
+        }
+
+        return OcrText::similarity($text, $printed) >= 0.85 ? '' : null;
+    }
+
+    /** What is left of printed text once a run of its whole words is taken: the first such run walking down, the last walking up. */
+    private function run(string $text, string $printed, bool $downward): ?string
+    {
+        // The needle's leading space sits at `$at` of the padded string, so the piece itself starts at `$at` of `$printed`.
+        $at = $downward ? strpos(' '.$printed.' ', ' '.$text.' ') : strrpos(' '.$printed.' ', ' '.$text.' ');
+        if ($at === false) {
+            return null;
+        }
+
+        return $downward ? ltrim(substr($printed, $at + strlen($text))) : rtrim(substr($printed, 0, $at));
+    }
+
+    /** What is left of printed text once its last word is taken as a one-word piece, or null when it may not be. */
+    private function lastWord(string $text, string $printed, bool $downward, bool $untouched): ?string
+    {
+        if (! str_ends_with(' '.$printed, ' '.$text) || ! ($downward || $untouched)) {
+            return null;
+        }
+
+        return $downward ? '' : rtrim(substr($printed, 0, -strlen($text)));
+    }
+
+    /**
+     * Printed text whose place in the region is not known, dropped wherever it is: the rule before M285, and still the whole
+     * rule for a region the next question was not found in ({@see PrintedText::anywhere()}).
      *
      * M228 (`R-5d7128da`): a wrapped piece is a run of WHOLE words, and a piece of one word can only be the
      * printed text's LAST word, because the lines before it take the words before it. So a one-word line counts
@@ -802,9 +932,9 @@ final class OcrAnswerReader
      * text. Any four letters inside the text used to count, so "FORM" written above a footer that says "Scans of
      * this form…" read as printed and its question as blank, and "form" matched inside "information".
      *
-     * @param  list<string>  $static
+     * @param  list<string>  $anywhere
      */
-    private function isStatic(OcrLine $line, array $static): bool
+    private function printedAnywhere(OcrLine $line, array $anywhere): bool
     {
         $text = OcrText::normal($line->text());
         if ($text === '') {
@@ -813,7 +943,7 @@ final class OcrAnswerReader
 
         $oneWord = ! str_contains($text, ' ');
 
-        foreach ($static as $printed) {
+        foreach ($anywhere as $printed) {
             if (strlen($text) >= 4 && $this->wrappedPiece($text, $printed, $oneWord)) {
                 return true;
             }

@@ -52,6 +52,7 @@ Rows, and why these:
 - `R-5413902d`: the user's, in chat.
 
 Files (expected; any other is an extension pushed first): `scripts/held-claims.php` (new), `scripts/state.php`, `scripts/preflight.php` (the increment line), `scripts/next.php` (the push sentence), `CLAUDE.md` (the "Taking a row" bullet), `scripts/staging-headers-judge.php`, `tests/Feature/Docs/HeldClaimsTest.php` (new), `tests/Feature/Docs/StagingHeadersJudgeTest.php`, `tests/fixtures/staging-headers/**` (captures for the two hosts, and scenarios for them).
+Extension, pushed before either file was opened: `scripts/pre-push-guard.php` and `scripts/pre-push-guard-controls.php`, comments only. Each says a push recording a decision MUST carry the regenerated line, which `R-27ec4043`'s rule now asks of a branch push only; the guard's behaviour is unchanged (it admits those paths, and requires neither).
 Shared artefacts taken: `docs/deployment-infrastructure.md` (the Environment secrets bullet, and §8.5's *Owed after the switch* headers half), `docs/security-threat-model.md` (only if it says the judge reads one host), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
 Paired files taken: none.
 Namespaces spent: nothing from either namespace. No migration, no ADR, no `VERSION` bump: nothing here is visible to a tester.

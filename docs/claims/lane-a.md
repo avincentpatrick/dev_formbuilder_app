@@ -16,6 +16,46 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M284`, `R-f0663272` `trunk-suite-holds-deploys`: a push to `main` that changes only BHW Connect skips Meridian's jobs when every other path matches a commit a green CI run on `main` already judged (m284-bhw-push-fast-path)
+
+Taken 2026-12-15. Branch `m284-bhw-push-fast-path`, cut from origin/main at `d2cf97e7`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M283`'s #683.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. The trunk's `state.php` reads the next increment as `M281`; `M281`, `M282` and `M283` are HELD, and #683's `state.php` reads `M284`, so this is `M284`.
+Row: `R-f0663272` `trunk-suite-holds-deploys` — *A merge that changes only BHW Connect takes 30 to 60 minutes to go live, because a push to `main` runs Meridian's whole suite first.*
+
+### Evidence verified
+- *"`deploy.yml` runs on CI's `workflow_run`, so a deploy waits for every job on the trunk"*: **held.** `on: workflow_run: workflows: ["CI"], types: [completed], branches: [main]`, and the job's `if:` reads `workflow_run.conclusion == 'success'`.
+- *"`M214`'s fast path shortens the pull request only. A push to `main` runs in full on purpose"*: **held.** `scripts/ci-scope.php` answers `bhw_only=false` for any event but `pull_request`, and `ci.yml`'s scope comment says *"On a push, a schedule or a dispatch the answer is always no"*.
+- *"His page tells him to expect this"*: **held, and in four places.** `docs/working-agreement.md` §3 and §4 say 30–60 minutes, and so do jongsky25's own `apps/bhw-connect/AGENTS.md`, `apps/bhw-connect/CLAUDE.md` and `apps/bhw-connect/docs/HANDOVER.md`.
+- *"E2E is most of it"*: **held in kind.** The trunk runs of BHW-only pushes since 2026-11-10 took 28 to 84 minutes. The same changes as pull requests, with Meridian's jobs skipped, took 7 to 9 minutes (runs 48720653897, 48013147449, 47517076486, 47497780011).
+
+### Premise verified
+- **The hole the row's remedy opens, which this claim's last session named:** `deploy.ps1` ships `origin/main`'s tip. A BHW-only push judged only against its own diff could go green on top of an earlier Meridian commit whose own run failed or is still running, and deploy it. So the skip is judged against the newest **green** CI run on `main` that is an ancestor of the push, never against the push's own diff: every path changed since that commit must be BHW's own (`apps/bhw-connect/`, `ops/` excepted) or in `ci.yml`'s `paths-ignore`. This is the same rule `deploy.ps1` step 2b states for its own skip (*"against the recorded deployed-sha, never against the push's own diff"*).
+- **Who reads a Meridian file under `apps/bhw-connect/`:** re-measured, still only `tests/Feature/Deploy/DeployWorkflowTest.php`, which reads `ops/write-settings.ps1`. Every other mention in `app/`, `config/`, `tests/` and `scripts/` is a comment or a fixture string. The whole-tree walkers (`pipeline.php`, `pipeline-lint.php`, `citation-liveness-lint.php`, `backlog-triage.php`) are rooted outside `apps/` or skip it.
+- **Who reads a trunk run:** `scripts/gate-baselines.php` alone. Its default takes the newest green run on `main` and refuses one whose jobs ran zero steps, reading that as an outage. A BHW-only push run's skipped jobs run zero steps, so after this change the default would refuse, with the wrong reason, every time jongsky25 merged after us. It is taken here.
+- **Runs on `main` are serialised.** `ci.yml`'s concurrency group is `ci-<ref>` and cancels in progress only on a pull request, so on `main` a push waits while another runs and a newer push replaces a pending one; the cancelled entries in the run list are those. The scope job therefore reads the green list when it starts, after the run before it has finished.
+- **Not taken:** the `M98` row *"The deploy workflow ships `origin/main`, not the commit whose CI run triggered it"* (before-launch). It is unchanged in kind: any run that ends while a newer commit is waiting deploys that commit, full or fast. Seen again in the run list: the schedule run on `a14c4820` ended at 12:18 on 2026-12-05 and its Deploy shipped `d850087a`, whose own run ended at 13:02.
+- **Owned by whom:** `ci.yml`, `deploy.yml` and `docs/working-agreement.md` are avincentpatrick's (`D211`); `apps/bhw-connect/` is jongsky25's and is never edited here (`D210`).
+
+### Remedy verdict
+**Works, measured before any test.** Replayed over main's last 200 CI runs (2026-11-10 to 2026-12-15) by an inline script that applied the rule above to each historical push:
+- 123 pushes changed only BHW's own files.
+- 97 would have skipped by BHW's paths alone.
+- 24 more would have skipped with `paths-ignore` allowed too (a claim or PROGRESS push sat between them and the green run).
+- 2 correctly ran in full, because a Meridian change sat under them unverified (`4aa8f524` on 2026-11-15 and `5a09275e` on 2026-12-11).
+
+The green-run list the guard needs is `GET actions/workflows/ci.yml/runs?branch=main&status=success`: it answers push and schedule runs with `head_sha`, and pull-request runs are filtered out by event. The repository's default token permission is `read`. A BHW-only deploy takes about 2 minutes (deploys 48020926616, 47518972407, 47501635195). Prediction for merge to live: about 10 to 15 minutes, measured on the first BHW-only push after the merge point.
+
+Files: `scripts/ci-scope.php`, `scripts/ci-paths-ignore.php` (new), `scripts/state.php`, `scripts/boundary-check-controls.php`, `scripts/gate-baselines.php`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `tests/Feature/Docs/BoundaryWorkflowTest.php`, `tests/Feature/Docs/GateBaselinesTest.php`, `tests/fixtures/gate-baselines/` (the stub and new scenarios), `docs/working-agreement.md`, `docs/adr/0024-second-application-under-one-host.md`, `CLAUDE.md`, `docs/deployment-infrastructure.md` (only if §3 says every push runs every gate), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md`, this file.
+Shared artefacts taken: `docs/working-agreement.md`, `docs/adr/0024-second-application-under-one-host.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Prediction:
+- The controls' new push cases fail against the trunk's `ci-scope.php` (it answers `false` for every push), all but the "runs in full" ones.
+- `GateBaselinesTest`'s two new cases fail against the trunk's `gate-baselines.php`.
+- `state.php --json` is byte-identical before and after the parser moves.
+- The PR's own CI reads `bhw_only=false`, because it changes Meridian.
+- The one I most expect to be wrong: the `gh` stub's `run list` arm, because the default path's loop asks it for more than one run and the stub was written to answer one.
+
 ## HELD — `M283`, `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`: `state.php` names the next number past every held increment, ADR and migration; a push to `main` carries paths-ignored files only and the line regenerates on the pull request; the nightly headers judge reads the portal and iConnect Analytics too; and the OCR key's project gets a budget alert (m283-held-numbers-three-hosts) — BUILT AND HELD: PR #683, CI 49458272226 every job green with real step counts, Boundary 49458266761
 
 **BUILT AND HELD (2026-12-15): PR #683, cut from main at `7158748d` after this claim (`54f0e57b`, extended `e14b8417`); main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M282`'s #682. No version bump. Closes `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`.**

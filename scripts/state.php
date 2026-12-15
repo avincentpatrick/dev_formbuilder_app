@@ -47,6 +47,7 @@ declare(strict_types=1);
 
 require_once __DIR__.'/next-section.php';
 require_once __DIR__.'/retier-payload.php';
+require_once __DIR__.'/held-claims.php';
 
 const CLAIM_FILES = ['a' => 'docs/claims/lane-a.md', 'b' => 'docs/claims/lane-b.md'];
 const TRACKER = 'PROGRESS.md';
@@ -112,10 +113,16 @@ $checking = isset($opts['check']);
 $withRows = ! isset($opts['no-rows']);
 $offline = isset($opts['offline']);
 
+// ⛔ M283 (`R-75b15e4a`): the held increments are read first, because the ADR and migration namespaces are read past
+//    what their branches already carry, not past the working tree alone.
+$increment = derive_increment($offline);
+$held = read_held_trees($increment['held']);
+
 $state = [
-    'increment' => derive_increment($offline),
-    'adr' => derive_adr(),
-    'migration' => derive_migration(),
+    'increment' => $increment,
+    'held_trees' => ['unread' => $held['unread'], 'read' => $held['read']],
+    'adr' => derive_adr($held),
+    'migration' => derive_migration($held),
     'exceptions' => derive_exceptions(),
     'claims' => derive_claims(),
     'decisions' => derive_decisions(),
@@ -158,7 +165,12 @@ exit($checking && $state['check']['failures'] !== [] ? 1 : 0);
 // ── derivations ──────────────────────────────────────────────────────────────────────────────────
 
 /**
- * The increment number, from the ## RELEASED headings of both claim files and from nothing else.
+ * The increment number: one past the highest of the ## RELEASED, ## HELD and active-claim headings of both claim files.
+ *
+ * ⛔ M283 (`R-75b15e4a`): RELEASED ALONE NAMED A NUMBER A HELD PULL REQUEST ALREADY CARRIED. Since `D137` an
+ *    increment waits for a merge point under a `## HELD` heading, so the hand-off read `next=M281` while `M281`
+ *    and `M282` were both held. The highest RELEASED number is still what the merged-title cross-check compares
+ *    and what `D5`'s window ends at: a held increment has no merged title, and its filings are not yet final.
  *
  * @return array<string, mixed>
  */
@@ -167,6 +179,7 @@ function derive_increment(bool $offline): array
     $numbered = [];
     $unnumbered = [];
     $perFile = [];
+    $held = [];
 
     foreach (CLAIM_FILES as $lane => $path) {
         $body = read_tracked_file($path);
@@ -214,6 +227,10 @@ function derive_increment(bool $offline): array
             $numbered[] = (int) $n;
         }
 
+        foreach (held_claims($live) as $claim) {
+            $held[] = $claim + ['lane' => $lane];
+        }
+
         // Two lane-a releases carry no M number at all. That is correct, not a parse failure — but it
         // is reported, because a NEW one would be an anomaly worth seeing.
         foreach (lines($live) as $line) {
@@ -231,11 +248,15 @@ function derive_increment(bool $offline): array
 
     $highest = max($numbered);
     [$remoteMax, $remoteReason] = $offline ? [null, 'skipped by --offline'] : remote_highest();
+    $next = next_increment($highest, $held);
 
     return [
         'highest_released' => $highest,
-        'next_free' => $highest + 1,
-        'source' => 'the RELEASED headings of both claim files, truncated at the Template heading',
+        'highest_held' => $next['highest_held'],
+        'highest_active' => $next['highest_active'],
+        'held' => $held,
+        'next_free' => $next['next_free'],
+        'source' => 'the RELEASED, HELD and active-claim headings of both claim files, truncated at the Template heading',
         'headings_numbered' => count($numbered),
         'headings_unnumbered' => $unnumbered,
         'per_file' => $perFile,
@@ -287,17 +308,91 @@ function remote_highest(): array
 }
 
 /**
- * @return array<string, mixed>
+ * The ADRs and migrations each held increment's branch adds, read from its remote-tracking ref (M283, `R-75b15e4a`).
+ *
+ * ⛔ A BRANCH THAT CANNOT BE READ IS REPORTED, NEVER A REFUSAL. CI checks out one ref, and `backlog-triage.php` runs
+ *    this script there through `pipeline-lint`, so no held branch exists to read. Refusing would stop the generator;
+ *    guessing would print a low number as if measured. The human report and the JSON name every unread branch, and
+ *    nothing the generated line prints depends on these numbers: only the hand-off (`next.php`, on the host) does.
+ *    An ACTIVE claim's branch may not be pushed yet, and its files are in the working tree when it is checked out,
+ *    so its absence is not reported.
+ *
+ * @param  list<array{n: int, kind: string, branch: ?string, lane: string}>  $claims
+ * @return array{adr: list<array{name: string, branch: string}>, migration: list<array{name: string, branch: string}>, unread: list<string>, read: list<string>}
  */
-function derive_adr(): array
+function read_held_trees(array $claims): array
 {
-    $numbers = [];
+    $out = ['adr' => [], 'migration' => [], 'unread' => [], 'read' => []];
+    $status = 0;
+    // ⚠️ No `--format=%(refname)`: PHP's exec() runs through cmd.exe here, and a `%` there is an expansion character
+    //    (escapeshellarg() even replaces it with a space). The default line is `<sha> <type>TAB<refname>`.
+    $refs = sh('git for-each-ref refs/remotes/origin/ 2>&1', $status);
+    $known = [];
 
-    foreach (list_dir(ADR_DIR) as $name) {
-        if (preg_match('/^(\d{4})-.+\.md$/', $name, $m) === 1) {
-            $numbers[] = (int) $m[1];
+    foreach ($status === 0 ? explode("\n", $refs) : [] as $line) {
+        $tab = strrpos($line, "\t");
+
+        if ($tab !== false) {
+            $known[trim(substr($line, $tab + 1))] = true;
         }
     }
+
+    foreach ($claims as $claim) {
+        $branch = $claim['branch'];
+
+        if ($branch === null) {
+            if ($claim['kind'] === 'held') {
+                $out['unread'][] = 'M'.$claim['n'].' (its heading names no branch)';
+            }
+
+            continue;
+        }
+
+        $ref = 'refs/remotes/origin/'.$branch;
+
+        if (! isset($known[$ref])) {
+            if ($claim['kind'] === 'held') {
+                $out['unread'][] = $branch;
+            }
+
+            continue;
+        }
+
+        $listing = sh('git ls-tree --name-only '.escapeshellarg($ref).' -- '.escapeshellarg(ADR_DIR.'/').' '
+            .escapeshellarg(MIGRATION_DIR.'/').' 2>&1', $status);
+
+        if ($status !== 0) {
+            $out['unread'][] = $branch;
+
+            continue;
+        }
+
+        $out['read'][] = $branch;
+
+        foreach (explode("\n", $listing) as $path) {
+            $path = trim($path);
+
+            if (str_starts_with($path, ADR_DIR.'/')) {
+                $out['adr'][] = ['name' => basename($path), 'branch' => $branch];
+            } elseif (str_starts_with($path, MIGRATION_DIR.'/')) {
+                $out['migration'][] = ['name' => basename($path), 'branch' => $branch];
+            }
+        }
+    }
+
+    return $out;
+}
+
+/**
+ * ⛔ M283: the gap check reads the directory alone, and the next free number is past what the held branches add too.
+ *    #625 carried `0026-respondent-changes-own-response.md` while the hand-off named `0026` free.
+ *
+ * @param  array{adr: list<array{name: string, branch: string}>, migration: list<array{name: string, branch: string}>, unread: list<string>, read: list<string>}  $held
+ * @return array<string, mixed>
+ */
+function derive_adr(array $held): array
+{
+    $numbers = adr_numbers(list_dir(ADR_DIR));
 
     if ($numbers === []) {
         cannot_measure('no numbered ADR found in '.ADR_DIR.' — the pattern is broken or the directory moved.');
@@ -307,6 +402,17 @@ function derive_adr(): array
     $highest = max($numbers);
     $gaps = array_values(array_diff(range(1, $highest), $numbers));
 
+    $heldHighest = null;
+    $heldBranch = null;
+
+    foreach ($held['adr'] as $file) {
+        foreach (adr_numbers([$file['name']]) as $n) {
+            if ($n > $highest && ($heldHighest === null || $n > $heldHighest)) {
+                [$heldHighest, $heldBranch] = [$n, $file['branch']];
+            }
+        }
+    }
+
     if ($gaps !== ADR_RESERVED) {
         cannot_measure(ADR_DIR.' has gap(s) '.implode(', ', array_map('pad4', $gaps)).', expected exactly '.
                        implode(', ', array_map('pad4', ADR_RESERVED)).'. A gap is either a reservation or '.
@@ -315,8 +421,10 @@ function derive_adr(): array
     }
 
     return [
-        'next_free' => pad4($highest + 1),
+        'next_free' => pad4(max($highest, $heldHighest ?? 0) + 1),
         'highest' => pad4($highest),
+        'held_highest' => $heldHighest === null ? null : pad4($heldHighest),
+        'held_branch' => $heldBranch,
         'count' => count($numbers),
         'reserved' => array_map('pad4', ADR_RESERVED),
         'reserved_note' => 'a gap in the listing held for a named ADR, not an allocation',
@@ -325,17 +433,15 @@ function derive_adr(): array
 }
 
 /**
+ * ⛔ M283: the duplicate count reads the directory alone, and the next free prefix is past what the held branches add
+ *    too. Seven held branches carried `2026_08_17_000150` to `000157` while the hand-off named `000150` free.
+ *
+ * @param  array{adr: list<array{name: string, branch: string}>, migration: list<array{name: string, branch: string}>, unread: list<string>, read: list<string>}  $held
  * @return array<string, mixed>
  */
-function derive_migration(): array
+function derive_migration(array $held): array
 {
-    $prefixes = [];
-
-    foreach (list_dir(MIGRATION_DIR) as $name) {
-        if (preg_match('/^(\d{4}_\d{2}_\d{2})_(\d{6})_.+\.php$/', $name, $m) === 1) {
-            $prefixes[] = $m[1].'_'.$m[2];
-        }
-    }
+    $prefixes = migration_prefixes(list_dir(MIGRATION_DIR));
 
     if ($prefixes === []) {
         cannot_measure('no migration matched the prefix pattern in '.MIGRATION_DIR.'.');
@@ -344,9 +450,18 @@ function derive_migration(): array
     // ⛔ The date part is NOT frozen and the counter is NOT globally monotonic — it restarts per date.
     //    Take the maximum over the WHOLE prefix string; never hardcode a date.
     sort($prefixes);
-    $highest = (string) end($prefixes);
-    $date = substr($highest, 0, 10);
-    $counter = (int) substr($highest, 11, 6);
+    $highest = (string) highest_migration_prefix($prefixes);
+
+    $heldHighest = null;
+    $heldBranch = null;
+
+    foreach ($held['migration'] as $file) {
+        foreach (migration_prefixes([$file['name']]) as $prefix) {
+            if (strcmp($prefix, $highest) > 0 && ($heldHighest === null || strcmp($prefix, $heldHighest) > 0)) {
+                [$heldHighest, $heldBranch] = [$prefix, $file['branch']];
+            }
+        }
+    }
 
     $seen = [];
     $duplicates = [];
@@ -360,8 +475,10 @@ function derive_migration(): array
     }
 
     return [
-        'next_free' => sprintf('%s_%06d', $date, $counter + 1),
+        'next_free' => next_migration_prefix($heldHighest ?? $highest),
         'highest' => $highest,
+        'held_highest' => $heldHighest,
+        'held_branch' => $heldBranch,
         'files' => count($prefixes),
         'unique_prefixes' => count($seen),
         'duplicate_prefixes' => array_keys($duplicates),
@@ -1292,6 +1409,13 @@ function render(array $state): void
 {
     section('Increment');
     info('highest released', 'M'.$state['increment']['highest_released']);
+    info('highest held', $state['increment']['highest_held'] === null ? 'none' : 'M'.$state['increment']['highest_held'].
+        '  ('.count(array_filter($state['increment']['held'], static fn (array $c): bool => $c['kind'] === 'held')).' held)');
+
+    if ($state['increment']['highest_active'] !== null) {
+        info('active claim', 'M'.$state['increment']['highest_active']);
+    }
+
     info('next free', 'M'.$state['increment']['next_free']);
     info('derived from', (string) $state['increment']['source']);
     info('numbered RELEASED headings', (string) $state['increment']['headings_numbered']);
@@ -1310,11 +1434,19 @@ function render(array $state): void
     }
 
     section('Namespaces');
-    info('next free ADR', $state['adr']['next_free'].'  (highest '.$state['adr']['highest'].', '.$state['adr']['count'].' files)');
+    info('next free ADR', $state['adr']['next_free'].'  (highest '.$state['adr']['highest'].', '.$state['adr']['count'].' files'
+        .($state['adr']['held_highest'] === null ? '' : '; held '.$state['adr']['held_highest'].' on '.$state['adr']['held_branch']).')');
     if ($state['adr']['reserved'] !== []) {
         note('reserved, NOT free: '.implode(', ', $state['adr']['reserved']).' — '.$state['adr']['reserved_note']);
     }
-    info('next free migration prefix', (string) $state['migration']['next_free']);
+    info('next free migration prefix', (string) $state['migration']['next_free'].($state['migration']['held_highest'] === null
+        ? '' : '  (held '.$state['migration']['held_highest'].' on '.$state['migration']['held_branch'].')'));
+    info('held branches read', count($state['held_trees']['read']).' of '.(count($state['held_trees']['read']) + count($state['held_trees']['unread'])));
+
+    if ($state['held_trees']['unread'] !== []) {
+        warn(count($state['held_trees']['unread']).' held branch(es) not read: '.implode(', ', $state['held_trees']['unread']));
+        note('`git fetch` and run again: a migration or ADR a held branch already takes may be named free above.');
+    }
     info('next free exceptions entry', (string) ($state['exceptions']['next_free'] ?? 'NOT FOUND — '.$state['exceptions']['reason']));
     info('migrations', $state['migration']['files'].' files, '.$state['migration']['unique_prefixes'].' unique prefixes');
 

@@ -59,7 +59,7 @@ The built-in Philippine places (`psgc_places`, data-dictionary §41) come from t
 ---
 
 ## 4. Secrets Management
-- **Environment secrets** (DB credentials, Stripe keys, the OCR-provider key, mail credentials, `APP_KEY`) live in the server's **`.env` file on the Windows Server**, git-ignored — created and maintained on the server by hand, never committed. `deploy.ps1` never overwrites `.env`. On the testing server the OCR key (`OCR_GOOGLE_VISION_KEY`) is a key of its own, restricted to the Cloud Vision API, in a Google Cloud project with billing on (a budget alert is still owed); the laptop keeps a separate key (`M135`, 2026-10-05).
+- **Environment secrets** (DB credentials, Stripe keys, the OCR-provider key, mail credentials, `APP_KEY`) live in the server's **`.env` file on the Windows Server**, git-ignored — created and maintained on the server by hand, never committed. `deploy.ps1` never overwrites `.env`. On the testing server the OCR key (`OCR_GOOGLE_VISION_KEY`) is a key of its own, restricted to the Cloud Vision API, in a Google Cloud project with billing on, and a monthly budget on it, `OCR Vision monthly`, emails the billing admins at 50%, 90% and 100% of its amount (set by the user, `M283`, 2026-12-15; an alert only, no spend cap); the laptop keeps a separate key (`M135`, 2026-10-05).
 - **Committed-secret prevention**: `gitleaks` runs in CI (stage 1) as a backstop against a credential ever reaching the repository.
 - **Per-tenant secrets** (webhook signing secrets) are application data — encrypted in the database (Laravel encrypted cast, `docs/data-dictionary.md` §14), a distinct concern from the server `.env`.
 - **Rotation**: server secrets rotated annually at minimum and immediately on suspected compromise (a manual runbook step; no automated rotation in Phase 1).
@@ -641,7 +641,9 @@ not blocked**; crawlers do fetch it, Googlebot included.
 - **`scripts/staging-headers-judge.php` is authoritative for its SURVIVAL.** It runs from
   `.github/workflows/ci.yml` on the **nightly schedule** and on any **manual re-verification** run,
   probes six paths spanning both mechanisms, and blocks if the header is absent or its directives are
-  weakened. An unreachable box, or a response it cannot attribute to this site, is **exit 2 — not
+  weakened. Since `M283` it also probes four paths on each of the two names BHW Connect answers (§8.5), each
+  proving it is this box by what our configuration puts there, and a name it cannot measure is reported on its
+  own without hiding a finding on another. An unreachable box, or a response it cannot attribute to this site, is **exit 2 — not
   measured** — and renders as a warning rather than a red, so an outage and a deleted vhost line are
   never the same signal. ⚠️ **It deliberately does NOT run per-push**: a vhost edit is not a deploy, so
   a push adds nothing but the chance of a pull request going amber because this box happened to be down.
@@ -1051,8 +1053,10 @@ public pages are not affected.
   - restore BHW's `.env`, and run `deploy-bhw.ps1 -Rollback`.
 
 **Owed after the switch, filed as rows:**
-- The configuration probe and judge (`M251`, #640) know one site name, and the headers judge fetches one
-  host. Each is extended to three from the box's real report, as `M251` built its fixtures.
+- The configuration probe and judge (`M251`, #640) know one site name; they are extended to three from the
+  box's real report, as `M251` built its fixtures. The headers judge reads all three since `M283`: the portal
+  is identified by its `/sw.js`, which is `public/sw-retire.js` byte for byte, and iConnect Analytics by its
+  vhost's own 302 from `/` to the portal.
 - Google sign-in's and the connectors' callbacks on the central host reach BHW from outside (`R-64a5c6e2`,
   latent unless the box sets their client ids).
 

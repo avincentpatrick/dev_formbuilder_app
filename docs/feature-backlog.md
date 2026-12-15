@@ -15591,10 +15591,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   inbox at the stated concurrency, against a copy of the testing server, before launch. **Latent** until launch. Filed by `M190`.
   **Tier: before-launch.**
 
-- **`minor` · The OCR key's Google Cloud project has billing on and no budget alert.**
+- ✅ **CLOSED BY `M283` (2026-12-15) — `minor` · The OCR key's Google Cloud project has billing on and no budget alert.**
   `docs/deployment-infrastructure.md:62` records the alert as owed since `M135` (2026-10-05), and nothing queued it. A runaway scan loop
   or a leaked key would bill with nobody told. The remedy is the user's, in the Google Cloud console, step by step in chat: a monthly
   budget on the project with alerts at 50% and 90%. **Live.** Filed by `M190`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M283` (2026-12-15):** the user set it in the console the same day, guided in chat, and sent a screenshot of the
+  page Google now calls *Budgets & caps*: a budget named `OCR Vision monthly`, monthly, of a specified amount, alerting at 50%, 90% and
+  100%. It only emails; no spend cap was set, so it never stops the key. The runbook line no longer calls it owed.
 
 - **`minor` · Neither CI workflow sets a `permissions:` block, so every job's `GITHUB_TOKEN` carries whatever the repository default grants.**
   `.github/workflows/ci.yml` and `.github/workflows/deploy.yml` declare no permissions at workflow or job level. If the repository

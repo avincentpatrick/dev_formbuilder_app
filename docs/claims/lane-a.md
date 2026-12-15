@@ -16,6 +16,52 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M285`, `R-23f29a9e` `ocr-printed-run-answer`, `R-7f042923` and `R-f38988ee`: a scan drops a region's printed text once, from where it was printed, so an answer that repeats printed words is read; `useFormRuntime.ts` is text again; and the two Packagist ignores come out (m285-ocr-printed-place)
+
+Taken 2026-12-15. Branch `m285-ocr-printed-place`, cut from origin/main at `28cde45d`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M284`'s #684.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. No decision is open. The trunk's `state.php` reads the next increment as `M281`; `M281` to `M284` are HELD, and #683's `state.php` would read past them, so this is `M285`.
+Rows, and why these:
+- **The line's order.** Diffing each of the 36 held branches' own `docs/pipeline.md` against its merge base, and grepping each held branch's `docs/feature-backlog.md` for a CLOSED BY on these three, shows every ready row above `R-23f29a9e` closed by a held branch, except `R-0e83f0e3` and `R-db5a14dd`. No held branch closes any of the three taken here.
+- **`R-23f29a9e`** `ocr-printed-run-answer` — *A written answer of two or more words that repeats a run of whole printed words in its region (for example "THIS FORM" above the footer) is still dropped as printed text.*
+- **`R-7f042923`** — *`useFormRuntime.ts` contains a NUL byte, so ripgrep classifies it as binary and silently drops it from every sweep run without `--text`.*
+- **`R-f38988ee`** — *Packagist mis-records two Laravel advisories' ranges, so `composer.json` ignores them by id until it is corrected.*
+- **Not taken:** `R-0e83f0e3` (a thousands separator in an open number box) and `R-db5a14dd` (a box wall read as a leading `1`). Each row says the bake-off's samples should choose its rule, and no new samples exist. `M283` skipped them for the same reason. A defect row's readiness is its liveness marker alone, so the line shows them ready; that is the grammar, not drift.
+Three rows of one tier, no shared non-hub file (`D13`).
+
+### Evidence verified
+- `R-23f29a9e`, *"the reader has no printed positions today, only the strings"*: **held.** `PrintedFormMatcher::match()` builds one flat `list<string>` per scan: every block's label and description, every row's hint, every note's label, `(if applicable)`, the not-collected note and all four footer sentences. `OcrAnswerReader::isStatic()` drops any line of four letters or more that is a whole-word run of ANY of them (`wrappedPiece()`), or similar at 0.85 to one. "this form" is a run of "scans of this form can be read automatically", so an answer "THIS FORM" written above that footer reads blank.
+- `R-7f042923`, *"`useFormRuntime.ts` contains a NUL byte"*: **held, two of them**, both on `instanceTouchKey()`'s line. A scan of all 3,141 tracked text files outside `apps/` finds no other file with one.
+- `R-f38988ee`, *"`composer.json`'s `config.audit.ignore` names those two ids and nothing else"*: **held.** `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, each with its reason.
+
+### Premise verified
+- `R-23f29a9e`:
+  - **Who builds the strings:** `PrintedFormMatcher.php`, which held #589 (`M245`) edits. That branch already narrows a note's printed content to the region of the question it follows (`trailingFor()`), the same seam this row needs. Held #672 (`M274`) edits `OcrAnswerReader.php`: `choices()` takes the config, and a long list adds an `answerLines($lines, $static, [])` call.
+  - **What "place" can mean:** a phone photo carries no printed coordinates, so place is where the text sits against the answer. `resources/views/pdf/blank-form.blade.php` prints a question's hint directly under its label, above the answer area. A note, the next section's heading and description, and the footer come after the answer. `tests/Feature/Ocr/Support/PrintedPageTypesetter.php` sets the page the same way.
+  - **The footer's three scanning sentences are alternatives.** A sheet carries one, but the matcher must know all three, because paper outlives the form's scanning setting (`R-6bbf9d73`).
+  - **One caller.** Only `PrintedFormMatcher::match()` calls `OcrAnswerReader::read()`, so a change to its last argument stays inside the two classes.
+  - **The real scans cannot measure it here.** Round 1's cached reads are not on this PC (that run was on the laptop), so the typeset pages are the measure.
+- `R-7f042923`: **wrong in part.** The row calls the byte *"almost certainly an accident of an earlier edit"*. It is a deliberate separator: `` `${sectionKey}<NUL>${uid}<NUL>${fieldKey}` ``, so a field key or a section key holding any printable character cannot collide. Stripping it would change the key. The row's line numbers have moved. Held #597, #610, #626 and #631 edit the file, none of them that line.
+- `R-f38988ee`: **the trigger has happened.** Packagist's API today reads `>=12.45.0,<12.68.0|>=13.0.0,<13.27.0` and `<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1`: commas where they belong. The lock has `laravel/framework` v13.46.0, outside both. Held #580 edits only `require` in `composer.json`. `config.audit` is not part of the lock's content-hash.
+
+### Remedy verdict
+- `R-23f29a9e`: **the remedy, given its shape.** The matcher hands the reader each question's printed text by place: what sits above the answer (its own hint), what follows it in printed order (notes, the next section's heading and description, the footer, the three scanning sentences as one entry of alternatives), and what has no known place (`(if applicable)`, the not-collected note). The reader walks down from the top taking the hint, and up from the bottom taking what follows, and each printed word is taken at most once; one alternative taken retires the others. Where the next question was not found, its label, hint and answer lie inside this region, so the old rule stands there unchanged. No walk stops at the first line it cannot take: a wrapped label's second line, or one noise line, would otherwise keep the hint as an answer. To be measured red on the trunk's code before the change.
+- `R-7f042923`: **the row's smaller remedy, adjusted.** Write the separator as `\u0000`: the string is identical at run time, and the file is text.
+- `R-f38988ee`: **the row's remedy.** Delete the `audit` block, and prove `composer audit --locked` passes without it and the lock is still fresh.
+
+Files: `app/Services/Ocr/PrintedText.php` (new), `app/Services/Ocr/PrintedFormMatcher.php`, `app/Services/Ocr/OcrAnswerReader.php`, `tests/Feature/Ocr/PrintedFormMatcherTest.php`, `tests/Feature/Ocr/Support/PrintedPageTypesetter.php` (only if a case needs a section description printed), `docs/ocr-pipeline-design.md`, `resources/public-runtime/composables/useFormRuntime.ts`, `composer.json`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md`.
+Shared artefacts taken: `docs/ocr-pipeline-design.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Version: 0.35.2, on top of `M282`'s 0.35.1 (a fix a tester can see: a scanned answer that repeats nearby printed words now reads).
+At the merge point (it merges last, after #684, and takes the trunk first):
+- **#589, in `PrintedFormMatcher::match()`:** its note content lines become the `below` entry of the question the note follows, with the note's label kept as an alternative for paper printed before `M245`; its glossary lines a `below` entry of the last question; `trailingFor()` gives way to the not-found fallback. Its test and typesetter additions are additive.
+- **#672, in `OcrAnswerReader.php`:** its `answerLines($lines, $static, [])` call stays valid, because the private methods keep the name `$static` for the region's printed lines.
+- **`docs/ocr-pipeline-design.md`:** adjacent hunks in §3. The usual tracker files; 0.35.2 stays on top.
+Prediction:
+- The new matcher cases ("THIS FORM" above the footer, "KEYED IN" above a sheet that printed another sentence, an answer repeating its own hint, an answer repeating the note after it) are red on the trunk's code; the not-found fallback case is green on both.
+- `M228`'s three cases and the rest of the OCR suite pass unchanged.
+- The one I most expect to be wrong: a case where the typesetter wraps the hint or the footer so that a piece starts mid-sentence, read before the walk has taken the piece above it.
+
 ## HELD — `M284`, `R-f0663272` `trunk-suite-holds-deploys`: a push to `main` that changes only BHW Connect skips Meridian's jobs when every other path matches a commit a green CI run on `main` already judged (m284-bhw-push-fast-path) — BUILT AND HELD: PR #684, CI 49484795563 every job green with real step counts, Boundary 49484795644
 
 **BUILT AND HELD (2026-12-15): PR #684, cut from main at `d2cf97e7` before this claim (`0289f11f`), which it carries; main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M283`'s #683. No version bump. Closes `R-f0663272`.**

@@ -127,6 +127,14 @@ since `M194`, **blocks** on a high or critical production advisory; it warned on
 and eight high BHW carried at the import were open (`D185`), and `bhw-dependency-advisories` cleared them
 (`D187`) before `bhw-p1-box` serves BHW from this origin.
 
+**Meridian's jobs skip themselves for a change to BHW Connect alone.** On a pull request (`M214`) the diff from
+the merge base decides. On a push to `main` (`M284`, `R-f0663272`) it is never the push's own diff, because
+`deploy.ps1` ships the trunk's tip, and a BHW-only push on top of a Meridian commit whose run failed, or is still
+running, would deploy that commit. So `scripts/ci-scope.php` reads the commits green CI runs on `main` judged, and
+answers yes only when every path changed since one of them is BHW's own or in `ci.yml`'s `paths-ignore`. On a
+push every doubt answers no and runs everything without failing the run, and the nightly `schedule` run is
+always in full. `ops/` is shared and never skips.
+
 ### §D8 — Meridian's records stay Meridian's
 
 Nothing under `apps/` enters Meridian's claims, pipeline, decisions or lint gates; BHW's documents and

@@ -2,6 +2,10 @@ name: Deploy (production, self-hosted)
 
 # Runs on the self-hosted Windows Server runner AFTER the CI workflow succeeds on `main`
 # (ADR-0005 / docs/deployment-infrastructure.md §3). Nothing deploys unless every gate is green.
+# ⚠️ M284: a push that changes only BHW Connect has a green run with Meridian's jobs skipped. That run judged
+# nothing of Meridian and needs to judge nothing: `scripts/ci-scope.php` lets it skip only when every Meridian
+# file it carries is one a green run on `main` already judged, never on the push's own diff, because this
+# workflow ships the trunk's tip.
 #
 # ── ⛔ THIS TRIGGER'S EFFECTIVE MEANING CHANGED IN M39. IT IS NOT WHAT IT WAS WHEN IT WAS WRITTEN ──
 # The `on:` block below has never been edited, and that is exactly why this comment exists: the

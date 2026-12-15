@@ -60,6 +60,11 @@ const GATE_BASELINES_SCENARIOS = [
     // M195 — a seventh job printing the same summaries FIRST, which is what the BHW Connect job does in a
     // real run. The first scenario whose log has more jobs than the generator reads.
     'two-jobs-one-summary',
+    // M284 — a BHW-only push's run (Meridian's jobs skipped, zero steps), alone and ahead of a full run, and an
+    // outage-killed job (cancelled, zero steps), which must keep the outage's refusal and not read as BHW-only.
+    'bhw-only-push',
+    'bhw-only-then-full',
+    'outage-cancelled',
 ];
 
 /**
@@ -408,6 +413,46 @@ it('still says so plainly when the scrape DID find everything — the non-vacuit
     } finally {
         @unlink($out);
     }
+});
+
+it('passes over a BHW-only run on the default path, and baselines the full run behind it (M284)', function (): void {
+    // ⛔ `R-f0663272`: a push changing only BHW Connect skips Meridian's jobs, so the newest green run on main can
+    //    be one that measured nothing of Meridian. Taking it would refuse every close-out that follows one of
+    //    jongsky25's merges, and for the wrong reason: "no runner was acquired".
+    [$status, $stdout, $stderr] = gateBaselinesRunStreams('bhw-only-then-full');
+
+    expect($status)->toBe(0, $stdout.$stderr);
+    expect($stdout)->toContain('run 222 is a BHW-only run')
+        ->and($stdout)->toContain('Measured from CI run [111](');
+    expect($stderr)->not->toContain('ZERO steps');
+});
+
+it('refuses on the default path when every green run it read was BHW-only, and says so (M284)', function (): void {
+    [$status, $stdout, $stderr] = gateBaselinesRunStreams('bhw-only-push');
+
+    expect($status)->toBe(1, $stdout.$stderr);
+    expect($stderr)->toContain("none of the last 1 successful CI runs on main ran Meridian's jobs");
+    expect($stderr)->not->toContain('no runner was acquired');
+});
+
+it('refuses a BHW-only run named by --run= as BHW-only, never as an outage (M284)', function (): void {
+    [$status, $stdout, $stderr] = gateBaselinesRunStreams('bhw-only-push', '--dry-run --run=222');
+
+    expect($status)->toBe(1, $stdout.$stderr);
+    expect($stderr)->toContain('run 222 is a BHW-only run')
+        ->and($stderr)->toContain('Tests (Pest on PostgreSQL)');
+    expect($stderr)->not->toContain('no runner was acquired');
+});
+
+it('still refuses an outage-killed job as an outage: cancelled is not skipped (M284)', function (): void {
+    // The partner of the three above. Telling BHW-only apart by "zero steps" alone would turn I5's outage, a
+    // job that never acquired a runner, into a run quietly passed over.
+    [$status, $stdout, $stderr] = gateBaselinesRunStreams('outage-cancelled');
+
+    expect($status)->toBe(1, $stdout.$stderr);
+    expect($stderr)->toContain('no runner was acquired')
+        ->and($stderr)->toContain('Contract tests (OpenAPI)');
+    expect($stdout.$stderr)->not->toContain('BHW-only');
 });
 
 it('refuses a stale run on main, which every M39 arm accepts', function (): void {

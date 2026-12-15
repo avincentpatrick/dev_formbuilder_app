@@ -45,6 +45,7 @@ declare(strict_types=1);
  * never a document containing a guessed field.
  */
 
+require_once __DIR__.'/ci-paths-ignore.php';
 require_once __DIR__.'/next-section.php';
 require_once __DIR__.'/retier-payload.php';
 
@@ -770,72 +771,8 @@ function derive_d5(array $backlog, int $highestReleased): array
     ];
 }
 
-/**
- * The `paths-ignore` set, READ FROM `ci.yml` AND NEVER COPIED (M70).
- *
- * ⛔ WHY THIS IS A PARSER AND NOT A CONSTANT. The set already exists in exactly one place that can
- * decide anything — `ci.yml`'s `push` filter — and it is *described* in `docs/gate-baselines.md`. A
- * literal list here would be a third statement of one fact, in the file whose whole job is to derive
- * rather than restate, and this repository has twice recorded what that costs. When the set changes,
- * the number below has to change with it or it silently starts lying in the other direction.
- *
- * ⚠️ IT HAS A FLOOR, AND THE FLOOR IS THE POINT. A YAML parse that harvests nothing would otherwise
- * make every commit "non-ignored" and read as a perfectly healthy, slightly pessimistic answer — the
- * succeeds-on-empty-input class this project has now measured five times. An empty harvest is
- * returned as `null` (cannot measure), never as `[]` (nothing is ignored).
- *
- * @return list<string>|null null when the block cannot be found or is empty
- */
-function ci_paths_ignore(): ?array
-{
-    // ⚠️ NOT `read_tracked_file()`, DELIBERATELY. That helper calls `cannot_measure()` on a missing or
-    // empty file, which ABORTS the whole run — so routing this through it would make every number
-    // `state.php` derives newly conditional on `ci.yml` being present. A missing workflow makes exactly
-    // one measurement impossible, and that is what this returns.
-    if (! is_file(CI_WORKFLOW)) {
-        return null;
-    }
-
-    $body = (string) file_get_contents(CI_WORKFLOW);
-
-    if (trim($body) === '') {
-        return null;
-    }
-
-    $patterns = [];
-    $inBlock = false;
-
-    // explode, never the regex newline class — `\R` without `/u` matches a byte INSIDE common UTF-8
-    // characters, and this file is full of them (M42).
-    foreach (explode("\n", $body) as $line) {
-        $line = rtrim($line, "\r");
-
-        if (preg_match('/^\s*paths-ignore:\s*$/', $line) === 1) {
-            $inBlock = true;
-
-            continue;
-        }
-
-        if (! $inBlock) {
-            continue;
-        }
-
-        // A list item under the block. Anything else — a blank line, a comment, the next key — ends it.
-        if (preg_match("/^\s*-\s*'([^']+)'\s*$/", $line, $m) === 1 || preg_match('/^\s*-\s*"([^"]+)"\s*$/', $line, $m) === 1) {
-            $patterns[] = $m[1];
-
-            continue;
-        }
-
-        if (trim($line) === '' || str_starts_with(ltrim($line), '#')) {
-            continue;
-        }
-
-        break;
-    }
-
-    return $patterns === [] ? null : $patterns;
-}
+// The `paths-ignore` set is read by `scripts/ci-paths-ignore.php` (M70; moved there by M284 so that
+// `scripts/ci-scope.php` reads the same block with the same parser).
 
 /**
  * How far a sha is behind the trunk, counted TWICE — raw, and excluding paths that cannot produce a run.
@@ -878,7 +815,7 @@ function commits_behind_trunk(?string $sha): array
         ];
     }
 
-    $patterns = ci_paths_ignore();
+    $patterns = ci_paths_ignore(CI_WORKFLOW);
 
     if ($patterns === null) {
         return [

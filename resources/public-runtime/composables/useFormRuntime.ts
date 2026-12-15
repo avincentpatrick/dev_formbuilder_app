@@ -1124,7 +1124,7 @@ export function createFormRuntime(schema: SchemaResponse, opts: RuntimeOptions =
         return result.value.repeatFieldRelevance[sectionKey]?.[index]?.[fieldKey] === true;
     }
     function instanceTouchKey(sectionKey: string, uid: string, fieldKey: string): string {
-        return `${sectionKey} ${uid} ${fieldKey}`;
+        return `${sectionKey}\u0000${uid}\u0000${fieldKey}`;
     }
     function markInstanceTouched(sectionKey: string, index: number, fieldKey: string): void {
         const uid = instanceUids[sectionKey]?.[index];

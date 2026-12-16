@@ -9,6 +9,7 @@ import { getAnalysisAuthResult } from "@/lib/db/require-analysis";
 import { getGeoByCode } from "@/lib/db/geo";
 import { isDatasetScopeId } from "@/lib/ai/scope-id";
 import { meridianUrl } from "@/lib/meridian-url";
+import { approveOwnAnalysisAccess } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,10 @@ export default async function AskTheDataPage({
   const auth = await getAnalysisAuthResult();
   if (auth.status !== "approved") {
     const signIn = meridianUrl("/login");
+    // Admin status is no analysis approval by itself, but an administrator may give it to themselves
+    // here rather than be told to ask an administrator (see ./actions.ts).
+    const selfApprovingAdmin = auth.status === "unapproved" ? await getStrictAdminUser() : null;
+    const selfApprovalFailed = (await searchParams).selfApproval === "failed";
     return (
       <section className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-12">
         <h1 className="text-xl font-semibold">Ask the Data</h1>
@@ -34,6 +39,26 @@ export default async function AskTheDataPage({
                 Sign in
               </a>
             )}
+          </>
+        ) : selfApprovingAdmin ? (
+          <>
+            <p>
+              Ask the Data is not yet turned on for your account. As an administrator you can turn
+              it on yourself. You can turn it off again under Admin, Analysis access.
+            </p>
+            {selfApprovalFailed && (
+              <p role="alert" className="text-sm">
+                It could not be turned on just now. Try again in a moment.
+              </p>
+            )}
+            <form action={approveOwnAnalysisAccess}>
+              <button
+                type="submit"
+                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
+              >
+                Turn on Ask the Data for my account
+              </button>
+            </form>
           </>
         ) : (
           <>

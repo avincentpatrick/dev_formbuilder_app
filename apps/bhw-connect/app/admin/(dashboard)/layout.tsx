@@ -26,7 +26,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col items-center justify-center gap-3 px-4 py-16 text-center">
         <h1 className="text-lg font-semibold">Not authorized</h1>
         <p className="text-sm text-muted">
-          {authResult.email ?? "This account"} doesn&apos;t have admin access to BHW Connect.
+          {authResult.email ?? "This account"} doesn&apos;t have admin access to iconnect.
         </p>
         <SignOutButton />
       </div>
@@ -39,7 +39,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">BHW Connect admin</h1>
+          <h1 className="text-xl font-semibold tracking-tight">iconnect admin</h1>
           <p className="text-xs text-muted">
             Signed in as {admin.email ?? admin.id} ({admin.role})
           </p>

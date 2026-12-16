@@ -14,6 +14,24 @@ import { meridianUrl } from "@/lib/meridian-url";
 // its account menu and footer link here, and this header links back). Null off the box, where no Meridian runs.
 const MERIDIAN_HOME = meridianUrl("/");
 
+/**
+ * Admin and Ask the Data serve the whole iconnect site, not only the BHW census, so they carry
+ * iconnect's name and leave out the census section's own navigation.
+ */
+export function isSiteWidePath(pathname: string): boolean {
+  return (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/ask-the-data" ||
+    pathname.startsWith("/ask-the-data/")
+  );
+}
+
+const SITE_WIDE_LINKS = [
+  { href: "/ask-the-data", label: "Ask the Data" },
+  { href: "/admin", label: "Admin" },
+];
+
 function NavLink({ href, label }: { href: string; label: string }) {
   const pathname = usePathname();
   const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -55,34 +73,43 @@ export function Header() {
   )
     return null;
 
+  const siteWide = isSiteWidePath(pathname);
+  const sectionLinks = siteWide ? SITE_WIDE_LINKS : primaryNavLinks;
+  const mobileLinks = siteWide ? SITE_WIDE_LINKS : [...primaryNavLinks, ...aboutNavLinks];
+
   return (
     <header className="border-b border-border bg-background">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link href="/bhw" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <Link
+          href={siteWide ? "/" : "/bhw"}
+          className="flex items-center gap-2 text-lg font-semibold tracking-tight"
+        >
           <IconnectMark />
-          <span>BHW Connect</span>
+          <span>{siteWide ? "iconnect" : "BHW Connect"}</span>
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-          {primaryNavLinks.map((link) => (
+          {sectionLinks.map((link) => (
             <NavLink key={link.href} {...link} />
           ))}
-          <details className="group relative">
-            <summary className="cursor-pointer list-none rounded-md px-3 py-2 text-sm font-medium hover:bg-surface [&::-webkit-details-marker]:hidden">
-              About
-            </summary>
-            <div className="absolute right-0 z-10 mt-1 w-48 rounded-md border border-border bg-background py-1 shadow-md">
-              {aboutNavLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="block px-3 py-2 text-sm hover:bg-surface"
-                >
-                  {link.label}
-                </Link>
-              ))}
-            </div>
-          </details>
+          {!siteWide && (
+            <details className="group relative">
+              <summary className="cursor-pointer list-none rounded-md px-3 py-2 text-sm font-medium hover:bg-surface [&::-webkit-details-marker]:hidden">
+                About
+              </summary>
+              <div className="absolute right-0 z-10 mt-1 w-48 rounded-md border border-border bg-background py-1 shadow-md">
+                {aboutNavLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="block px-3 py-2 text-sm hover:bg-surface"
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </div>
+            </details>
+          )}
           {/* The way back up to the portal. The census section's "Home" points at
               /bhw, so without this the only route to "/" was a footer link below
               a very long page — the sibling sections have carried this link in
@@ -137,7 +164,7 @@ export function Header() {
       {mobileOpen && (
         <nav id="mobile-nav" aria-label="Primary" className="border-t border-border md:hidden">
           <ul className="flex flex-col px-4 py-2 sm:px-6">
-            {[...primaryNavLinks, ...aboutNavLinks].map((link) => (
+            {mobileLinks.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}

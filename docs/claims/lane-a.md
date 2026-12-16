@@ -16,7 +16,61 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw
+## Status: ACTIVE CLAIM — `M287`, `vlucas/phpdotenv` 5.6.3 → 5.8.1, clearing the four advisories that fail every Meridian CI run at Composer audit from 2026-12-16 (m287-phpdotenv-advisories)
+
+Taken 2026-12-16. Branch `m287-phpdotenv-advisories`, cut from origin/main after this claim, PR into main.
+Merge: it must land on main before any held PR can pass CI again. Whether it merges alone once green (as #680) or first at the next merge point (as #670) is the user's call, asked as `D244` before this session ends. Until then it is held.
+Row: filed and closed in this PR, in the shape of `M280`'s html5 row — *`vlucas/phpdotenv` 5.6.3 carries four advisories, so composer audit fails every Meridian CI run*. **Tier: early-testing**, as `M280`'s was: a red audit skips every deploy, jongsky25's BHW merges included.
+
+### Evidence verified
+- `M286`'s PR run 49700576922 (2026-12-16 02:22 UTC): every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)*: four advisories, one package.
+  - `PKSA-z26z-pvg7-6wn1` (low, multiline values, `>=3.0.0,<5.8.1`).
+  - `PKSA-w814-cy5q-nwjc` (low, nested variable references, `>=4.0.0,<5.8.1`).
+  - `PKSA-z72b-191g-gkwd` (low, large or crafted values).
+  - `PKSA-p46d-v8yb-vzz1` (medium, invalid UTF-8 in a variable name can crash PHP, `>=5.5.0,<5.7.0`).
+- Main's scheduled run 49667682798 on `400edc82` (22:51 UTC the evening before) passed the same step, so the records reached the database between the two.
+- `composer.lock` on main locks `vlucas/phpdotenv` v5.6.3; only `laravel/framework` requires it (`^5.6.1`), and `composer.json` does not name it.
+
+### Premise verified
+- **A production package.** The box installs it, and Laravel reads `.env` through it whenever the config cache is rebuilt: `deploy.ps1` runs `artisan config:cache` inside the maintenance window. The `.env` files are written by the operator, so the advisories' crafted input is not a tester's to send; it is still a red gate, and every deploy needs green CI.
+- **5.8.0 changes one behaviour the box could meet:** *"Report unterminated double-quoted values instead of dropping them"*. A box `.env` line with an unterminated double quote, silently dropped today, would make `config:cache` throw inside the window, and `deploy.ps1` leaves the site down on purpose when a window step fails. It cannot be measured from here. **Before the deploy that carries this**, the user runs a read-only check on the box that prints the key names (never the values) of any double-quoted line without a closing quote; it should print nothing.
+- 5.7.0 also stops a comment from starting a multiline value, and strips a leading BOM. Neither is expected in a hand-written `.env`.
+
+### Remedy verdict
+**Works, measured before the claim.** `composer update vlucas/phpdotenv --dry-run` alone is refused: 5.8.1 needs `graham-campbell/result-type ^1.2`. Naming its two direct dependencies moves three packages and nothing else: `vlucas/phpdotenv` v5.6.3 → v5.8.1, `graham-campbell/result-type` v1.1.4 → v1.2.0, `phpoption/phpoption` 1.9.5 → 1.10.0. `--with-dependencies` would also move two Symfony polyfills; not needed. The lock will be main's with those three blocks spliced in, as `M280` did, because this host's Composer strips other packages' `published-time`.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/claims/decisions.md` (`D244`), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the three packages' blocks move in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0; the Pest suite passes, because CI and the container boot through `.env` files with no unterminated quote; every job green. Most likely wrong: a test that writes a `.env`-style string through Dotenv and pinned the old dropping behaviour.
+
+## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
+
+**BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**
+- **CI:** run 49700576922 on the branch's close-out commit, 8 jobs with real step counts:
+  - BHW Connect 22 (it skipped itself) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, all green. Static analysis ran 32 steps and failed one: Composer audit.
+  - Pest 7682 passed, with the two warnings and one skip main carries. E2E 924 passed, 84 skipped. The run took 41 minutes.
+  - Boundary 49700576927: 5 steps, green.
+  - **The audit failure is not this diff's:** four advisories against `vlucas/phpdotenv` (locked v5.6.3; fixed in 5.8.1, released 2026-11-23). They reached the audit database between main's nightly 49667682798 (22:51 UTC, green) and this run (02:22 UTC). They redden every Meridian run from now, main's nightly included. Their fix is its own increment, merged ahead of the held queue; this PR re-runs after it.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+614 bytes), pipeline-lint, `state.php --check`.
+  - Container: the OCR directories 208 passed; `ReleaseNotesFileTest` 5; `tests/Feature/Docs` 271 passed and 5 skipped, with `SuiteCollectionFloorTest` red on the bind-mount truncation its own header documents; PHPStan's 54 phantom `undefined property` errors, none in this diff's files.
+- **Built:** every claimed file and no other.
+- **Red first, on main's code:** all four new cases (`1,234` read as 1, a decimal `1,234` as 1.234, `1,234 PERSONS` as 1, `I34` not marked).
+- **Mutants**, six through `scripts/mutate.php`, each caught and its sha restored:
+  - the grouping dropped;
+  - the groups loosened to two digits;
+  - the decimal cap removed;
+  - the cap's exception for a grouped decimal with a point removed;
+  - the fallback's grouped alternative removed (survived until the worded case wrote `15,000.50`);
+  - the `repaired` mark on a letter-for-digit swap removed.
+- **Merge:** `git merge-tree` against all 37 held branches. Each conflicts only in the usual tracker and version files; `OcrAnswerReader.php` and `docs/ocr-pipeline-design.md` merge clean beside #672 and #685.
+- **How the prediction fared:**
+  - Right: every predicted case was red on main's code, and `36,5` and `1,23` read the same on both (measured by calling `number()` on main). The rest of the OCR suite passed unchanged, the "letter O" case included.
+  - The one I most expected to be wrong, a test elsewhere pinning a letter-swapped number as not repaired, did not happen: no other test pins it.
+  - Not predicted: the fallback's grouped alternative was invisible to a lone `1,234` beside a word, because the value step recognised the groups anyway. Only a number with a decimal part or a third group needs it.
+  - Not predicted either: the phpdotenv advisories, published during the build.
 
 Taken 2026-12-16. Branch `m286-ocr-number-separators`, cut from origin/main at `400edc82`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M285`'s #685.
 Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. No decision was open. The trunk's `state.php` reads the next increment as `M281`; `M281` to `M285` are HELD, so this is `M286`.

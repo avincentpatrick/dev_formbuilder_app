@@ -79,12 +79,13 @@ it('reads a decimal written "1,234" as 1234 for a reviewer to check, and a comma
 });
 
 it('fills a number written with a word beside it from its thousands groups, marked (R-0e83f0e3, D117)', function (): void {
-    $worded = ocrNumberFields($this, '1,234 PERSONS', '15,000 PESOS');
+    // The whole grouped number, its decimal part included — not its first group alone (15,000) and not 15.
+    $worded = ocrNumberFields($this, '1,234 PERSONS', '15,000.50 PESOS');
     // Not thousands groups: a comma before two digits keeps D117's reading, the whole part of 1.23, marked as before.
     $short = ocrNumberFields($this, '1,23', '34');
 
     expect($worded['members'])->toMatchArray(['state' => 'read', 'value' => '1234', 'text' => '1,234 PERSONS', 'repaired' => true, 'tier' => 'review'])
-        ->and($worded['income'])->toMatchArray(['state' => 'read', 'value' => '15000', 'repaired' => true])
+        ->and($worded['income'])->toMatchArray(['state' => 'read', 'value' => '15000.50', 'text' => '15,000.50 PESOS', 'repaired' => true])
         ->and($short['members'])->toMatchArray(['state' => 'read', 'value' => '1', 'repaired' => true]);
 });
 

@@ -29,6 +29,18 @@ _None open._ `D242`, the last filed on `main`, was asked and answered on 2026-12
 
 ## ANSWERED
 
+### D244 — Four advisories against `vlucas/phpdotenv` reached the audit database on 2026-12-16 and fail every Meridian CI run: main's nightly, every held PR, and jongsky25's BHW merges, since a red run skips the deploy. `M287` (#687) clears them. When does it merge? **A — alone, as soon as it is green: the census before and after, and a read-only box check for unterminated `.env` quotes before the deploy; the held queue stays held.**
+
+**Asked and answered 2026-12-16 (user decision, in chat), while `M287` was built.**
+
+It was asked because `D137` merges only at a merge point, and the last four advisory fixes went both ways: `M272` (#670) merged first at a merge point, by the user's choice on 2026-12-10, while `M275`, `M279` and `M280` merged alone (2026-12-13 and 2026-12-14).
+
+- **A — alone, once green (chosen, the session's recommendation).** As #680. The user takes the census before, runs a read-only check on the box that lists the key names of any double-quoted `.env` line left unclosed (5.8.0 reports one instead of dropping it, and `config:cache` runs inside the deploy's window), the PR merges, and the user takes the census after. Deploys work again for both apps.
+- **B — first at the next merge point.** As #670. Every run on main stays red until then, so nothing deploys, jongsky25's merges included.
+
+**What the answer files:**
+- Nothing new. The merge is `M287`'s own, recorded at its release.
+
 ### D242 — jongsky25 asked where iConnect Analytics should send a person to log out, now that Collection is on its own address and Analytics' script `POST` to Collection's `/logout` can no longer carry Collection's `XSRF-TOKEN` cookie. **A — Collection gets a log-out page a browser can open: `GET /logout` shows one Log out button, which logs the person out of both apps; Analytics links to it.**
 
 **Asked and answered 2026-12-11 (user decision, in chat), in the session after the merge point of 2026-12-10/11.**

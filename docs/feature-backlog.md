@@ -13542,21 +13542,31 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   one item to a line. A fix joins with a newline where the next OCR line sits below the previous one's baseline, which
   `OcrLine` already knows. **Live.** Filed by `M144`. **Tier: during-testing.**
 
-- **`nit` · An integer written with a thousands separator in its open box (`1,234`) is `unreadable`, and a decimal written
+- ✅ **CLOSED BY `M286` (2026-12-16) — `nit` · An integer written with a thousands separator in its open box (`1,234`) is `unreadable`, and a decimal written
   `1,234.5` becomes `1.234.5` and is unreadable too.** Found by `M144` while moving numbers out of their combs (layout 3,
   `D98`): `OcrAnswerReader::number()` strips spaces, maps the letter lookalikes and, for a decimal only, turns a comma into a
   point, then requires a plain digit string. A comb never left room for a separator; an open box does. The reviewer corrects
   it by hand today. The bake-off's samples should say whether respondents write one before a rule is chosen (drop a comma
   followed by exactly three digits, or refuse as now). **Live.** Filed by `M144`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M286` (2026-12-16), held for the next merge point:** by the row's first remedy, without samples, because its premise had moved.
+  - `D117` (`M167`) took away "refuse as now" and made it worse: its fallback read `1,234` as its first number, took the comma for a decimal point and kept the whole part. Measured on main's code: `1,234` was filled in as **1**, `12,345,678` as 12, `1,234 PESOS` as 1, and a decimal `1,234` or `1,234.5` as 1.234.
+  - `number()` now drops the commas of thousands groups (`OcrAnswerReader::THOUSANDS`) before a decimal's comma becomes its point, and the `D117` fallback looks for a grouped number first. A whole number so written reads at its own confidence. A decimal written `1,234` with no point reads as 1234, at most 89, since it may have meant 1.234. `36,5` is still 36.5.
+  - Four cases in the new `OcrOpenBoxNumberTest`, red on main's code. The OCR suites pass (208).
+  - Five mutants through `scripts/mutate.php`, each caught: the grouping dropped, the groups loosened to two digits, the decimal cap removed, the cap's exception for a grouped decimal with a point removed, and the fallback's grouped alternative removed. The last survived at first: a lone `1,234` beside a word still converted correctly. It was caught once the worded case wrote `15,000.50`.
+  - Considered and not filed: a point used to group thousands (`1.234` in a whole-number box) is read as 1 and quoted. That is `D117`'s nearest answer, marked, so it is never silent, and the Philippines writes a point only as a decimal mark.
 
-- **`nit` · An open box's left wall read as the letter `I` or `l` becomes a leading `1` in a number — flagged for review
+- ✅ **CLOSED BY `M286` (2026-12-16) — `nit` · An open box's left wall read as the letter `I` or `l` becomes a leading `1` in a number — flagged for review
   at 89, but shown as a plausible value.** Found by `M144` while moving numbers out of their combs (layout 3, `D98`):
   `ruled()` now drops a wall read as a bar (`OcrText::BORDER_ARTEFACTS`), but `DIGIT_LOOKALIKES` turns `I` and `l` into
   `1`, so a wall the recognizer reads as a letter is a wrong digit in front of the right ones (an age of `34` shown as
   `134`), and the substitution cap is the only thing that makes a reviewer look. In a comb the wall was never read beside
   a digit the same way. New ink for the bake-off to measure before a rule is chosen (drop a leading `I`/`l` whose symbol
   box sits at the region's left edge, or refuse a number that starts with one). **Live.** Filed by `M144`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M286` (2026-12-16), held for the next merge point, by `D243` A:** no samples
+  are coming, `D117` rules out refusing, and dropping the `1` would be a guess. The user chose to keep the value and show
+  what was seen. A number read with any letter for a digit (`I34`, `3O`) is now marked `repaired`, so the review note
+  reads "This may be wrong: the scan saw I34 and filled in the nearest answer" instead of only a confidence. Red on main's
+  code; one mutant (the mark removed) caught. No geometry rule is filed: `D243` chose not to guess.
 
 - **`nit` · A phone number read with a letter for a digit keeps the letter.**
   Found by `M168` verifying `R-db5a14dd`. `OcrAnswerReader`'s class docblock says a phone written in an open box is "parsed out

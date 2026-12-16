@@ -16,6 +16,55 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw
+
+Taken 2026-12-16. Branch `m286-ocr-number-separators`, cut from origin/main at `400edc82`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M285`'s #685.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. No decision was open. The trunk's `state.php` reads the next increment as `M281`; `M281` to `M285` are HELD, so this is `M286`.
+Rows, and why these:
+- **The line's order.** The line's Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676). Each held branch's own `docs/pipeline.md` was diffed against its merge base, and each held branch's `docs/feature-backlog.md` was read for CLOSED BY. That leaves `R-0e83f0e3` and `R-db5a14dd` as the first ready rows no held branch closes, as `M285` found.
+- **Why they are taken now, after eight sessions skipped them for want of bake-off samples:** the premise below. `M167` changed what the first row's defect does, and `D243` (asked and answered in this session's plan) chose the second row's rule.
+- **`R-0e83f0e3`** — *An integer written with a thousands separator in its open box (`1,234`) is `unreadable`, and a decimal written `1,234.5` becomes `1.234.5` and is unreadable too.*
+- **`R-db5a14dd`** — *An open box's left wall read as the letter `I` or `l` becomes a leading `1` in a number — flagged for review at 89, but shown as a plausible value.*
+- Both remedies edit `app/Services/Ocr/OcrAnswerReader.php`, a hub (citation degree 4 in `docs/backlog-triage.md`), so they share one PR under `D235`, and no other file is edited for both.
+- **Not taken:** `R-0257b869` (a phone read with a letter for a digit keeps the letter). It would be the natural sibling, but the line shows it blocked as latent.
+
+### Evidence verified
+- `R-0e83f0e3`, *"`OcrAnswerReader::number()` strips spaces, maps the letter lookalikes and, for a decimal only, turns a comma into a point, then requires a plain digit string"*: **held, then outgrown.** `M167` added the `D117` fallback after it: the first number found by `-?\d+(?:[.,]\d+)?`, with a comma read as a point, and a whole number's part before it. Measured on `400edc82` by calling `number()` directly:
+  - `1,234` in a whole-number box is **read as `1`**, marked repaired, at 89; `12,345,678` as `12`; `1,234 PESOS` as `1`.
+  - In a decimal box, `1,234` is read as `1.234` (not repaired, 89) and `1,234.5` as `1.234` (repaired).
+  - `36,5` in a decimal box is `36.5`, as the row expects.
+- `R-db5a14dd`, *"`ruled()` now drops a wall read as a bar (`OcrText::BORDER_ARTEFACTS`), but `DIGIT_LOOKALIKES` turns `I` and `l` into `1`"*: **held.** `I34` and `l34` are read as `134`, and `3O` as `30`, at 89, found and not repaired. So the review note says "Check this answer: it was read at 89% confidence" and never quotes the `I` (`scan-review.ts`'s `readNote()` quotes what was seen only for a repaired value).
+- **Next to the citations:** `number()` has one caller, `parsed()`. Nothing in `app/Services/Ocr/Bakeoff/` reads `repaired`, so the bake-off's scoring cannot move.
+
+### Premise verified
+- `R-0e83f0e3`: **changed since filing.** The row waits on the bake-off to choose between *"drop a comma followed by exactly three digits, or refuse as now"*. `D117` (the user, 2026-10-13: every box filled with the nearest value, never refused) took away "refuse", and `M167`'s fallback now fills `1,234` in as `1`, a wrong number shown as a correction. The rule left needs no samples: if nobody writes a comma, it costs nothing.
+- `R-db5a14dd`: **the choice was the user's, and is made.** `D117` rules out refusing; keeping or dropping the leading `1` without samples is a guess either way. `D243`, asked in this session's plan on 2026-12-16, answered **A**: keep the value, and mark it so the note quotes what was seen.
+- **Who else edits the file:** held #672 (`M274`) and #685 (`M285`) edit `OcrAnswerReader.php`, and neither touches `number()` or `parsed()`. Held #589 and #685 edit `PrintedFormMatcherTest.php`, so the new cases go in a file of their own.
+- **No samples are coming:** the bake-off's Round 1 reads were made on the laptop and are not on this PC, and no Round 2 is planned.
+
+### Remedy verdict
+- `R-0e83f0e3`: **the row's first remedy, made exact.**
+  - A string that, after spaces are dropped and letters mapped, reads as thousands groups (`-?\d{1,3}(,\d{3})+(\.\d+)?`) loses its commas before a decimal's comma becomes a point.
+  - A whole-number box reads `1,234` as written, at its own confidence.
+  - A decimal box reads `1,234.5` as `1234.5` and `1,234` as `1234`, the comma that groups thousands in the Philippines. The latter is capped at 89, because a comma can be a decimal mark.
+  - Any other comma in a decimal stays a point (`36,5` → 36.5).
+  - The `D117` fallback tries a grouped number first, so `1,234 PESOS` is `1234`, marked.
+- `R-db5a14dd`: **`D243` A.** A number in which a letter was read as a digit is filled in exactly as today, and marked `repaired`, so the note quotes it: "This may be wrong: the scan saw I34 and filled in the nearest answer". No geometry rule, and nothing is filed for one: `D243` chose not to guess.
+- To be measured red on main's code before the change.
+
+Files: `app/Services/Ocr/OcrAnswerReader.php`, `tests/Feature/Ocr/OcrOpenBoxNumberTest.php` (new), `docs/ocr-pipeline-design.md`, `docs/claims/decisions.md`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md`.
+Shared artefacts taken: `docs/ocr-pipeline-design.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. `D243` is recorded on the branch, as `D241` was.
+Version: 0.35.3, on top of `M285`'s 0.35.2 (a fix a tester can see: a number written with commas reads, and a letter read as a digit is quoted).
+At the merge point (it merges last, after #685, and takes the trunk first):
+- `OcrAnswerReader.php` should merge clean beside #672's and #685's hunks; `git merge-tree` will say.
+- `docs/ocr-pipeline-design.md` may sit next to #685's §3 hunks. The usual tracker files conflict; `decisions.md` keeps `D243` above `D242`; 0.35.3 stays on top.
+Prediction:
+- The new cases for `1,234`, `12,345,678`, decimal `1,234.5` and `1,234`, `1,234 PESOS`, `I34` and `3O` are red on main's code. `36,5` and `1,23` are green on both.
+- The rest of the OCR suite passes unchanged, the "letter O" case in `PrintedFormMatcherTest` included (`toMatchArray` ignores the new key).
+- The one I most expect to be wrong: a test elsewhere that pins a letter-swapped number as not repaired, or a review-page case whose note changes wording with it.
+
 ## HELD — `M285`, `R-23f29a9e` `ocr-printed-run-answer`, `R-7f042923` and `R-f38988ee`: a scan drops a region's printed text once, from where it was printed, so an answer that repeats printed words is read; `useFormRuntime.ts` is text again; and the two Packagist ignores come out (m285-ocr-printed-place) — BUILT AND HELD: PR #685, CI 49555980777 every job green with real step counts, Boundary 49555976669
 
 **BUILT AND HELD (2026-12-15): PR #685, cut from main at `28cde45d` before this claim (`e02cbcac`), which it carries; main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M284`'s #684. 0.35.2. Closes `R-23f29a9e`, `R-7f042923` and `R-f38988ee`; files `ocr-wrapped-label` (during-testing) and one row found and closed here.**

@@ -1,17 +1,21 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminAuthResult } from "@/lib/db/require-admin";
 import { meridianUrl } from "@/lib/meridian-url";
 
 /**
- * BHW Connect has no password of its own any more: its admins sign in with their Meridian account
- * (Meridian's decision D178), on the site this app shares an address with. Meridian's sign-in takes no
- * return address — one would be an open redirect — so this page says how to come back instead: the
- * BHW Connect link in Meridian's account menu, or at the foot of its pages.
+ * The admin sign-in for the whole iconnect site, not only the BHW census, so it carries iconnect's name.
+ * The app has no password of its own: its admins sign in with their Meridian account (Meridian's
+ * decision D178), on the site this app shares an address with. Meridian's sign-in takes no return
+ * address — one would be an open redirect — so this page says how to come back instead: the
+ * "iConnect Analytics" item in Meridian's account menu (that is its label there).
  *
  * Anyone already signed in goes on to `/admin`, whose layout either lets them in or says they are not
  * an admin.
  */
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: { absolute: "Admin sign in · iconnect" } };
 
 export default async function AdminLoginPage() {
   const result = await getAdminAuthResult();
@@ -23,12 +27,12 @@ export default async function AdminLoginPage() {
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-16">
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Admin sign in</h1>
-        <p className="mt-1 text-sm text-muted">BHW Connect staff only.</p>
+        <p className="mt-1 text-sm text-muted">iconnect administrators only.</p>
       </div>
 
       <p className="text-sm">
-        BHW Connect&apos;s admins sign in with their account on this site. Sign in there, then come back
-        with the <strong>BHW Connect</strong> link in the menu under your name, at the top right.
+        Sign in with your account on this site, then come back with{" "}
+        <strong>iConnect Analytics</strong> in the menu under your name, at the top right.
       </p>
 
       {signIn ? (

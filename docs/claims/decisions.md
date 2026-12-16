@@ -40,6 +40,7 @@ It was asked because `D137` merges only at a merge point, and the last four advi
 
 **What the answer files:**
 - Nothing new. The merge is `M287`'s own, recorded at its release.
+- **Widened before the merge (2026-12-16, about 15:40 UTC).** The census before and the box check were both taken. Then the audit re-run that comes before the merge failed on #687's own lock: 26 advisories against six Symfony packages, reported 08:12–08:32 UTC. The same patches go into the same PR, which still merges alone: six packages to v8.1.15. Merged without them, main would stay red at the audit and nothing would deploy, so the answer's purpose needs both. This needs no new question. The second row is filed and closed by `M287`, and the widening is recorded in its claim.
 
 ### D242 — jongsky25 asked where iConnect Analytics should send a person to log out, now that Collection is on its own address and Analytics' script `POST` to Collection's `/logout` can no longer carry Collection's `XSRF-TOKEN` cookie. **A — Collection gets a log-out page a browser can open: `GET /logout` shows one Log out button, which logs the person out of both apps; Analytics links to it.**
 

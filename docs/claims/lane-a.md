@@ -45,6 +45,23 @@ Paired files taken: none.
 Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
 Prediction: only the three packages' blocks move in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0; the Pest suite passes, because CI and the container boot through `.env` files with no unterminated quote; every job green. Most likely wrong: a test that writes a `.env`-style string through Dotenv and pinned the old dropping behaviour.
 
+### Widened 2026-12-16 (about 15:40 UTC), before the merge: the Symfony advisories of the same morning
+`D244` A was answered and #687 was green (run 49716109083). The user's census before (15:29:06 UTC: 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74) and the box `.env` check (238 lines, 0 flagged) were both taken. Then the audit re-run that comes before the merge failed on #687's own lock.
+- **Evidence:** `composer audit --locked` on `d2920e8e` gives **26 advisories in six Symfony packages**, reported 2026-12-16 08:12–08:32 UTC, after #687's run.
+  - The six packages: `symfony/error-handler`, `http-foundation`, `http-kernel`, `mailer`, `mime`, `routing`.
+  - Every one of the 26 is fixed in 8.1.15 on our 8.1 line.
+  - Main's run 49818451183 on `65779703` (14:21 UTC) fails at the same step, so jongsky25's three BHW merges (#688, #689, #690) were never deployed.
+- **Premise:** #687 alone cannot go live. Main stays red at *Composer audit (SCA)*, and a red run skips the deploy. The phpdotenv fix and the Symfony fix are the same kind of change: lock-only, to clear one gate. So they ride one PR, which still merges alone under `D244` A. The census and the `.env` check stand, because no Symfony update changes how `.env` is read.
+- **Remedy, measured by dry run:** a plain `composer update` of the six packages takes three of them to 8.2.2 and locks a new `symfony/polyfill-deepclone`. Constraining each to `~8.1.15` moves exactly those six blocks to v8.1.15 and installs nothing new:
+  - `error-handler` v8.1.0
+  - `http-foundation` v8.1.12
+  - `http-kernel` v8.1.12
+  - `mailer` v8.1.12
+  - `mime` v8.1.10
+  - `routing` v8.1.12
+- **Row:** filed and closed in this PR, beside the phpdotenv row, tier early-testing for the same reason.
+- **Prediction:** nine lock blocks move in all, and `content-hash` is unchanged. Audit exit 0. Pest passes, because these are patch releases on the line we run. Most likely wrong: a test that pins a header or a redirect's exact query string, which `http-foundation` and `routing` now normalise.
+
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
 **BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**

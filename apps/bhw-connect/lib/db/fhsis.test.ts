@@ -12,6 +12,10 @@ import {
   getFhsisBreakdowns,
   fhsisBreakdownLabel,
   fhsisLimitedGeography,
+  fhsisPrograms,
+  fhsisProgramHref,
+  orderFhsisProgramIndicators,
+  resolveFhsisProgram,
   type IndicatorDefinition,
   type IndicatorRow,
 } from "./fhsis";
@@ -325,4 +329,44 @@ it("loads one morbidity disease on demand and excludes its age grid from overvie
   expect(facts.not).not.toHaveBeenCalled();
   await getFhsisBreakdowns("PH", "national");
   expect(facts.not).toHaveBeenCalledWith("indicator_key", "like", "morb_%");
+});
+
+describe("program areas", () => {
+  const rows = [
+    { program_area: "ncd", reported: true },
+    { program_area: "immunization", reported: false },
+    { program_area: "new_area", reported: true },
+    { program_area: "ncd", reported: false },
+  ];
+  it("orders known programs first, keeps unknown ones last, and counts what is reported", () => {
+    expect(fhsisPrograms(rows)).toEqual([
+      { key: "immunization", label: "Immunisation", total: 1, reported: 0 },
+      { key: "ncd", label: "Chronic disease", total: 2, reported: 1 },
+      { key: "new_area", label: "New area", total: 1, reported: 1 },
+    ]);
+  });
+  it("honours a known requested program and otherwise opens the first one with reports", () => {
+    const programs = fhsisPrograms(rows);
+    expect(resolveFhsisProgram("immunization", programs)).toBe("immunization");
+    expect(resolveFhsisProgram("bogus", programs)).toBe("ncd");
+    expect(resolveFhsisProgram(undefined, programs)).toBe("ncd");
+    expect(resolveFhsisProgram(undefined, [])).toBeNull();
+  });
+  it("builds program links that keep the indicator toggle and the anchor", () => {
+    expect(fhsisProgramHref("national", "PH", "ncd")).toBe("/health-services?program=ncd");
+    expect(
+      fhsisProgramHref("citymun", "0102801", "tb", { showAll: true, hash: "indicators-heading" }),
+    ).toBe("/health-services/citymun/0102801?program=tb&indicators=all#indicators-heading");
+  });
+  it("lists diseases highest case rate first with missing rates last, and leaves others alone", () => {
+    const items = [{ rate: 5 }, { rate: null }, { rate: 40 }, { rate: null }, { rate: 0 }];
+    expect(orderFhsisProgramIndicators("morbidity", items).map((i) => i.rate)).toEqual([
+      40,
+      5,
+      0,
+      null,
+      null,
+    ]);
+    expect(orderFhsisProgramIndicators("ncd", items)).toBe(items);
+  });
 });

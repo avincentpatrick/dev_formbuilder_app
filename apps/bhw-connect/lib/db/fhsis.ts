@@ -30,6 +30,78 @@ export function isFhsisLevel(level: string): level is "region" | "province" | "c
 export function fhsisAreaHref(level: GeoLevel, code: string): string {
   return level === "national" ? "/health-services" : `/health-services/${level}/${code}`;
 }
+/** The source's program areas, in reading order. An area the dictionary gains later still shows, last. */
+export const FHSIS_PROGRAMS: readonly { key: string; label: string }[] = [
+  { key: "immunization", label: "Immunisation" },
+  { key: "maternal", label: "Maternal care" },
+  { key: "family_planning", label: "Family planning" },
+  { key: "child_health", label: "Child health" },
+  { key: "nutrition", label: "Nutrition" },
+  { key: "oral_health", label: "Oral health" },
+  { key: "ncd", label: "Chronic disease" },
+  { key: "tb", label: "Tuberculosis" },
+  { key: "infectious", label: "Other infectious diseases" },
+  { key: "envi", label: "Water and sanitation" },
+  { key: "vital_statistics", label: "Births and deaths" },
+  { key: "morbidity", label: "Diseases reported" },
+  { key: "demographics", label: "Population and facilities" },
+];
+export const FHSIS_PROGRAM_PARAM = "program";
+export type FhsisProgram = { key: string; label: string; total: number; reported: number };
+/** Program areas present in this dictionary, with how many of their indicators this area reports. */
+export function fhsisPrograms(
+  indicators: Pick<FhsisIndicator, "program_area" | "reported">[],
+): FhsisProgram[] {
+  const order = FHSIS_PROGRAMS.map((p) => p.key);
+  const keys = [...new Set(indicators.map((i) => i.program_area))].sort(
+    (a, b) =>
+      (order.includes(a) ? order.indexOf(a) : order.length) -
+        (order.includes(b) ? order.indexOf(b) : order.length) || a.localeCompare(b),
+  );
+  return keys.map((key) => {
+    const members = indicators.filter((i) => i.program_area === key);
+    return {
+      key,
+      label:
+        FHSIS_PROGRAMS.find((p) => p.key === key)?.label ??
+        key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " "),
+      total: members.length,
+      reported: members.filter((i) => i.reported).length,
+    };
+  });
+}
+/** The program the URL asks for when it is one of these; otherwise the first that this area reports. */
+export function resolveFhsisProgram(
+  requested: string | undefined,
+  programs: FhsisProgram[],
+): string | null {
+  if (requested && programs.some((p) => p.key === requested)) return requested;
+  return (programs.find((p) => p.reported > 0) ?? programs[0])?.key ?? null;
+}
+export function fhsisProgramHref(
+  level: GeoLevel,
+  code: string,
+  program: string,
+  options: { showAll?: boolean; hash?: string } = {},
+): string {
+  return (
+    `${fhsisAreaHref(level, code)}?${FHSIS_PROGRAM_PARAM}=${encodeURIComponent(program)}` +
+    (options.showAll ? "&indicators=all" : "") +
+    (options.hash ? `#${options.hash}` : "")
+  );
+}
+/** Diseases read best highest case rate first; every other program keeps its dictionary order. */
+export function orderFhsisProgramIndicators<T extends Pick<FhsisIndicator, "rate">>(
+  program: string,
+  indicators: T[],
+): T[] {
+  if (program !== "morbidity") return indicators;
+  return [...indicators].sort((a, b) =>
+    a.rate === null || b.rate === null
+      ? Number(a.rate === null) - Number(b.rate === null)
+      : b.rate - a.rate,
+  );
+}
 export function toFhsisIndicator(
   definition: IndicatorDefinition,
   row?: IndicatorRow,

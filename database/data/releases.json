@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.35.3",
+        "title": "Numbers on a scanned paper form: commas are read, and a letter read as a digit is shown",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A number written with commas on a scanned paper form, such as 1,234, is now read as 1234. Before, the scan filled in 1."
+            },
+            {
+                "kind": "improved",
+                "text": "When the scan reads a letter as a digit in a number (an O for a 0, or the edge of the box as a 1), the answer now says what the scan saw, so it is quick to check."
+            }
+        ]
+    },
+    {
         "version": "0.30.1",
         "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
         "items": [

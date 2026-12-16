@@ -192,10 +192,27 @@ describe("FHSIS interpretation", () => {
       geoLevel: "region" as const,
       geoName: `Area ${index}`,
       incomeClass: null,
-      fic: toFhsisIndicator(definition, rate === null ? undefined : { ...row, rate_pct: rate }),
+      indicator: toFhsisIndicator(
+        definition,
+        rate === null ? undefined : { ...row, rate_pct: rate },
+      ),
     }));
-    expect(sortFhsisChildren(children).map((c) => c.fic.rate)).toEqual([0, 50, 120, null]);
-    expect(children[0].fic.rate).toBeNull();
+    expect(sortFhsisChildren(children).map((c) => c.indicator.rate)).toEqual([0, 50, 120, null]);
+    expect(children[0].indicator.rate).toBeNull();
+  });
+  it("ranks case rates and counts highest first, still with missing values last", () => {
+    const perCapita = { ...definition, unit: "cases per 100,000 population" };
+    const children = [null, 12, 40].map((rate, index) => ({
+      geoCode: `${index}`,
+      geoLevel: "region" as const,
+      geoName: `Area ${index}`,
+      incomeClass: null,
+      indicator: toFhsisIndicator(
+        perCapita,
+        rate === null ? undefined : { ...row, rate_pct: rate },
+      ),
+    }));
+    expect(sortFhsisChildren(children).map((c) => c.indicator.rate)).toEqual([40, 12, null]);
   });
   it("permits only the three drill-down levels", () => {
     expect(["region", "province", "citymun"].every(isFhsisLevel)).toBe(true);
@@ -256,7 +273,7 @@ describe("FHSIS read boundary", () => {
     );
     const children = await getFhsisChildren("PH", "national");
     expect(children).toHaveLength(1);
-    expect(children?.[0].fic.reported).toBe(false);
+    expect(children?.[0].indicator.reported).toBe(false);
     expect(facts.eq).toHaveBeenCalledWith("indicator_key", "fic");
     expect(facts.eq).toHaveBeenCalledWith("breakdown", "total");
   });

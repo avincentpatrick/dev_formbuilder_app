@@ -23,7 +23,7 @@ export default async function HealthServicesArea({
   searchParams,
 }: {
   params: Promise<Params>;
-  searchParams: Promise<{ indicators?: string; program?: string }>;
+  searchParams: Promise<{ indicators?: string; program?: string; compare?: string }>;
 }) {
   const { geoLevel, geoCode } = await params;
   if (geoLevel === "barangay") {
@@ -62,6 +62,10 @@ export default async function HealthServicesArea({
         parent={ancestors.province ?? ancestors.region}
         showAll={query.indicators === "all"}
         program={query.program}
+        compare={query.compare}
+        ancestors={[ancestors.province, ancestors.region].filter(
+          (g): g is NonNullable<typeof g> => !!g,
+        )}
       />
     </div>
   );

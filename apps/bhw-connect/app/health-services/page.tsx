@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: { absolute: "Health services · FHSIS
 export default async function HealthServices({
   searchParams,
 }: {
-  searchParams: Promise<{ program?: string }>;
+  searchParams: Promise<{ program?: string; compare?: string }>;
 }) {
-  const { program } = await searchParams;
+  const { program, compare } = await searchParams;
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-semibold tracking-tight">
@@ -27,6 +27,7 @@ export default async function HealthServices({
           incomeClass: null,
         }}
         program={program}
+        compare={compare}
       />
     </div>
   );

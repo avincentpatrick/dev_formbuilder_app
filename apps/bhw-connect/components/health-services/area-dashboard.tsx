@@ -1,4 +1,15 @@
 import { StatValue } from "@/components/home/stat-value";
+import { FigureView } from "@/components/charts/figure-view";
+import { BenchmarkBars } from "@/components/place/benchmark";
+import {
+  fhsisBreakdownBars,
+  fhsisChildBars,
+  fhsisFigureFormat,
+  fhsisProgramCharts,
+  fhsisUnitLabel,
+  isPercentUnit,
+} from "@/lib/charts/fhsis";
+import { NATIONAL_GEO_CODE } from "@/lib/filters/schema";
 import { formatPct, percentageFormatter } from "@/lib/format";
 import Link from "next/link";
 import { getBhwCounts } from "@/lib/db/indicators";
@@ -14,6 +25,7 @@ import {
   fhsisPeriodLabel,
   workforceRatio,
   getFhsisBreakdowns,
+  getFhsisDefinitions,
   fhsisBreakdownLabel,
   fhsisLimitedGeography,
   fhsisPrograms,
@@ -53,19 +65,41 @@ export async function AreaDashboard({
   parent,
   showAll = false,
   program,
+  compare,
+  ancestors = [],
 }: {
   geo: GeoOption;
   parent?: GeoOption | null;
   showAll?: boolean;
   /** The `?program=` the URL asks for; an unknown one falls back to the first reported program. */
   program?: string;
+  /** The `?compare=` indicator for the child-area chart; an unknown one falls back to FIC. */
+  compare?: string;
+  /** Larger areas this one sits in, nearest first; the Philippines is added here. */
+  ancestors?: GeoOption[];
 }) {
-  const [area, children, reconciliation, bhw, breakdowns] = await Promise.all([
+  const definitions = await getFhsisDefinitions();
+  const compareKey =
+    compare && definitions?.some((d) => d.indicator_key === compare) ? compare : "fic";
+  const benchmarkGeos: GeoOption[] =
+    geo.geoLevel === "national"
+      ? []
+      : [
+          ...ancestors.filter((g) => g.geoCode !== geo.geoCode),
+          {
+            geoCode: NATIONAL_GEO_CODE,
+            geoLevel: "national",
+            geoName: "Philippines",
+            incomeClass: null,
+          },
+        ];
+  const [area, children, reconciliation, bhw, breakdowns, benchmarkAreas] = await Promise.all([
     getFhsisArea(geo.geoCode, geo.geoLevel),
-    getFhsisChildren(geo.geoCode, geo.geoLevel),
+    getFhsisChildren(geo.geoCode, geo.geoLevel, compareKey),
     getFhsisReconciliation(geo.geoCode),
     getBhwCounts(geo.geoCode, geo.geoLevel).catch(() => null),
     getFhsisBreakdowns(geo.geoCode, geo.geoLevel),
+    Promise.all(benchmarkGeos.map((g) => getFhsisArea(g.geoCode, g.geoLevel))),
   ]);
   if (!area)
     return (
@@ -108,6 +142,35 @@ export async function AreaDashboard({
     "vital_infant_deaths",
   ]).filter((i) => i.reported);
   const labels = new Map(area.indicators.map((i) => [i.indicator_key, i.label]));
+  // This area against the larger areas it sits in, for the same indicator and unit only.
+  const benchmarkRows = (i: FhsisIndicator) => [
+    { label: geo.geoName.split(" (")[0], value: i.rate, isPrimary: true },
+    ...benchmarkGeos.map((g, index) => ({
+      // "REGION I (ILOCOS REGION)" reads as "REGION I" in the narrow label column.
+      label: g.geoName.split(" (")[0],
+      value:
+        benchmarkAreas[index]?.indicators.find((b) => b.indicator_key === i.indicator_key)?.rate ??
+        null,
+    })),
+  ];
+  const compareParam = compareKey === compare ? compareKey : undefined;
+  const compared = area.indicators.find((i) => i.indicator_key === compareKey);
+  const compareOptions = area.indicators.filter(
+    (i) => i.reported && (i.indicator_key === "fic" || i.program_area === selected),
+  );
+  const childBars = children ? fhsisChildBars(children) : null;
+  const childFormat = fhsisFigureFormat(compared?.unit ?? "percent");
+  const childValueLabel = compared
+    ? compared.unit === "count"
+      ? "Count"
+      : isPercentUnit(compared.unit)
+        ? "Coverage (%)"
+        : fhsisUnitLabel(compared.unit)
+    : "";
+  const programCharts =
+    selected === "morbidity" || selected === "demographics"
+      ? fhsisProgramCharts(programVisible).slice(0, 1)
+      : fhsisProgramCharts(programVisible);
   const childHeading =
     geo.geoLevel === "national"
       ? "Regions"
@@ -129,7 +192,8 @@ export async function AreaDashboard({
             const measures = findIndicators(keys);
             if (!measures.length) return null;
             const percent =
-              keys.length === 1
+              // With comparison bars beneath, the headline uses their precision so the two agree.
+              keys.length === 1 && benchmarkGeos.length === 0
                 ? (rate: number) => formatPct(rate, "single")
                 : percentageFormatter(measures.flatMap((i) => (i.rate === null ? [] : [i.rate])));
             return (
@@ -144,11 +208,20 @@ export async function AreaDashboard({
                       <p className="text-sm text-muted">
                         {geo.geoName} · {fhsisPeriodLabel(i.indicator_key)}
                       </p>
-                      <StatValue value={fhsisRateLabel(i, percent)} />
+                      {i.reported && i.rate !== null ? (
+                        <StatValue value={fhsisRateLabel(i, percent)} />
+                      ) : (
+                        <p className="mt-2 text-lg font-medium text-muted">
+                          {fhsisRateLabel(i, percent)}
+                        </p>
+                      )}
                       <p className="text-sm">
                         Numerator: {count(i.numerator)} · Denominator: {count(i.denominator)}
                       </p>
                       <p className="text-xs text-muted">{i.denominator_def}</p>
+                      {isPercentUnit(i.unit) && (
+                        <BenchmarkBars rows={benchmarkRows(i)} format="percent" />
+                      )}
                     </div>
                   );
                 })}
@@ -213,10 +286,63 @@ export async function AreaDashboard({
           <h2 id="areas-heading" className="text-xl font-semibold">
             {childHeading}
           </h2>
+          <form
+            method="get"
+            action="#areas-heading"
+            className="my-3 flex flex-wrap items-end gap-2"
+          >
+            <input type="hidden" name="program" value={selected} />
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium">Compare areas on</span>
+              <select
+                name="compare"
+                defaultValue={compareKey}
+                className="max-w-full rounded-md border border-border bg-background px-2 py-1.5 sm:max-w-xl"
+              >
+                {compareOptions.every((i) => i.indicator_key !== compareKey) && compared && (
+                  <option value={compared.indicator_key}>{compared.label}</option>
+                )}
+                {compareOptions.map((i) => (
+                  <option key={i.indicator_key} value={i.indicator_key}>
+                    {i.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              type="submit"
+              className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:border-accent hover:text-accent"
+            >
+              Compare
+            </button>
+          </form>
           <p className="my-2 text-sm text-muted">
-            Fully immunised children (FIC), lowest reported coverage first. Missing rates appear
-            last. {FHSIS_RELEASE_LABEL}.
+            {compared?.label ?? "Fully immunised children (FIC)"} · {fhsisPeriodLabel(compareKey)} ·{" "}
+            {compared && isPercentUnit(compared.unit)
+              ? "lowest reported coverage first"
+              : "highest first"}
+            . Missing values appear last. {FHSIS_RELEASE_LABEL}.
           </p>
+          {childBars && childBars.data.length >= 2 && (
+            <div className="my-4">
+              <FigureView
+                data={childBars.data}
+                preserveOrder
+                title={`${compared?.label ?? ""} by area`}
+                caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL} · ${fhsisPeriodLabel(compareKey)}`}
+                xLabel={childValueLabel}
+                yLabel={childHeading}
+                valueFormat={childFormat.valueFormat}
+                valueSuffix={childFormat.valueSuffix}
+                tableKind={childFormat.tableKind}
+              />
+              {childBars.missing.length > 0 && (
+                <p className="mt-2 text-sm text-muted">
+                  No value reported: {childBars.missing.join(", ")}.
+                </p>
+              )}
+            </div>
+          )}
           {children === null ? (
             <p>Area comparison is temporarily unavailable.</p>
           ) : children.length === 0 ? (
@@ -225,13 +351,12 @@ export async function AreaDashboard({
             <div
               className="overflow-x-auto"
               role="region"
-              aria-label="FIC area comparison"
+              aria-label="Area comparison"
               tabIndex={0}
             >
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">
-                  FIC coverage by area, with the source numerator and eligible population
-                  denominator
+                  {compared?.label} by area, with the source numerator and denominator
                 </caption>
                 <thead>
                   <tr className="border-b border-border">
@@ -239,13 +364,13 @@ export async function AreaDashboard({
                       Area
                     </th>
                     <th scope="col" className="p-3">
-                      FIC coverage
+                      Rate
                     </th>
                     <th scope="col" className="p-3">
-                      Immunised
+                      Numerator
                     </th>
                     <th scope="col" className="p-3">
-                      Eligible population
+                      Denominator
                     </th>
                   </tr>
                 </thead>
@@ -255,8 +380,10 @@ export async function AreaDashboard({
                       <th scope="row" className="p-3 font-medium">
                         <Link
                           href={
-                            program === selected
-                              ? fhsisProgramHref(child.geoLevel, child.geoCode, selected)
+                            program === selected || compareParam
+                              ? fhsisProgramHref(child.geoLevel, child.geoCode, selected, {
+                                  compare: compareParam,
+                                })
                               : fhsisAreaHref(child.geoLevel, child.geoCode)
                           }
                           className="underline hover:text-accent"
@@ -264,9 +391,9 @@ export async function AreaDashboard({
                           {child.geoName}
                         </Link>
                       </th>
-                      <td className="p-3">{fhsisRateLabel(child.fic)}</td>
-                      <td className="p-3">{count(child.fic.numerator)}</td>
-                      <td className="p-3">{count(child.fic.denominator)}</td>
+                      <td className="p-3">{fhsisRateLabel(child.indicator)}</td>
+                      <td className="p-3">{count(child.indicator.numerator)}</td>
+                      <td className="p-3">{count(child.indicator.denominator)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -289,6 +416,7 @@ export async function AreaDashboard({
                 key={p.key}
                 href={fhsisProgramHref(geo.geoLevel, geo.geoCode, p.key, {
                   showAll,
+                  compare: compareParam,
                   hash: "indicators-heading",
                 })}
                 aria-current={active ? "page" : undefined}
@@ -349,6 +477,28 @@ export async function AreaDashboard({
             )}
           </div>
         )}
+        {programCharts.map((chart) => {
+          const format = fhsisFigureFormat(chart.unit);
+          return (
+            <div key={chart.unit} className="my-4">
+              <h4 className="mb-2 text-sm font-medium">
+                {selectedLabel}: {chart.title.toLowerCase()}
+                {chart.available > chart.data.length &&
+                  ` (highest ${chart.data.length} of ${chart.available})`}
+              </h4>
+              <FigureView
+                data={chart.data}
+                title={`${selectedLabel}: ${chart.title.toLowerCase()} · ${geo.geoName}`}
+                caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL}. Periods differ by indicator; see the table.`}
+                xLabel={chart.title}
+                yLabel="Indicator"
+                valueFormat={format.valueFormat}
+                valueSuffix={format.valueSuffix}
+                tableKind={format.tableKind}
+              />
+            </div>
+          );
+        })}
         <div className="overflow-x-auto" role="region" aria-label="Service indicators" tabIndex={0}>
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">
@@ -550,6 +700,31 @@ export async function AreaDashboard({
                     nonzero counts. Source counts are retained.
                   </p>
                 )}
+                {(() => {
+                  const bars = fhsisBreakdownBars(
+                    i.unit,
+                    breakdowns
+                      .filter((b) => b.indicator_key === i.indicator_key)
+                      .map((b) => ({ ...b, label: fhsisBreakdownLabel(b.breakdown) })),
+                  );
+                  if (!bars) return null;
+                  const format = fhsisFigureFormat(bars.unit);
+                  return (
+                    <div className="mb-3">
+                      <FigureView
+                        data={bars.data}
+                        preserveOrder
+                        title={`${i.label}: age and sex · ${geo.geoName}`}
+                        caption={`${fhsisPeriodLabel(i.indicator_key)} · ${FHSIS_RELEASE_LABEL}. Groups overlap; do not add them.`}
+                        xLabel={bars.unit === "count" ? "Count" : fhsisUnitLabel(bars.unit)}
+                        yLabel="Group"
+                        valueFormat={format.valueFormat}
+                        valueSuffix={format.valueSuffix}
+                        tableKind={bars.unit === "count" ? "amount" : format.tableKind}
+                      />
+                    </div>
+                  );
+                })()}
                 <div
                   className="overflow-x-auto"
                   role="region"
@@ -608,55 +783,73 @@ export async function AreaDashboard({
         {area.workforce.length === 0 ? (
           <p>Workforce not reported in 2025 for this area.</p>
         ) : (
-          <div
-            className="overflow-x-auto"
-            role="region"
-            aria-label="Workforce comparison"
-            tabIndex={0}
-          >
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <caption className="sr-only">Health workforce in {geo.geoName}</caption>
-              <thead>
-                <tr className="border-b border-border">
-                  <th scope="col" className="p-3">
-                    Cadre
-                  </th>
-                  <th scope="col" className="p-3">
-                    LGU hired
-                  </th>
-                  <th scope="col" className="p-3">
-                    DOH hired
-                  </th>
-                  <th scope="col" className="p-3">
-                    Total
-                  </th>
-                  <th scope="col" className="p-3">
-                    Profiled BHWs per staff member
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {area.workforce.map((row) => {
-                  const ratio = workforceRatio(bhw?.nTotal ?? null, row.total);
-                  return (
-                    <tr key={row.cadre} className="border-b border-border">
-                      <th scope="row" className="p-3 font-medium">
-                        {CADRES[row.cadre] ?? row.cadre}
-                      </th>
-                      <td className="p-3">{count(row.lgu_hired)}</td>
-                      <td className="p-3">{count(row.doh_hired)}</td>
-                      <td className="p-3">{count(row.total)}</td>
-                      <td className="p-3">
-                        {ratio === null
-                          ? "Not available"
-                          : ratio.toLocaleString("en-PH", { maximumFractionDigits: 1 })}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            {area.workforce.filter((row) => row.total !== null && row.total > 0).length >= 2 && (
+              <div className="mb-4">
+                <FigureView
+                  data={area.workforce.flatMap((row) =>
+                    row.total === null || row.total <= 0
+                      ? []
+                      : [{ label: CADRES[row.cadre] ?? row.cadre, value: row.total }],
+                  )}
+                  title={`Health workforce · ${geo.geoName}`}
+                  caption={`LGU- and DOH-hired staff · ${FHSIS_RELEASE_LABEL}`}
+                  xLabel="Staff"
+                  yLabel="Cadre"
+                  valueFormat="count"
+                />
+              </div>
+            )}
+            <div
+              className="overflow-x-auto"
+              role="region"
+              aria-label="Workforce comparison"
+              tabIndex={0}
+            >
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <caption className="sr-only">Health workforce in {geo.geoName}</caption>
+                <thead>
+                  <tr className="border-b border-border">
+                    <th scope="col" className="p-3">
+                      Cadre
+                    </th>
+                    <th scope="col" className="p-3">
+                      LGU hired
+                    </th>
+                    <th scope="col" className="p-3">
+                      DOH hired
+                    </th>
+                    <th scope="col" className="p-3">
+                      Total
+                    </th>
+                    <th scope="col" className="p-3">
+                      Profiled BHWs per staff member
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {area.workforce.map((row) => {
+                    const ratio = workforceRatio(bhw?.nTotal ?? null, row.total);
+                    return (
+                      <tr key={row.cadre} className="border-b border-border">
+                        <th scope="row" className="p-3 font-medium">
+                          {CADRES[row.cadre] ?? row.cadre}
+                        </th>
+                        <td className="p-3">{count(row.lgu_hired)}</td>
+                        <td className="p-3">{count(row.doh_hired)}</td>
+                        <td className="p-3">{count(row.total)}</td>
+                        <td className="p-3">
+                          {ratio === null
+                            ? "Not available"
+                            : ratio.toLocaleString("en-PH", { maximumFractionDigits: 1 })}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <p className="mt-3 text-sm text-muted">
           Ratios are unavailable when the census count is unavailable or suppressed, or the staff

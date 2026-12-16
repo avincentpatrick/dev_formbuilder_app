@@ -36,8 +36,12 @@ test("health services is discoverable and drills down without borrowing census c
   await expect(page).toHaveURL(/\/health-services\/region\/01\?program=ncd$/);
   await expect(programs.locator('[aria-current="page"]')).toContainText("Chronic disease");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("REGION I");
+  // The area comparison takes any indicator and keeps the chosen program.
+  await expect(page.getByLabel("Compare areas on")).toHaveValue("fic");
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(page).toHaveURL(/\/region\/01\?program=ncd&compare=fic#areas-heading$/);
   await page.locator("table").getByRole("link", { name: "ILOCOS NORTE", exact: true }).click();
-  await expect(page).toHaveURL(/\/health-services\/province\/01028\?program=ncd$/);
+  await expect(page).toHaveURL(/\/health-services\/province\/01028\?program=ncd&compare=fic$/);
   const firstTown = page.locator('table a[href*="/health-services/citymun/"]').first();
   await firstTown.click();
   await expect(page).toHaveURL(/\/health-services\/citymun\//);

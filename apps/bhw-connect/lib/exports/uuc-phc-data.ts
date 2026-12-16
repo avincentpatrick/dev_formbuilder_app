@@ -458,7 +458,7 @@ export async function renderUucPhcXlsx(
   meta: UucPhcExportMeta,
 ): Promise<ArrayBuffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "BHW Connect";
+  workbook.creator = "iconnect";
   workbook.created = new Date(meta.retrievedAt);
 
   const sheet = workbook.addWorksheet("Listed barangays");

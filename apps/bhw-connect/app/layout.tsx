@@ -43,8 +43,8 @@ export const metadata: Metadata = {
   // base path of its own (measured: an origin alone gave og:image without /bhw-connect).
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "BHW Connect",
-    template: "%s · BHW Connect",
+    default: "iconnect",
+    template: "%s · iconnect",
   },
   description:
     "A public, open-access dashboard for the Philippine Barangay Health Worker (BHW) dataset.",

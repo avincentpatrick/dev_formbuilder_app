@@ -10,11 +10,12 @@ import { SiteBreadcrumbBar } from "./site-breadcrumbs";
 import { SettingsMenu } from "@/components/settings/settings-menu";
 
 /**
- * Admin and Ask the Data serve the whole iconnect site, not only the BHW census, so they carry
+ * Admin, Ask the Data and the dataset maps serve the whole iconnect site, not only the BHW census, so they carry
  * iconnect's name and leave out the census section's own navigation.
  */
 export function isSiteWidePath(pathname: string): boolean {
   return (
+    pathname === "/map" ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/ask-the-data" ||

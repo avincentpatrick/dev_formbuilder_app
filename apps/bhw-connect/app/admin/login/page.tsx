@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminAuthResult } from "@/lib/db/require-admin";
-import { meridianUrl } from "@/lib/meridian-url";
+import { meridianPublicUrl } from "@/lib/meridian-url";
 
 /**
  * The admin sign-in for the whole iconnect site, not only the BHW census, so it carries iconnect's name.
- * The app has no password of its own: its admins sign in with their Meridian account (Meridian's
- * decision D178), on the site this app shares an address with. Meridian's sign-in takes no return
+ * The app has no password of its own: its admins sign in with their Meridian (iConnect Collection)
+ * account (Meridian's decision D178), on Meridian's own host. Meridian's sign-in takes no return
  * address — one would be an open redirect — so this page says how to come back instead: the
  * "iConnect Analytics" item in Meridian's account menu (that is its label there).
  *
@@ -21,7 +21,7 @@ export default async function AdminLoginPage() {
   const result = await getAdminAuthResult();
   if (result.status !== "signed_out") redirect("/admin");
 
-  const signIn = meridianUrl("/login");
+  const signIn = meridianPublicUrl("/login");
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-16">
@@ -31,7 +31,7 @@ export default async function AdminLoginPage() {
       </div>
 
       <p className="text-sm">
-        Sign in with your account on this site, then come back with{" "}
+        Sign in with your iConnect Collection account, then come back with{" "}
         <strong>iConnect Analytics</strong> in the menu under your name, at the top right.
       </p>
 

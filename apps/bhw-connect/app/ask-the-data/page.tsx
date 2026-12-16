@@ -4,14 +4,17 @@ import { policyCall } from "@/lib/policy-analysis/evidence";
 import { policySourcesSchema, type PolicyRecord } from "@/lib/policy-analysis/schema";
 import { listRegisteredDatasets } from "@/lib/db/dataset-registry";
 import { z } from "zod";
+import type { Metadata } from "next";
 import { ProjectWorkspace } from "@/components/analysis/project-workspace";
 import { getAnalysisAuthResult } from "@/lib/db/require-analysis";
 import { getGeoByCode } from "@/lib/db/geo";
 import { isDatasetScopeId } from "@/lib/ai/scope-id";
-import { meridianUrl } from "@/lib/meridian-url";
+import { meridianPublicUrl } from "@/lib/meridian-url";
 import { approveOwnAnalysisAccess } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: { absolute: "Ask the Data · iconnect" } };
 
 export default async function AskTheDataPage({
   searchParams,
@@ -20,7 +23,7 @@ export default async function AskTheDataPage({
 }) {
   const auth = await getAnalysisAuthResult();
   if (auth.status !== "approved") {
-    const signIn = meridianUrl("/login");
+    const signIn = meridianPublicUrl("/login");
     // Admin status is no analysis approval by itself, but an administrator may give it to themselves
     // here rather than be told to ask an administrator (see ./actions.ts).
     const selfApprovingAdmin = auth.status === "unapproved" ? await getStrictAdminUser() : null;
@@ -31,8 +34,8 @@ export default async function AskTheDataPage({
         {auth.status === "signed_out" ? (
           <>
             <p>
-              Sign in with your Meridian account, then return to this page. Ask the Data is
-              available only to approved dashboard users.
+              Sign in with your iConnect Collection account, then return to this page. Ask the Data
+              is available only to approved dashboard users.
             </p>
             {signIn && (
               <a href={signIn} className="underline">

@@ -8,18 +8,14 @@ import { useState } from "react";
 import { aboutNavLinks, primaryNavLinks } from "./nav-links";
 import { SiteBreadcrumbBar } from "./site-breadcrumbs";
 import { SettingsMenu } from "@/components/settings/settings-menu";
-import { meridianUrl } from "@/lib/meridian-url";
-
-// Meridian's home, on the address this app shares with it on the testing box (Meridian's decision D179:
-// its account menu and footer link here, and this header links back). Null off the box, where no Meridian runs.
-const MERIDIAN_HOME = meridianUrl("/");
 
 /**
- * Admin and Ask the Data serve the whole iconnect site, not only the BHW census, so they carry
+ * Admin, Ask the Data and the dataset maps serve the whole iconnect site, not only the BHW census, so they carry
  * iconnect's name and leave out the census section's own navigation.
  */
 export function isSiteWidePath(pathname: string): boolean {
   return (
+    pathname === "/map" ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/ask-the-data" ||
@@ -49,7 +45,12 @@ function NavLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-export function Header() {
+/**
+ * `meridianHome` is Meridian's home (iConnect Collection, Meridian's decision D179: its account menu links
+ * here, and this header links back), worked out on the server by the root layout because Meridian's own host
+ * is a server setting (`lib/meridian-url.ts`). Null off the box, where no Meridian runs.
+ */
+export function Header({ meridianHome = null }: { meridianHome?: string | null } = {}) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
@@ -120,12 +121,12 @@ export function Header() {
           >
             ← iconnect
           </Link>
-          {MERIDIAN_HOME && (
+          {meridianHome && (
             <a
-              href={MERIDIAN_HOME}
+              href={meridianHome}
               className="rounded-md px-3 py-2 text-sm font-medium text-muted hover:bg-surface hover:text-foreground"
             >
-              Meridian
+              iConnect Collection
             </a>
           )}
           <SettingsMenu />
@@ -182,13 +183,13 @@ export function Header() {
                 ← iconnect
               </Link>
             </li>
-            {MERIDIAN_HOME && (
+            {meridianHome && (
               <li>
                 <a
-                  href={MERIDIAN_HOME}
+                  href={meridianHome}
                   className="block rounded-md px-3 py-2.5 text-sm font-medium text-muted hover:bg-surface hover:text-foreground"
                 >
-                  Meridian
+                  iConnect Collection
                 </a>
               </li>
             )}

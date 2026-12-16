@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminAuthResult } from "@/lib/db/require-admin";
 import { AdminNav } from "@/components/admin/admin-nav";
@@ -17,6 +18,11 @@ import { SignOutButton } from "@/components/admin/sign-out-button";
  * actually running `next build` locally, not by lint/typecheck/tests.
  */
 export const dynamic = "force-dynamic";
+
+// The admin area serves the whole iconnect site, so not the root layout's "%s · BHW Connect".
+export const metadata: Metadata = {
+  title: { default: "Admin · iconnect", template: "%s · iconnect admin" },
+};
 
 export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
   const authResult = await getAdminAuthResult();

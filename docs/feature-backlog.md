@@ -16545,7 +16545,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - **`nit` · Every asset build prints *"inlineDynamicImports option is deprecated, please use codeSplitting: false instead"*, from `vite-plugin-pwa`'s service-worker build, since rolldown 1.1.8.**
   Found by `M288` (2026-12-17), in its container build. Main's Frontend job on vite 8.1.3 / rolldown 1.1.4 (run 49852063888) prints no such line, so it arrives with `M288`'s rolldown 1.1.4 → 1.1.8.
   - The option is not ours. `vite.config.ts` does not name it. `vite-plugin-pwa` 1.3.0 sets `inlineDynamicImports: true` in its `injectManifest` build (`dist/vite-build-*.js`), and 2.0.0, the latest on 2026-12-17, still does.
-  - Today it is only a warning: the build exits 0 and writes `public/build/sw.js`. A rolldown release that removes the option would break the service-worker build, and with it every deploy's asset step.
+  - Today it is only a warning: the build exits 0 and writes the service worker. A rolldown release that removes the option would break the service-worker build, and with it every deploy's asset step.
   - The remedy is a `vite-plugin-pwa` release that uses `codeSplitting: false`. Until then there is nothing to change on our side; check the plugin's changelog at the next dependency update.
 
   **Live** — every build prints it today. Filed by `M288`. **Tier: after-launch.**

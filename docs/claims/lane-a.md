@@ -16,58 +16,42 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M288`, `vite` 8.1.3 → 8.1.7 and the design system's 6.4.4 / 6.4.3 → 6.4.6, clearing GHSA-p4f5-76q4-ffq7, the critical dev-server advisory that fails every Meridian CI run at the npm audit from 2026-12-16 (m288-vite-advisory)
+## Status: ACTIVE CLAIM — `M289`, the root lock carries `@emnapi/core` and `@emnapi/runtime` 1.11.3 again, so the box's `npm ci` accepts it and main deploys (m289-npm-ci-emnapi)
 
-Taken 2026-12-17. Branch `m288-vite-advisory`, cut from origin/main after this claim, PR into main.
-Merge: **alone, as soon as it is green, by `D245` A** (asked and answered in chat on 2026-12-17: *"Build now, merge alone"*), with the census before and after, as #687. `D245` is recorded on the branch.
-Session start: preflight OK; the feedback pull found 0 New, nothing reopened and no new comments; no decision was open. jongsky25's message (offering to prepare the seven-package Composer update) was already done by `M287`, and he was told so on #690 (comment 7798117165) with the user's OK.
-Row: filed and closed in this PR, in the shape of `M280`'s and `M287`'s audit rows: *a critical vite advisory fails every Meridian CI run at the npm audit*. **Tier: early-testing**, as theirs: a red audit skips every deploy, jongsky25's BHW merges included. It also closes `R-48d60b35` (`M201`'s vite 6.4.4 row), whose remedy this supersedes, and files one row: the design system's own lock carries advisories that no gate audits.
+Taken 2026-12-17 (UTC). Branch `m289-npm-ci-emnapi`, cut from origin/main after this claim, PR into main.
+Merge: **alone, as soon as it is green, by `D246` A** (asked and answered in chat on 2026-12-17: *"Build now, merge alone"*). `D246` is recorded on the branch. The census before (2026-12-17 08:46:27 UTC) stands, because `M288`'s failed deploy touched nothing; the user takes the census after once this is live.
+Session state: the feedback pull found nothing new; no decision was open. This claim push also releases `M288`, whose merged title (#691) `state.php` already counts.
+Row: filed and closed in this PR: *the root lock lacks `@emnapi/core` and `@emnapi/runtime`, so the box's `npm ci` refuses it and every deploy fails*. **Tier: early-testing**, as the audit rows: nothing deploys until it lands. Also files one row: no CI job runs `npm ci`, the box's install command.
 
 ### Evidence verified
-- Main's run 49941831604 on `04047b68` (`M287`'s close-out push, 00:29 UTC on 2026-12-17). Seven jobs were green with real step counts. *Static analysis, style & security* (33 steps) failed one step, *npm audit (SCA — high/critical in PRODUCTION deps blocks merge)*: `vite — critical — 4.0.0 - 6.4.5`, one node, `packages/design-system/node_modules/vite` (6.4.4). Composer audit in the same job found no advisories. Deploy 49947601421 was skipped, so `76d97555` stays live.
-- The advisory is GHSA-p4f5-76q4-ffq7, published 2026-12-16 at 17:26 UTC, after #687's trunk run 49852063888 (16:54 UTC) had passed the same step. It is remote code execution through the dev server when that server is exposed to the network (`--host` or `server.host`). Fixed in 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7.
-- Reproduced on the host at `04047b68`: `npm audit --json --omit=dev` then `scripts/npm-audit-judge.php` reads BLOCKED, with the same single line.
+- Deploy 50034568502 on `55c19556`, after trunk CI 50028906733 8/8:
+  - the stage's `composer install` passed;
+  - then `npm ci` exited `EUSAGE`, with *"Missing: @emnapi/core@1.11.3 from lock file"* and *"Missing: @emnapi/runtime@1.11.3 from lock file"*;
+  - and *"Deploy step failed: 'npm ci' exited with code 1"*.
+- The live tree is still `76d97555`. `collection.iconnect.com.de/up` and `analytics.iconnect.com.de/health-services` answer 200, checked again after six hours.
+- Reproduced in the node container (`node:24-alpine`, npm 11.16.0) on main's lock: `npm ci --dry-run` prints the same two lines.
 
 ### Premise verified
-- **The row understates itself: there are three copies, and the gate sees one.**
-  - (1) The root lock's `packages/design-system/node_modules/vite` 6.4.4, the one the gate reports.
-  - (2) The root lock's `node_modules/vite` 8.1.3. It is in the 8.0.0–8.1.6 range, but `--omit=dev` drops it.
-  - (3) `packages/design-system/package-lock.json`'s `node_modules/vite` 6.4.3. No gate audits that lock, and CI's design-system jobs install from it (`npm --prefix packages/design-system install`).
-  - A fourth, `apps/bhw-connect`'s vite 7.3.6, is in range too. It is jongsky25's (`D210`) and not ours to touch.
-- **Where a dev server runs.** The testing box serves built assets and never runs a dev server, so production is not exposed. This PC is: `docker-compose.yml`'s node service runs `npm run dev -- --host 0.0.0.0` with 5173 published, Storybook publishes 6006, and the repository (`.env` included) is bind-mounted. That is the advisory's exact condition, which is why the root copy moves too although the gate omits it.
-- No open PR changes `package.json`, `package-lock.json` or either design-system file (checked across all 51 open PRs' heads), so the held queue takes the trunk with no new conflict.
-- `M201`'s row `R-48d60b35` predicted this: *"An upstream rerating to high would turn every CI run red."*
+- **`M288`'s splice took a quirk of this host's npm as a real change.** `@rolldown/binding-wasm32-wasi` 1.1.8 depends on `@emnapi/core` and `@emnapi/runtime` 1.11.3 (optional, wasm32 only). This PC's npm 11.6.1 leaves them out of the lock. npm 11.16, the one Node 24 ships and the box runs (`docs/deployment-infrastructure.md`: *"Node 24"*), requires them for `npm ci`.
+- **Why green CI missed it.** Every CI job installs with `npm install`, which repairs an out-of-sync lock silently. No gate runs `npm ci`, the box's command. Filed as its own row; not widened into this.
+- `packages/design-system/package-lock.json` passes `npm ci --dry-run` under npm 11.16 (745 packages): untouched.
+- No open PR touches `package-lock.json` (checked for `M288` across all open PRs' heads, and nothing has merged since).
 
 ### Remedy verdict
-**Works. Measured before the claim on scratch copies of main's files, outside the repository.**
-- **Root lock.** vite pinned to `~8.1.7`, then `^8.0.0` restored, so `package.json` is unchanged. That moves:
-  - `vite` 8.1.3 → 8.1.7, which needs `rolldown ~1.1.7`;
-  - rolldown 1.1.4 → 1.1.8 and its 13 platform bindings;
-  - `@oxc-project/types` 0.138.0 → 0.139.0;
-  - the wasm binding's helpers: two `@emnapi` packages removed, three moved, one nested copy added;
-  - the design-system node 6.4.4 → 6.4.6, which has the same dependencies as 6.4.4.
-- **Design system's own lock.** vite 6.4.3 → 6.4.6, one block.
-- **The host's npm 11.6.1 also rewrote the `peer` flag on about 50 untouched blocks**, as `M201` met. Those stay as main has them: only the changed blocks are spliced into main's lock, 24 in the root and 1 in the design system's.
-- **Both spliced locks are consistent:** `npm install --package-lock-only` reads each as up to date, with no block changing.
-- **Root audit:** `npm audit --omit=dev` and the judge read JUDGED CLEAN, 0 at every level.
-- **The design system's lock still reports 48 other advisories,** 3 of them critical (`storybook` / `@storybook/core` 8.6.18, `cross-spawn`). Clearing them is a Storybook major upgrade, filed as its own row rather than widened into this.
+**Works, measured before the claim** in the node container on a copy of main's files.
+- npm 11.16's `npm install --package-lock-only` adds exactly 26 lines: the two blocks at 1.11.3 (`dev`, `optional`, `peer`), and the `peer` flag on `@emnapi/wasi-threads`. Nothing else changes.
+- Then `npm ci --dry-run` adds 1,058 packages with no error.
+- The lock is taken verbatim from npm 11.16's output, not spliced. **This PC's npm 11.6.1 must not touch it again.**
 
-Files: `package-lock.json`, `packages/design-system/package-lock.json`, `docs/feature-backlog.md` (the new row filed and closed, `R-48d60b35` closed, the design-system-lock row filed), `docs/claims/decisions.md` (`D245`), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out).
+Files: `package-lock.json`, `docs/feature-backlog.md` (this row filed and closed, the `npm ci` gate row filed), `docs/claims/decisions.md` (`D246`), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out, for `M288` and this).
 Shared artefacts taken: `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
 Paired files taken: none.
 Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
-Prediction: only the 25 spliced blocks move; both `package.json` files are unchanged; the npm audit judge reads clean; Vitest and the frontend build pass in the container; every CI job is green. Most likely wrong: rolldown 1.1.4 → 1.1.8 changes the production bundle (chunk names, CSS order or a warning the build treats as an error), so the Frontend build or an E2E spec moves. Second: Storybook's axe job under vite 6.4.6.
-
-### Widened (2026-12-17, about 09:30 UTC): `guzzlehttp/guzzle` 7.17.5 → 7.19.1, in the same PR, still merged alone
-- **Evidence.** #691's second run 50011558976 on `5948d31f`: seven jobs green and Boundary 50011554193 green; *Static analysis* failed at *Composer audit (SCA)*. One advisory: `guzzlehttp/guzzle`, high, `PKSA-m2sm-vwsc-j9wy` (GHSA-jxpx-53gf-mvvw), *a proxy request header used as the HTTP proxy on CLI application servers*, affected `>=7.0.0,<7.19.1`, reported 2026-12-17 at 00:48 UTC. That is 18 minutes after main's run 49941831604 passed the Composer audit. Main locks 7.17.5, so main fails it too.
-- **Premise.** A production package: `laravel/framework`, `laravel/socialite` and `league/oauth1-client` require it. It is Laravel's HTTP client, so the connectors, webhooks and the OCR calls go through it. Whatever the box's own exposure, a red audit skips every deploy, so merged without this, #691 leaves main red (`D244`'s widening, again).
-- **Remedy, measured** on a scratch copy of main's `composer.json` and lock, in the app container (Composer 2.11.1):
-  - `composer update 'guzzlehttp/guzzle:~7.19.1'` alone is refused: 7.19.1 requires `guzzlehttp/psr7 ^2.13.8`.
-  - Naming `guzzlehttp/psr7` too moves two packages and nothing else: guzzle 7.17.5 → 7.19.1 and psr7 2.13.7 → 2.13.8. `-w` would also have moved `symfony/deprecation-contracts` and four polyfills, which it does not need.
-  - The container's Composer also rewrote `published-time` on five untouched blocks. Only the two blocks are spliced into main's lock, decoded as objects so an empty `{}` survives, which keeps `composer.json` and `content-hash` unchanged.
-  - Two blocks differ from main's lock, and `composer audit --locked` finds no advisories.
-- Files added: `composer.lock`. The row is filed and closed in `docs/feature-backlog.md`, and the widening is recorded under `D245`.
-- Prediction: Pest is green, because the suite fakes the HTTP client (`Http::fake`) and 7.19.1 is a patch line for the proxy handling. Most likely wrong: a connector or webhook test that asserts a request's exact headers or its proxy options.
+Prediction:
+- CI 8/8 green: CI's `npm install` accepts the lock either way.
+- The deploy passes `npm ci` and the build, has nothing to migrate, and carries `M288`'s vite, rolldown and guzzle with it.
+- The census after equals the census before, or grows only by what testers added.
+- Most likely wrong: the box's npm is a different 11.x than 11.16 and wants something more, so `npm ci` refuses again. That would be harmless (before the window), but it would be one more round.
 
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
@@ -3465,6 +3449,32 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - The settings modal seeds the thank-you message from the page's `form` prop, so a carried message needs that prop reloaded. A later save from the stale copy would put the old key back.
   - Its sibling store case, the renamed row's own text, had a mutant survive until the case checked a no-change touch.
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
+
+---
+
+## RELEASED — `M288`, `vite` 8.1.3 → 8.1.7 (the design system's 6.4.4 / 6.4.3 → 6.4.6) and `guzzlehttp/guzzle` 7.17.5 → 7.19.1, clearing the critical and high advisories that failed every Meridian CI run on 2026-12-16/17 (m288-vite-advisory) (merged as PR #691, `55c19556`, alone on the user's word, 2026-12-17; every required check green with real step counts on its run 50021409888 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50021444264 green (5); the trunk's run 50028906733 on `55c19556` 8/8, with BHW Connect at 23; NOT LIVE when released: its deploy 50034568502 failed at `npm ci`, fixed by `M289`)
+
+**MERGED ALONE on 2026-12-17 at 10:13 UTC by `D245` A, the fifth lone audit merge and the second widened before the merge. Its deploy failed before the maintenance window, so it is not live; `M289` fixes the lock.** The user chose it (*"Build now, merge alone"*).
+- **Session start.** jongsky25's message offered to prepare the seven-package Composer update that `M287` had already shipped. With the user's OK he was told so on #690 (comment 7798117165).
+- **The red.** Main's run 49941831604 on `04047b68` (`M287`'s close-out push) failed at the npm audit: GHSA-p4f5-76q4-ffq7, critical, vite dev-server remote code execution, published 2026-12-16 at 17:26 UTC.
+- **Widened before the merge.** #691's second run 50011558976 then failed at the Composer audit: `guzzlehttp/guzzle` `PKSA-m2sm-vwsc-j9wy`, high, reported 2026-12-17 at 00:48 UTC. Claim `da9e7ca4` added guzzle 7.19.1 and psr7 2.13.8 to the same PR.
+- **Census before:** 2026-12-17 08:46:27 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74. The census after is owed after `M289`'s deploy.
+- **Not deployed.** Deploy 50034568502 ran `composer install` in `.deploy-stage`, then `npm ci` refused the lock: *"Missing: @emnapi/core@1.11.3 from lock file"*, and the same for `@emnapi/runtime`. The live tree stayed at `76d97555`: no window was taken, no backup ran and nothing was touched. `/up` and Analytics answered 200.
+- **Built:** lock-only.
+  - The root `package-lock.json`: 24 blocks, vite 8.1.7, rolldown 1.1.8 and the design system's node 6.4.6.
+  - `packages/design-system/package-lock.json`: one block, vite 6.4.6.
+  - `composer.lock`: guzzle 7.19.1 and psr7 2.13.8.
+  - Four rows were filed (two closed). `R-48d60b35` was closed. `D245` is recorded, with its widening.
+- **How the prediction fared:**
+  - *"Only the spliced blocks move; both `package.json` files unchanged; the judge reads clean; every job green"* **held, and was wrong in kind.** Two of the 24 root blocks were the removal of `@emnapi/core` and `@emnapi/runtime`. That was this host's npm 11.6.1, not the resolve: npm 11.16, which Node 24 ships (the box and CI), requires them for `npm ci`.
+  - The node container's `npm install` had added exactly those 26 lines back. I reverted that as noise.
+  - My consistency check ran `npm install --package-lock-only` with the same npm that had dropped them, so it proved nothing. CI installs with `npm install`, which repairs a lock silently, so no gate ran the box's command. The trap had been recorded at `M192` (*"npm 11 rewrites an npm-10 lockfile (drops @emnapi entries)"*) and I did not apply it.
+  - **The one I most expected to be wrong was not.** rolldown 1.1.8 built cleanly in the container and in CI (E2E 20 steps, Frontend 12). Its only new output is a deprecation warning from `vite-plugin-pwa`, filed `after-launch`.
+  - Storybook's axe passed under vite 6.4.6.
+- **Not predicted:**
+  - The guzzle advisory.
+  - `pipeline-lint` P1 red on the first run. My new row cited `public/build/sw.js`, a file only my container build had written, so the line ranked differently in CI (fixed in `5948d31f`, trap recorded).
+  - The claim's *"a Storybook major upgrade"* was wrong: 8.6.19, inside `^8.6.0`, clears Storybook's two. The dev-only row says so.
 
 ---
 

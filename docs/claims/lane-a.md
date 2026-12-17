@@ -58,6 +58,17 @@ Paired files taken: none.
 Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
 Prediction: only the 25 spliced blocks move; both `package.json` files are unchanged; the npm audit judge reads clean; Vitest and the frontend build pass in the container; every CI job is green. Most likely wrong: rolldown 1.1.4 → 1.1.8 changes the production bundle (chunk names, CSS order or a warning the build treats as an error), so the Frontend build or an E2E spec moves. Second: Storybook's axe job under vite 6.4.6.
 
+### Widened (2026-12-17, about 09:30 UTC): `guzzlehttp/guzzle` 7.17.5 → 7.19.1, in the same PR, still merged alone
+- **Evidence.** #691's second run 50011558976 on `5948d31f`: seven jobs green and Boundary 50011554193 green; *Static analysis* failed at *Composer audit (SCA)*. One advisory: `guzzlehttp/guzzle`, high, `PKSA-m2sm-vwsc-j9wy` (GHSA-jxpx-53gf-mvvw), *a proxy request header used as the HTTP proxy on CLI application servers*, affected `>=7.0.0,<7.19.1`, reported 2026-12-17 at 00:48 UTC. That is 18 minutes after main's run 49941831604 passed the Composer audit. Main locks 7.17.5, so main fails it too.
+- **Premise.** A production package: `laravel/framework`, `laravel/socialite` and `league/oauth1-client` require it. It is Laravel's HTTP client, so the connectors, webhooks and the OCR calls go through it. Whatever the box's own exposure, a red audit skips every deploy, so merged without this, #691 leaves main red (`D244`'s widening, again).
+- **Remedy, measured** on a scratch copy of main's `composer.json` and lock, in the app container (Composer 2.11.1):
+  - `composer update 'guzzlehttp/guzzle:~7.19.1'` alone is refused: 7.19.1 requires `guzzlehttp/psr7 ^2.13.8`.
+  - Naming `guzzlehttp/psr7` too moves two packages and nothing else: guzzle 7.17.5 → 7.19.1 and psr7 2.13.7 → 2.13.8. `-w` would also have moved `symfony/deprecation-contracts` and four polyfills, which it does not need.
+  - The container's Composer also rewrote `published-time` on five untouched blocks. Only the two blocks are spliced into main's lock, decoded as objects so an empty `{}` survives, which keeps `composer.json` and `content-hash` unchanged.
+  - Two blocks differ from main's lock, and `composer audit --locked` finds no advisories.
+- Files added: `composer.lock`. The row is filed and closed in `docs/feature-backlog.md`, and the widening is recorded under `D245`.
+- Prediction: Pest is green, because the suite fakes the HTTP client (`Http::fake`) and 7.19.1 is a patch line for the proxy handling. Most likely wrong: a connector or webhook test that asserts a request's exact headers or its proxy options.
+
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
 **BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**

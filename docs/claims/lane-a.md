@@ -16,6 +16,48 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M288`, `vite` 8.1.3 → 8.1.7 and the design system's 6.4.4 / 6.4.3 → 6.4.6, clearing GHSA-p4f5-76q4-ffq7, the critical dev-server advisory that fails every Meridian CI run at the npm audit from 2026-12-16 (m288-vite-advisory)
+
+Taken 2026-12-17. Branch `m288-vite-advisory`, cut from origin/main after this claim, PR into main.
+Merge: **alone, as soon as it is green, by `D245` A** (asked and answered in chat on 2026-12-17: *"Build now, merge alone"*), with the census before and after, as #687. `D245` is recorded on the branch.
+Session start: preflight OK; the feedback pull found 0 New, nothing reopened and no new comments; no decision was open. jongsky25's message (offering to prepare the seven-package Composer update) was already done by `M287`, and he was told so on #690 (comment 7798117165) with the user's OK.
+Row: filed and closed in this PR, in the shape of `M280`'s and `M287`'s audit rows: *a critical vite advisory fails every Meridian CI run at the npm audit*. **Tier: early-testing**, as theirs: a red audit skips every deploy, jongsky25's BHW merges included. It also closes `R-48d60b35` (`M201`'s vite 6.4.4 row), whose remedy this supersedes, and files one row: the design system's own lock carries advisories that no gate audits.
+
+### Evidence verified
+- Main's run 49941831604 on `04047b68` (`M287`'s close-out push, 00:29 UTC on 2026-12-17). Seven jobs were green with real step counts. *Static analysis, style & security* (33 steps) failed one step, *npm audit (SCA — high/critical in PRODUCTION deps blocks merge)*: `vite — critical — 4.0.0 - 6.4.5`, one node, `packages/design-system/node_modules/vite` (6.4.4). Composer audit in the same job found no advisories. Deploy 49947601421 was skipped, so `76d97555` stays live.
+- The advisory is GHSA-p4f5-76q4-ffq7, published 2026-12-16 at 17:26 UTC, after #687's trunk run 49852063888 (16:54 UTC) had passed the same step. It is remote code execution through the dev server when that server is exposed to the network (`--host` or `server.host`). Fixed in 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7.
+- Reproduced on the host at `04047b68`: `npm audit --json --omit=dev` then `scripts/npm-audit-judge.php` reads BLOCKED, with the same single line.
+
+### Premise verified
+- **The row understates itself: there are three copies, and the gate sees one.**
+  - (1) The root lock's `packages/design-system/node_modules/vite` 6.4.4, the one the gate reports.
+  - (2) The root lock's `node_modules/vite` 8.1.3. It is in the 8.0.0–8.1.6 range, but `--omit=dev` drops it.
+  - (3) `packages/design-system/package-lock.json`'s `node_modules/vite` 6.4.3. No gate audits that lock, and CI's design-system jobs install from it (`npm --prefix packages/design-system install`).
+  - A fourth, `apps/bhw-connect`'s vite 7.3.6, is in range too. It is jongsky25's (`D210`) and not ours to touch.
+- **Where a dev server runs.** The testing box serves built assets and never runs a dev server, so production is not exposed. This PC is: `docker-compose.yml`'s node service runs `npm run dev -- --host 0.0.0.0` with 5173 published, Storybook publishes 6006, and the repository (`.env` included) is bind-mounted. That is the advisory's exact condition, which is why the root copy moves too although the gate omits it.
+- No open PR changes `package.json`, `package-lock.json` or either design-system file (checked across all 51 open PRs' heads), so the held queue takes the trunk with no new conflict.
+- `M201`'s row `R-48d60b35` predicted this: *"An upstream rerating to high would turn every CI run red."*
+
+### Remedy verdict
+**Works. Measured before the claim on scratch copies of main's files, outside the repository.**
+- **Root lock.** vite pinned to `~8.1.7`, then `^8.0.0` restored, so `package.json` is unchanged. That moves:
+  - `vite` 8.1.3 → 8.1.7, which needs `rolldown ~1.1.7`;
+  - rolldown 1.1.4 → 1.1.8 and its 13 platform bindings;
+  - `@oxc-project/types` 0.138.0 → 0.139.0;
+  - the wasm binding's helpers: two `@emnapi` packages removed, three moved, one nested copy added;
+  - the design-system node 6.4.4 → 6.4.6, which has the same dependencies as 6.4.4.
+- **Design system's own lock.** vite 6.4.3 → 6.4.6, one block.
+- **The host's npm 11.6.1 also rewrote the `peer` flag on about 50 untouched blocks**, as `M201` met. Those stay as main has them: only the changed blocks are spliced into main's lock, 24 in the root and 1 in the design system's.
+- **Both spliced locks are consistent:** `npm install --package-lock-only` reads each as up to date, with no block changing.
+- **Root audit:** `npm audit --omit=dev` and the judge read JUDGED CLEAN, 0 at every level.
+- **The design system's lock still reports 48 other advisories,** 3 of them critical (`storybook` / `@storybook/core` 8.6.18, `cross-spawn`). Clearing them is a Storybook major upgrade, filed as its own row rather than widened into this.
+
+Files: `package-lock.json`, `packages/design-system/package-lock.json`, `docs/feature-backlog.md` (the new row filed and closed, `R-48d60b35` closed, the design-system-lock row filed), `docs/claims/decisions.md` (`D245`), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the 25 spliced blocks move; both `package.json` files are unchanged; the npm audit judge reads clean; Vitest and the frontend build pass in the container; every CI job is green. Most likely wrong: rolldown 1.1.4 → 1.1.8 changes the production bundle (chunk names, CSS order or a warning the build treats as an error), so the Frontend build or an E2E spec moves. Second: Storybook's axe job under vite 6.4.6.
+
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
 **BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**

@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D242`, the last filed on `main`, was asked and answered on 2026-12-11 (`D237`–`D241` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D245`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D245 — A critical advisory against `vite` (GHSA-p4f5-76q4-ffq7, remote code execution through an exposed dev server) reached the audit database on 2026-12-16, 32 minutes after #687's trunk run passed, and fails every Meridian CI run at the npm audit: main's, every held PR's, and so every deploy, jongsky25's BHW merges included. `M288` clears it. When does it merge? **A — build it now and merge it alone as soon as it is green, with the census before and after; the held queue stays held.**
+
+**Asked and answered 2026-12-17 (user decision, in chat), at the start of `M288`.**
+
+It was asked because `D137` merges only at a merge point. The last five advisory fixes went both ways: `M272` (#670) merged first at a merge point, while `M275`, `M279`, `M280` and `M287` merged alone (`D244`).
+
+- **A — build now, merge alone once green (chosen, the session's recommendation).** As #687: the user takes the census before, the PR merges, and the user takes the census after. Deploys work again for both apps.
+- **B — build now, hold for the next merge point.** Main stays red until then, so nothing deploys, jongsky25's merges included.
+- **C — file the row only.** Nothing is built this session.
+
+**What the answer files:**
+- Nothing new. The merge is `M288`'s own, recorded at its release. `M288` files the vite row and closes it, closes `R-48d60b35`, and files two rows: the dev-only advisories (tier `during-testing`) and the build's new `inlineDynamicImports` deprecation warning from `vite-plugin-pwa` (tier `after-launch`).
 
 ### D244 — Four advisories against `vlucas/phpdotenv` reached the audit database on 2026-12-16 and fail every Meridian CI run: main's nightly, every held PR, and jongsky25's BHW merges, since a red run skips the deploy. `M287` (#687) clears them. When does it merge? **A — alone, as soon as it is green: the census before and after, and a read-only box check for unterminated `.env` quotes before the deploy; the held queue stays held.**
 

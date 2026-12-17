@@ -15784,7 +15784,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - The Tenancy, Http, Security and Auth suites passed against the new packages: 600 tests.
   - It merges first at merge point 10 (`D208`).
 
-- **`minor` · `packages/design-system` locks `vite` 6.4.4, which carries GHSA-8g5g-mxqh-grgj (`server.fs.deny` bypassed with queries), moderate.**
+- ✅ **CLOSED BY `M288` (2026-12-17) — `minor` · `packages/design-system` locks `vite` 6.4.4, which carries GHSA-8g5g-mxqh-grgj (`server.fs.deny` bypassed with queries), moderate.**
   Found by `M201` (2026-10-31) in the same audit as the row above. The npm audit judge blocks only high and critical, so it does not
   turn CI red, and `M201` left it alone to keep its lock change to one entry.
   - It reaches only Vite's dev server, which the testing box never runs; the box serves built assets.
@@ -15792,6 +15792,9 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
     system's build and Storybook's axe run green. An upstream rerating to high would turn every CI run red, as this row's neighbours did.
 
   **Latent.** Filed by `M201`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M288` (2026-12-17), superseded.** The upstream rerating this row foresaw arrived as a new advisory instead:
+  GHSA-p4f5-76q4-ffq7, critical, turned every Meridian CI run red at the npm audit. `M288` moved this copy to 6.4.6, past
+  this row's 6.4.5, together with the design system's own lock (6.4.3) and the root's 8.1.3. See the vite row at the end of this file.
 
 - **`minor` · `CLAUDE.md` says a push that records a decision regenerates `docs/pipeline.md` in the same push, and that path is outside `ci.yml`'s `paths-ignore` — so a claim push that follows the rule runs CI and a deploy on the trunk outside a merge point.**
   Found by `M195` (2026-10-28) after the fact. Its claim push `69d7e56f` carried `decisions.md`, `lane-a.md` and the regenerated line.
@@ -16513,3 +16516,36 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - `routing` v8.1.12.
 
   A plain `composer update` of the six would take `error-handler`, `http-foundation` and `mime` to 8.2.2 and lock a new `symfony/polyfill-deepclone`. Constraining each to `~8.1.15` moves those six blocks and nothing else; `composer.json`, the lock's `content-hash` and every other package are unchanged, measured by decoding both locks. `composer audit --locked`: no advisories, with no ignore. `composer validate` passes. The app boots on Laravel 13.46.0 with its 334 routes. Pest over `tests/Feature/Http`, `Auth`, `Mail`, `Security`, `Sso`, `Public`, `Guest`, `Api`, `Deploy`, `Releases`, `Notifications`, `Webhooks` and `tests/Unit` passes in the container (3,246). It rides the same PR as the phpdotenv row because merged alone, either fix leaves main red at the audit (`D244`, widened).
+
+- ✅ **CLOSED BY `M288` (2026-12-17) — `minor` · vite carries GHSA-p4f5-76q4-ffq7, a critical dev-server advisory, so the npm audit fails every Meridian CI run.**
+  Found by `M288` (2026-12-17), on main's run 49941831604 on `04047b68` (`M287`'s close-out push). *Static analysis, style & security* failed one step, *npm audit (SCA)*, with `vite — critical — 4.0.0 - 6.4.5`, one node: `packages/design-system/node_modules/vite` 6.4.4. Composer audit in the same job was clean. Deploy 49947601421 was skipped, so `76d97555` stays live. The advisory was published 2026-12-16 at 17:26 UTC, 32 minutes after #687's trunk run 49852063888 had passed the same step. It is remote code execution through Vite's dev server when the server is exposed to the network (`--host` or `server.host`), fixed in 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7.
+  - **Three copies, and the gate sees one.** The root lock also holds `node_modules/vite` 8.1.3, inside the advisory's 8.0.0–8.1.6 range, but `--omit=dev` drops it. `packages/design-system/package-lock.json` holds 6.4.3, and no gate audits that lock, although CI's design-system jobs install from it.
+  - **Production is not exposed.** The testing box serves built assets and never runs a dev server.
+  - **The development PC is.** `docker-compose.yml`'s node service runs `npm run dev -- --host 0.0.0.0` with port 5173 published, and Storybook publishes 6006, with the repository bind-mounted. That is the advisory's exact condition, so all three copies move, not only the one the gate reports.
+  - `apps/bhw-connect` locks vite 7.3.6, in range too. That is jongsky25's (`D210`), not ours.
+
+  **Live** — the locks on main hold 8.1.3, 6.4.4 and 6.4.3 today. Filed by `M288`. **Tier: early-testing.** As with `M280`'s and `M287`'s audit rows, the reason is that a red audit skips every deploy, jongsky25's BHW merges included. ✅ **CLOSED BY `M288` (2026-12-17):** a lock-only change, merged alone by `D245`.
+  - Root lock, 24 blocks: `vite` 8.1.3 → 8.1.7; `rolldown` 1.1.4 → 1.1.8 (8.1.7 needs `~1.1.7`) with its 13 platform bindings; `@oxc-project/types` 0.138.0 → 0.139.0; the wasm binding's helpers (`@emnapi/core` and `@emnapi/runtime` removed, `@emnapi/wasi-threads` 1.2.3, `@tybys/wasm-util` 0.10.5, one nested `@emnapi/wasi-threads` 1.2.2 added); and `packages/design-system/node_modules/vite` 6.4.4 → 6.4.6.
+  - Design system's lock, one block: `vite` 6.4.3 → 6.4.6.
+  - Both `package.json` files are unchanged: each vite range was pinned to the fixed patch for the resolve, then restored.
+  - This host's npm 11.6.1 also rewrote the `peer` flag on about 50 untouched blocks, as `M201` met. Only the blocks npm genuinely changed are spliced into main's locks; `npm install --package-lock-only` then reads both as up to date, with no block changing.
+  - `npm audit --omit=dev` and `scripts/npm-audit-judge.php` read JUDGED CLEAN, 0 at every level.
+
+- **`minor` · Dev-only packages in both npm locks carry advisories that no gate reads, and two are code injection through the Storybook dev server this PC publishes on port 6006.**
+  Found by `M288` (2026-12-17), auditing both locks without `--omit=dev` after the vite change. The npm audit's production-only scope is deliberate: the policy was locked with the user in PR #61, and nothing is wrong with the gate. What is unqueued is the dev-machine exposure.
+  - The root lock, dev included: 58 advisories (5 critical, 8 high, 44 moderate, 1 low). The criticals are `storybook` and `@storybook/core` 8.6.18, `concurrently`, `cross-spawn` and `shell-quote`.
+  - `packages/design-system/package-lock.json`: 48 (3 critical, 8 high, 37 moderate). The criticals are `storybook` and `@storybook/core` 8.6.18, and `cross-spawn` 7.0.6.
+  - **The two that reach this PC:** GHSA-px85-f4q5-jh77, *Storybook dev server vulnerable to code injection from the local network* (high), and GHSA-f2ph-cmg5-wxc8, *missing origin validation in Storybook preview allows code injection from malicious websites* (critical). Both cover 8.0.0 up to 8.6.19. `docker-compose.yml` publishes Storybook's 6006 from the node container, and `npm run ds:storybook` starts it.
+  - `cross-spawn`'s three are Windows-only command and argument injection. The Windows hosts that run npm are this PC and the testing box's deploy, where npm installs and builds only.
+  - **Nearly all are fixed in range.** npm reports a non-major fix for every package but `style-dictionary`, whose fix (5.8.1 for a prototype pollution) is a major. `storybook` 8.6.19 is inside `^8.6.0`.
+  - The remedy: an in-range `npm audit fix` (never `--force`) in both locks, spliced block by block past this host's `peer`-flag rewrite as `M288` did. Then the design system's build and Storybook's axe job in CI must pass. `style-dictionary` 5 is a separate, deliberate upgrade.
+
+  **Live** — both locks hold these versions today. Filed by `M288`. **Tier: during-testing.**
+
+- **`nit` · Every asset build prints *"inlineDynamicImports option is deprecated, please use codeSplitting: false instead"*, from `vite-plugin-pwa`'s service-worker build, since rolldown 1.1.8.**
+  Found by `M288` (2026-12-17), in its container build. Main's Frontend job on vite 8.1.3 / rolldown 1.1.4 (run 49852063888) prints no such line, so it arrives with `M288`'s rolldown 1.1.4 → 1.1.8.
+  - The option is not ours. `vite.config.ts` does not name it. `vite-plugin-pwa` 1.3.0 sets `inlineDynamicImports: true` in its `injectManifest` build (`dist/vite-build-*.js`), and 2.0.0, the latest on 2026-12-17, still does.
+  - Today it is only a warning: the build exits 0 and writes `public/build/sw.js`. A rolldown release that removes the option would break the service-worker build, and with it every deploy's asset step.
+  - The remedy is a `vite-plugin-pwa` release that uses `codeSplitting: false`. Until then there is nothing to change on our side; check the plugin's changelog at the next dependency update.
+
+  **Live** — every build prints it today. Filed by `M288`. **Tier: after-launch.**

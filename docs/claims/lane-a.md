@@ -16,52 +16,6 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M287`, `vlucas/phpdotenv` 5.6.3 → 5.8.1, clearing the four advisories that fail every Meridian CI run at Composer audit from 2026-12-16 (m287-phpdotenv-advisories)
-
-Taken 2026-12-16. Branch `m287-phpdotenv-advisories`, cut from origin/main after this claim, PR into main.
-Merge: it must land on main before any held PR can pass CI again. Whether it merges alone once green (as #680) or first at the next merge point (as #670) is the user's call, asked as `D244` before this session ends. Until then it is held.
-Row: filed and closed in this PR, in the shape of `M280`'s html5 row — *`vlucas/phpdotenv` 5.6.3 carries four advisories, so composer audit fails every Meridian CI run*. **Tier: early-testing**, as `M280`'s was: a red audit skips every deploy, jongsky25's BHW merges included.
-
-### Evidence verified
-- `M286`'s PR run 49700576922 (2026-12-16 02:22 UTC): every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)*: four advisories, one package.
-  - `PKSA-z26z-pvg7-6wn1` (low, multiline values, `>=3.0.0,<5.8.1`).
-  - `PKSA-w814-cy5q-nwjc` (low, nested variable references, `>=4.0.0,<5.8.1`).
-  - `PKSA-z72b-191g-gkwd` (low, large or crafted values).
-  - `PKSA-p46d-v8yb-vzz1` (medium, invalid UTF-8 in a variable name can crash PHP, `>=5.5.0,<5.7.0`).
-- Main's scheduled run 49667682798 on `400edc82` (22:51 UTC the evening before) passed the same step, so the records reached the database between the two.
-- `composer.lock` on main locks `vlucas/phpdotenv` v5.6.3; only `laravel/framework` requires it (`^5.6.1`), and `composer.json` does not name it.
-
-### Premise verified
-- **A production package.** The box installs it, and Laravel reads `.env` through it whenever the config cache is rebuilt: `deploy.ps1` runs `artisan config:cache` inside the maintenance window. The `.env` files are written by the operator, so the advisories' crafted input is not a tester's to send; it is still a red gate, and every deploy needs green CI.
-- **5.8.0 changes one behaviour the box could meet:** *"Report unterminated double-quoted values instead of dropping them"*. A box `.env` line with an unterminated double quote, silently dropped today, would make `config:cache` throw inside the window, and `deploy.ps1` leaves the site down on purpose when a window step fails. It cannot be measured from here. **Before the deploy that carries this**, the user runs a read-only check on the box that prints the key names (never the values) of any double-quoted line without a closing quote; it should print nothing.
-- 5.7.0 also stops a comment from starting a multiline value, and strips a leading BOM. Neither is expected in a hand-written `.env`.
-
-### Remedy verdict
-**Works, measured before the claim.** `composer update vlucas/phpdotenv --dry-run` alone is refused: 5.8.1 needs `graham-campbell/result-type ^1.2`. Naming its two direct dependencies moves three packages and nothing else: `vlucas/phpdotenv` v5.6.3 → v5.8.1, `graham-campbell/result-type` v1.1.4 → v1.2.0, `phpoption/phpoption` 1.9.5 → 1.10.0. `--with-dependencies` would also move two Symfony polyfills; not needed. The lock will be main's with those three blocks spliced in, as `M280` did, because this host's Composer strips other packages' `published-time`.
-
-Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/claims/decisions.md` (`D244`), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out).
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
-Prediction: only the three packages' blocks move in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0; the Pest suite passes, because CI and the container boot through `.env` files with no unterminated quote; every job green. Most likely wrong: a test that writes a `.env`-style string through Dotenv and pinned the old dropping behaviour.
-
-### Widened 2026-12-16 (about 15:40 UTC), before the merge: the Symfony advisories of the same morning
-`D244` A was answered and #687 was green (run 49716109083). The user's census before (15:29:06 UTC: 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74) and the box `.env` check (238 lines, 0 flagged) were both taken. Then the audit re-run that comes before the merge failed on #687's own lock.
-- **Evidence:** `composer audit --locked` on `d2920e8e` gives **26 advisories in six Symfony packages**, reported 2026-12-16 08:12–08:32 UTC, after #687's run.
-  - The six packages: `symfony/error-handler`, `http-foundation`, `http-kernel`, `mailer`, `mime`, `routing`.
-  - Every one of the 26 is fixed in 8.1.15 on our 8.1 line.
-  - Main's run 49818451183 on `65779703` (14:21 UTC) fails at the same step, so jongsky25's three BHW merges (#688, #689, #690) were never deployed.
-- **Premise:** #687 alone cannot go live. Main stays red at *Composer audit (SCA)*, and a red run skips the deploy. The phpdotenv fix and the Symfony fix are the same kind of change: lock-only, to clear one gate. So they ride one PR, which still merges alone under `D244` A. The census and the `.env` check stand, because no Symfony update changes how `.env` is read.
-- **Remedy, measured by dry run:** a plain `composer update` of the six packages takes three of them to 8.2.2 and locks a new `symfony/polyfill-deepclone`. Constraining each to `~8.1.15` moves exactly those six blocks to v8.1.15 and installs nothing new:
-  - `error-handler` v8.1.0
-  - `http-foundation` v8.1.12
-  - `http-kernel` v8.1.12
-  - `mailer` v8.1.12
-  - `mime` v8.1.10
-  - `routing` v8.1.12
-- **Row:** filed and closed in this PR, beside the phpdotenv row, tier early-testing for the same reason.
-- **Prediction:** nine lock blocks move in all, and `content-hash` is unchanged. Audit exit 0. Pest passes, because these are patch releases on the line we run. Most likely wrong: a test that pins a header or a redirect's exact query string, which `http-foundation` and `routing` now normalise.
-
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
 **BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**
@@ -3458,6 +3412,47 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - The settings modal seeds the thank-you message from the page's `form` prop, so a carried message needs that prop reloaded. A later save from the stale copy would put the old key back.
   - Its sibling store case, the renamed row's own text, had a mutant survive until the case checked a no-change touch.
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
+
+---
+
+## RELEASED — `M287`, `vlucas/phpdotenv` 5.6.3 → 5.8.1 and six Symfony packages → 8.1.15, clearing the 30 advisories that failed every Meridian CI run at Composer audit on 2026-12-16, so a merge to main deploys again (m287-phpdotenv-advisories) (merged as PR #687, `76d97555`, alone on the user's word, 2026-12-16; every required check green with real step counts on its run 49842381382 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 49842390398 green (5); the trunk's run 49852063888 on `76d97555` 8/8, with BHW Connect at 23 and Pest at 7,678 passed)
+
+**RELEASED ALONE on 2026-12-16 by `D244` A, the fourth lone merge after #674, #679 and #680, and the first widened at the merge.** The user chose it (*"Alone, once green"*).
+- **Widened before the merge.** The audit re-run that comes before every merge failed on #687's own lock.
+  - 26 advisories against six Symfony packages, reported 08:12–08:32 UTC, after the PR's first run (49716109083) had passed the audit.
+  - The six went to v8.1.15 in the same PR (claim `7d1c84ef`). Either fix alone leaves main red, and a red main deploys nothing.
+  - The census before and the box check were taken before the widening, and they stood.
+- **The stall it ended.** Main's run 49818451183 (14:21 UTC) was red at the audit. So jongsky25's #688, #689 and #690 had merged but were not deployed until this one.
+- **Meridian's half (Deploy 49861434763):**
+  - backup `deploy-20261216-174204.dump` (1,189,354 B);
+  - 71 tables and 54,778 rows counted, nothing to migrate, every table held;
+  - `retain:` carried 325 chunks forward and aged out 0;
+  - `composer install --no-dev` upgraded the nine packages. The stage's own older `vendor` also moved `masterminds/html5` 2.10.1 → 2.13.0, as at #680;
+  - `config:cache` succeeded under phpdotenv 5.8.1.
+- **BHW's half:** 32 served paths changed (jongsky25's three merges). The release was assembled with nothing to migrate and swapped, and the log reads *BHW Connect 76d97555 is live*.
+- **From outside:**
+  - `collection.iconnect.com.de/up` and `/login` answer 200, still at 0.30.1.
+  - `analytics.iconnect.com.de/health-services` answers 200.
+  - Analytics' root now redirects (302) to the portal, `iconnect.com.de`, which answers 200.
+- **The census:**
+  - before, 2026-12-16 15:29:06 UTC: 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74;
+  - after, 2026-12-17 00:25:30 UTC: the same, equal to before;
+  - the box `.env` check: 238 lines, 0 flagged.
+- **Built:** lock-only, nine blocks.
+  - `vlucas/phpdotenv` v5.6.3 → v5.8.1, `graham-campbell/result-type` v1.1.4 → v1.2.0 and `phpoption/phpoption` 1.9.5 → 1.10.0.
+  - `symfony/error-handler`, `http-foundation`, `http-kernel`, `mailer`, `mime` and `routing` → v8.1.15, each constrained to `~8.1.15`. A plain update took three of them to 8.2.2 and locked a new polyfill.
+  - `composer.json` and `content-hash` are unchanged. The container's Composer kept every other block's `published-time`, so no splice was needed.
+  - Two rows were filed and closed. `D244` is recorded, with its widening.
+- **How the prediction fared:**
+  - *"Only the three packages' blocks move; `content-hash` unchanged"* **held**, and held again for the six Symfony blocks.
+  - *"`composer audit --locked` exit 0, every job green"* **held at the PR's first run, then went stale within hours.** The re-run before the merge is what caught the Symfony batch.
+  - **The two I most expected to be wrong were not.** No test pinned Dotenv's old dropping behaviour, and none pinned a header or a redirect's query string. In the container, 3,246 passed over the HTTP, auth, mail, security, SSO, public, guest, API, deploy, releases, notifications, webhooks and unit folders; CI's suite passed in full.
+- **Not predicted:**
+  - The Symfony batch itself.
+  - I repeated the container's 128 MB Pest trap, the fifth time it is recorded: a 13-folder run died early in `tests/Feature/Http`, and `-d memory_limit=3G` completed it.
+  - The first CI watcher exited on a dropped connection with nothing failed; a status loop replaced it.
+  - The Composer update took over five minutes over the bind mount.
+  - jongsky25 merged three BHW PRs while this was built, so the branch was rebased onto `7d1c84ef` before its second run (no conflict).
 
 ---
 

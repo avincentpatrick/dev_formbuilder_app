@@ -16,43 +16,6 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M289`, the root lock carries `@emnapi/core` and `@emnapi/runtime` 1.11.3 again, so the box's `npm ci` accepts it and main deploys (m289-npm-ci-emnapi)
-
-Taken 2026-12-17 (UTC). Branch `m289-npm-ci-emnapi`, cut from origin/main after this claim, PR into main.
-Merge: **alone, as soon as it is green, by `D246` A** (asked and answered in chat on 2026-12-17: *"Build now, merge alone"*). `D246` is recorded on the branch. The census before (2026-12-17 08:46:27 UTC) stands, because `M288`'s failed deploy touched nothing; the user takes the census after once this is live.
-Session state: the feedback pull found nothing new; no decision was open. This claim push also releases `M288`, whose merged title (#691) `state.php` already counts.
-Row: filed and closed in this PR: *the root lock lacks `@emnapi/core` and `@emnapi/runtime`, so the box's `npm ci` refuses it and every deploy fails*. **Tier: early-testing**, as the audit rows: nothing deploys until it lands. Also files one row: no CI job runs `npm ci`, the box's install command.
-
-### Evidence verified
-- Deploy 50034568502 on `55c19556`, after trunk CI 50028906733 8/8:
-  - the stage's `composer install` passed;
-  - then `npm ci` exited `EUSAGE`, with *"Missing: @emnapi/core@1.11.3 from lock file"* and *"Missing: @emnapi/runtime@1.11.3 from lock file"*;
-  - and *"Deploy step failed: 'npm ci' exited with code 1"*.
-- The live tree is still `76d97555`. `collection.iconnect.com.de/up` and `analytics.iconnect.com.de/health-services` answer 200, checked again after six hours.
-- Reproduced in the node container (`node:24-alpine`, npm 11.16.0) on main's lock: `npm ci --dry-run` prints the same two lines.
-
-### Premise verified
-- **`M288`'s splice took a quirk of this host's npm as a real change.** `@rolldown/binding-wasm32-wasi` 1.1.8 depends on `@emnapi/core` and `@emnapi/runtime` 1.11.3 (optional, wasm32 only). This PC's npm 11.6.1 leaves them out of the lock. npm 11.16, the one Node 24 ships and the box runs (`docs/deployment-infrastructure.md`: *"Node 24"*), requires them for `npm ci`.
-- **Why green CI missed it.** Every CI job installs with `npm install`, which repairs an out-of-sync lock silently. No gate runs `npm ci`, the box's command. Filed as its own row; not widened into this.
-- `packages/design-system/package-lock.json` passes `npm ci --dry-run` under npm 11.16 (745 packages): untouched.
-- No open PR touches `package-lock.json` (checked for `M288` across all open PRs' heads, and nothing has merged since).
-
-### Remedy verdict
-**Works, measured before the claim** in the node container on a copy of main's files.
-- npm 11.16's `npm install --package-lock-only` adds exactly 26 lines: the two blocks at 1.11.3 (`dev`, `optional`, `peer`), and the `peer` flag on `@emnapi/wasi-threads`. Nothing else changes.
-- Then `npm ci --dry-run` adds 1,058 packages with no error.
-- The lock is taken verbatim from npm 11.16's output, not spliced. **This PC's npm 11.6.1 must not touch it again.**
-
-Files: `package-lock.json`, `docs/feature-backlog.md` (this row filed and closed, the `npm ci` gate row filed), `docs/claims/decisions.md` (`D246`), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out, for `M288` and this).
-Shared artefacts taken: `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
-Prediction:
-- CI 8/8 green: CI's `npm install` accepts the lock either way.
-- The deploy passes `npm ci` and the build, has nothing to migrate, and carries `M288`'s vite, rolldown and guzzle with it.
-- The census after equals the census before, or grows only by what testers added.
-- Most likely wrong: the box's npm is a different 11.x than 11.16 and wants something more, so `npm ci` refuses again. That would be harmless (before the window), but it would be one more round.
-
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
 **BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**
@@ -3452,13 +3415,37 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
 
 ---
 
+## RELEASED — `M289`, the root lock carries `@emnapi/core` and `@emnapi/runtime` 1.11.3 again, so the box's `npm ci` accepts it and main deploys (m289-npm-ci-emnapi) (merged as PR #692, `03fd23d2`, alone on the user's word, 2026-12-17; every required check green with real step counts on its run 50108241112 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50108240706 green (5); the trunk's run 50115833080 on `03fd23d2` 8/8, with BHW Connect at 23; LIVE with deploy 50123460547, which put `M288` live too)
+
+**MERGED ALONE on 2026-12-17 at 17:36 UTC by `D246` A. Its deploy put `M288` and `M289` live together.** The user chose it (*"Build now, merge alone"*).
+- **Before the merge:** both audits were re-run clean at 17:36 UTC. Composer found no advisories, and the npm judge read 0 production advisories in either lock. Main was idle at `181d8be7`.
+- **Deploy 50123460547**, complete at 18:15 UTC:
+  - `npm ci` added 1,055 packages, and the design system's was up to date at 745. The container's dry run had counted 1,058 on Linux; the platform's optional binaries differ.
+  - vite 8.1.7 built.
+  - The backup `deploy-20261217-181531.dump` came to 1,189,677 bytes, with 71 tables and 54,791 rows counted before.
+  - Nothing to migrate, and every table holds at least as many rows as before.
+  - `retain:` carried 323 chunks forward and aged out 88. Releases: 26 unchanged, newest 0.30.1.
+  - The BHW half was skipped, with 0 paths changed. `/up` and Analytics answer 200.
+- **Census after:** 2026-12-17 18:25:49 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, equal to the census before (08:46:27 UTC). Feedback statuses: confirmed, resolved.
+- **Built:** lock-only, from npm 11.16's `npm install --package-lock-only`, taken verbatim (+26 lines).
+  - Two rows were filed: this one, closed, and the CI `npm ci` check, `early-testing`, open.
+  - `D246` is recorded, and `M288`'s status bullet went into `PROGRESS.md`.
+- **How the prediction fared:**
+  - *"CI 8/8 green"* held.
+  - *"The deploy passes `npm ci` and the build, has nothing to migrate, and carries `M288`'s vite, rolldown and guzzle"* held. The build log shows vite 8.1.7.
+  - *"Most likely wrong: the box's npm is a different 11.x"* was not wrong: the box accepted npm 11.16's lock as written.
+  - *"The census after equals the census before"*: held, exactly.
+- **Not predicted:** before the push, tracker-lint R9 and `state.php --check` both failed locally. Releasing `M288` in the claim commit owed `PROGRESS.md` its bullet and the hand-off its next number at the same moment, and neither file was in that commit. Both rode this PR.
+
+---
+
 ## RELEASED — `M288`, `vite` 8.1.3 → 8.1.7 (the design system's 6.4.4 / 6.4.3 → 6.4.6) and `guzzlehttp/guzzle` 7.17.5 → 7.19.1, clearing the critical and high advisories that failed every Meridian CI run on 2026-12-16/17 (m288-vite-advisory) (merged as PR #691, `55c19556`, alone on the user's word, 2026-12-17; every required check green with real step counts on its run 50021409888 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50021444264 green (5); the trunk's run 50028906733 on `55c19556` 8/8, with BHW Connect at 23; NOT LIVE when released: its deploy 50034568502 failed at `npm ci`, fixed by `M289`)
 
-**MERGED ALONE on 2026-12-17 at 10:13 UTC by `D245` A, the fifth lone audit merge and the second widened before the merge. Its deploy failed before the maintenance window, so it is not live; `M289` fixes the lock.** The user chose it (*"Build now, merge alone"*).
+**MERGED ALONE on 2026-12-17 at 10:13 UTC by `D245` A, the fifth lone audit merge and the second widened before the merge. Its own deploy failed before the maintenance window. It went LIVE with `M289`'s deploy 50123460547 (2026-12-17, 18:15 UTC).** The user chose it (*"Build now, merge alone"*).
 - **Session start.** jongsky25's message offered to prepare the seven-package Composer update that `M287` had already shipped. With the user's OK he was told so on #690 (comment 7798117165).
 - **The red.** Main's run 49941831604 on `04047b68` (`M287`'s close-out push) failed at the npm audit: GHSA-p4f5-76q4-ffq7, critical, vite dev-server remote code execution, published 2026-12-16 at 17:26 UTC.
 - **Widened before the merge.** #691's second run 50011558976 then failed at the Composer audit: `guzzlehttp/guzzle` `PKSA-m2sm-vwsc-j9wy`, high, reported 2026-12-17 at 00:48 UTC. Claim `da9e7ca4` added guzzle 7.19.1 and psr7 2.13.8 to the same PR.
-- **Census before:** 2026-12-17 08:46:27 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74. The census after is owed after `M289`'s deploy.
+- **Census before:** 2026-12-17 08:46:27 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74. **Census after**, taken after `M289`'s deploy at 18:25:49 UTC: the same.
 - **Not deployed.** Deploy 50034568502 ran `composer install` in `.deploy-stage`, then `npm ci` refused the lock: *"Missing: @emnapi/core@1.11.3 from lock file"*, and the same for `@emnapi/runtime`. The live tree stayed at `76d97555`: no window was taken, no backup ran and nothing was touched. `/up` and Analytics answered 200.
 - **Built:** lock-only.
   - The root `package-lock.json`: 24 blocks, vite 8.1.7, rolldown 1.1.8 and the design system's node 6.4.6.

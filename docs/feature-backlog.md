@@ -16557,3 +16557,19 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - `guzzlehttp/guzzle` 7.17.5 → 7.19.1, and `guzzlehttp/psr7` 2.13.7 → 2.13.8, which 7.19.1 requires. `-w` would also have moved `symfony/deprecation-contracts` and four polyfills, which it does not need.
   - The container's Composer 2.11.1 rewrote `published-time` on five untouched blocks. Only the two blocks are spliced into main's lock, decoded as objects so an empty `{}` survives, which keeps `composer.json` and the lock's `content-hash` unchanged.
   - `composer validate` passes, and `composer audit --locked` finds no advisories, with no ignore. Pest over `tests/Feature/Connectors`, `Webhooks`, `Ocr`, `Automations`, `Auth`, `Sso`, `Admin`, `Http` and `Mail` passes in the container against the installed 7.19.1 (1,248 tests, 6,482 assertions).
+
+- ✅ **CLOSED BY `M289` (2026-12-17) — `minor` · The root `package-lock.json` lacks `@emnapi/core` and `@emnapi/runtime`, so the box's `npm ci` refuses it and every deploy fails.**
+  Found by `M289` (2026-12-17), in Deploy 50034568502 on `55c19556` (`M288`, #691), after trunk CI 50028906733 had passed 8/8. The stage's `composer install` passed, then `npm ci` exited `EUSAGE`: *"Missing: @emnapi/core@1.11.3 from lock file"*, and the same for `@emnapi/runtime`. The deploy stopped before its maintenance window, so the live tree stayed at `76d97555` and nothing was touched.
+  - **The cause was `M288`'s splice.** `@rolldown/binding-wasm32-wasi` 1.1.8 depends on both packages (optional, wasm32 only). This PC's npm 11.6.1 leaves them out of the lock. npm 11.16, the one Node 24 ships and the box runs, requires them for `npm ci`. The splice took the host npm's omission for a real change.
+  - **Reproduced** in the node container (npm 11.16.0) on main's lock: `npm ci --dry-run` prints the same two lines.
+  - Every CI job installs with `npm install`, which repairs the lock silently, so CI was green; see the row below.
+
+  **Live** — the lock on main lacks both today, and every deploy fails at `npm ci`. Filed by `M289`. **Tier: early-testing.** As with the audit rows, nothing deploys until it lands. ✅ **CLOSED BY `M289` (2026-12-17):** the lock as npm 11.16's `npm install --package-lock-only` writes it, taken verbatim: the two blocks at 1.11.3 and the `peer` flag on `@emnapi/wasi-threads`, 26 lines and nothing else. `npm ci --dry-run` under npm 11.16 then adds 1,058 packages with no error, and the design system's lock 745. The npm audit judge still reads clean. Merged alone by `D246`.
+
+- **`minor` · No CI job installs with `npm ci`, the command the box's deploy runs, so a lock that `npm ci` refuses merges green and fails only at the deploy.**
+  Found by `M289` (2026-12-17). `.github/workflows/ci.yml` installs with `npm install --no-audit --no-fund` in four jobs. Its comment explains why: the lock is generated on Windows, and `npm install` tolerates what that leaves out. `deploy.ps1` runs `npm ci`, which refuses a lock out of step with `package.json`.
+  - That gap let `M288`'s lock through every required check and fail Deploy 50034568502.
+  - The trap that produced the lock, this PC's npm 11.6.1 dropping entries a newer npm requires, was already recorded at `M192` and recurred anyway. A gate is what makes it stop recurring.
+  - The remedy: a `npm ci --dry-run --ignore-scripts` step in one Node job of `ci.yml`, for the root and the design system's lock (about a second each). Prove it red on `55c19556`'s lock and green on `M289`'s with a committed mutation through `scripts/mutate.php`.
+
+  **Live** — no job runs it today. Filed by `M289`. **Tier: early-testing.**

@@ -24,10 +24,22 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D245`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
+
+**Asked and answered 2026-12-17 (user decision, in chat), right after Deploy 50034568502 failed.**
+
+It was asked because `D137` merges only at a merge point, and `D245` covered `M288` alone.
+
+- **A — build now, merge alone once green (chosen, the session's recommendation).** As #691. The census before (2026-12-17 08:46:27 UTC) stands, because the failed deploy touched nothing. The deploy that follows carries `M288` and `M289` together.
+- **B — build now, hold for the next merge point.** Every deploy fails at the same step until then, jongsky25's included.
+
+**What the answer files:**
+- Nothing new. The merge is `M289`'s own. `M289` files its lock row and closes it, and files the row for the missing `npm ci` gate (tier `early-testing`).
 
 ### D245 — A critical advisory against `vite` (GHSA-p4f5-76q4-ffq7, remote code execution through an exposed dev server) reached the audit database on 2026-12-16, 32 minutes after #687's trunk run passed, and fails every Meridian CI run at the npm audit: main's, every held PR's, and so every deploy, jongsky25's BHW merges included. `M288` clears it. When does it merge? **A — build it now and merge it alone as soon as it is green, with the census before and after; the held queue stays held.**
 

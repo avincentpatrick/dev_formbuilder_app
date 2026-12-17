@@ -16549,3 +16549,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - The remedy is a `vite-plugin-pwa` release that uses `codeSplitting: false`. Until then there is nothing to change on our side; check the plugin's changelog at the next dependency update.
 
   **Live** — every build prints it today. Filed by `M288`. **Tier: after-launch.**
+
+- ✅ **CLOSED BY `M288` (2026-12-17) — `minor` · guzzlehttp/guzzle 7.17.5 carries a high advisory, so composer audit fails every Meridian CI run.**
+  Found by `M288` (2026-12-17), on #691's second run 50011558976 (*Static analysis, style & security*, step *Composer audit (SCA)*). The advisory is `PKSA-m2sm-vwsc-j9wy` (GHSA-jxpx-53gf-mvvw), high: *a proxy request header used as the HTTP proxy on CLI application servers*, affecting `>=7.0.0,<7.19.1`. It was reported 2026-12-17 at 00:48 UTC, 18 minutes after main's run 49941831604 had passed the same step, so main fails it too. `laravel/framework`, `laravel/socialite` and `league/oauth1-client` require guzzle, and Laravel's HTTP client runs on it, so it is a production package: the connectors, webhooks and the OCR calls go through it.
+
+  **Live** — the lock on main holds 7.17.5 today. Filed by `M288`. **Tier: early-testing.** As with the vite row above, a red audit skips every deploy. ✅ **CLOSED BY `M288` (2026-12-17):** a lock-only bump of two packages, in the same PR as the vite row (`D245`, widened), because merged without it #691 would leave main red.
+  - `guzzlehttp/guzzle` 7.17.5 → 7.19.1, and `guzzlehttp/psr7` 2.13.7 → 2.13.8, which 7.19.1 requires. `-w` would also have moved `symfony/deprecation-contracts` and four polyfills, which it does not need.
+  - The container's Composer 2.11.1 rewrote `published-time` on five untouched blocks. Only the two blocks are spliced into main's lock, decoded as objects so an empty `{}` survives, which keeps `composer.json` and the lock's `content-hash` unchanged.
+  - `composer validate` passes, and `composer audit --locked` finds no advisories, with no ignore. Pest over `tests/Feature/Connectors`, `Webhooks`, `Ocr`, `Automations`, `Auth`, `Sso`, `Admin`, `Http` and `Mail` passes in the container against the installed 7.19.1 (1,248 tests, 6,482 assertions).

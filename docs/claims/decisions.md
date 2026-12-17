@@ -41,6 +41,7 @@ It was asked because `D137` merges only at a merge point. The last five advisory
 
 **What the answer files:**
 - Nothing new. The merge is `M288`'s own, recorded at its release. `M288` files the vite row and closes it, closes `R-48d60b35`, and files two rows: the dev-only advisories (tier `during-testing`) and the build's new `inlineDynamicImports` deprecation warning from `vite-plugin-pwa` (tier `after-launch`).
+- **Widened before the merge (2026-12-17, about 09:30 UTC), as `D244` was.** The census before had been taken (08:46:27 UTC). #691's second run then failed at *Composer audit*: one high advisory against `guzzlehttp/guzzle` 7.17.5, reported 00:48 UTC. That is 18 minutes after main's last run passed the step, so main fails it too. The same kind of fix goes into the same PR, which still merges alone: guzzle 7.19.1 and `guzzlehttp/psr7` 2.13.8, lock-only. Merged without it, #691 would leave main red, and a red main deploys nothing. Its row is filed and closed in the same PR (claim `da9e7ca4`).
 
 ### D244 — Four advisories against `vlucas/phpdotenv` reached the audit database on 2026-12-16 and fail every Meridian CI run: main's nightly, every held PR, and jongsky25's BHW merges, since a red run skips the deploy. `M287` (#687) clears them. When does it merge? **A — alone, as soon as it is green: the census before and after, and a read-only box check for unterminated `.env` quotes before the deploy; the held queue stays held.**
 

@@ -14471,7 +14471,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `resources/js/components/builder/LogicRail.vue:228`, `resources/js/components/shell/FeedbackButton.vue:453`) and the uses remain:
   `resources/js/Pages/forms/Builder.vue:863`, `resources/js/components/webhooks/WebhookFormModal.vue:197`,
   `resources/js/components/scopes/GrantModal.vue:256`, `resources/js/components/scopes/DeleteNodeModal.vue:120`,
-  `resources/js/components/builder/ConfigPanel.vue:838`, `resources/js/components/submissions/MediaInput.vue:420`, `:557`, `:583`,
+  `resources/js/components/builder/ConfigPanel.vue`'s error text, `resources/js/components/submissions/MediaInput.vue:420`, `:557`, `:583`,
   `:589`, `resources/js/components/submissions/MatrixGrid.vue:290`, `resources/js/components/submissions/GeoInput.vue:637`, `:742`,
   `resources/js/components/submissions/FieldInput.vue:703`, `resources/js/components/integrations/RuleFormModal.vue:448`,
   `resources/js/components/builder/PreviewRuntime.vue:669` (the OCR pages' and the encode page's uses are taken by their own rows).
@@ -14514,7 +14514,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   refuses with `FormException::childNotInDraft()` (`app/Exceptions/Forms/FormException.php:67-70`), mapped to 422 with no `errors`
   map (`app/Http/Controllers/Tenant/FormBuilderController.php:259-261`) and so given a Retry that can never succeed; reorder with
   stale ids is a silent 200 (`FormBuilderService.php:569-593`); publish from the builder does nothing while a refusal stands
-  (`resources/js/Pages/forms/Builder.vue:216-218`); a reload loses the edits because the journal is keyed by the draft id
+  (`resources/js/Pages/forms/Builder.vue`'s publish handler); a reload loses the edits because the journal is keyed by the draft id
   (`resources/js/components/builder/edit-journal.ts:88-93`). The only HTTP test of the path sends a NEW key
   (`tests/Feature/Forms/BuilderDraftGuardTest.php:66-84`). The remedy: the page already holds `draft.id`
   (`app/Services/Forms/BuilderPresenter.php:83-86`) — `resources/js/components/builder/builderClient.ts` sends it with every builder

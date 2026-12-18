@@ -16,6 +16,60 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M290`, `R-3a3add3c`: CI installs the root lock with `npm ci`, the command the box's deploy runs, so a lock the box refuses cannot merge green (m290-npm-ci-lock-gate)
+
+Taken 2026-12-19. Branch `m290-npm-ci-lock-gate`, cut from origin/main at `e704e2cf`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M286`'s #686.
+Session start:
+- `preflight --lane=a`'s one block was this claim.
+- The feedback count read 0 New, 0 reopened and 0 comments. No decision was open.
+- The user looked at the real NHETE form on the site (Forms → "NHETE pre-work module" → Preview) and confirmed it: *"Looks right"*.
+
+Row: *No CI job installs with `npm ci`, the command the box's deploy runs, so a lock that `npm ci` refuses merges green and fails only at the deploy.* **Tier: early-testing.**
+- **Why this row:** the line's other two Next rows are built and held. `R-9511b200` is #675 (`M276`), and `R-57dc6d64` is #676 (`M277`).
+- This row was filed by `M289` on 2026-12-17, after the last held branch was built (#686, 2026-12-16), so no held branch can close it.
+
+### Evidence verified
+- **`.github/workflows/ci.yml` installs the root with `npm install --no-audit --no-fund` in four jobs, all held:** `static-analysis`, `frontend`, `design-system-a11y` and `e2e`.
+  - The only `npm ci` in the file is the `bhw-connect` job's, in `apps/bhw-connect`.
+  - `static-analysis`'s comment gives the reason: *"the lockfile is generated on Windows and npm can omit Linux-only transitive optional deps (e.g. @emnapi); install reconciles them"*.
+- **`deploy.ps1` runs `Invoke-Native npm @('ci')` at the root.** It is followed by `ds:install`, `ds:tokens` and `build`. Held.
+- **Deploy 50034568502 on `55c19556`:** `npm ci` exited `EUSAGE` after trunk CI 50028906733 had passed 8/8. Held, as `M289`'s claim recorded it.
+
+### Premise verified
+- **One correction: the row says to check "the root and the design system's lock", and the deploy runs `npm ci` at the root only.**
+  - The design system is installed with `npm run ds:install`, which `package.json` defines as `npm --prefix packages/design-system install`.
+  - `npm install` tolerates a lock out of step, so a design-system lock can never fail the deploy at `npm ci`.
+  - A gate on it would redden a pull request over something the deploy accepts. **The gate covers the root lock only.** The test pins both deploy commands, so the gate's scope must move if either command changes.
+- **CI's npm is no older than the box's.**
+  - CI's Frontend job (run 50397507777) runs Node v24.24.0.
+  - The node container runs v24.18.0 with npm 11.16.0, which is the version that refused `55c19556`'s lock.
+  - `M289` recorded the box as Node 24 with npm 11.16.
+  - No step prints CI's npm version today, so the new step prints it.
+- **This PC's npm 11.6.1 is the one that omits the entries** (`M192`, `M289`). It never runs the gate.
+- **`.github/` is ours.** `.github/CODEOWNERS` assigns it to avincentpatrick.
+- **Two held PRs change `ci.yml`, and neither touches the `frontend` job:**
+  - #675 changes the `e2e` job;
+  - #684 changes the `scope` job.
+  - #678 changes `deploy.ps1`, which this increment does not edit.
+
+### Remedy verdict
+**Works, and needs no registry. Measured before the claim** in the node container (`node:24-alpine`, npm 11.16.0), on scratch copies outside the repository: main's `package.json`, once with main's lock and once with `55c19556`'s. The two locks differ by exactly `M289`'s 26 lines.
+- The command: `npm ci --dry-run --ignore-scripts --no-audit --no-fund --offline`.
+- **Main's lock:** exit 0, *"added 1058 packages in 1s"*.
+- **`55c19556`'s lock:** exit 1, `EUSAGE`, with *"Missing: @emnapi/core@ from lock file"* and *"Missing: @emnapi/runtime@ from lock file"*.
+- **The same results with an empty cache (`--cache` pointed at a new folder),** so the check reads only the two files. A registry outage cannot redden it, and it cannot hide a defect behind one.
+- **The gate must run before the job's `npm install`.** That command reconciles the lock in the workspace, so a check placed after it would read a repaired file.
+
+Files: `.github/workflows/ci.yml` (one step in `frontend`, one comment line in `static-analysis`), `tests/Feature/Docs/NpmCiLockGateTest.php` (new), `docs/feature-backlog.md` (this row closed), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a tester sees changes.
+Prediction:
+- The new test is green, and three mutants are caught: the step moved after `npm install`, `npm ci` turned into `npm install`, and `deploy.ps1`'s `@('ci')` turned into `@('install')`.
+- A committed copy of `55c19556`'s lock reddens only the Frontend job, at the new step, with the two "Missing" lines. Every other job stays green, because each repairs the lock with `npm install`.
+- The revert brings every job back to green.
+- Most likely to be wrong: CI's npm, on Node 24.24.0, words the failure differently or prints a version notice on stderr. Neither changes the exit code.
+
 ## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
 
 **BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**

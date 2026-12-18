@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { assertClean, forceTheme } from './support/axe';
 
 // The guest public runtime (Increment F6b). A STANDALONE Vue 3 SPA (not Inertia) served at /f/{slug} on the
@@ -206,6 +206,33 @@ for (const theme of themes) {
 
         await forceTheme(page, theme);
         await assertClean(page, 'Before Your Visit (note content)');
+
+        // M245: a list, a details block that opens, and a glossary word whose meaning opens in a dialog and gives focus
+        // back to the word; then the Glossary button's whole list. Each state is scanned.
+        await expect(page.locator('[data-note-content] ul > li')).toHaveText(['Your clinic card', 'A list of the medicines you take']);
+        const toggle = page.getByRole('button', { name: 'Why we ask you to fast' });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.getByText('Food changes what a blood test measures')).toBeHidden();
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.getByText('Food changes what a blood test measures')).toBeVisible();
+        await assertClean(page, 'Before Your Visit (details open)');
+
+        const word = page.locator('[data-glossary-term="BHW"]');
+        await word.click();
+        const meaning = page.getByRole('dialog', { name: 'BHW' });
+        await expect(meaning).toContainText('a trained volunteer who visits households');
+        await assertClean(page, 'Before Your Visit (glossary word open)');
+        await page.keyboard.press('Escape');
+        await expect(meaning).toHaveCount(0);
+        await expect(word).toBeFocused();
+
+        await page.getByRole('button', { name: 'Glossary', exact: true }).click();
+        const list = page.getByRole('dialog', { name: 'Glossary', exact: true });
+        await expect(list.locator('dt')).toHaveText(['BHW', 'Fasting']);
+        await assertClean(page, 'Before Your Visit (glossary list open)');
+        await page.keyboard.press('Escape');
+        await expect(list).toHaveCount(0);
     });
 }
 
@@ -341,4 +368,81 @@ test('Public runtime — a URL-prefilled gate opens exactly one branch', async (
     await expect(page.getByRole('heading', { name: 'Visitor details' })).toHaveCount(0);
 
     await assertClean(page, 'Public runtime single branch');
+});
+
+// M248 (`D118` A, `D232`) — the three screens a respondent meets around their own answers, scanned in both themes.
+// The seeded forms all offer another response, so the guest page is told otherwise by answering its own schema and
+// submit reads here: a page-level fixture, not a seeder change, because the seeder's published-form count is pinned.
+//
+// ⚠️ BOTH THEMES ARE SCANNED ON ONE PAGE, AND A 429 IS WAITED OUT, because every load of a guest link mints a token on
+// `throttle:guest-mint` (30 a minute per address by default) and this file already loads guest links back to back: CI
+// run 44914567216 answered a 429 to the first of these cases. Fewer loads, and the server's own Retry-After honoured once.
+async function gotoGuest(page: Page, path: string): Promise<void> {
+    const response = await page.goto(path, { waitUntil: 'networkidle' });
+    if (response?.status() === 429) {
+        const wait = Number.parseInt(response.headers()['retry-after'] ?? '60', 10);
+        await page.waitForTimeout((Number.isFinite(wait) ? wait : 60) * 1000 + 1000);
+        await page.goto(path, { waitUntil: 'networkidle' });
+    }
+}
+
+async function offerChangeMyAnswers(page: Page): Promise<void> {
+    await page.route('**/api/v1/public/f/*', async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.data.form.after_submit = 'amend';
+        await route.fulfill({ response, json: body });
+    });
+    await page.route('**/api/v1/public/f/*/submissions', async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.data.amend = { token: 'v1.axe.fixture', url: `${new URL(page.url()).origin}/f/amend/v1.axe.fixture`, until: null };
+        await route.fulfill({ response, json: body });
+    });
+}
+
+async function scanBothThemes(page: Page, label: string): Promise<void> {
+    for (const theme of themes) {
+        await forceTheme(page, theme);
+        await assertClean(page, `${label} (${theme})`);
+    }
+}
+
+test('Public runtime — Continue where you left off — accessible & no horizontal overflow, light and dark', async ({ page, context }) => {
+    await gotoGuest(page, '/f/clinic-intake');
+    await page.getByRole('heading', { name: 'Clinic Intake', level: 1 }).waitFor({ state: 'visible', timeout: 15_000 });
+    await page.locator('section[data-section] input[type="text"]').first().fill('An answer left on this device');
+    await expect(page.locator('.saved-indicator')).toHaveText('Saved', { timeout: 15_000 });
+
+    // A new tab is a new visit: the answers are on the device, and the page asks before showing any of them.
+    const again = await context.newPage();
+    await page.close();
+    await gotoGuest(again, '/f/clinic-intake');
+    await expect(again.locator('[data-continue-choice]')).toBeVisible({ timeout: 15_000 });
+    await scanBothThemes(again, 'Continue or start over');
+});
+
+// ⚠️ SERVICE WORKERS BLOCKED, and the reason is measured: `page.route()` never sees a request the worker makes, so the
+// reload below — served through the worker that the first visit installed — read the real schema, which offers another
+// response, and "Already answered" never appeared. Blocked, every request is the page's own and the fixture holds.
+test.describe('change my answers after sending', () => {
+    test.use({ serviceWorkers: 'block' });
+
+    test('Public runtime — change my answers after sending — accessible & no horizontal overflow, light and dark', async ({ page }) => {
+        await offerChangeMyAnswers(page);
+        await gotoGuest(page, '/f/visit-guide');
+        await page.getByRole('heading', { name: 'Before Your Visit', level: 1 }).waitFor({ state: 'visible', timeout: 15_000 });
+
+        await page.getByRole('button', { name: 'Submit' }).click();
+        await expect(page.locator('[data-amend-link]')).toBeVisible({ timeout: 15_000 });
+        // The link is on screen, so nothing counts down to the destination.
+        await expect(page.getByText(/Continuing in/)).toHaveCount(0);
+        await scanBothThemes(page, 'Thank-you with Change my answers');
+
+        // Reopening the link on this device: the device remembers it answered.
+        await gotoGuest(page, '/f/visit-guide');
+        await expect(page.locator('[data-already-answered]')).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole('button', { name: 'Change my answers' })).toBeVisible();
+        await scanBothThemes(page, 'Already answered');
+    });
 });

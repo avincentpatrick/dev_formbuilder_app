@@ -280,6 +280,9 @@ export interface BuilderEnums {
     // M249 (`D233`) — the types whose Options tab offers a short label per choice (`FieldType::takesShortLabels()`).
     // Optional: a hand-built enums payload in a test may carry none, which offers it nowhere.
     short_label_types?: string[];
+    /** M243 (`R-1da063f4`): the types whose Validation tab offers a word limit, and a choice limit with "only answer" choices. */
+    word_limit_types?: string[];
+    choice_limit_types?: string[];
     // M134 (`R-910d2286`) — one row per `OperandKind`, what the condition editor may offer. Optional: a hand-built
     // enum block in a test offers none, and the editor then filters nothing.
     operand_kinds?: OperandKindOption[];
@@ -353,6 +356,8 @@ export interface BuilderPageProps {
         description: string | null;
         status: string;
         save_and_resume: boolean;
+        // M248 (`D232`) — what the thank-you page offers next (`FormSettingsPresenter`).
+        after_submit: 'another' | 'amend' | 'once';
         // Presentation mode (`D35`): true renders every section in one scroll, false one section per step.
         // Read by the Pages settings section and by `PreviewPane`, which feeds it into the projection so
         // the preview renders the mode the author actually chose.
@@ -404,6 +409,8 @@ export interface BuilderPageProps {
     data_sharing?: DataSharingProps | null;
     /** M133 — the forms a choice question may take its choices from. Optional, so a fixture without it offers none. */
     linkable_sources?: LinkableSource[];
+    /** M245 — the draft's glossary, terms and meanings. Optional, so a fixture without it has none. */
+    glossary?: { term: string; definition: string }[];
     /** M186 — the built-in Philippine places, or null before a deploy copied them in. Optional: a fixture offers no preset. */
     psgc?: PsgcSummary | null;
     /**

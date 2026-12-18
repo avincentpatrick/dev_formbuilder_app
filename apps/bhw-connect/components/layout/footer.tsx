@@ -27,7 +27,7 @@ export function Footer() {
             Roadmap
           </Link>
         </div>
-        <p>BHW Connect is an independent public-interest project, not affiliated with DOH.</p>
+        <p>iconnect is an independent public-interest project, not affiliated with DOH.</p>
         <InnovationEndorsement />
       </div>
     </footer>

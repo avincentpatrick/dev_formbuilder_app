@@ -16910,10 +16910,25 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** — the lock on main lacks both today, and every deploy fails at `npm ci`. Filed by `M289`. **Tier: early-testing.** As with the audit rows, nothing deploys until it lands. ✅ **CLOSED BY `M289` (2026-12-17):** the lock as npm 11.16's `npm install --package-lock-only` writes it, taken verbatim: the two blocks at 1.11.3 and the `peer` flag on `@emnapi/wasi-threads`, 26 lines and nothing else. `npm ci --dry-run` under npm 11.16 then adds 1,058 packages with no error, and the design system's lock 745. The npm audit judge still reads clean. Merged alone by `D246`.
 
-- **`minor` · No CI job installs with `npm ci`, the command the box's deploy runs, so a lock that `npm ci` refuses merges green and fails only at the deploy.**
+- ✅ **CLOSED BY `M290` (2026-12-19) — `minor` · No CI job installs with `npm ci`, the command the box's deploy runs, so a lock that `npm ci` refuses merges green and fails only at the deploy.**
   Found by `M289` (2026-12-17). `.github/workflows/ci.yml` installs with `npm install --no-audit --no-fund` in four jobs. Its comment explains why: the lock is generated on Windows, and `npm install` tolerates what that leaves out. `deploy.ps1` runs `npm ci`, which refuses a lock out of step with `package.json`.
   - That gap let `M288`'s lock through every required check and fail Deploy 50034568502.
   - The trap that produced the lock, this PC's npm 11.6.1 dropping entries a newer npm requires, was already recorded at `M192` and recurred anyway. A gate is what makes it stop recurring.
   - The remedy: a `npm ci --dry-run --ignore-scripts` step in one Node job of `ci.yml`, for the root and the design system's lock (about a second each). Prove it red on `55c19556`'s lock and green on `M289`'s with a committed mutation through `scripts/mutate.php`.
 
-  **Live** — no job runs it today. Filed by `M289`. **Tier: early-testing.**
+  **Live** — no job runs it today. Filed by `M289`. **Tier: early-testing.** ✅ **CLOSED BY `M290` (2026-12-19):** the frontend job's step *Lock installs with npm ci (the deploy's command)* runs `npm ci --dry-run --ignore-scripts --no-audit --no-fund --offline` at the root, before the job's first `npm install`, which would otherwise repair the lock it reads.
+  - **The design system's half is left out, a premise correction.** The deploy installs it with `npm install` (`ds:install`), which accepts a lock out of step, so a design-system lock can never fail the deploy at `npm ci`.
+  - **`tests/Feature/Docs/NpmCiLockGateTest.php`** pins three things: the step's command, with nothing that lets it off; its place before the first install; and both deploy commands, so the scope moves if either changes. `scripts/mutate.php` caught 4 of 4 mutants.
+  - **Measured in `node:24-alpine` (npm 11.16.0) with an empty cache, so the check reads no registry:** main's lock exits 0, and `55c19556`'s exits 1 with *"Missing: @emnapi/core@ from lock file"* and the runtime line.
+  - **The step itself was proved by a committed mutation on #693,** `55c19556`'s lock, then reverted. The run ids are in `M290`'s claim.
+
+- **`nit` · The `npm ci` gate runs whatever npm CI's newest Node 24 ships, and the box's npm has never been measured, so nothing ties the gate's npm to the deploy's.**
+  Found by `M290` (2026-12-19), in #693's run 50411936685. The new step printed *"node v24.24.0, npm 11.21.3"*. `ci.yml` sets `NODE_VERSION: "24"`, so `setup-node` takes the newest Node 24 on every run, and its npm with it.
+  - **The box's npm is recorded nowhere.** `M289` took it to be 11.16 from two things: the node container (`node:24-alpine`, Node 24.18.0) and `docs/deployment-infrastructure.md`'s *"Node.js 24 LTS (CI's version)"*. `deploy.ps1` prints neither version.
+  - **Today the gap is harmless:** npm 11.21.3 refused `55c19556`'s lock, as 11.16.0 did.
+  - **Later it can go wrong either way.** A newer npm that accepts a lock the box's npm refuses reopens `R-3a3add3c`. One that refuses a lock the box accepts reddens a pull request for nothing.
+  - **The remedy has two parts:**
+    - `deploy.ps1` prints `node --version` and `npm --version` beside its `npm ci`, so each deploy's log records them;
+    - once that version has been read, the gate runs the box's npm, or CI's Node is pinned to the box's.
+
+  **Latent** — both npm versions refuse the lock that failed, and nothing has diverged yet. Filed by `M290`. **Tier: before-launch.**

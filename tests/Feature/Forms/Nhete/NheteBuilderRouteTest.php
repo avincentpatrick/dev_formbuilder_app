@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\AuditEvent;
+use App\Enums\SubmissionStatus;
+use App\Models\Audit;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormSection;
@@ -11,11 +14,16 @@ use App\Models\Submission;
 use App\Models\SubmissionAnswer;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Rules\ContentBlocks;
+use App\Services\Forms\BlankFormPrintRenderer;
 use App\Services\Forms\FormService;
+use App\Services\Xlsform\XlsformMarkdown;
+use App\Support\Forms\Glossary;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\Nhete\NheteAnswers;
 use Tests\Support\Nhete\NheteBuilderDriver;
@@ -112,6 +120,29 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
     $version = FormVersion::query()->findOrFail($form->current_published_version_id);
     $report['snapshot_bytes'] = strlen((string) json_encode($version->schema_snapshot));
 
+    // M245 (`R-93e22765`, `R-d0bbb7bb`, the lists half of the rich-text item): NHETE's own layout. Its 3 lists are lists,
+    // its 9 research panels and 35 "More about this indicator" sections are collapsed details blocks, and 113 of its 115
+    // marked words open their meaning — publish has just checked each against the 62-term glossary. The other 2 are a
+    // plural and a short form of a term (`glossary-shown-form`), and 12 sit in grid rows' wording (`glossary-in-label`).
+    $notes = array_values(array_filter((array) $version->schema_snapshot['fields'], static fn (array $f): bool => $f['field_type'] === 'note'));
+    $walked = array_merge(...array_map(static fn (array $f): array => ContentBlocks::walk($f['config']['content'] ?? null), $notes));
+    $marks = array_merge(...array_map(static fn (array $f): array => ContentBlocks::termMarks($f['config']['content'] ?? null), $notes));
+    $report['faithful'] = [
+        'glossary' => count(Glossary::fromSnapshot($version->schema_snapshot)),
+        'lists' => count(array_filter($walked, static fn (array $w): bool => $w['block']['type'] === 'list')),
+        'details' => count(array_filter($walked, static fn (array $w): bool => $w['block']['type'] === 'details')),
+        'glossary_words' => count($marks),
+    ];
+    expect($report['faithful'])->toBe(['glossary' => 62, 'lists' => 3, 'details' => 44, 'glossary_words' => 113])
+        ->and($report['workarounds'])->not->toHaveKeys(['bullets', 'research-open', 'glossary-plain'])
+        ->and($report['workarounds'])->toMatchArray(['glossary-in-label' => 12, 'glossary-shown-form' => 2]);
+
+    // On paper (`R-c083b711`): the notes print their content, every "More about this indicator" open, and the glossary.
+    $printed = app(BlankFormPrintRenderer::class)->html($form, $version);
+    expect(substr_count($printed, '<p class="nc-summary">'.e(NhetePlan::plain((string) $plan->fixture()['texts']['label_more'])).'</p>'))->toBe(35)
+        ->and($printed)->toContain('<h2 class="gloss__title">Glossary</h2>')
+        ->and($printed)->toContain(e($plan->glossary()[0]['definition']));
+
     // ── 3. Open it to guests, with the module's thank-you text ──────────────────────────────────────────────
     $this->actingAs($admin)->patchJson("http://acme.meridian.test/forms/{$form->id}/share", [
         'allow_guest_submissions' => true, 'bot_challenge' => 'off', 'guest_rate_limit_per_minute' => null, 'public_slug' => 'nhete',
@@ -155,6 +186,8 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
         'a disagreement row whose own question was skipped' => [['tor_t03' => null], 'tor_t03'],
         'the consent box left unticked' => [['q0_0' => []], 'q0_0'],
     ];
+    // M243: the three answer rules are settings now, each refused by its own rule.
+    $ruleOf = ['q1_1' => 'words_too_many', 'q3_1' => 'choices_too_many', 'q3_2' => 'choice_exclusive'];
     foreach ($refusals as $what => [$change, $key]) {
         $answers = array_filter([...$base, ...$change], static fn (mixed $v): bool => $v !== null);
         $response = $submit($answers);
@@ -162,7 +195,8 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
         $failed = $response->json('error.details.fields') ?? [];
         expect($response->status())->toBe(422, "{$what}: expected a refusal, got {$response->status()}")
             ->and(array_column($failed, 'field'))->toContain($key)
-            ->and(count($failed))->toBe(1, "{$what}: refused on more than {$key}: ".json_encode($failed));
+            ->and(count($failed))->toBe(1, "{$what}: refused on more than {$key}: ".json_encode($failed))
+            ->and(isset($ruleOf[$key]) ? $failed[0]['rule'] : null)->toBe($ruleOf[$key] ?? null);
         $report['refusals'][$what] = $failed[0];
     }
 
@@ -176,6 +210,49 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
     expect(SubmissionAnswer::query()->findOrFail($response->json('data.id'))->answers)->not->toHaveKey('d01_p1_keep');
 
     expect(Submission::query()->count())->toBe(5);
+
+    // ── 5b. Change a sent response until the form closes (M248, `D232`, NHETE recommendation 6a) ──────────────
+    // "Until the closing date, a person can come back on the same device and change answers." The author chooses it in
+    // the form's settings; each submit then returns the respondent's link, which reads and changes the response.
+    $this->actingAs($admin)->patchJson("http://acme.meridian.test/forms/{$form->id}/after-submit", ['after_submit' => 'amend'])
+        ->assertSessionHasNoErrors();
+    $sent = $submit($base);
+    expect($sent->status())->toBe(201)
+        ->and($sent->json('data.amend.token'))->toBeString();
+    $amendUrl = 'http://acme.meridian.test/api/v1/public/submissions/amend/'.$sent->json('data.amend.token');
+    $change = fn (array $answers, ?string $baseline) => $this->putJson($amendUrl, ['answers' => $answers, 'base_content_checksum' => $baseline]);
+
+    $read = $this->getJson($amendUrl)->assertOk()->json('data');
+    $started = hrtime(true);
+    $changed = $change([...$read['answers'], 'q1_1' => 'Changed after sending.'], $read['content_checksum']);
+    $report['timings_ms']['amend'] = (int) ((hrtime(true) - $started) / 1e6);
+    expect($changed->status())->toBe(200, 'amend: '.mb_substr((string) $changed->getContent(), 0, 1500));
+
+    enterTenant($tenant->id);
+    $amended = Submission::query()->findOrFail($sent->json('data.id'));
+    expect(SubmissionAnswer::query()->findOrFail($amended->id)->answers['q1_1'])->toBe('Changed after sending.')
+        ->and($amended->respondent_amended_at)->not->toBeNull()
+        ->and(Audit::query()->where('auditable_id', $amended->id)->where('event', AuditEvent::Updated)->whereNull('user_id')->count())->toBe(1);
+
+    // The module's rules still bind a change: the word cap refuses, at the question.
+    $baseline = $changed->json('data.content_checksum');
+    $capped = $change([...$read['answers'], 'q1_1' => NheteAnswers::words(1501)], $baseline);
+    expect($capped->status())->toBe(422)
+        ->and(array_column($capped->json('error.details.fields') ?? [], 'field'))->toContain('q1_1');
+
+    // Once staff take it up, it is theirs; once the form closes, nothing changes.
+    enterTenant($tenant->id);
+    Submission::query()->whereKey($amended->id)->update(['status' => SubmissionStatus::UnderReview]);
+    expect($change($read['answers'], $baseline)->json('error.code'))->toBe('response_under_review');
+    enterTenant($tenant->id);
+    Submission::query()->whereKey($amended->id)->update(['status' => SubmissionStatus::Submitted]);
+    Form::query()->whereKey($form->id)->update(['closes_at' => now()->subMinute()]);
+    expect($change($read['answers'], $baseline)->json('error.code'))->toBe('form_closed');
+    enterTenant($tenant->id);
+    Form::query()->whereKey($form->id)->update(['closes_at' => null]);
+
+    // A change adds no response.
+    expect(Submission::query()->count())->toBe(6);
 
     // ── 6. The other ways to make it: a template, the question library, and export → re-import ─────────────
     $flush = function () use (&$report): void {
@@ -312,27 +389,73 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
     ];
     $flush();
 
-    // Every question comes back by key, but every note comes back with no content (`xlsform-export-note-content`), and
-    // every "Required when…" comment comes back ALWAYS required: export writes `conditional` as `required = yes` and puts
-    // the condition nowhere (`XlsformExporter`; `xlsform-export-required-when`). So a response the original takes, the
-    // copy refuses — on exactly the comment boxes the scenario leaves empty.
-    $conditional = array_values(array_map(
-        static fn (array $e): string => $e['key'],
-        array_filter($plan->elements(), static fn (array $e): bool => $e['required'] === 'conditional'),
-    ));
-    $answeredComments = array_keys(array_intersect_key($base, array_flip($conditional)));
+    // M244: every question comes back by key, every note with its content as the markdown the export wrote
+    // (`R-7e134c37`), and every rule the original refuses with: "Required when…" as a `required` formula (`R-ea0cc482`,
+    // `R-0ceefbb4`), the word cap's Pattern as `regex()` (`D228`), "up to two" as written. Until M244 every note came back
+    // empty and every comment box always required, so the copy refused the response the original takes.
+    $notesOf = static fn (string $versionId): Collection => FormField::query()->where('form_version_id', $versionId)
+        ->where('field_type', 'note')->get()->keyBy('key');
+    // M245, at its merge after M244: a list comes back as a paragraph to an item and a details block as its summary and
+    // then its blocks, which is what `flatten()` says the workbook carries (`xlsform-note-lists-details-glossary`).
+    $shape = static function (FormField $note): array {
+        $blocks = XlsformMarkdown::flatten($note->config['content'] ?? []);
+
+        return [array_column($blocks, 'type'), XlsformMarkdown::plainText($blocks)];
+    };
+    enterTenant($tenant->id, $admin->id);
+    $originalNotes = $notesOf((string) $form->current_published_version_id);
+    $copiedNotes = $notesOf((string) $reimport->current_published_version_id);
+    $withContent = $originalNotes->filter(static fn (FormField $note): bool => ($note->config['content'] ?? []) !== []);
+
+    // M243: the answer limits come back as settings through the `#meridian` column.
+    $reimported = FormField::query()->where('form_version_id', $reimport->current_published_version_id)->get()->keyBy('key');
+    expect($reimported['q1_1']->answerLimits()['words'] ?? null)->toBe(['min' => null, 'max' => 1500])
+        ->and($reimported['q3_1']->answerLimits())->toBe(['words' => null, 'choices' => ['min' => null, 'max' => 2], 'exclusive' => ['noview']]);
+
     // M249: export writes each chapter as an outer group and each short label as a choices column, so both come back;
     // a progress label has no XLSForm column (`xlsform-progress-label`), so it does not.
-    $reimported = $reimport->current_published_version_id ?? $reimport->draft_version_id;
+    $reimportedVersion = $reimport->current_published_version_id ?? $reimport->draft_version_id;
     enterTenant($tenant->id, $admin->id); // a request drops the test's RLS context
-    expect($chaptersOf($reimported))->toBe($planChapters)
-        ->and($shortLabelsOf($reimported))->toBe($planShort)
-        ->and(FormSection::query()->where('form_version_id', $reimported)->whereNotNull('progress_label')->count())->toBe(0);
+    expect($chaptersOf($reimportedVersion))->toBe($planChapters)
+        ->and($shortLabelsOf($reimportedVersion))->toBe($planShort)
+        ->and(FormSection::query()->where('form_version_id', $reimportedVersion)->whereNotNull('progress_label')->count())->toBe(0);
+
     expect($report['export_reimport']['import_status'])->toBe(302)
         ->and($report['export_reimport']['fields'])->toBe($report['fields'])
-        ->and($report['export_reimport']['notes_with_content'])->toBe(0)
         ->and($report['export_reimport']['published'])->toBeTrue()
-        ->and($report['export_reimport']['full_response'])->toBe(422)
-        ->and(array_column($report['export_reimport']['full_response_refused_on'], 'field'))
-        ->toEqualCanonicalizing(array_values(array_diff($conditional, $answeredComments)));
+        ->and($report['export_reimport']['full_response'])->toBe(201, json_encode($report['export_reimport']['full_response_refused_on']))
+        ->and($report['export_reimport']['word_cap_refuses'])->toBeTrue()
+        ->and($report['export_reimport']['required_when_refuses'])->toBeTrue()
+        ->and($report['export_reimport']['up_to_two_refuses'])->toBeTrue();
+
+    // A note whose content, once its picture is left out, is one paragraph of plain words comes back as that label,
+    // which shows the same words (a plain short note stays a label on import); every other comes back as content.
+    $asLabel = [];
+    foreach ($withContent as $key => $note) {
+        [$types, $words] = $shape($note);
+        if (($copiedNotes[$key]->config['content'] ?? []) === [] && $types === ['paragraph']) {
+            expect($copiedNotes[$key]->label)->toBe($words, "the note {$key} came back with other words");
+            $asLabel[] = $key;
+
+            continue;
+        }
+        expect($shape($copiedNotes[$key]))->toBe([$types, $words], "the note {$key} came back changed");
+    }
+    $report['export_reimport']['notes_back_as_label'] = $asLabel;
+    $flush();
+    expect($report['export_reimport']['notes_with_content'])->toBe($withContent->count() - count($asLabel));
+
+    // ── 7. A term a note marks is removed from the next draft's glossary: publish refuses, naming the word ──────────
+    enterTenant($tenant->id, $admin->id);
+    $form = Form::query()->findOrFail($form->id);
+    $word = $marks[0]['term'];
+    $entry = collect($this->actingAs($admin)->getJson("{$host}/forms/{$form->id}/glossary")->assertOk()->json('data'))
+        ->first(static fn (array $e): bool => Glossary::key($e['term']) === Glossary::key($word));
+    $this->actingAs($admin)->deleteJson("{$host}/forms/{$form->id}/glossary/{$entry['id']}")->assertNoContent();
+    $this->actingAs($admin)->post("{$host}/forms/{$form->id}/publish");
+    enterTenant($tenant->id, $admin->id);
+
+    expect(Form::query()->findOrFail($form->id)->current_published_version_id)->toBe($version->id)
+        ->and(json_encode(session('toast') ?? session('errors')?->getBag('default')->toArray(), JSON_UNESCAPED_UNICODE))
+        ->toContain('glossary word “'.$word.'” is not in this form’s glossary');
 })->group('nhete');

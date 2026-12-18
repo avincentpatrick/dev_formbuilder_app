@@ -12,6 +12,7 @@ use App\Exceptions\Forms\PublishValidationException;
 use App\Models\FormFieldValidation;
 use App\Models\FormSection;
 use App\Models\FormVersion;
+use App\Models\FormVersionGlossaryEntry;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Forms\StructuralValidationGate;
@@ -1159,4 +1160,30 @@ it('M246: refuses a "Not needed" cell naming no column, one on a Likert grid, an
         ->toContain('only a Grid’s columns can be')
         ->and(gateGridRowRefusal($this->gate, $this->user, FieldType::Matrix, ['rows' => [['value' => 'a', 'label' => 'A', 'details' => [['type' => 'heading', 'level' => 2, 'text' => '  ']]]], 'columns' => $columns, 'cells' => []]))
         ->toContain('row 1\'s details: block 1 is a heading with no text');
+});
+
+it('M246, at its merge after M245: refuses a glossary word in a row’s details that the glossary lacks, and publishes once it has it', function (): void {
+    $version = makeDraftVersion(makeForm($this->user));
+    addFormField($version, $this->user, 'svc', FieldType::Matrix, 1, ['config' => [
+        'rows' => [['value' => 'a', 'label' => 'A', 'details' => [['type' => 'details', 'summary' => 'More', 'blocks' => [
+            ['type' => 'paragraph', 'spans' => [['text' => 'Ask the '], ['text' => 'TWG', 'term' => 'TWG'], ['text' => ' first.']]],
+        ]]]]],
+        'columns' => [['value' => 'c1', 'label' => 'C1', 'type' => 'short_text']],
+        'cells' => [],
+    ]]);
+    $refusal = function () use ($version): ?string {
+        try {
+            $this->gate->assertPublishable($version->refresh());
+        } catch (PublishValidationException $e) {
+            return $e->getMessage();
+        }
+
+        return null;
+    };
+
+    expect($refusal())->toContain('row 1\'s details: block 1.1’s glossary word “TWG” is not in this form’s glossary');
+
+    FormVersionGlossaryEntry::create(['form_version_id' => $version->id, 'term' => 'twg', 'definition' => 'Matched ignoring case.']);
+
+    expect($refusal())->toBeNull();
 });

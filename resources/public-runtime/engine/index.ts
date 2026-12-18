@@ -68,7 +68,9 @@ export type {
     MatrixAnswer,
     GeoAnswer,
     MediaAnswer,
+    AnswerBounds,
 } from './schema';
+export { wordCount } from './words';
 export type { Node, CellReferenceNode, RowCellReferenceNode } from './ast';
 // M246: grid cell references — what an AST names, and how a cell reads a grid's answer.
 export { cellPath, referencedCells, referencedRowColumns } from './ast';

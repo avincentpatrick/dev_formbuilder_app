@@ -51,6 +51,11 @@ final class NheteBuilderDriver
 
     public function build(NhetePlan $plan): void
     {
+        // M245 (`R-d0bbb7bb`): the glossary first, through Form settings → Glossary's own route, so every marked word
+        // finds its term at publish.
+        foreach ($plan->glossary() as $entry) {
+            $this->send('post', 'glossary', $entry, "glossary term {$entry['term']}");
+        }
         foreach ($plan->sections() as $section) {
             $this->buildSection($section);
         }
@@ -97,8 +102,11 @@ final class NheteBuilderDriver
      * else — choices, required flags, the "Required when…" rules, the formula, the piped placeholder — is the COPY's, so a
      * link the copy failed to re-point arrives at the end still naming the source block, and the equivalence case sees it.
      *
-     * Until `R-ade0b598` (`D226`), renaming a key does not carry into text that names it, so the two text references are
-     * renamed here the way a person would retype them: the copy's own text, its counted-up keys swapped for the new ones.
+     * Since `M242` (`R-ade0b598`) a rename carries every text that names the key — the `_ph` formula, the comment's piped
+     * placeholder — so nothing is retyped here: each save sends the copy's text as the server last returned it. That is
+     * the carry's end-to-end proof, because a reference it missed arrives at the end still naming a counted-up key. The
+     * rows a rename rewrote come back in its reply with new tokens, and the next save of each sends that token. A rule
+     * comparing with a renamed sibling is stored by id; its key is re-pointed here as the builder's `repointRules()` does.
      *
      * @param  list<array{key: string, id: string}>  $source
      * @param  list<array<string, mixed>>  $block
@@ -119,25 +127,28 @@ final class NheteBuilderDriver
 
         $this->toSectionEnd($made->json('order'), array_map(static fn (array $c): string => (string) $c['field']['id'], $copies));
 
+        /** @var array<string, array<string, mixed>> $rows each copy as the server last returned it, by id */
+        $rows = [];
+        foreach ($copies as $copy) {
+            $rows[(string) $copy['field']['id']] = $copy['field'];
+        }
+
         $out = [];
         foreach ($copies as $n => $copy) {
-            $row = $copy['field'];
+            $row = $rows[(string) $copy['field']['id']];
             $e = $block[$n];
             $config = (array) $row['config'];
             if ($e['type'] === 'note') {
                 $config['content'] = $e['content'] === null ? [] : $this->withImages($e['content']);
             }
-            if (isset($config['calculated_formula'])) {
-                $config['calculated_formula'] = self::rekey((string) $config['calculated_formula'], $map);
-            }
 
-            $this->send('patch', "fields/{$row['id']}", [
+            $saved = $this->send('patch', "fields/{$row['id']}", [
                 'key' => $e['key'],
                 'label' => $e['label'],
                 'hint' => $e['hint'],
-                'placeholder' => $row['placeholder'] === null ? null : self::rekey((string) $row['placeholder'], $map),
+                'placeholder' => $row['placeholder'],
                 'is_required' => $row['is_required'],
-                'relevant_expression' => $row['relevant_expression'] === null ? null : self::rekey((string) $row['relevant_expression'], $map),
+                'relevant_expression' => $row['relevant_expression'],
                 'appearance' => $row['appearance'],
                 'config' => $config,
                 // As the builder's `repointRules()` does on a rename: a rule naming a renamed sibling names its new key.
@@ -149,6 +160,15 @@ final class NheteBuilderDriver
                 ], $row['validations']),
                 'version' => $row['version'],
             ], 'rename '.$e['key']);
+
+            // The rows this rename rewrote, each with its new token — the next save of each sends them.
+            /** @var list<array<string, mixed>> $carried */
+            $carried = $saved->json('carried.fields') ?? [];
+            foreach ($carried as $rewritten) {
+                if (isset($rows[(string) $rewritten['id']])) {
+                    $rows[(string) $rewritten['id']] = $rewritten;
+                }
+            }
 
             $this->fieldIds[(string) $e['key']] = (string) $row['id'];
             $out[] = ['key' => (string) $e['key'], 'id' => (string) $row['id']];
@@ -185,18 +205,7 @@ final class NheteBuilderDriver
         ], 'move the copies to the end');
     }
 
-    /**
-     * @param  array<string, string>  $map
-     */
-    private static function rekey(string $text, array $map): string
-    {
-        return strtr($text, array_combine(
-            array_map(static fn (string $k): string => '${'.$k.'}', array_keys($map)),
-            array_map(static fn (string $k): string => '${'.$k.'}', array_values($map)),
-        ));
-    }
-
-    /** @param  array{key: string, label: string, relevant: ?string}  $section */
+    /** @param  array{key: string, label: string, relevant: ?string, page_width?: string}  $section */
     public function section(array $section): string
     {
         $made = $this->send('post', 'sections', [], 'add section '.$section['key']);
@@ -208,6 +217,8 @@ final class NheteBuilderDriver
             'min_instances' => null,
             'max_instances' => null,
             'relevant_expression' => $section['relevant'],
+            // M247 (`D231`): a screen of tables is drawn on a wide page.
+            'page_width' => $section['page_width'] ?? null,
             'version' => $made->json('version'),
         ], 'save section '.$section['key']);
 
@@ -258,8 +269,8 @@ final class NheteBuilderDriver
             'is_required' => $converted->json('is_required'),
             'relevant_expression' => $converted->json('relevant_expression'),
             'appearance' => null,
-            'config' => $converted->json('config') ?? [],
-            'validations' => $this->rules(['max_words' => $e['other_words'], 'max_choices' => null, 'exclusive' => null, 'required_when' => []], []),
+            'config' => [...($converted->json('config') ?? []), 'max_words' => $e['other_words']],
+            'validations' => [],
             'version' => $converted->json('version'),
         ], 'cap '.$child['key']);
         $this->fieldIds[(string) $child['key']] = (string) $child['id'];
@@ -271,9 +282,13 @@ final class NheteBuilderDriver
      */
     private function payload(array $e, string $version): array
     {
-        $config = [];
+        // M246: a grid's settings — its rows and their details, its columns and their rules — as the Grid tab saves them.
+        // M243: the word cap, "up to two" and "No view or opinion stands alone" are the question's own settings — the
+        // Validation tab's Words and Choices, and the Options tab's Only answer — not hand-written rules.
+        $config = is_array($e['config'] ?? null) ? $e['config'] : [];
+        $config += array_filter(['max_words' => $e['max_words'], 'max_choices' => $e['max_choices']], static fn (mixed $v): bool => $v !== null);
         if ($e['options'] !== []) {
-            $config['options'] = array_map(static fn (array $o): array => ['value' => $o[0], 'label' => $o[1]], $e['options']);
+            $config['options'] = array_map(static fn (array $o): array => ['value' => $o[0], 'label' => $o[1]] + ($o[0] === $e['exclusive'] ? ['exclusive' => true] : []), $e['options']);
         }
         if ($e['type'] === 'note') {
             $config['content'] = $e['content'] === null ? [] : $this->withImages($e['content']);
@@ -298,7 +313,8 @@ final class NheteBuilderDriver
     }
 
     /**
-     * The answer rules a person sets in the Validation pane.
+     * The rules a person sets in the Validation pane. Since M243 that is only "Required when…": the word cap, "up to two"
+     * and the only answer are settings ({@see payload()}).
      *
      * @param  array<string, mixed>  $e
      * @param  array<string, string>  $ids
@@ -307,17 +323,6 @@ final class NheteBuilderDriver
     public function rules(array $e, array $ids): array
     {
         $rules = [];
-        if ($e['max_words'] !== null) {
-            $rules[] = self::rule(['rule_type' => 'pattern', 'rule_value' => self::wordCapPattern((int) $e['max_words']),
-                'error_message' => 'Please keep this to '.number_format((int) $e['max_words']).' words or fewer.']);
-        }
-        if ($e['max_choices'] !== null) {
-            $rules[] = self::rule(['expression' => "count(.) <= {$e['max_choices']}", 'error_message' => "You can choose up to {$e['max_choices']}."]);
-        }
-        if ($e['exclusive'] !== null) {
-            $rules[] = self::rule(['expression' => "not(selected(., '{$e['exclusive']}')) or count(.) = 1",
-                'error_message' => 'No view or opinion cannot be combined with another answer.']);
-        }
         foreach ($e['required_when'] as $n => [$relatedKey, $value]) {
             $rules[] = self::rule([
                 'rule_type' => 'required_if', 'operator' => 'eq', 'rule_value' => $value, 'related_field_key' => $relatedKey,
@@ -330,7 +335,10 @@ final class NheteBuilderDriver
         return $rules;
     }
 
-    /** A whole-answer pattern that admits at most `$max` words (the pattern rule is anchored, Unicode-aware). */
+    /**
+     * A whole-answer pattern that admits at most `$max` words — what a Kobo author writes inside `regex()`
+     * ({@see NheteWorkbook}). This product's own word cap is a setting since M243.
+     */
     public static function wordCapPattern(int $max): string
     {
         return '\s*(?:\S+(?:\s+\S+){0,'.($max - 1).'})?\s*';
@@ -357,6 +365,10 @@ final class NheteBuilderDriver
     private function withImages(array $content): array
     {
         return array_map(function (array $block): array {
+            // M245: a details block holds blocks of its own, one level down.
+            if ($block['type'] === 'details') {
+                return [...$block, 'blocks' => $this->withImages($block['blocks'])];
+            }
             if ($block['type'] !== 'image') {
                 return $block;
             }

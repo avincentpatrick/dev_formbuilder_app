@@ -56,6 +56,8 @@ const encodeField = computed<EncodeField>(() => ({
     suggestions: props.field.suggestions,
     // M186 (`R-ed7f3127`) — what narrows the choices shown by what another form recorded.
     choice_filter: props.field.choiceFilter ?? null,
+    // M243 (`R-1da063f4`) — the word count and the choice locks, as the encode page's presenter sends them.
+    limits: props.field.limits ?? null,
     supported: props.field.supported,
 }));
 
@@ -84,6 +86,9 @@ const value = computed<AnswerValue>(() => {
 function onUpdate(next: AnswerValue): void {
     runtime.setAnswer(props.field.key, next);
 }
+
+// M246: a grid shows each cell's own error, and its whole-grid line only for a refusal that is not a cell's.
+const isGrid = computed<boolean>(() => props.field.fieldType === 'matrix' || props.field.fieldType === 'likert_matrix');
 </script>
 
 <template>
@@ -91,9 +96,12 @@ function onUpdate(next: AnswerValue): void {
         :field="encodeField"
         :model-value="value"
         :required-marker="marker"
-        :error="runtime.errorFor(field.key)"
+        :error="isGrid ? runtime.gridErrorFor(field.key) : runtime.errorFor(field.key)"
+        :grid-relevance="isGrid ? runtime.gridRelevanceFor(field.key) : null"
+        :cell-errors="isGrid ? runtime.cellErrorsFor(field.key) : undefined"
         :read-only="amendMode"
         read-only-audience="respondent"
         @update:model-value="onUpdate"
+        @cell-touched="(path: string) => runtime.markTouched(`${field.key}.${path}`)"
     />
 </template>

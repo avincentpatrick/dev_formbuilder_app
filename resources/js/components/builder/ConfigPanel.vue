@@ -49,15 +49,19 @@ import MatrixEditor from './MatrixEditor.vue';
 import MediaEditor from './MediaEditor.vue';
 import PrefillEditor from './PrefillEditor.vue';
 import ValidationEditor from './ValidationEditor.vue';
+import AnswerLimitsEditor from './AnswerLimitsEditor.vue';
 import FieldHistory from './FieldHistory.vue';
 import type { DiffWords } from './conflict-diff';
 import { referenceCandidates, type ReferenceSource } from './reference-candidates';
+import { cellNamesUsed, gridCellEntries } from './grid-condition-cells';
+import { gridRuleSites } from './grid-rules';
 import { TAKES_NO_DEFAULT } from '../../../public-runtime/lib/defaults';
 import type { ContentBlock } from './content-blocks';
 import { describeSavePath, freeKeyFor, sortFieldSaveErrors, tabForSavePath } from './field-save-errors';
 import { LABEL_COUNT_FROM, LABEL_MAX, oneLine } from './label-text';
+import { carrySentences } from './carry-notice';
 import type { BuilderStore } from './useBuilderStore';
-import type { BuilderValidation, ComparableField, ConditionCatalogue, EnumOption, LocalField, LocalSection } from './types';
+import type { BuilderValidation, ComparableField, ConditionCatalogue, ConditionFieldOption, EnumOption, LocalField, LocalSection } from './types';
 interface Choice {
     value: string;
     label: string;
@@ -280,6 +284,17 @@ const keyClash = computed<{ holder: string; free: string } | null>(() => {
 });
 /** M172: the server kept a different key than the one sent — said under Field key until the key is saved as typed. */
 const keyNotice = computed(() => (field.value ? props.store.keyNotices?.value[field.value.uid] ?? null : null));
+/** M242 (`R-ade0b598`): what the last rename carried into the rest of the draft — said under the key until the row's next save. */
+const carryLines = computed<string[]>(() => {
+    const notice = field.value ? props.store.carryNotices?.value[field.value.uid] : undefined;
+    return notice ? carrySentences(notice) : [];
+});
+/** M242: the kept key for a section too — a rename that meets a question's key is kept with a number since this increment. */
+const sectionKeyNotice = computed(() => (section.value ? props.store.keyNotices?.value[section.value.uid] ?? null : null));
+const sectionCarryLines = computed<string[]>(() => {
+    const notice = section.value ? props.store.carryNotices?.value[section.value.uid] : undefined;
+    return notice ? carrySentences(notice) : [];
+});
 /** M172: the same as `keyClash`, among the form's sections. */
 const sectionKeyClash = computed<{ holder: string; free: string } | null>(() => {
     const target = section.value;
@@ -384,18 +399,43 @@ const catalogue = computed<ConditionCatalogue>(() => {
     return {
         fields: props.store.flattenedFields()
             .filter((f) => f.key !== '' && f.key !== ownKey)
-            .map((f) => ({
+            .map((f): ConditionFieldOption => ({
                 key: f.key,
                 label: f.label.trim() === '' ? f.key : f.label,
                 numeric: NUMERIC_TYPES.has(f.field_type), operand_kind: props.store.palette.flatMap((g) => g.types).find((t) => t.value === f.field_type)?.operand_kind,
                 options: choicesOf(f),
-            })),
+            }))
+            // M246 (`R-ffd10da2`): every other grid's always-asked cells, each named by its whole path (`D230`).
+            .concat(gridCellEntries(props.store.flattenedFields(), props.store.palette.flatMap((g) => g.types), ownKey)),
         kinds: enums.operand_kinds, // M134 (`R-910d2286`) — what each question may be compared with, transmitted
         // `count()` needs a repeatable section: a non-repeating one has no instances (H21a seeds repeatables only).
         repeatables: props.store.sections.value
             .filter((s) => s.is_repeatable && s.key !== '' && s.key !== ownKey)
             .map((s) => ({ key: s.key, label: s.label.trim() === '' ? s.key : s.label })),
     };
+});
+
+// M246 (`grid-question-table`): what names each of this grid's rows and columns elsewhere — `${grid.row…}` in a
+// condition, a formula, a rule, piped text or another grid's rule — so renaming or removing one says so first.
+const gridNamedBy = computed<Map<string, string[]>>(() => {
+    const own = field.value;
+    if (own === null || (own.field_type !== 'matrix' && own.field_type !== 'likert_matrix') || own.key === '') return new Map();
+    const texts = props.store.flattenedFields().flatMap((f) => {
+        const owner = f.label.trim() === '' ? f.key : f.label.trim();
+        const config = (f.config ?? {}) as Record<string, unknown>;
+        return [
+            f.relevant_expression,
+            typeof config.calculated_formula === 'string' ? config.calculated_formula : null,
+            f.label,
+            f.hint,
+            f.placeholder,
+            ...f.validations.map((v) => v.expression ?? null),
+            ...gridRuleSites(f.field_type, f.config).map((site) => site.expression),
+        ].map((text) => ({ owner, text }));
+    });
+    const sectionTexts = props.store.sections.value.flatMap((sec) => [sec.relevant_expression, sec.label, sec.description].map((text) => ({ owner: sec.label.trim() === '' ? sec.key : sec.label.trim(), text })));
+
+    return cellNamesUsed(own.key, [...texts, ...sectionTexts]);
 });
 
 // The fields a validation row may compare against (M115). Same source as the catalogue above and the same
@@ -572,6 +612,21 @@ watch(librarySaved, (value) => {
         }, 2500);
     }
 });
+
+// M243 (`R-1da063f4`): the answer limits a question's type takes, at the top of its Validation tab — words or choices, by
+// the server's lists (`word_limit_types`, `choice_limit_types`), never a list kept here.
+const answerLimitKind = computed<'words' | 'choices' | null>(() => {
+    const type = field.value?.field_type;
+    if (type === undefined) return null;
+    if (enums.word_limit_types?.includes(type)) return 'words';
+    if (enums.choice_limit_types?.includes(type)) return 'choices';
+    return null;
+});
+function answerLimit(end: 'min' | 'max'): number | null {
+    const raw = answerLimitKind.value === null ? null : field.value?.config[`${end}_${answerLimitKind.value}`];
+    return typeof raw === 'number' ? raw : null;
+}
+
 </script>
 
 <template>
@@ -688,7 +743,7 @@ watch(librarySaved, (value) => {
                     </template>
 
                     <template v-else-if="activeTab === 'options'">
-                        <LinkedChoicesEditor v-if="enums.linked_choice_types?.includes(field.field_type)" :config="field.config" :sources="choiceSources" :filter-sources="props.store.linkableSources" :form-id="store.formId" :field-type="field.field_type" @update:config="field.config = $event; props.store.touch(field.uid, 'field')" /><ChoicesEditor v-if="choiceSourceOf(field.config) === 'typed'" :options="choices" @update:options="setConfig('options', $event)" /><OtherSpecifyControl :store="props.store" />
+                        <LinkedChoicesEditor v-if="enums.linked_choice_types?.includes(field.field_type)" :config="field.config" :sources="choiceSources" :filter-sources="props.store.linkableSources" :form-id="store.formId" :field-type="field.field_type" @update:config="field.config = $event; props.store.touch(field.uid, 'field')" /><ChoicesEditor v-if="choiceSourceOf(field.config) === 'typed'" :options="choices" :allow-exclusive="enums.choice_limit_types?.includes(field.field_type) ?? false" @update:options="setConfig('options', $event)" /><OtherSpecifyControl :store="props.store" />
                         <MdsFormField
                             v-if="layoutOptions.length > 0"
                             label="Choice layout"
@@ -721,6 +776,7 @@ watch(librarySaved, (value) => {
 
                     <template v-else-if="activeTab === 'grid' && configEditor === 'matrix'">
                         <MatrixEditor :config="field.config" :sources="choiceSources" :form-id="store.formId" @update:config="field.config = $event; props.store.touch(field.uid, 'field')"
+                            :catalogue="catalogue" :references="formulaReferences" :palette="props.store.palette.flatMap((g) => g.types)" :named-by="gridNamedBy"
                             :rows="gridRows"
                             :columns="gridColumns"
                             :cells="gridCells"
@@ -734,6 +790,7 @@ watch(librarySaved, (value) => {
 
                     <template v-else-if="activeTab === 'grid'">
                         <LikertMatrixEditor :config="field.config" :sources="choiceSources" :form-id="store.formId" @update:config="field.config = $event; props.store.touch(field.uid, 'field')"
+                            :catalogue="catalogue" :references="formulaReferences" :named-by="gridNamedBy"
                             :rows="gridRows"
                             :columns="gridColumns"
                             :layout="gridLayout"
@@ -790,6 +847,14 @@ watch(librarySaved, (value) => {
                     </template>
 
                     <template v-else-if="activeTab === 'validation'">
+                        <AnswerLimitsEditor
+                            v-if="answerLimitKind"
+                            :kind="answerLimitKind"
+                            :min="answerLimit('min')"
+                            :max="answerLimit('max')"
+                            @update:min="setConfig(`min_${answerLimitKind}`, $event)"
+                            @update:max="setConfig(`max_${answerLimitKind}`, $event)"
+                        />
                         <ValidationEditor
                             :validations="field.validations" combinator-family="constraint"
                             :rule-types="enums.validation_rule_types"
@@ -816,8 +881,11 @@ watch(librarySaved, (value) => {
                             <MdsButton size="sm" variant="secondary" @click="setField('key', keyClash.free)">Use {{ keyClash.free }}</MdsButton>
                         </div>
                         <p v-else-if="keyNotice" class="config__kept-text" data-key-notice role="status">
-                            “{{ keyNotice.wanted }}” is used by another question, so this one was saved as “{{ keyNotice.kept }}”.
+                            “{{ keyNotice.wanted }}” is used by another question or section, so this one was saved as “{{ keyNotice.kept }}”.
                         </p>
+                        <div v-if="carryLines.length > 0" class="config__kept" data-carry-notice role="status">
+                            <p v-for="line in carryLines" :key="line" class="config__kept-text">{{ line }}</p>
+                        </div>
                         <MdsFormField label="Section" v-slot="{ id }">
                             <MdsSelect
                                 :id="id"
@@ -962,6 +1030,12 @@ watch(librarySaved, (value) => {
                             </p>
                             <MdsButton size="sm" variant="secondary" @click="setSection('key', sectionKeyClash.free)">Use {{ sectionKeyClash.free }}</MdsButton>
                         </div>
+                        <p v-else-if="sectionKeyNotice" class="config__kept-text" data-key-notice role="status">
+                            “{{ sectionKeyNotice.wanted }}” is used by another question or section, so this one was saved as “{{ sectionKeyNotice.kept }}”.
+                        </p>
+                        <div v-if="sectionCarryLines.length > 0" class="config__kept" data-carry-notice role="status">
+                            <p v-for="line in sectionCarryLines" :key="line" class="config__kept-text">{{ line }}</p>
+                        </div>
                         <MdsFormField label="Description" v-slot="{ id }">
                             <ReferenceInput
                                 :id="id" :candidates="sectionTextReferences"
@@ -995,7 +1069,7 @@ watch(librarySaved, (value) => {
                                     @update:model-value="setSection('max_instances', $event)"
                                 />
                             </MdsFormField>
-                        </div><RepeatLayoutSelect v-if="section.is_repeatable" :layout="section.repeat_layout" :members="props.store.fields.value.filter((f) => f.form_section_id === section?.id).sort((a, b) => a.sequence - b.sequence)" :palette="props.store.palette" @update:layout="setSection('repeat_layout', $event)" />
+                        </div><RepeatLayoutSelect v-if="section.is_repeatable" :layout="section.repeat_layout" :members="props.store.fields.value.filter((f) => f.form_section_id === section?.id).sort((a, b) => a.sequence - b.sequence)" :palette="props.store.palette" @update:layout="setSection('repeat_layout', $event)" /><MdsCheckbox :model-value="section.page_width === 'wide'" label="Wide page — for big tables" data-section-page-width @update:model-value="setSection('page_width', $event ? 'wide' : null)" /><p class="config__note" data-section-page-width-note>While this section is on screen the page uses the whole width of a big screen, so a wide grid is drawn as a table. Phones, and the Preview pane here, are unchanged.</p>
                         <ConditionEditor
                             :key="`section-${section.uid}`"
                             :expression="section.relevant_expression"

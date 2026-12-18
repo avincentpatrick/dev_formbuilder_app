@@ -6,7 +6,7 @@
  */
 import { computed, onMounted, provide, ref, shallowRef, watch } from 'vue';
 import { MdsEmptyState, MdsSpinner } from '@meridian/design-system';
-import { ContentImageUrlKey } from '@/components/submissions/note-content';
+import { ContentGlossaryKey, ContentImageUrlKey } from '@/components/submissions/note-content';
 import ConfirmationScreen from './components/ConfirmationScreen.vue';
 import OfflineIndicator from './components/OfflineIndicator.vue';
 import RuntimeSession from './components/RuntimeSession.vue';
@@ -40,6 +40,8 @@ import PaperReading from './components/PaperReading.vue';
 import AlreadyAnswered from './components/AlreadyAnswered.vue';
 import ContinueOrStartOver from './components/ContinueOrStartOver.vue';
 import { readAnswered, rememberAnswered, type AnsweredRecord } from './lib/answered';
+// M245 — below the cited lines too, for the same reason.
+import { glossaryEntries } from '@/components/builder/glossary';
 
 const props = defineProps<{ bootstrap: Bootstrap }>();
 
@@ -186,6 +188,12 @@ provide(UploadUrlKey, () => `/api/v1/public/f/${encodeURIComponent(client.token(
 // called, because four paths below set a schema (load, resume, conflict review, version drift).
 const contentImageUrlFor = (attachmentId: string): string => contentImageUrl(client.token(), attachmentId);
 provide(ContentImageUrlKey, contentImageUrlFor);
+// M245 (`R-d0bbb7bb`) — the version's glossary, for a note's marked words and the header's Glossary button. Read from the
+// snapshot as it arrives (an older cached one has none, and reads as empty).
+provide(
+    ContentGlossaryKey,
+    computed(() => glossaryEntries(schema.value?.version.schema.glossary)),
+);
 watch(schema, (loaded) => {
     if (loaded === null || typeof window === 'undefined' || !navigator.onLine) return;
     void warmContentImages(loaded, contentImageUrlFor, {
@@ -824,6 +832,13 @@ function onAmended(amendedReference: string): void {
     confirmationMessage.value = 'Your changes were saved.';
     phase.value = 'confirmation';
 }
+
+// M247 (`grid-wide-sticky-explorer`, `D231`) — the session says when its page is wide (a section marked "Wide page" is on
+// screen), and the banner above it widens with it. A remount starts at the reading width until its session says otherwise.
+const sessionWide = ref(false);
+watch(sessionKey, () => {
+    sessionWide.value = false;
+});
 </script>
 
 <template>
@@ -841,7 +856,7 @@ function onAmended(amendedReference: string): void {
         `assertClean` would NOT have caught, since it asserts horizontal overflow only.
     -->
     <div class="app-shell">
-        <div class="app-shell__banner" :class="{ 'app-shell__banner--wide': phase === 'ready' && paperReview !== null && paperReview.pages.length > 0 }">
+        <div class="app-shell__banner" :class="{ 'app-shell__banner--wide': phase === 'ready' && ((paperReview !== null && paperReview.pages.length > 0) || sessionWide) }">
             <OfflineIndicator v-if="!online" />
             <SyncStatus />
         </div>
@@ -927,6 +942,7 @@ function onAmended(amendedReference: string): void {
             @discard="onDiscard"
             @unavailable="onUnavailable"
             @paper-received="onPaperReceived"
+            @wide="(wide: boolean) => (sessionWide = wide)"
         />
     </div>
 </template>

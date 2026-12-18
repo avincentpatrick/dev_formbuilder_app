@@ -13,6 +13,7 @@ use App\Models\FormVersion;
 use App\Models\User;
 use App\Services\Forms\Dto\MaterializeResult;
 use App\Services\Xlsform\XlsformImporter;
+use App\Support\Forms\Glossary;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -80,6 +81,10 @@ final class SchemaBlueprintMaterializer
             );
         }
 
+        // M245 (`R-d0bbb7bb`): the template's glossary, already checked by the validator above. The notes' marked words
+        // name their terms by text, so they find these entries without any re-pointing.
+        FormGlossaryService::writeAll($target, Glossary::fromSnapshot($blueprint));
+
         return new MaterializeResult(
             sectionCount: count($sections),
             fieldCount: count($fields),
@@ -133,7 +138,7 @@ final class SchemaBlueprintMaterializer
             'min_instances' => $section['min_instances'] ?? null,
             'max_instances' => $section['max_instances'] ?? null,
             // M185: a template or a library section keeps its table layout; absent is the cards.
-            'repeat_layout' => ($section['repeat_layout'] ?? null) === 'table' ? 'table' : null,
+            'repeat_layout' => ($section['repeat_layout'] ?? null) === 'table' ? 'table' : null, 'page_width' => ($section['page_width'] ?? null) === 'wide' ? 'wide' : null,
             'relevant_expression' => $section['relevant_expression'] ?? null,
         ];
     }

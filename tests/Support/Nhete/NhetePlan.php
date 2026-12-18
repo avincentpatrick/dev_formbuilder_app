@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Nhete;
 
+use App\Support\Forms\Glossary;
 use JsonException;
 use RuntimeException;
 
@@ -21,16 +22,38 @@ use RuntimeException;
  *   - an agreement grid with a per-row comment → one choice question + one conditional comment per row (`per-row-grid`);
  *   - an indicator table row → a note (the row's details) + up to four dropdowns + a comment (`indicator-block`);
  *   - a parts table → a block of questions per part, shown by conditions (`parts-block`);
- *   - a tile → a level-2 heading + a paragraph (`tile`); a bullet list → paragraphs starting "• " (`bullets`);
- *   - "Research behind this" → always-open paragraphs with links (`research-open`);
- *   - a glossary word `[[term]]` → the bare word (`glossary-plain`), counted, never lost;
+ *   - a tile → a level-2 heading + a paragraph (`tile`);
+ *   - a glossary word in a grid row's wording → the bare word (`glossary-in-label`): a question's label can hold no
+ *     button, so the form's Glossary button covers it (M245, the user's choice);
+ *   - a glossary word marked in a form other than its term — a plural, a short form — → the bare word
+ *     (`glossary-shown-form`): a mark names its term by its own text until `[[shown|term]]` exists;
  *   - a word cap → a whole-answer pattern rule (`word-pattern`); "up to N" and "only answer" → expression rules;
  *   - a changing placeholder → a hidden calculation piped into the placeholder (`piped-placeholder`);
  *   - a note whose text pipes an answer → a label-only note, because note content blocks are not piped (`piped-note`).
+ *
+ * ── THE TABLE LAYOUT (M246, `grid-question-table`) ──────────────────────────────────────────────────────────────
+ * `new NhetePlan(layout: NhetePlan::TABLE)` draws what M246 lets a grid hold, as the module draws it:
+ *   - each agreement grid → one Grid: a choice column and a long-text column needed only on "Agree with changes" or
+ *     "Disagree", each row's text its details (`grid_table`);
+ *   - each domain's indicator table → one Grid: a row per indicator, its content the row's details, its cut-off
+ *     "Not needed" in the six rows that have none, its comment required when `${.cut}`, `${.worry}` or `${.keep}` asks
+ *     (`ind_table`);
+ *   - each kept indicator's parts → one Grid of its own, shown when that indicator's `keep` cell is yes or close, its
+ *     coverage columns shown for the region the office named (`parts_table`, `D230` answer 2).
+ * What a grid cannot hold yet is still counted: a column's help text (`grid-column-hint`), a long-text column's word
+ * cap (`grid-column-word-cap`) and the per-row placeholder (`piped-placeholder`).
+ * BLOCKS stays the default — the layout the XLSForm workbooks, the seeder, the browser walk and the copy equivalence
+ * test read, so each of them is byte for byte what it was.
  */
 final class NhetePlan
 {
     public const FIXTURE = 'tests/fixtures/nhete/nhete-shape.json';
+
+    /** Today's layout before M246: every table a block of questions. */
+    public const BLOCKS = 'blocks';
+
+    /** M246: every table a Grid. */
+    public const TABLE = 'table';
 
     public const FOUR_REGIONS = ['ncr', 'mimaropa', 'car', 'barmm'];
 
@@ -44,10 +67,19 @@ final class NhetePlan
     /** @var array<string, int> how many elements stand in for each workaround */
     private array $workarounds = [];
 
+    /** @var array<string, true>|null the glossary's matching keys, built once from {@see Glossary()} */
+    private ?array $glossaryKeys = null;
+
     /** @param  array<string, mixed>|null  $fixture  the decoded fixture; null reads {@see self::FIXTURE} */
-    public function __construct(?array $fixture = null)
+    public function __construct(?array $fixture = null, public readonly string $layout = self::BLOCKS)
     {
         $this->fixture = $fixture ?? self::read(base_path(self::FIXTURE));
+    }
+
+    /** M246: the key of a domain's indicator Grid in the table layout. */
+    public static function indicatorGrid(string $domain): string
+    {
+        return "mx_{$domain}_table";
     }
 
     /** @return array<string, mixed> */
@@ -96,9 +128,28 @@ final class NhetePlan
     }
 
     /**
+     * The form's glossary (M245, `R-d0bbb7bb`): the fixture's 27 terms, then each of the 35 indicator codes defined by its
+     * name and definition — the module marks every code as a glossary word. Placeholder wording only (`D221`).
+     *
+     * @return list<array{term: string, definition: string}>
+     */
+    public function glossary(): array
+    {
+        $entries = [];
+        foreach ($this->fixture['glossary'] as [$term, $definition]) {
+            $entries[] = ['term' => self::plain((string) $term), 'definition' => self::plain((string) $definition)];
+        }
+        foreach ($this->fixture['indicators'] as $ind) {
+            $entries[] = ['term' => (string) $ind['code'], 'definition' => self::plain((string) $ind['name']).'. '.self::plain((string) $ind['definition'])];
+        }
+
+        return $entries;
+    }
+
+    /**
      * The form as today's builder can hold it: one section per screen, each with its ordered elements.
      *
-     * @return list<array{key: string, label: string, stop: string, relevant: ?string, elements: list<array<string, mixed>>}>
+     * @return list<array{key: string, label: string, stop: string, relevant: ?string, elements: list<array<string, mixed>>, page_width?: string}>
      */
     public function sections(): array
     {
@@ -106,7 +157,9 @@ final class NhetePlan
         $sections = [];
         foreach ($this->fixture['screens'] as $screen) {
             if (isset($screen['parts'])) {
-                $sections[] = $this->partsSection($screen, (string) $screen['parts'], count($sections));
+                $sections[] = $this->layout === self::TABLE
+                    ? $this->partsTableSection($screen, (string) $screen['parts'])
+                    : $this->partsSection($screen, (string) $screen['parts'], count($sections));
 
                 continue;
             }
@@ -122,6 +175,17 @@ final class NhetePlan
                 'relevant' => $screen['show_if'] ?? null,
                 'elements' => $elements,
             ];
+        }
+
+        // M247 (`grid-wide-sticky-explorer`, `D231`): in the table layout a screen holding an indicator or parts table is
+        // drawn on a wide page, so its five columns are a table rather than squeezed.
+        if ($this->layout === self::TABLE) {
+            foreach ($sections as $i => $section) {
+                $tables = array_filter($section['elements'], static fn (array $e): bool => in_array($e['role'], ['ind_table', 'parts_table'], true));
+                if ($tables !== []) {
+                    $sections[$i]['page_width'] = 'wide';
+                }
+            }
         }
 
         return $sections;
@@ -143,10 +207,10 @@ final class NhetePlan
             return $this->question($item);
         }
         if (isset($item['grid'])) {
-            return $this->perRowGrid($item);
+            return $this->layout === self::TABLE ? [$this->agreementGrid($item)] : $this->perRowGrid($item);
         }
         if (isset($item['table'])) {
-            return $this->indicatorTable((string) $item['table']);
+            return $this->layout === self::TABLE ? [$this->indicatorGridElement((string) $item['table'])] : $this->indicatorTable((string) $item['table']);
         }
 
         throw new RuntimeException('Unknown NHETE item: '.json_encode($item));
@@ -218,27 +282,29 @@ final class NhetePlan
     }
 
     /**
+     * M245: a real list block, where the module draws a bulleted list.
+     *
      * @param  list<string>  $items
      * @return list<array<string, mixed>>
      */
     private function bullets(array $items): array
     {
-        $this->count('bullets');
-
-        return array_map(fn (string $item): array => ['type' => 'paragraph', 'spans' => $this->spans('• '.$item)], $items);
+        return [['type' => 'list', 'style' => 'bulleted', 'items' => array_map(fn (string $item): array => ['spans' => $this->spans($item)], $items)]];
     }
 
     /**
      * @param  list<array{0: string, 1: string, 2: string, 3: ?string}>  $entries
      * @return list<array<string, mixed>>
      */
-    private function research(array $entries, string $title): array
+    private function research(array $entries, string $title, bool $collapsed = true): array
     {
         if ($entries === []) {
             return [];
         }
-        $this->count('research-open');
-        $blocks = [['type' => 'heading', 'level' => 2, 'text' => $title]];
+        // M245: on a screen, "Research behind this" is a details block, collapsed as the module draws it. Inside an
+        // indicator it is already inside "More about this indicator", and a details block cannot hold another, so there
+        // it stays a heading over its paragraphs.
+        $blocks = $collapsed ? [] : [['type' => 'heading', 'level' => 2, 'text' => $title]];
         foreach ($entries as [$stance, $kind, $summary, $doi]) {
             $spans = [['text' => "{$stance} · {$kind}. ", 'bold' => true], ...$this->spans($summary)];
             if ($doi !== null) {
@@ -248,26 +314,57 @@ final class NhetePlan
             $blocks[] = ['type' => 'paragraph', 'spans' => $spans];
         }
 
-        return $blocks;
+        return $collapsed ? [['type' => 'details', 'summary' => $title, 'blocks' => $blocks]] : $blocks;
     }
 
     /**
-     * `**bold**` becomes a bold span; `[[term]]` becomes the bare word (no glossary yet), counted.
+     * `**bold**` becomes a bold span; `[[term]]` becomes a glossary word (M245) when the glossary has that term, and the
+     * bare word otherwise (`glossary-shown-form`), counted, never lost.
      *
      * @return list<array<string, mixed>>
      */
     private function spans(string $text): array
     {
-        $this->countGlossary($text);
-        $text = self::unwrapGlossary($text);
         $spans = [];
         foreach (preg_split('/(\*\*[^*]+\*\*)/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $piece) {
-            $spans[] = str_starts_with($piece, '**') && str_ends_with($piece, '**') && mb_strlen($piece) > 4
-                ? ['text' => mb_substr($piece, 2, -2), 'bold' => true]
-                : ['text' => $piece];
+            $bold = str_starts_with($piece, '**') && str_ends_with($piece, '**') && mb_strlen($piece) > 4;
+            array_push($spans, ...$this->termSpans($bold ? mb_substr($piece, 2, -2) : $piece, $bold));
         }
 
         return $spans === [] ? [['text' => '']] : $spans;
+    }
+
+    /**
+     * One run of text split at its `[[term]]` marks.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function termSpans(string $text, bool $bold): array
+    {
+        $spans = [];
+        foreach (preg_split('/(\[\[[^\]]+\]\])/u', $text, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [] as $piece) {
+            $span = ['text' => $piece];
+            if (preg_match('/^\[\[([^\]]+)\]\]$/u', $piece, $match) === 1) {
+                $span = ['text' => $match[1]];
+                if (isset($this->glossaryKeys()[Glossary::key($match[1])])) {
+                    $span['term'] = $match[1];
+                } else {
+                    $this->count('glossary-shown-form');
+                }
+            }
+            if ($bold) {
+                $span['bold'] = true;
+            }
+            $spans[] = $span;
+        }
+
+        return $spans;
+    }
+
+    /** @return array<string, true> */
+    private function glossaryKeys(): array
+    {
+        return $this->glossaryKeys ??= array_fill_keys(array_map(static fn (array $e): string => Glossary::key($e['term']), $this->glossary()), true);
     }
 
     // ── Questions ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -320,6 +417,7 @@ final class NhetePlan
         $out = [];
         foreach ($item['rows'] as [$row, $rowLabel, $rowText]) {
             $this->count('per-row-grid');
+            $this->countLabelGlossary("{$rowLabel} {$rowText}");
             $key = "{$grid}_{$row}";
             $out[] = $this->element($key, 'single_select', self::plain("{$rowLabel} — {$item['question']}"), [
                 'hint' => self::plain((string) $rowText),
@@ -425,21 +523,22 @@ final class NhetePlan
         if ($ind['strength'] !== null) {
             $blocks[] = $labelled((string) $t['label_strength'], (string) $ind['strength']);
         }
-        // "More about this indicator" cannot collapse yet, so it is drawn open.
-        $blocks[] = ['type' => 'heading', 'level' => 2, 'text' => self::plain((string) $t['label_more'])];
-        $blocks[] = $labelled((string) $t['label_technical'], (string) $ind['technical']);
+        // M245: "More about this indicator" is a details block, collapsed as the module draws it, holding everything after it.
+        $more = [$labelled((string) $t['label_technical'], (string) $ind['technical'])];
         foreach (['formula', 'used', 'made_of'] as $k) {
             if ($ind[$k] !== null) {
-                $blocks[] = ['type' => 'paragraph', 'spans' => $this->spans((string) $ind[$k])];
+                $more[] = ['type' => 'paragraph', 'spans' => $this->spans((string) $ind[$k])];
             }
         }
         if ($ind['plain'] !== null) {
-            $blocks[] = $labelled((string) $t['label_plain'], (string) $ind['plain']);
+            $more[] = $labelled((string) $t['label_plain'], (string) $ind['plain']);
         }
-        $blocks[] = $labelled((string) $t['label_source'], (string) $ind['source']);
-        $blocks[] = ['type' => 'callout', 'tone' => 'warning', 'spans' => $this->spans((string) $ind['watch'])];
+        $more[] = $labelled((string) $t['label_source'], (string) $ind['source']);
+        $more[] = ['type' => 'callout', 'tone' => 'warning', 'spans' => $this->spans((string) $ind['watch'])];
+        array_push($more, ...$this->research($ind['research'], (string) $t['label_research'], false));
+        $blocks[] = ['type' => 'details', 'summary' => self::plain((string) $t['label_more']), 'blocks' => $more];
 
-        return [...$blocks, ...$this->research($ind['research'], (string) $t['label_research'])];
+        return $blocks;
     }
 
     /** @return array{key: string, label: string, stop: string, relevant: string, elements: list<array<string, mixed>>} */
@@ -506,6 +605,168 @@ final class NhetePlan
         return ['key' => $key, 'label' => (string) $screen['label'], 'stop' => (string) $screen['stop'], 'relevant' => $sectionShown, 'elements' => $elements];
     }
 
+    // ── M246: the table layout ──────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * An agreement grid as one Grid: the module's choice per row, and its comment needed only when the row is agreed
+     * with changes or disagreed with.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, mixed>
+     */
+    private function agreementGrid(array $item): array
+    {
+        $this->count('grid-column-word-cap');
+        $rows = [];
+        foreach ($item['rows'] as [$row, $rowLabel, $rowText]) {
+            $rows[] = [
+                'value' => (string) $row,
+                'label' => self::plain((string) $rowLabel),
+                'details' => [['type' => 'paragraph', 'spans' => $this->spans((string) $rowText)]],
+            ];
+        }
+
+        return $this->element((string) $item['grid'], 'matrix', mb_substr(self::plain((string) $item['question']), 0, 500), [
+            'role' => 'grid_table',
+            'grid' => (string) $item['grid'],
+            'config' => [
+                'rows' => $rows,
+                'columns' => [
+                    [
+                        'value' => 'agree', 'label' => 'Your view', 'type' => 'single_select',
+                        'options' => self::optionObjects($this->options($item['list'])),
+                        ...(($item['required'] ?? true) ? ['required' => true] : []),
+                    ],
+                    [
+                        'value' => 'why', 'label' => mb_substr(self::plain((string) $item['comment']), 0, 500), 'type' => 'long_text',
+                        'needed_when' => self::anyOf('.agree', ['agree_changes', 'disagree']),
+                    ],
+                ],
+                'cells' => [],
+            ],
+        ]);
+    }
+
+    /**
+     * A domain's indicator table as one Grid: a row per indicator with its content as the row's details.
+     *
+     * @return array<string, mixed>
+     */
+    private function indicatorGridElement(string $domain): array
+    {
+        $t = $this->fixture['texts'];
+        $rows = [];
+        foreach ($this->indicatorsIn($domain) as $ind) {
+            // The comment's placeholder cannot say why it became required, row by row.
+            $this->count('piped-placeholder');
+            $rows[] = [
+                'value' => strtolower((string) $ind['code']),
+                'label' => mb_substr("{$ind['code']} · ".self::plain((string) $ind['name']), 0, 500),
+                'details' => $this->indicatorContent($ind),
+                ...($ind['cutoff_cell'] ? [] : ['not_needed' => ['cut']]),
+            ];
+        }
+        $this->count('grid-column-hint');
+        $this->count('grid-column-word-cap');
+
+        return $this->element(self::indicatorGrid($domain), 'matrix', mb_substr(self::plain((string) $t['table_use']), 0, 500), [
+            'role' => 'ind_table',
+            'grid' => $domain,
+            'config' => [
+                'rows' => $rows,
+                'columns' => [
+                    ['value' => 'use', 'label' => self::plain((string) $t['table_use']), 'type' => 'single_select', 'options' => self::optionObjects($this->options('use')), 'required' => true],
+                    ['value' => 'cut', 'label' => self::plain((string) $t['table_cutoff']), 'type' => 'single_select', 'options' => self::optionObjects($this->options('cutoff')), 'required' => true],
+                    ['value' => 'worry', 'label' => self::plain((string) $t['table_worry']), 'type' => 'single_select', 'options' => self::optionObjects($this->options('worry'))],
+                    ['value' => 'keep', 'label' => self::plain((string) $t['table_keep']), 'type' => 'single_select', 'options' => self::optionObjects($this->options('keep')), 'required' => true],
+                    [
+                        'value' => 'comment', 'label' => self::plain((string) $t['table_comment']), 'type' => 'long_text',
+                        'required_when' => "\${.cut} = 'change' or \${.worry} = 'other' or \${.keep} = 'close'",
+                    ],
+                ],
+                'cells' => [],
+            ],
+        ]);
+    }
+
+    /**
+     * A domain's parts screen in the table layout: its four notes, then one Grid per indicator (`D230` answer 2), shown
+     * when that indicator's `keep` cell is yes or close.
+     *
+     * @return array{key: string, label: string, stop: string, relevant: string, elements: list<array<string, mixed>>}
+     */
+    private function partsTableSection(array $screen, string $domain): array
+    {
+        $t = $this->fixture['texts'];
+        $kept = static fn (array $ind): string => self::anyOf(
+            self::indicatorGrid((string) $ind['domain']).'.'.strtolower((string) $ind['code']).'.keep',
+            ['yes', 'close'],
+        );
+        $indicators = $this->indicatorsIn($domain);
+        $sectionShown = implode(' or ', array_map(static fn (array $ind): string => '('.$kept($ind).')', $indicators));
+        $earlierKept = [];
+        foreach (array_filter(['a', 'b', 'c', 'd'], static fn (string $d): bool => $d < $domain) as $d) {
+            foreach ($this->indicatorsIn($d) as $ind) {
+                $earlierKept[] = '('.$kept($ind).')';
+            }
+        }
+
+        $key = (string) $screen['key'];
+        $elements = [
+            $this->note("{$key}_intro", [['h', (string) $t['parts_heading']], ['p', (string) $t['parts_intro']], ['p', (string) $t['parts_promise']]], null),
+            $this->note("{$key}_region", [['p', (string) $t['parts_region']]], self::anyOf('q0_4', self::FOUR_REGIONS)),
+            $this->note("{$key}_national", [['p', (string) $t['parts_national']]], "\${q0_4} = 'whole'"),
+            $this->note("{$key}_request", [['callout', (string) $t['parts_request']]], $earlierKept === [] ? null : 'not('.implode(' or ', $earlierKept).')'),
+        ];
+
+        $partKept = self::anyOf('.keep', ['yes', 'close']);
+        $small = self::anyOf('.area', self::SMALL_AREAS);
+        foreach ($indicators as $ind) {
+            $this->count('grid-column-hint');
+            $this->count('grid-column-word-cap');
+            $p = strtolower((string) $ind['code']);
+            $rows = [];
+            foreach ($ind['parts'] as $n => $partText) {
+                $rows[] = ['value' => 'p'.($n + 1), 'label' => mb_substr(self::plain((string) $partText), 0, 500)];
+            }
+            $elements[] = $this->element("{$p}_parts", 'matrix', mb_substr("{$ind['code']} · ".self::plain((string) $ind['name']), 0, 500), [
+                'relevant' => $kept($ind),
+                'role' => 'parts_table',
+                'indicator' => $ind['code'],
+                'config' => [
+                    'rows' => $rows,
+                    'columns' => [
+                        ['value' => 'keep', 'label' => self::plain((string) $t['parts_keep']), 'type' => 'single_select', 'options' => self::optionObjects($this->options('keep')), 'required' => true],
+                        ['value' => 'close', 'label' => self::plain((string) $t['parts_close_ph']), 'type' => 'long_text', 'required' => true, 'needed_when' => "\${.keep} = 'close'"],
+                        ['value' => 'area', 'label' => self::plain((string) $t['parts_area']), 'type' => 'single_select', 'options' => self::optionObjects($this->options('area')), 'required' => true, 'needed_when' => $partKept],
+                        [
+                            'value' => 'cov_r', 'label' => self::plain((string) $t['parts_cov_region']), 'type' => 'single_select',
+                            'options' => self::optionObjects($this->options('coverage')), 'required' => true,
+                            'relevant' => self::anyOf('q0_4', self::FOUR_REGIONS), 'needed_when' => "({$partKept}) and ({$small})",
+                        ],
+                        [
+                            'value' => 'cov_n', 'label' => self::plain((string) $t['parts_cov_national']), 'type' => 'single_select',
+                            'options' => self::optionObjects($this->options('coverage')), 'required' => true,
+                            'relevant' => "\${q0_4} = 'whole'", 'needed_when' => "({$partKept}) and ({$small})",
+                        ],
+                    ],
+                    'cells' => [],
+                ],
+            ]);
+        }
+
+        return ['key' => $key, 'label' => (string) $screen['label'], 'stop' => (string) $screen['stop'], 'relevant' => $sectionShown, 'elements' => $elements];
+    }
+
+    /**
+     * @param  list<array{0: string, 1: string}>  $options
+     * @return list<array{value: string, label: string}>
+     */
+    private static function optionObjects(array $options): array
+    {
+        return array_map(static fn (array $o): array => ['value' => $o[0], 'label' => $o[1]], $options);
+    }
+
     /** @return list<array<string, mixed>> */
     private function indicatorsIn(string $domain): array
     {
@@ -540,6 +801,7 @@ final class NhetePlan
             'calculated_type' => null,
             'role' => 'question',
             'indicator' => null,
+            'config' => null,
             ...$extra,
         ];
     }
@@ -574,11 +836,12 @@ final class NhetePlan
         return str_replace("'", "\\'", self::plain($text));
     }
 
-    private function countGlossary(string $text): void
+    /** A glossary word in a question's wording stays the bare word: a label can hold no button (M245). */
+    private function countLabelGlossary(string $text): void
     {
         $n = preg_match_all('/\[\[[^\]]+\]\]/u', $text);
         if ($n > 0) {
-            $this->workarounds['glossary-plain'] = ($this->workarounds['glossary-plain'] ?? 0) + $n;
+            $this->workarounds['glossary-in-label'] = ($this->workarounds['glossary-in-label'] ?? 0) + $n;
         }
     }
 

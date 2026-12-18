@@ -76,6 +76,7 @@ use App\Http\Middleware\EnforceTenantMaintenance;
 use App\Http\Middleware\EnforceTenantTwoFactor;
 use App\Http\Middleware\EstablishTenantDatabaseContext;
 use App\Http\Middleware\InitializeTenancyByPublicHost;
+use App\Http\Middleware\IssueSignInPass;
 use App\Http\Middleware\PublicRuntimeSecurityHeaders;
 use App\Models\Audit;
 use App\Models\Connection;
@@ -156,6 +157,10 @@ Route::middleware([
     // the ARRIVAL group above: the deadline is written by that request, so a gate reading "no stamp yet"
     // there would end every session in the act of creating it.
     EnforceImpersonationTimeout::class,
+    // IssueSignInPass (M253, `D236`) — the shared sign-in pass that lets iConnect Analytics, on its own host,
+    // ask `whoami` who is signed in. LAST, so it issues only to a request every gate above admitted; it adds a
+    // cookie and nothing else, and none at all unless SIGNIN_PASS_DOMAIN is set (App\Support\Auth\SignInPass).
+    IssueSignInPass::class,
 ])->group(function (): void {
     // The authenticated landing page (H11) — real, visibility-scoped KPI counts from DashboardMetricsService.
     // No `can:` gate: every role lands here after login; the per-role scoping is the service's job.
@@ -1212,6 +1217,24 @@ Route::middleware([
         ->middleware(['can:update,form', 'can:manage,automation', 'feature:webhooks', 'throttle:6,1'])
         ->scopeBindings()
         ->name('forms.automations.test');
+    // M245, `R-d0bbb7bb`: a form's glossary — terms and their definitions on the draft, frozen into each published
+    // version. On the already-imported FormController, for the `use`-line reason above. An entry is addressed by its id.
+    Route::get('/forms/{form}/glossary', [FormController::class, 'indexGlossary'])
+        ->middleware('can:update,form')
+        ->name('forms.glossary.index');
+    // Throttled at a whole glossary (`Glossary::MAX_ENTRIES`) a minute, under its OWN key: a bare `throttle:N,1` counts
+    // every such route of the user together, so NHETE's 62 terms spent the picture upload's budget and it answered 429.
+    Route::post('/forms/{form}/glossary', [FormController::class, 'storeGlossaryEntry'])
+        ->middleware(['can:update,form', 'throttle:200,1,glossary'])
+        ->name('forms.glossary.store');
+    Route::patch('/forms/{form}/glossary/{entry}', [FormController::class, 'updateGlossaryEntry'])
+        ->middleware('can:update,form')
+        ->whereUuid('entry')
+        ->name('forms.glossary.update');
+    Route::delete('/forms/{form}/glossary/{entry}', [FormController::class, 'destroyGlossaryEntry'])
+        ->middleware('can:update,form')
+        ->whereUuid('entry')
+        ->name('forms.glossary.destroy');
     // M133, `R-5da4a30f`: whether other forms may use this form's answers as their choices — Connect project's source
     // key. `D87`: whoever may edit the form AND read its responses, the hub responses route's own two gates, because
     // nobody shares what they cannot see. On the already-imported FormController, for the `use`-line reason above.

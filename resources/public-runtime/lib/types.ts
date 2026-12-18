@@ -86,12 +86,15 @@ export interface RawSection {
      * every section drawn as cards since — is the cards.
      */
     repeat_layout?: 'table' | 'cards' | null;
+    page_width?: 'wide' | null; // M247 (`D231`): `wide` widens the page while the section is on screen; absent is the reading width.
     relevant_expression: string | null;
 }
 
 export interface RawSchemaSnapshot {
     sections: RawSection[];
     fields: RawField[];
+    /** M245 (`R-d0bbb7bb`): the version's glossary. Optional: a snapshot without one, or a cached older one, has no key. */
+    glossary?: { term: string; definition: string }[];
 }
 
 /** The live scheduled-form label the runtime branches on (Increment H12a backend; consumed by H12b). */
@@ -276,6 +279,11 @@ export interface RenderMatrix {
     cells: RenderOption[];
     /** M183 (`R-1c1d7266`): `stacked` draws cards at every width; `table` (the default) a table wherever one fits. */
     layout: 'table' | 'stacked';
+    /**
+     * M246 (`grid-question-table`): a row's details — note content drawn under its label — keyed by row value. Optional
+     * because a manifest cached before M246 has none.
+     */
+    rowDetails?: Record<string, unknown[]>;
 }
 
 /**
@@ -357,6 +365,11 @@ export interface RenderField {
      * field built by hand in a test needs none. Display only: no engine reads it.
      */
     choiceFilter?: RenderChoiceFilter[] | null;
+    /**
+     * M243 (`R-1da063f4`): the answer limits — words on a text question, choices and "only answer" values on a multi-select —
+     * or null. Optional, so a render field built by hand in a test needs none. The engine reads its own projection.
+     */
+    limits?: { words: { min: number | null; max: number | null } | null; choices: { min: number | null; max: number | null } | null; exclusive: string[] } | null;
     /** M177 (`R-f44e9d00`): Show to respondents — `hidden` (Never) or `shown` (Always); null keeps the type's own rule. */
     visibility: 'hidden' | 'shown' | null;
     sequence: number;
@@ -376,6 +389,8 @@ export interface RenderSection {
     maxInstances: number | null;
     /** M185: the section is drawn as a table when it holds only questions a table can hold (`repeat-table.ts`). */
     repeatLayout: 'table' | 'cards';
+    /** M247 (`D231`): `wide` widens the respondent's page while this section is on screen (`page-width.ts`). */
+    pageWidth: 'wide' | 'normal';
     relevantExpression: string | null;
 }
 

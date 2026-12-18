@@ -36,7 +36,7 @@ Several of these are **real XLSForm round-trip import failures today** — a Kob
 | Slider / range (bounded numeric) field type | should | 2 | XLSForm `range` type; a Kobo form using it fails import |
 | Ranking / ordering (drag-to-rank) field type | should | 2 | XLSForm `rank` type; standard survey question with no workaround |
 | Rating / star scale field type | should | 2 | Distinct from `likert_scale`'s radio rows; expected on CSAT/feedback forms |
-| Rich-text / media content block (headings, lists, inline image/video, dividers) | should | 2 (basic) → 3 (rich media) | For consent language with links, branded intros — beyond plain `note` |
+| Rich-text / media content block (headings, lists, inline image/video, dividers) | should | 2 (basic) → 3 (rich media) | For consent language with links, branded intros — beyond plain `note`. **Headings, paragraphs, callouts, dividers and images shipped M125–M130; bulleted and numbered lists, and collapsible details, shipped `M245`. Inline video is what remains.** |
 | Image / picture choice (per-option images) | should | 3 | Fillout-style polish + low-literacy accessibility aid |
 | Currency / money field type | should | 3 | Value tied to Phase-3 embedded payments/order forms |
 | NPS field type | nice | 3 | Composite over a rating field (0–10 + segmentation + −100..+100) |
@@ -4665,7 +4665,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   and the `AppServiceProvider` call site that causes it. **Latent when found and recorded as such**: nothing
   in `app/` creates or updates a `Tenant` row's name. Original filing follows.
   **`major` · A second raw-HTML sink shipped in this branch, and the escaping contract says there is
-  none.** `docs/piping-output-encoding-design.md:151` asserts *"zero `{!!` exists in application code
+  none.** `docs/piping-output-encoding-design.md` §5 (its Blade-shells row) asserts *"zero `{!!` exists in application code
   today"*, status "(holds)", and `:180` makes any second sink a contract change. The new
   `resources/views/vendor/mail/html/header.blade.php:31,33` carries two — `:31` interpolating blind into an
   HTML **attribute** (`alt="{!! trim($slot) !!}"`). Its premise that the slot arrived escaped does not hold:
@@ -7573,7 +7573,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   AND THE ROW MUST NOT REPEAT IT.** The builder ships on the tenant-web surface — `routes/tenant.php`
   through `:587`, all `can:update,form`, all on `FormBuilderController`. What is absent is the `/api/v1`
   **twin**, which this repository treats as a separate obligation:
-  `docs/xlsform-interop-spec.md:139` records both surfaces for the adjacent export, and
+  `docs/xlsform-interop-spec.md` §8 (*"Both HTTP surfaces expose export"*) records both surfaces for the adjacent export, and
   `routes/tenant.php` calls its own route "the browser-facing twin of the doc-pinned /api/v1 endpoint".
   ⚠️ **Two of the four pinned groups are twinned outright, one only partly, one not at all** — sections and
   fields have full web twins, the draft READ exists as `GET /forms/{form}/builder` at
@@ -9161,7 +9161,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ~~**`minor` · Four PHP-enum mirrors live in Vue SFCs and one adds a member its enum does not have, and the
   new mirror gate cannot reach any of them.**~~ Measured by `M89` (2026-09-10) while building
   `DocumentedEnumMirrorDriftTest`. The gate declares twenty mirrors across `.ts` and `.d.ts` files; the
-  census also found unions inside `.vue` files — `resources/js/components/submissions/FieldInput.vue:130`
+  census also found unions inside `.vue` files — `resources/js/components/submissions/FieldInput.vue`'s `EncodeField.field_type`
   (`prefill`) and `:156` (`RequiredMarker`) — plus
   `resources/public-runtime/composables/useFormRuntime.ts:62`'s `Marker`. ⛔ **`RequiredMarker` and `Marker`
   each carry a `none` that `RequiredMode` does not**, so they are near-mirrors rather than mirrors and a
@@ -11353,7 +11353,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `FormBuilderService::writeField()` then whole-column-replaces with the result. ⛔ **THIS IS REACHABLE DATA LOSS, NOT A
   SHAPE COMPLAINT.** Option `label_translations` is written by XLSForm import (`XlsformImportParser::normalizeChoices()`),
   read by the runtime (`schema-mapping.ts:183,282-289`), re-exported (`XlsformExporter::pushPairList()`), faithfully sent
-  back by the client (`ChoicesEditor.vue:17-20` spreads `{...opt, ...patch}`) — and is not in the allowed rule set
+  back by the client (`ChoicesEditor.vue`'s `update()` spreads `{...opt, ...patch}`) — and is not in the allowed rule set
   (`:159-165`). Import a multilingual form, edit any choice field, and every translation is gone. ⚠️ **Only types
   whose `configRules()` arm is non-empty are affected** — choice, cascading, matrix, likert_matrix, geo, media and
   hidden. A type returning `[]` keeps its config whole, which is why this has stayed invisible. ⚠️ **The remedy is
@@ -11365,7 +11365,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M112` (2026-09-26) — `minor` · Publish refuses on the first violation only, as a message-only toast, while the warnings path beside
   it gets a proper banner.** Filed 2026-09-25 by `M110` from the same exploration, and this is the half of *"or if
   we can show what is wrong to the user so the user can correct it"* that the server owns.
-  `StructuralValidationGate.php:39-91` throws inside its `foreach`, so one mis-configured field aborts the whole
+  `StructuralValidationGate.php`'s `assertPublishable()` and `collect()` throws inside its `foreach`, so one mis-configured field aborts the whole
   transaction and the author is told about exactly one of however many problems exist.
   `FormPublishController.php:33-37` renders `PublishValidationException` — which is prose, carrying no structured
   `field` or `code` — as a transient flash toast. ⚠️ **The contrast is in the same controller:** `:42-61` flashes
@@ -11379,7 +11379,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Filed by `M110`. **Tier: early-testing.** ✅ **CLOSED BY `M112` (2026-09-26) — `B1a`, SERVER-ONLY, AND THE ROW DID NOT KNOW IT WOULD HAVE KILLED THE E2E SUITE.** ✅ **EVERY CITATION HELD; nothing moved and nothing was false.** `assertPublishable()` now delegates to `collect()`, which accumulates and throws once through the new `PublishValidationException::several()`. ⛔ **THE BLAST RADIUS THE ROW DOES NOT NAME, AND IT IS THE MOST IMPORTANT FINDING OF THE VERIFICATION PASS:** `database/seeders/E2eSeeder.php` (the `M112` fixture) adds a `SingleSelect` with no options — `FormBuilderService::defaultConfig()` seeds it `['options' => []]` — and publishes it at `:326`. The moment the gate covers the three select types **that seeder throws at seed time**, and `Community Health Survey` is the fixture SIX Playwright spec files open by title (`builder-axe` ×2, `field-library-axe`, `list-layout`, `personalization-axe`, `responsive-axe` ×5), so the whole E2E job dies rather than one assertion failing. `tests/Feature/Submissions/SubmissionPipelineTest.php:281` is the same shape. **Both fixed here** — options given rather than the type changed, because `builder-axe` scans this form's config panel and swapping the type would remove the Choices editor from that scan. ⚠️ **AND THE PIPELINE FIXTURE NEEDED *BOTH* `US` AND `CA`**, not just the value it submits: `country` is answered `'CA'` while the sibling's relevance reads `${country} = 'US'`, so a list missing either fails Stage-3 membership instead — a red that looks like the gate and is not. ⛔ **THE GATE DISPATCHES ON `ValueShape::carriesOptionList()`, NOT ON `FieldType::hasOptions()`** — `docs/piping-output-encoding-design.md:63` forbids composing a gate from the default-armed predicates and names `hasOptions()` explicitly, because a thirty-second type would be absorbed in silence. Identical membership, no default arm. ⛔ **THE AGGREGATE MESSAGE IS THE SENTENCES JOINED, NEVER A SUMMARY, AND THAT IS A HARD CONSTRAINT RATHER THAN A STYLE CHOICE.** Roughly twenty-seven assertions across six test files read `getMessage()` and assert a `toContain()` on a field key or a slug while **none asserts a count**, so `SubmissionValidationException::summarize()`'s *"N fields failed structural validation."* would have reddened all of them at once. Joining makes **a single violation byte-identical to the pre-M112 message**, and that identity is asserted rather than hoped for. ⚠️ **The row points at the wrong neighbour:** `publishWarnings` is `list<string>` PROSE, so modelling the refusal on it would have reproduced the defect being filed; the shapes worth reusing were `SubmissionValidationException`'s structured list and `TemplateValidationGate::checkAll()`'s collect-then-throw mechanic, both already in this tree. ⚠️ **Scoped to the structural gate**, so a draft with both a structural and an expression violation still reports only the structural set — filed below rather than hidden. ⚠️ **The banner is NOT here:** `Builder.vue:228` posts with no `onError`, so this row puts the structured list on the wire (`violations()` plus `details.violations` on the API arm) and `B1b` renders it; the toast now names every broken field in the meantime. ✅ **Three mutations CAUGHT with disjoint kill sets:** reverting `several()` to first-wins reddens ONLY the multi-violation case while all nineteen others stay green; reverting the gate to the `likert_scale`-only arm reddens the three select cases while the likert AND yes_no cases stay green (so it isolates the NEW coverage); and blanking the stable `code` reddens only the structure cases while the message cases stay green. ✅ Measured: 870 passed / 3,538 assertions across `tests/Feature/Forms`, `Submissions` and `Xlsform`.
 
 - ✅ **CLOSED BY `M113` (2026-09-26) — `minor` · Publish fires even when the preceding autosave failed, and the Inertia re-render then destroys the
-  only surface that said so.** Filed 2026-09-25 by `M110` from the same exploration. `useBuilderStore.ts:763-767` —
+  only surface that said so.** Filed 2026-09-25 by `M110` from the same exploration. `useBuilderStore.ts`'s `whenIdle()` (cited by name since `M242`, whose additions moved the lines) —
   `whenIdle()` returns the commit queue, and that queue is built with `.catch(() => undefined)` (`:127`) while
   `guard()` (`:188-201`) swallows a rejection into `save.error` and returns `null`. So `whenIdle()` **resolves on
   failure**, and `Builder.vue:228` posts to `/publish` regardless. Because the POST re-renders the page, the
@@ -11571,7 +11571,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   in this repository could see it** — `.builder__pane { overflow: hidden }` CLIPS the spill instead of
   scrolling it, so `assertNoHorizontalOverflow`'s `.app-shell__content` read is flat over it, axe has no rule,
   and `personalization-axe` had element-level reads for the pane switcher (`M19`) and the config pane (`M109`)
-  but never for this control. Fixed with the host-level `flex-wrap` `ConfigPanel.vue:1076` already applies to
+  but never for this control. Fixed with the host-level `flex-wrap` that `ConfigPanel.vue`'s styles already apply to
   the Requiredness control — `D28`'s measured affordance. ⛔ **THE ROW'S OWN EVIDENCE: ONE CITATION FALSE, FOUR
   ROTTED, AND ONE CLAIM FALSE.** `ConfirmationModal.vue:11` names a file `M117` renamed and a sentence it
   deleted (the in-tree statement moved to `draft-snapshot.ts:7`); `Builder.vue:537-543` and `:462-471` are both
@@ -11680,7 +11680,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   surface rather than the repository. Once authors can compose content, a census over all of `resources/` is what
   keeps a well-meaning future edit from turning a block renderer into a sink. ⚠️ **A gate written here proves
   nothing while green** — it needs a committed mutation that adds a `v-html` and turns it red. **Live.**
-  Filed by `M110`. **Tier: early-testing.** ⚠️ **NOT BUILDABLE BEFORE `R-6dedc3a9` FIXES THE BLOCK SHAPE — recorded by `M121`, 2026-10-01.** It reads `ready` because the line cannot express that ordering (filed below). ⚠️ **The render path is wider than this row says:** `EncodeFormPresenter::field()` carries no config at all, and `InstanceField.vue` builds its own `encodeField` for repeat instances (reached from the builder preview through `RepeatGroup`), so the honest file list is six — three of them census hubs (`FieldInput.vue`, `FieldControl.vue`, `schema-mapping.ts`). It needs its own split. ✅ **`D69` ANSWERED 2026-10-01 (`M122`) — B: once a note has blocks, its label is for the author only** — it names the note in the canvas, the logic rail and the PDF, and the respondent sees the blocks alone. ⛔ **STILL NOT BUILDABLE BEFORE `R-6dedc3a9`** (the block shape this renders), whatever the line now says: it has no grammar for one row waiting on another's code (`R-6175d935`). ✅ **`M125` (2026-10-02) shipped the block shape this renders** (`R-6dedc3a9`'s shape half), so the precondition above now holds. ⚠️ Two facts the renderer inherits: span text may arrive `null` (`ConvertEmptyStringsToNull`), and the render-time link re-check is a TypeScript twin of `ContentBlocks::linkIsSafe()` — which wants a drift test, or it is one more unguarded mirror. ⚠️ **`M129` (2026-10-03) hands this row two pieces of `R-f0c5b682`, because this row is their only consumer.** (1) The GUEST read route for a content-block image: publicly readable for a published form, gated on `ScanStatus::servable()` (an unservable image renders as its alt text), and same-origin with the guest page, whose CSP is `img-src 'self'`. (2) The service worker's caching of those images: `sw.ts`'s network-first `guest-schema` cache holds 20 entries under `/api/v1/public/f/`, so an image routed there would evict a cached schema. It also inherits two things from `M129`'s editor: the Content tab's "respondents do not see this yet" notice, which this row removes, and the shared link-vector fixture that `linkLooksSafe()` and `linkIsSafe()` both read — the drift test asked for above. ⚠️ **VERIFIED BY `M130` (2026-10-04), TAKEN.** `components.test.ts:549` is a comment, not a check, and the only `v-html` assertion pins one file (`ContentBlocksEditor.test.ts`), so the census covers `resources/` and `packages/design-system/src`, which the guest bundle also ships. Five of the six render files are hubs now, not three. The encode page already receives `config.content` inside `version.schema`; it simply never reached `FieldInput`. The guest image route goes OUTSIDE `/api/v1/public/f/` and on its own limiter: under that prefix the schema cache would claim it and `ServiceWorkerCachePrefixRouteTest` refuses it, and on `throttle:guest` a note's 50 images would spend the per-token submit budget. Its offline cache key drops the share token, which is minted on every visit and lives 24 hours. The author-only label still reached screen readers through the "New question" announcement (`FieldRow.vue:61`, `InstanceField.vue:76`). `MdsAlert` is a live status region, so a static `MdsCallout` joins the design system rather than a local exception. ✅ **CLOSED BY `M130` (2026-10-04) — ONE RENDERER, NO RAW SINK, AND A CENSUS THAT HAS BEEN SEEN RED.** `NoteContent.vue` draws a note's blocks on the guest page, the encode page and the preview, every leaf a text node, a link re-checked at render and opened in a new tab, headings under the page's own; `MdsCallout` is new. The guest page reads pictures from `GET /api/v1/public/content-images/{shareToken}/{image}` (its own limiter, one enveloped 404 for everything a token's version does not show) and caches them without the token. `resources/js/__tests__/raw-html-sink-census.test.ts` refuses any raw-HTML sink but `TwoFactorSetup.vue`'s, and a committed `v-html` in `NoteContent.vue` turned it red before its revert.
+  Filed by `M110`. **Tier: early-testing.** ⚠️ **NOT BUILDABLE BEFORE `R-6dedc3a9` FIXES THE BLOCK SHAPE — recorded by `M121`, 2026-10-01.** It reads `ready` because the line cannot express that ordering (filed below). ⚠️ **The render path is wider than this row says:** `EncodeFormPresenter::field()` carries no config at all, and `InstanceField.vue` builds its own `encodeField` for repeat instances (reached from the builder preview through `RepeatGroup`), so the honest file list is six — three of them census hubs (`FieldInput.vue`, `FieldControl.vue`, `schema-mapping.ts`). It needs its own split. ✅ **`D69` ANSWERED 2026-10-01 (`M122`) — B: once a note has blocks, its label is for the author only** — it names the note in the canvas, the logic rail and the PDF, and the respondent sees the blocks alone. ⛔ **STILL NOT BUILDABLE BEFORE `R-6dedc3a9`** (the block shape this renders), whatever the line now says: it has no grammar for one row waiting on another's code (`R-6175d935`). ✅ **`M125` (2026-10-02) shipped the block shape this renders** (`R-6dedc3a9`'s shape half), so the precondition above now holds. ⚠️ Two facts the renderer inherits: span text may arrive `null` (`ConvertEmptyStringsToNull`), and the render-time link re-check is a TypeScript twin of `ContentBlocks::linkIsSafe()` — which wants a drift test, or it is one more unguarded mirror. ⚠️ **`M129` (2026-10-03) hands this row two pieces of `R-f0c5b682`, because this row is their only consumer.** (1) The GUEST read route for a content-block image: publicly readable for a published form, gated on `ScanStatus::servable()` (an unservable image renders as its alt text), and same-origin with the guest page, whose CSP is `img-src 'self'`. (2) The service worker's caching of those images: `sw.ts`'s network-first `guest-schema` cache holds 20 entries under `/api/v1/public/f/`, so an image routed there would evict a cached schema. It also inherits two things from `M129`'s editor: the Content tab's "respondents do not see this yet" notice, which this row removes, and the shared link-vector fixture that `linkLooksSafe()` and `linkIsSafe()` both read — the drift test asked for above. ⚠️ **VERIFIED BY `M130` (2026-10-04), TAKEN.** `components.test.ts:549` is a comment, not a check, and the only `v-html` assertion pins one file (`ContentBlocksEditor.test.ts`), so the census covers `resources/` and `packages/design-system/src`, which the guest bundle also ships. Five of the six render files are hubs now, not three. The encode page already receives `config.content` inside `version.schema`; it simply never reached `FieldInput`. The guest image route goes OUTSIDE `/api/v1/public/f/` and on its own limiter: under that prefix the schema cache would claim it and `ServiceWorkerCachePrefixRouteTest` refuses it, and on `throttle:guest` a note's 50 images would spend the per-token submit budget. Its offline cache key drops the share token, which is minted on every visit and lives 24 hours. The author-only label still reached screen readers through the "New question" announcement (`FieldRow.vue:61`, `InstanceField.vue`'s `watch(relevant, …)`). `MdsAlert` is a live status region, so a static `MdsCallout` joins the design system rather than a local exception. ✅ **CLOSED BY `M130` (2026-10-04) — ONE RENDERER, NO RAW SINK, AND A CENSUS THAT HAS BEEN SEEN RED.** `NoteContent.vue` draws a note's blocks on the guest page, the encode page and the preview, every leaf a text node, a link re-checked at render and opened in a new tab, headings under the page's own; `MdsCallout` is new. The guest page reads pictures from `GET /api/v1/public/content-images/{shareToken}/{image}` (its own limiter, one enveloped 404 for everything a token's version does not show) and caches them without the token. `resources/js/__tests__/raw-html-sink-census.test.ts` refuses any raw-HTML sink but `TwoFactorSetup.vue`'s, and a committed `v-html` in `NoteContent.vue` turned it red before its revert.
 
 - ✅ **CLOSED BY `M129` (2026-10-04) — `minor` · A content-block image has nowhere to live, and the surfaces that must escape block text are not in
   the output-encoding contract.** Filed 2026-09-25 by `M110` as the third and last content-block row, split off
@@ -11832,14 +11832,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   which must not become a seventh. The PHP `FieldType` enum is authoritative and the builder palette is fully
   server-driven — but the **renderers** carry six hand-written mirrors: `schema-mapping.ts:50-61` (`SUPPORTED`,
   whose own comment admits it mirrors `EncodeFormPresenter::SUPPORTED`), `:72` (`HAS_OPTIONS`), `:75`
-  (`TEXT_TYPES`), `FieldInput.vue` (`MEDIA_TYPES`) and `ConfigPanel.vue:193` (`NUMERIC_TYPES`). ✅ **Only
+  (`TEXT_TYPES`), `FieldInput.vue` (`MEDIA_TYPES`) and `ConfigPanel.vue` (`NUMERIC_TYPES`, cited by name since `M242`). ✅ **Only
   `field-roles.ts`'s `RENDERS_NOTHING` is pinned**, by `tests/Unit/Forms/PdfFieldRoleTest.php`, which regex-parses
   the TypeScript from PHP and asserts set equality — so the instrument already exists in this repository and needs
   copying, not inventing. ⚠️ **`EncodeFormPresenter`'s own docblock (`:64-72`) admits the duplication and records
   that collapsing it was deliberately declined** — which makes a parity test the right answer rather than a
   refactor: it converts five unguarded mirrors into guarded ones **without deleting any of them**. ⚠️ A gate
   written here is green on arrival and therefore proves nothing until a committed mutation — removing one type
-  from one mirror — turns it red. **Live.** Filed by `M110`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — AS A PROVEN STRICT SUBSET OF `R-09f73330`, NOT WORKED SEPARATELY.** ✅ Its citations hold, with two off-by-N: `HAS_OPTIONS` is declared at `schema-mapping.ts:75`, not `:72` (`:72` is the comment), and the `EncodeFormPresenter` docblock admission runs `:64-69`, not `:64-72`. ⛔ **ALL FIVE GAPS IT NAMES APPEAR IN `R-09f73330` VERBATIM, AT THE SAME FILE AND LINE** — `schema-mapping.ts:50`/`:73`/`:75`, `FieldInput.vue`'s `MEDIA_TYPES` and `ConfigPanel.vue:193` — and it names **no** declaration that row does not. (It also cites `field-roles.ts`'s `RENDERS_NOTHING`, but as already-gated *evidence*, not as a gap.) So the single gate written for `R-09f73330` necessarily closes this one too, and **working both would have collided on three production files** under `D13` clause 1. ⚠️ **Its *"six copies, five ungated"* is a FLOOR:** there are **ten** ungated declarations by declaration count, and an eleventh that was already gated. ⚠️ **And its supporting citation is mis-aimed, though its conclusion survives:** `EncodeFormPresenter`'s docblock at `:67-72` declines collapsing the *builder functions*, not the `SUPPORTED` constant — the admission that actually supports the row is on the TypeScript side, at `schema-mapping.ts:49`. ⚠️ **Its *"the instrument exists and needs copying"* is now UNDERSTATED:** the technique has been copied three further times since it was filed — `DraftProjectionMirrorDriftTest`, `DocumentedEnumMirrorDriftTest` (a table-driven generalisation over three grammars) and the `NotificationType`/`ShellAbility` parity tests.
+  from one mirror — turns it red. **Live.** Filed by `M110`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — AS A PROVEN STRICT SUBSET OF `R-09f73330`, NOT WORKED SEPARATELY.** ✅ Its citations hold, with two off-by-N: `HAS_OPTIONS` is declared at `schema-mapping.ts:75`, not `:72` (`:72` is the comment), and the `EncodeFormPresenter` docblock admission runs `:64-69`, not `:64-72`. ⛔ **ALL FIVE GAPS IT NAMES APPEAR IN `R-09f73330` VERBATIM, AT THE SAME FILE AND LINE** — `schema-mapping.ts:50`/`:73`/`:75`, `FieldInput.vue`'s `MEDIA_TYPES` and `ConfigPanel.vue`'s `NUMERIC_TYPES` — and it names **no** declaration that row does not. (It also cites `field-roles.ts`'s `RENDERS_NOTHING`, but as already-gated *evidence*, not as a gap.) So the single gate written for `R-09f73330` necessarily closes this one too, and **working both would have collided on three production files** under `D13` clause 1. ⚠️ **Its *"six copies, five ungated"* is a FLOOR:** there are **ten** ungated declarations by declaration count, and an eleventh that was already gated. ⚠️ **And its supporting citation is mis-aimed, though its conclusion survives:** `EncodeFormPresenter`'s docblock at `:67-72` declines collapsing the *builder functions*, not the `SUPPORTED` constant — the admission that actually supports the row is on the TypeScript side, at `schema-mapping.ts`'s `SUPPORTED` set. ⚠️ **Its *"the instrument exists and needs copying"* is now UNDERSTATED:** the technique has been copied three further times since it was filed — `DraftProjectionMirrorDriftTest`, `DocumentedEnumMirrorDriftTest` (a table-driven generalisation over three grammars) and the `NotificationType`/`ShellAbility` parity tests.
 
 - **`minor` · Three more request paths prune an array key by the same mechanism `B0` just fixed, and one of
   them may be doing it on purpose.** Found by `M111` (2026-09-25) while sweeping for the CLASS behind
@@ -11892,15 +11892,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   collector risks the expression gate meeting a field whose section belongs to a foreign version — which is why
   `M112` scoped its change to one gate rather than three. Eighteen message assertions across
   `ExpressionValidationGateTest` and `TemplateValidationGateTest` pin the current wording and would need the same
-  join-not-summarise treatment. **Live.** Filed by `M112`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — BOTH GATES COLLECT, `PublishService.php` WAS NOT EDITED, AND THE ROW POINTED AT THE WRONG GATE FOR ITS OWN WARNING.** ✅ **EVERY CITATION HELD EXACTLY.** ⛔ **THE TEMPLATE GATE'S LOSS WAS THREE-DEEP, NOT ONE-DEEP.** `checkAll()` threw on the **first** entry of a walk that covers base-then-locales, and it is called six-plus times per publish — so one refusal discarded (a) the later **columns** of the same owner, (b) the later **locale variants** of the same column, and (c) every later field and section. A form whose English label was fine and whose French one dangled reported the English problem and hid the French one behind it. `checkAll()` becomes `violationsIn()`, its returning twin, and the per-locale half is recovered for free. ⛔ **`PublishService.php` IS NOT EDITED, DELIBERATELY.** Each gate collects internally and throws once from its existing `assert*()`, so `:126-128` stays three sequential statements and statement n+1 stays unreachable when n throws — the ordering is preserved **by not touching it**, and the row stays off a hub. ⚠️ **AND THE ROW'S STATED REASON FOR THAT ORDERING IS WRONG, WHICH MAKES THE CONCLUSION STRONGER RATHER THAN WEAKER.** It warns the expression gate might meet *"a field whose section belongs to a foreign version"*. `ExpressionValidationGate` **never joins a field to its section** — it builds a flat `knownKeys` union from field keys (`:48`) and section keys (`:73`) and never reads `form_section_id`. It is **`TemplateValidationGate.php:82`** that makes that join, and a miss there flows into `TemplateScopeResolver::fieldPosition()` as `sectionSequence ?? -1` — a *real* position, silently wrong, hoisting the field to the front of the form and nulling its repeat scope. Recorded at both gates. ⚠️ **The row's *"eighteen message assertions"* is right as a `toThrow` count (6 + 12) and loose as a description:** **16** assert wording, 2 are bare class assertions. ✅ **All of them stayed green, and the reason is a property rather than luck:** Pest's `toThrow($class, $message)` calls `assertStringContainsString`, none asserts a count, none asserts exact equality, and `several()` joins the sentences verbatim — so a single violation is **byte-identical** to the pre-`M113` message. Pinned by its own case in each gate's suite rather than hoped for. ⚠️ **The clause I most expected to be wrong was wrong in my favour:** no existing fixture carried an incidental second violation that the widened walk would newly surface. ✅ **Two mutations CAUGHT with DISJOINT kill sets, because one would have read as a single gap:** `m113-template-first-wins-within-owner` (`violationsIn()` returns after its first finding) reddens **only the per-locale case** while the per-column case stays green, since each column is its own call; and `m113-expression-first-wins` (`capture()` rethrows) reddens **only the two across-owner cases** while the byte-identity case and all five pre-existing wording cases stay green.
+  join-not-summarise treatment. **Live.** Filed by `M112`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — BOTH GATES COLLECT, `PublishService.php` WAS NOT EDITED, AND THE ROW POINTED AT THE WRONG GATE FOR ITS OWN WARNING.** ✅ **EVERY CITATION HELD EXACTLY.** ⛔ **THE TEMPLATE GATE'S LOSS WAS THREE-DEEP, NOT ONE-DEEP.** `checkAll()` threw on the **first** entry of a walk that covers base-then-locales, and it is called six-plus times per publish — so one refusal discarded (a) the later **columns** of the same owner, (b) the later **locale variants** of the same column, and (c) every later field and section. A form whose English label was fine and whose French one dangled reported the English problem and hid the French one behind it. `checkAll()` becomes `violationsIn()`, its returning twin, and the per-locale half is recovered for free. ⛔ **`PublishService.php` IS NOT EDITED, DELIBERATELY.** Each gate collects internally and throws once from its existing `assert*()`, so `:126-128` stays three sequential statements and statement n+1 stays unreachable when n throws — the ordering is preserved **by not touching it**, and the row stays off a hub. ⚠️ **AND THE ROW'S STATED REASON FOR THAT ORDERING IS WRONG, WHICH MAKES THE CONCLUSION STRONGER RATHER THAN WEAKER.** It warns the expression gate might meet *"a field whose section belongs to a foreign version"*. `ExpressionValidationGate` **never joins a field to its section** — it builds a flat `knownKeys` union from field keys (`:48`) and section keys (`:73`) and never reads `form_section_id`. It is **`TemplateValidationGate.php`**'s source map (its `$sectionById->get($field->form_section_id)`) that makes that join, and a miss there flows into `TemplateScopeResolver::fieldPosition()` as `sectionSequence ?? -1` — a *real* position, silently wrong, hoisting the field to the front of the form and nulling its repeat scope. Recorded at both gates. ⚠️ **The row's *"eighteen message assertions"* is right as a `toThrow` count (6 + 12) and loose as a description:** **16** assert wording, 2 are bare class assertions. ✅ **All of them stayed green, and the reason is a property rather than luck:** Pest's `toThrow($class, $message)` calls `assertStringContainsString`, none asserts a count, none asserts exact equality, and `several()` joins the sentences verbatim — so a single violation is **byte-identical** to the pre-`M113` message. Pinned by its own case in each gate's suite rather than hoped for. ⚠️ **The clause I most expected to be wrong was wrong in my favour:** no existing fixture carried an incidental second violation that the widened walk would newly surface. ✅ **Two mutations CAUGHT with DISJOINT kill sets, because one would have read as a single gap:** `m113-template-first-wins-within-owner` (`violationsIn()` returns after its first finding) reddens **only the per-locale case** while the per-column case stays green, since each column is its own call; and `m113-expression-first-wins` (`capture()` rethrows) reddens **only the two across-owner cases** while the byte-identity case and all five pre-existing wording cases stay green.
 
 - ✅ **CLOSED BY `M113` (2026-09-26) — `minor` · Ten client-side copies of the field-type catalogue have no parity test, and two of them mirror no
   PHP counterpart at all.** Found by `M112` (2026-09-26) while verifying `R-54a19217`; the row it was verified
   for says "five", counted by file. By declaration there are ten: `schema-mapping.ts:50-63` `SUPPORTED`, `:73`
   `HAS_OPTIONS`, `:75` `TEXT_TYPES`; `display-value.ts:48` `HAS_OPTIONS` (a second copy), `:51` `GEO_TYPES`,
-  `:55` `MEDIA_TYPES`; `semantic-validator.ts:43` `MEDIA_FIELD_TYPES` (a third copy of the media set);
+  `:55` `MEDIA_TYPES`; `semantic-validator.ts`'s `MEDIA_FIELD_TYPES` (a third copy of the media set);
   `FieldInput.vue`'s `MEDIA_TYPES` (a fourth) and its inline text-type literal (a second `TEXT_TYPES`);
-  and `ConfigPanel.vue:193` `NUMERIC_TYPES`. ⛔ **`TEXT_TYPES` and `NUMERIC_TYPES` MIRROR NOTHING** — there is no
+  and `ConfigPanel.vue`'s `NUMERIC_TYPES`. ⛔ **`TEXT_TYPES` and `NUMERIC_TYPES` MIRROR NOTHING** — there is no
   PHP predicate or registry either one corresponds to, so they cannot drift from a source; they ARE a source, and
   an undeclared one. ✅ **The technique is proven and is now used twice:** `tests/Unit/Forms/PdfFieldRoleTest.php`
   parses `field-roles.ts` by regex with two anti-vacuity arms, and `M112` built
@@ -11923,7 +11923,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   nothing reports it. Real temporal ordering means either a date-aware comparison in both engines with golden
   vectors, or a documented refusal at publish. ⚠️ `duration` is NOT affected: `XlsformTypeMap.php:64` maps it to
   `decimal` and its stored answer really is a number, which is why `ValueShape` splits it out. **Live.**
-  Filed by `M112`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — REFUSED AT PUBLISH, AND THE ROW'S PREMISE WAS OVERSTATED IN THE ONE CLAUSE THE REMEDY RESTS ON.** ⛔ **`ValueShape::allows()` AND `allowsOperator()` HAD ZERO PRODUCTION CALLERS.** A whole-`app/` grep for `ValueShape` returned three hits — the `use` and the `carriesOptionList()` call in `StructuralValidationGate.php`, and a docblock mention in `DefaultFieldRules.php` — and `UpdateFieldRequest.php:73` validates `rule_type` as a bare `Rule::enum()` with no field-type cross-check. `M112` shipped the table and wired it to nothing, so *"the authoring half is closed"* was false on both sides. This increment is its **first production caller**. ⛔ **AND THE LIVE DEFECT WAS NARROWER AND SHARPER THAN THE ROW.** `ExpressionValidationGate.php:190-192` already refuses `min_value`/`max_value` whose `rule_value` is not numeric-like, so `min_value = '2026-01-01'` on a date was **already** refused; what had no check anywhere is `greater_than_field`/`less_than_field`, which takes no `rule_value` at all — so `end_date > start_date`, the row's own *"single most natural temporal rule"*, published clean and refused every submission. ✅ **Both engines fail closed identically** (`coercion.ts:27` is byte-identical to `NUMERIC_RE`; `evaluator.ts:119` returns false on NaN), so it is a correctness defect and not a parity one. ⛔ **THE GAP THE ROW DID NOT NAME, FOUND BY REDDENING AN EXISTING TEST RATHER THAN BY READING:** `form_field_validations` carries a DB CHECK enforcing `expression` XOR `rule_type`, so every raw-expression row has a **null** `rule_type`; passing that to `allows()` — whose parameter is not nullable — escaped the gate as a **TypeError** rather than a refusal and reddened `ExpressionValidationGateTest`'s unparseable-expression case. Guarded, and pinned by its own regression case. ✅ **Blast radius measured at ZERO and it held**: no seeder writes any validation row, `database/**` and `tests/fixtures/**` carry no `min_value`/`greater_than_field`, both `greater_than_field` golden vectors are `integer`, and `DefaultFieldRules.php:68-80` seeds `[]` for all four temporal types — 954 tests across `Forms`, `Submissions` and `Unit/Forms` stayed green. ⚠️ **Save-time rejection in `UpdateFieldRequest` was deliberately refused** — it would block an author mid-edit and strays onto `R-e878d49a`'s surface. ⚠️ **The row's OTHER remedy is filed, not dropped:** real temporal ordering is now its own row, because `ValueShape.php:46` claims one already exists and it did not. ✅ **Mutation `m113-temporal-allowed` CAUGHT** — letting `Temporal` take `GreaterThanField` reddens the ordered-rule case and the every-violation case while **the `min_value` case stays green**, because that is a different `match` arm: the two halves are proved separately rather than read as one gap.
+  Filed by `M112`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — REFUSED AT PUBLISH, AND THE ROW'S PREMISE WAS OVERSTATED IN THE ONE CLAUSE THE REMEDY RESTS ON.** ⛔ **`ValueShape::allows()` AND `allowsOperator()` HAD ZERO PRODUCTION CALLERS.** A whole-`app/` grep for `ValueShape` returned three hits — the `use` and the `carriesOptionList()` call in `StructuralValidationGate.php`, and a docblock mention in `DefaultFieldRules.php` — and `UpdateFieldRequest.php:73` validates `rule_type` as a bare `Rule::enum()` with no field-type cross-check. `M112` shipped the table and wired it to nothing, so *"the authoring half is closed"* was false on both sides. This increment is its **first production caller**. ⛔ **AND THE LIVE DEFECT WAS NARROWER AND SHARPER THAN THE ROW.** `ExpressionValidationGate.php:190-192` already refuses `min_value`/`max_value` whose `rule_value` is not numeric-like, so `min_value = '2026-01-01'` on a date was **already** refused; what had no check anywhere is `greater_than_field`/`less_than_field`, which takes no `rule_value` at all — so `end_date > start_date`, the row's own *"single most natural temporal rule"*, published clean and refused every submission. ✅ **Both engines fail closed identically** (`coercion.ts:27` is byte-identical to `NUMERIC_RE`; `evaluator.ts`'s `numericCompare()` returns false on NaN), so it is a correctness defect and not a parity one. ⛔ **THE GAP THE ROW DID NOT NAME, FOUND BY REDDENING AN EXISTING TEST RATHER THAN BY READING:** `form_field_validations` carries a DB CHECK enforcing `expression` XOR `rule_type`, so every raw-expression row has a **null** `rule_type`; passing that to `allows()` — whose parameter is not nullable — escaped the gate as a **TypeError** rather than a refusal and reddened `ExpressionValidationGateTest`'s unparseable-expression case. Guarded, and pinned by its own regression case. ✅ **Blast radius measured at ZERO and it held**: no seeder writes any validation row, `database/**` and `tests/fixtures/**` carry no `min_value`/`greater_than_field`, both `greater_than_field` golden vectors are `integer`, and `DefaultFieldRules.php:68-80` seeds `[]` for all four temporal types — 954 tests across `Forms`, `Submissions` and `Unit/Forms` stayed green. ⚠️ **Save-time rejection in `UpdateFieldRequest` was deliberately refused** — it would block an author mid-edit and strays onto `R-e878d49a`'s surface. ⚠️ **The row's OTHER remedy is filed, not dropped:** real temporal ordering is now its own row, because `ValueShape.php:46` claims one already exists and it did not. ✅ **Mutation `m113-temporal-allowed` CAUGHT** — letting `Temporal` take `GreaterThanField` reddens the ordered-rule case and the every-violation case while **the `min_value` case stays green**, because that is a different `match` arm: the two halves are proved separately rather than read as one gap.
 
 - **`minor` · `BuilderPresenter` emits no `*_translations` column at all, so the builder cannot show a form in
   any locale but the default — and the live preview inherits that.** Found by `M112` (2026-09-26) while building
@@ -11981,7 +11981,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `R-9a0e3fd8`, which named this as a second surface and was scoped to the publish path instead.
   `builderClient.ts:61-72` parses a 422 body into an `errors` map and carries it on `BuilderRequestError` as
   `public readonly errors: Record<string, string[]> = {}` (`:32`). ⛔ **A grep of all of `resources/js` finds
-  every consumer reading `.message` or only the `instanceof`** — `useBuilderStore.ts:198`,
+  every consumer reading `.message` or only the `instanceof`** — `useBuilderStore.ts`'s `guard()`,
   `useGraphNotices.ts:74`, `scopesClient.ts:22`, `integrationsClient.ts:31,62,85,108` — and **the only read of
   `.errors` anywhere is its own test at `builderClient.test.ts:74`**. ✅ **The map needs a READER, not a
   rewrite:** it is already correct, already typed and already on the error object, so this is a consumption
@@ -11995,7 +11995,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - **`minor` · The builder and PHP disagree about whether a duration field takes an ordered comparison, and the
   disagreement is now pinned rather than resolved.** Found by `M113` (2026-09-26) while building the client
-  field-type mirror census. `ConfigPanel.vue:372`'s `NUMERIC_TYPES` is `['integer', 'decimal', 'calculated',
+  field-type mirror census. `ConfigPanel.vue`'s `NUMERIC_TYPES` is `['integer', 'decimal', 'calculated',
   'likert_scale']` — four members. `ValueShape::allowsOperator()` (`ValueShape.php:218-242`) permits
   `gt`/`lt`/`gte`/`lte` for `Number`, `Duration` and `Scale`, which is **five** types: the same four plus
   `duration`. ⛔ **`R-09f73330` SAYS THIS SET "MIRRORS NOTHING", AND THAT STOPPED BEING TRUE IN THE INCREMENT
@@ -12014,8 +12014,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   disjunctions of the same catalogue remain ungated.** Found by `M113` (2026-09-26) by enumerating every
   field-type literal in `resources/` while building the census, rather than by trusting either filing row's
   count. Beyond the ten declarations `R-09f73330` names and the already-gated `RENDERS_NOTHING`, the same type
-  strings appear as bare inline disjunctions at `schema-mapping.ts:91,94,115,118,377,400,424,553`,
-  `FieldInput.vue:258,246,253,254`, `semantic-validator.ts:468,474,480,659,806,834`, `MediaEditor.vue:42`,
+  strings appear as bare inline disjunctions at eight places in `schema-mapping.ts`,
+  `FieldInput.vue`'s `MEDIA_TYPES` and `computedText`, `semantic-validator.ts:468,474,480,659,806,834`, `MediaEditor.vue:42`,
   `GeoInput.vue:38-43` and `ConfigPanel.vue`'s `config_editor` comparisons (cited as `:113` until `M116`, where that was a bare `);` and went blank — number DROPPED, not repaired). ⛔ **Two of them are ADDITIONAL COPIES of sets the census
   already guards** — `schema-mapping.ts:424` is a fourth four-member media disjunction, and `:115` and `:400`
   are a second and third geo triple — so the census's own equality assertions can be green while a sibling
@@ -12677,7 +12677,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   word rather than a guess, applied to Stage 2 and to both engines' Stage 3 reading alike. **Latent** — no
   first-party client sends such a value. Filed by `M124`. **Tier: during-testing.**
 
-- **`minor` · An XLSForm export makes a conditionally-required question always required.** Measured by `M124` while
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`minor` · An XLSForm export makes a conditionally-required question always required.** Measured by `M124` while
   verifying `R-9f296f7e`. `XlsformExporter` writes `required = yes` for `conditional` exactly as for `required`, and
   exports none of the `required_if`/`required_with` rows behind it, so in ODK Collect the question must always be
   answered. `docs/xlsform-interop-spec.md` says the condition is "folded into the field's own `relevant`", which the
@@ -12686,6 +12686,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   **Measured again by `M237` (2026-11-14) on the NHETE module:** exported, re-imported and published, the copy refuses a full
   response the original takes, on all 30 of its unanswered "Required when…" comment boxes (`NheteBuilderRouteTest`, step 6c).
   **Live.** Filed by `M124`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch, with `R-ea0cc482`.** The export writes the rules as the `required` formula ODK reads and this product's import reads back, with the first rule's message as `required_message`; `yes` only when a rule cannot be written so. NHETE's re-imported copy now takes the full response the original takes and refuses a missing comment (`NheteBuilderRouteTest`, step 6c).
 
 - **`minor` · No seeded form contains a page break, so no end-to-end spec can see pagination.** Measured by `M124`.
   Pagination is covered by Vitest through the real store and components and by the blank-form presenter's Pest cases,
@@ -13017,13 +13018,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   for the guest page through its own warm-up and corrects both sentences, but a client of the sync API still
   receives nothing. **Live.** Filed by `M130`. **Tier: during-testing.**
 
-- **`minor` · The printed blank form shows a note's label, while every screen now shows its content blocks.** Found
+- ✅ **CLOSED BY `M245` (2026-11-18) — ****`minor` · The printed blank form shows a note's label, while every screen now shows its content blocks.** Found
   by `M130` while verifying `R-c9f50df2`. `D69` makes a note's label author-only once it has blocks, and `M130`
   renders the blocks on the guest page, the encode page and the builder preview; the printed blank form and the
   response PDF still print the label, pinned by `NoteContentSurfacesTest`. A keyer transcribing paper sees one
   thing on the sheet and another on the screen, and a respondent filling paper never sees the content. The remedy
   is to print the blocks, or to decide that paper keeps the label. **Live.**
   Filed by `M130`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M245` (2026-11-18), on its branch, held for the merge point.** The user chose to print the blocks (`D229`). `App\Support\Forms\PrintedContent` lays out a note's content for the blank form and the response PDF, in place of its label as on screen: headings, paragraphs, callouts, lists with ASCII markers, a link's address after its words, a picture as its description, and a details block open. Both end with the form's glossary. `PrintedFormMatcher` knows each note's printed lines as printed text in the region they land in, and only there (`docs/ocr-pipeline-design.md` §2.5.13); `NoteContentSurfacesTest`'s two pins flipped.
 
 - **`nit` · `docs/api-specification.md` says the guest API allows 100 requests a minute per IP; the configured
   default is 60.** Found by `M130`. Its rate-limit table against `config/guest.php`'s `submit_per_ip` default.
@@ -14598,7 +14600,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M183` (2026-10-22) — ****`minor` · A grid is drawn as a stack of row cards, never as a table, on the web form, manual entry and the builder preview.**
   `resources/js/components/submissions/MatrixGrid.vue:9-13` states "NO `<table>` — each row is its own nested `<fieldset>`", and
   `:118-135` lays one card per row with a labelled select per column; the same component serves the public form, the encode page
-  and the preview (`resources/js/components/submissions/FieldInput.vue:269-270`). Only the printed PDF draws a table
+  and the preview (`resources/js/components/submissions/FieldInput.vue`'s grid controls). Only the printed PDF draws a table
   (`app/Enums/PrintAnswerArea.php:92`). The testers want "a grid"; Kobo's matrix is a table in the Grid theme. The remedy: a real
   `<table>` (`<th scope="col">`, `<th scope="row">`, one control per cell by column type from the design system's inputs) from
   48em, the existing stacked fieldsets below it, `config.layout = table | stacked` for an author who wants cards everywhere;
@@ -14684,7 +14686,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The testers' question (2026-10-15): *"Does the platform support cascading options linked to the Philippine Standard Geographic
   code (PSGC)?"*. `M141` made a PSGC-sized cascade work from uploaded CSV files (measured at 43,739 options), but no PSGC data
   exists in the repository, each form re-uploads its own lists (`app/Services/Forms/ChoiceListMaterializer.php:185` reads them by
-  version), `docs/PRD.md:442` declined a national geography, and `docs/data-dictionary.md:376` says a reference-dataset table is
+  version), `docs/PRD.md:442` declined a national geography, and `docs/data-dictionary.md`'s Design Notes say a reference-dataset table is
   "deliberately not introduced here". The Philippine Statistics Authority publishes the PSGC Publication Datafile each quarter
   (3Q 2026 released 2026-10-12; ten-digit codes kept as text; region, province or independent city, city or municipality,
   barangay). `D131` (the user, 2026-10-15): built in, free. The remedy: a platform-wide read-only `psgc_places` table (code, name,
@@ -14712,7 +14714,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   recorded value in a source form?"*. `app/Support/Forms/ShareableQuestions.php:31-39` never offers a `cascading_select` for
   sharing; a link feeds a flat list of answers for one key (`app/Services/Forms/LinkedChoiceService.php:258-275`, served by
   `app/Http/Controllers/Public/PublicFormSchemaController.php:60-77`) and nothing filters an existing option list by it; the
-  cascade control shows every child of the chosen parent (`resources/js/components/submissions/FieldInput.vue:353-390`). The
+  cascade control shows every child of the chosen parent (`resources/js/components/submissions/FieldInput.vue`'s `cascadeViable` and `cascadeOptionsAt()`). The
   remedy: `config.levels[i].filter` and, on a list- or form-sourced choice question, `config.options_filter = {form_id, field_key,
   mode: present | absent}`; `ShareableQuestions` admits the cascade (its shared value set is per level); the linked-choices
   endpoint gains `sets` beside the schema with their own stamp (`D60` A), cached by the worker per version
@@ -14752,12 +14754,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   drift test and `manual.test.ts` so it cannot rot — written with the two controls `D134` builds. **Live.** Filed by `M172`.
   **Tier: early-testing.** ✅ **CLOSED BY `M187` (2026-10-25), reshaped:** a hand-written table pinned by two tests would still be a ninth copy of eight rules, so the cells are DERIVED — `app/Support/Forms/FieldReadiness.php` reads each from the rule that decides it (`isRetired()`, `EncodeFormPresenter::supports()` — one column for the web form and manual entry, which `FieldTypeMirrorDriftTest` pins equal — `PrintAnswerArea`, `OcrFieldEligibility`, `PdfFieldRole`, `isDataField()` with a grid's per-cell columns, `AnalyticsFieldEligibility`, `OperandKind::offered()`), `php artisan help:readiness` commits `resources/js/components/help/field-readiness.json`, and `tests/Feature/Help/FieldReadinessTableTest.php` holds the file equal to the derivation. Help → Builder reference → *What each type can do* draws it with `MdsDataTable` (a card per type on a phone); the Preview is a sentence under it rather than a column (it draws each question as the web form does, and its differences are `previewLimitations()`'s). Both Adv sentences link to it. Reviewed T2–T5's chapters: one stale line (Duration's "a duration will be worked out by a calculation" — `M180` built it) corrected. Mutants caught: a verdict's words changed, a rule changed without regenerating (both Pest), a row dropped on the way into the manual (Vitest). **Live** on the trunk since `M187` merged at merge point 6 (`4f321bd5`, 2026-10-26). Released at merge point 6 as PR #380 (`4f321bd5`), live on staging since 2026-10-26.
 
-- **`minor` · A condition, a calculation or answer piping cannot read a grid cell.**
+- ✅ **CLOSED BY `M246` (2026-11-18) — ****`minor` · A condition, a calculation or answer piping cannot read a grid cell.**
   `docs/data-dictionary.md:383` records that no expression may reference a grid (`app/Services/Forms/ExpressionValidationGate.php`),
-  `app/Enums/PipingEligibility.php:110` excludes it from piping, and `resources/js/components/help/manual.ts:1126` tells authors so.
+  `app/Enums/PipingEligibility.php:110` excludes it from piping, and `resources/js/components/help/manual.ts` tells authors so (its grid tip, *"Grids cannot be used in conditions or formulas"*).
   With typed cells (the grid rows above) a cell becomes a scalar an expression could read as `${grid.row.column}`; both engines
   and their golden vectors would learn it together. Filed so the gap the typed grid opens is queued rather than left in prose.
   **Live.** Filed by `M172`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M246` (2026-11-18), on its branch, held for the merge point.** `${grid.row.col}` names a Grid's cell and `${grid.row}` a Likert row, in every expression and in piped text, in both engines (`CellReferenceNode`; TS `cell`; 30 expression vectors, 9 parse errors, 11 template vectors). A rule elsewhere reads only a cell that is always asked (`D230`), which the publish gate checks by name; piped text shows any cell of an earlier grid, as its column's type. A cell is offered in the condition editor as "Grid — Row — Column" and in the "Insert a question" picker. Automations refuse one for now (`automation-grid-cell-conditions`); publish does not yet judge a cell's use by its column's type (`grid-cell-operand-judge`).
 
 - **`minor` · A grid cannot sit inside a repeatable section.**
   `app/Services/Forms/StructuralValidationGate.php:147-154` refuses it at publish, and `docs/data-dictionary.md:383` records the
@@ -14780,7 +14783,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   notice or scheduled task compares it with the quarter. A dated note in Settings → About ("Philippine places: 3Q 2026") and a
   reminder a few weeks after each quarter end would close it. **Live.** Filed by `M172`. **Tier: after-launch.**
 
-- **`minor` · A key edited in the builder leaves conditions, formulas and piping that name the old key pointing at nothing until publish refuses them.**
+- ✅ **CLOSED BY `M242` (2026-11-16) — ****`minor` · A key edited in the builder leaves conditions, formulas and piping that name the old key pointing at nothing until publish refuses them.**
   Found by `M172` while building the auto-adjusted key (`D132`): a comparison rule follows a key change — it is stored by id, and
   the store now carries the new key into the copy it re-sends — but expression TEXT does not. `relevant_expression`,
   `config.calculated_formula`, a validation's `expression`, the `${key}` holes in labels, hints and placeholders, and the form's
@@ -14792,6 +14795,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   old ⇒ new map. A rename is a one-entry map, and `ExpressionKeyRewriter::rewriteReporting()` says which text it could not read,
   so a reference is never left behind silently. Until it lands, a copied block's renamed keys leave its text references to be
   retyped (`NheteBuilderDriver::copyBlock()` does so).
+  ✅ **CLOSED BY `M242` (2026-11-16), on its branch.** Built as the remedy says, on `M240`'s engine, with three corrections the row did not know:
+  - **Every row, one engine.** `KeyRenameCarrier` runs `KeyReferenceRewriter` with a one-entry map over every section, question and rule of the draft, the renamed question included (a rule may name its own key, `${age} < 130`). It covers what `referencesTo()` lists and two columns it does not: a formula default and the Other pair's `config.other_specify_key`. A text it cannot read is left as written and reported (`rewriteReporting()`, passed up by `KeyReferenceRewriter` now).
+  - **Section keys too.** `count(${roster})` names a section, and `updateSection()` renames one the same way, so a section's rename carries as well.
+  - **The thank-you message is form-level** (`D227` **A**). The live version reads it, so it follows a rename only while no version is live; on a live form the builder says to change it just before publishing.
+  - **A changed rule moves its question's token**, because the builder re-sends a question's whole rule list under that token. The reply carries every rewritten row under `carried`, each with its new token, and the builder takes them in place (a row the author has typed into keeps what they typed and takes the rest), so no next save is refused as a conflict. M177's `repointOtherPair()`, which re-saved the Other partner from the browser, is gone: that request would now meet the token the carry moved.
+  - **One key space on a rename.** A key that changes is free only when no question and no section holds it; a key kept as it is is checked within its own table only, as before. A rename takes the `forms` row and then the draft's sections, questions and rules in publish's order (`BuilderLockOrderTest`); an edit that keeps its key takes no `forms` lock.
+  - **Said in the undo entry and under the key.** *"Edit Age and 3 that named its key"*, and *"3 other questions that named “age” now name “age_years”."* Undo re-sends the old key, and the server carries everything back.
+  - **NHETE.** `NheteBuilderDriver::copyBlock()` no longer retypes anything: each save sends the copy's text as the server last returned it, so a reference the carry missed would reach the equivalence case still naming a counted-up key.
+  Not fixed here, each filed below: a rename may take a key a published version held, the live form's thank-you message does not follow a rename, and the as-you-type key warning names questions only.
 
 - **`nit` · The builder's Undo and Redo never say what they will undo or redo.**
   Found by `M172`: every history entry carries a label (`resources/js/components/builder/useBuilderStore.ts`, `pushHistory()` — "Edit
@@ -14919,7 +14931,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M176` (2026-10-18) — ****`minor` · The "Change question type" dialog speaks in developer words and repeats the type as the question's name.**
   The testers' comment (2026-10-11, comment 1): *"Make the text/instructions more “smart highschooler” friendly"*, on a screenshot of
   this dialog. `resources/js/components/builder/ConvertFieldDialog.vue:39` says *"It keeps its key, so conditions, calculations and
-  text that mention it still point to it"*; `resources/js/components/builder/field-conversion.ts:204` and
+  text that mention it still point to it"*; `resources/js/components/builder/field-conversion.ts`'s `censusOwner()` and
   `app/Enums/ConversionWarning.php:50` carry the rest, with `app/Enums/ConversionDropReason.php` and `app/Enums/ConversionImpact.php`;
   a new question's label is its type's label (`FormBuilderService::addField()`), so the dialog reads *"Current type of
   “Date & time”: Date & time"*. The remedy: `docs/ux/design-system-reference.md` gains a voice rule — write for a smart
@@ -15051,7 +15063,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M183` (2026-10-22) — ****`minor` · A Likert matrix is drawn as stacked cards that repeat the scale in every row, and a Likert scale as loose chips; neither looks like a Likert scale.**
   The user (2026-10-16): *"the likert matrix doesnt look like likert matrix, make a deep research on how kobo make the likert
-  matrix"*. `resources/js/components/submissions/MatrixGrid.vue:94` draws each statement as its own card with the scale's words
+  matrix"*. `resources/js/components/submissions/MatrixGrid.vue` draws each statement as its own card with the scale's words
   repeated beside its radios (no `<table>`, by the docblock at `:9`); `resources/js/components/submissions/FieldInput.vue:267` sends
   a Likert scale to the chip-row control. KoboToolbox's Rating question is one grid — a header row of scale words over equal-width
   columns, a statement column about a third wide, one centred radio per cell (Enketo's `label` / `list-nolabel` table) — and its
@@ -15184,7 +15196,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M180` (2026-10-20) — ****`minor` · A condition or a rule can name a calculated question, but always reads it as blank.**
   Both engines work out calculations last and never feed them back into relevance or constraints
-  (`app/Services/Validation/SemanticValidator.php:126`, `resources/public-runtime/engine/semantic-validator.ts:155`), yet the condition
+  (the M180 comment in `SemanticValidator::evaluate()` and in its twin `evaluate()` in `resources/public-runtime/engine/semantic-validator.ts`), yet the condition
   editor offers every calculated question (`resources/js/components/builder/ConfigPanel.vue:367`) and the compared-question lists do too,
   because a calculation's value shape is a number (`app/Enums/ValueShape.php:109`) — so "show when the total is over 10" never shows,
   and a rule against a total never checks. The remedy (`D149` A, taken by R4 with its dependency order): conditions and rules read a
@@ -15787,7 +15799,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - The Tenancy, Http, Security and Auth suites passed against the new packages: 600 tests.
   - It merges first at merge point 10 (`D208`).
 
-- **`minor` · `packages/design-system` locks `vite` 6.4.4, which carries GHSA-8g5g-mxqh-grgj (`server.fs.deny` bypassed with queries), moderate.**
+- ✅ **CLOSED BY `M288` (2026-12-17) — `minor` · `packages/design-system` locks `vite` 6.4.4, which carries GHSA-8g5g-mxqh-grgj (`server.fs.deny` bypassed with queries), moderate.**
   Found by `M201` (2026-10-31) in the same audit as the row above. The npm audit judge blocks only high and critical, so it does not
   turn CI red, and `M201` left it alone to keep its lock change to one entry.
   - It reaches only Vite's dev server, which the testing box never runs; the box serves built assets.
@@ -15795,6 +15807,9 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
     system's build and Storybook's axe run green. An upstream rerating to high would turn every CI run red, as this row's neighbours did.
 
   **Latent.** Filed by `M201`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M288` (2026-12-17), superseded.** The upstream rerating this row foresaw arrived as a new advisory instead:
+  GHSA-p4f5-76q4-ffq7, critical, turned every Meridian CI run red at the npm audit. `M288` moved this copy to 6.4.6, past
+  this row's 6.4.5, together with the design system's own lock (6.4.3) and the root's 8.1.3. See the vite row at the end of this file.
 
 - **`minor` · `CLAUDE.md` says a push that records a decision regenerates `docs/pipeline.md` in the same push, and that path is outside `ci.yml`'s `paths-ignore` — so a claim push that follows the rule runs CI and a deploy on the trunk outside a merge point.**
   Found by `M195` (2026-10-28) after the fact. Its claim push `69d7e56f` carried `decisions.md`, `lane-a.md` and the regenerated line.
@@ -16041,8 +16056,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live.** Filed by `M236`. **Tier: during-testing.**
 
-- **`minor` · `explorer-unchartable-questions` — Questions in repeating sections, grids, cascading choices, locations, files and long text cannot be charted in the explorer.**
-  Found by `M236` (2026-11-12). `AnswersSource` offers a form's top-level questions of the countable kinds and says on the page how many it left out (ADR `0025-data-explorer.md` §D6). A repeating section's answers are an array per response, a grid's are an object per row, and a cascading choice stores a path, so each needs its own unnesting rule before it can be grouped or counted. Location, file and long-text answers have no category to group by.
+- **`minor` · `explorer-unchartable-questions` — Questions in repeating sections, cascading choices, locations, files and long text cannot be charted in the explorer.**
+  Found by `M236` (2026-11-12). `AnswersSource` offers a form's top-level questions of the countable kinds and says on the page how many it left out (ADR `0025-data-explorer.md` §D6). A repeating section's answers are an array per response, a grid's are an object per row, and a cascading choice stores a path, so each needs its own unnesting rule before it can be grouped or counted. Location, file and long-text answers have no category to group by. **Amended by `M247` (2026-11-20):** grids are charted row by row by their own source, "Rows of a grid" (ADR `0025-data-explorer.md` §D9, `D231`), whose unnesting is the pattern for a repeating section; the rest stands.
 
   **Live.** Filed by `M236`. **Tier: during-testing.**
 
@@ -16194,7 +16209,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
     - `xlsform-default-language-name`: the walk's first axe scan failed `html-lang-valid`. The seeder sets `en`, naming the row, and `NheteXlsformImportTest` pins what the import stores.
     - The row's premise that the local database held no E2E seed was false; it holds `acme` from earlier runs. The walk ran against a scratch database anyway, and `docs/TESTING-GUIDE.md` now gives the recipe, and corrects its claim that the suite seeds itself.
 
-- **`minor` · `xlsform-import-long-label` — An XLSForm whose note or question label is longer than 500 characters fails the import with a server error instead of a message.**
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`minor` · `xlsform-import-long-label` — An XLSForm whose note or question label is longer than 500 characters fails the import with a server error instead of a message.**
   Found by `M237` (2026-11-14). `form_fields.label` is `string('label', 500)`, and `XlsformImportParser` checks the length of `appearance` only, never a label. So the INSERT fails with `22001` (value too long). `docs/xlsform-interop-spec.md` §6 promises the opposite: validation fully upfront, with an actionable error.
   - The draft is untouched, so nothing is lost.
   - The author sees a 500 page and no reason. In the debug error renderer, that page takes about two minutes on the dev host.
@@ -16203,8 +16218,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: check every label and hint against its column upfront and refuse the file naming the row. Or, for a note, carry the overflow into note content blocks.
 
   **Live.** Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch.** Both remedies, and the row was a floor:
+  - Every cell the import would store is measured upfront against the narrower of its column and the builder's own save rule (`XlsformColumnLimits`), and the file is refused once, naming each cell by sheet, row, column, length and limit (`xlsform_cell_too_long`, both surfaces, nothing written). A note too long for its label becomes note content instead (`xlsform-import-markdown`).
+  - Also overflowing, and now measured or fixed: `form_title` over 255; a taken 120-character slug plus `-2` (`FormSlug::suggest()` now fits the suffix); keys over 150 (shortened, the rename warned); and choice labels over 500, which imported and then made their question unsaveable in the builder.
+  - **The row number was wrong.** OpenSpout skips empty rows and the reader dropped them again, so a row named after any blank spacer row was the wrong one. The reader keeps each row's number in the sheet.
 
-- **`minor` · `xlsform-import-odk-functions` — Kobo and ODK formula spellings import, then publish refuses them with a parser code, not their name.**
+  Pinned by `XlsformImportHardeningTest` (the limits read from the database's column widths, both surfaces, a real file's spacer rows) and `XlsformImportParserTest`.
+
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`minor` · `xlsform-import-odk-functions` — Kobo and ODK formula spellings import, then publish refuses them with a parser code, not their name.**
   Found by `M237` (2026-11-14). `FunctionRegistry` holds thirteen functions, with none of `count-selected`, `regex` or `string-length`.
   - `count-selected(.) <= 2` imports, then publish says *"The expression on “pick” is invalid (unexpected_token)"*. The hyphen is read as a minus.
   - `regex(…)` says `unknown_function`.
@@ -16213,9 +16234,17 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   The remedy, when taken: read `count-selected` as `count`, warn on import for every function this product does not have (naming it), and decide whether `regex`/`string-length` join the grammar. The latter needs both engines and golden vectors.
 
-  **Live.** Filed by `M237`. **Tier: during-testing.**
+  ➕ **Since `M243`** a word cap, a choice cap and an only answer are settings (`answer-rules-words-choices`), carried by this product's own XLSForm as `#meridian` tokens. A Kobo author writes them as `count-selected(.) <= N`, `not(selected(., 'x') and count-selected(.) > 1)` and a word-cap `regex(…)`, so the import should also recognise those shapes and turn them into the settings rather than keep them as expressions.
 
-- **`minor` · `xlsform-required-when` — "Required when…" cannot come in by XLSForm: a `required` formula is dropped without a warning, and a stand-in constraint never runs on a blank answer.**
+  **Live.** Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch,** with `D228` **A**:
+  - `count-selected` reads as `count` (`XlsformExpressionTranslator::translate()`, a splice that never touches a quoted string or a reference);
+  - every function, operator or word the grammar lacks is named in an import warning, and publish names it too ("uses “regex”, which this app does not have"), ODK's hyphenated names included, which the parser reads as a subtraction (`ExpressionParser::hyphenatedCall()`);
+  - a whole `regex(., …)` or `string-length(.) op N` constraint part becomes a Pattern or length rule where the question takes it and the pattern compiles in both engines, and the export writes those rules back as `regex()`/`string-length()`.
+
+  The ➕ (Kobo's shapes onto `M243`'s settings) needs #568 on the trunk, so it is its own row, `xlsform-import-answer-limit-shapes`. The grammar itself is `xlsform-expression-text-functions`.
+
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`minor` · `xlsform-required-when` — "Required when…" cannot come in by XLSForm: a `required` formula is dropped without a warning, and a stand-in constraint never runs on a blank answer.**
   Found by `M237` (2026-11-14).
   - `XlsformImportParser` reads `required` as yes or blank. A formula such as `${cut} = 'change'` imports as **optional**, with an empty warnings list.
   - The stand-in an author would reach for next, `not(<when>) or . != ''` as a constraint, is never run on a blank answer. So a missing comment is accepted (`NheteXlsformImportTest`).
@@ -16225,23 +16254,48 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: import a `required` formula as `conditional` with its `required_if` rows when it is a plain or-of-equalities, and warn naming the question when it is not.
 
   **Live.** Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch.** `XlsformRequiredFormula` reads a `required` formula as "Required when…": checks joined by `or`, `and` and brackets, each held to what the compared question takes (`ValueShape::allowsOperator()`), every either-of branch a rule and every all-of branch one group. A formula it cannot read imports the question as optional, with a warning naming it; `required_message` comes in too. The export half is `R-0ceefbb4`, closed with it. The premise behind both, `docs/xlsform-interop-spec.md` §2's "XLSForm has no such column", was false. NHETE's 35 comment boxes import as "Required when…" from either dialect, and a missing one is refused (`NheteXlsformImportTest`).
 
-- **`minor` · `xlsform-export-note-content` — XLSForm export drops every note's content blocks, so headings, paragraphs, callouts, images and links do not survive a round trip.**
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`minor` · `xlsform-export-note-content` — XLSForm export drops every note's content blocks, so headings, paragraphs, callouts, images and links do not survive a round trip.**
   Found by `M237` (2026-11-14). `docs/xlsform-interop-spec.md` §3 lists `note → note` as **Full** fidelity, written before note content existed (`M125`). The exporter writes a note's label only. Re-imported, NHETE's 136 notes come back with no content at all (`NheteBuilderRouteTest`, step 6c).
 
   The remedy, when taken: export content as markdown in the label, which ODK renders, and teach the importer to read it back. The pair with `xlsform-import-markdown`. Otherwise mark the row in §3 lossy.
 
   **Live.** Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch.** As the remedy says: the export writes a note's content as markdown in its label, escaping only what would otherwise read as markup, and the import reads it back. Lossy on purpose: a callout's tone (`xlsform-export-callout-tone`) and a picture (`R-b6e9eac2`). NHETE's notes come back with the same blocks and words (`NheteBuilderRouteTest`, step 6c), and a seeded round trip of 300 random paragraphs keeps every mark (`XlsformMarkdownTest`).
 
-- **`nit` · `xlsform-import-markdown` — Markdown in an imported label is shown to respondents as literal `#` and `**` characters.**
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`nit` · `xlsform-import-markdown` — Markdown in an imported label is shown to respondents as literal `#` and `**` characters.**
   Found by `M237` (2026-11-14). ODK and Kobo render `# Heading`, `**bold**` and `[text](url)` in labels. This product stores the label as plain text, so `# Heading\n\nSome **bold** words` is exactly what a respondent reads. The remedy, when taken: turn a note's markdown into content blocks on import (heading, paragraph spans with bold and links), and strip it from question labels with a warning.
 
   **Live.** Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch.** `XlsformMarkdown` walks league/commonmark's syntax tree (now a declared dependency, the version already locked): a note's markdown becomes headings, paragraphs with bold, italic, code and links, callouts and dividers, within every `ContentBlocks` limit and checked strictly before it is written. A question's label, hint and choices lose their inline formatting, with a warning, keeping a heading's or a list's marker. Corrections the row did not know:
+  - a note that pipes `${…}` stays a label, because content is not piped, and so does a translated note that fits a label, because content shows in one language (`D70`); each loses its formatting, with a warning;
+  - `**Note: **text`, which CommonMark leaves as literal stars and ODK renders bold, is read as ODK does. The NHETE Kobo workbook writes its "Watch out:" labels so.
 
-- **`nit` · `xlsform-import-media` — An XLSForm `media::image` on a note is dropped without a warning.**
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`nit` · `xlsform-import-media` — An XLSForm `media::image` on a note is dropped without a warning.**
   Found by `M237` (2026-11-14). The workbook names a file the import does not receive, so it cannot be attached, but the author is not told. NHETE's three diagrams would vanish silently. The export side, the missing media column, is `R-b6e9eac2`. The remedy, when taken: a warning naming each row whose media was not carried, so the author knows to upload it into the note.
 
   **Live.** Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch.** Every `media::…`, `image`, `audio`, `video` or `big-image` cell, on the survey and the choices sheet, gets a warning naming its row and file; a picture inside a note's markdown is named too. NHETE's Kobo dialect imports with exactly its three diagram warnings.
+
+- **`minor` · `xlsform-expression-text-functions` — The formula language has no `regex()` or `string-length()`, so a Kobo text check anywhere but a whole constraint imports and then cannot publish.**
+  Found by `M244` (2026-11-17), with `D228` **A**. A whole `regex(., …)` or `string-length(.) op N` constraint part now becomes a Pattern or length rule, but the same functions in a `relevant`, a `calculation`, or inside `or`/`not(…)` stay as written, named in a warning and refused at publish. So does a pattern a browser's `RegExp` would read differently (an inline flag, a possessive quantifier: `XlsformExpressionTranslator`'s `PCRE_ONLY` list).
+
+  The remedy, when taken: the two functions in both engines under names the lexer reads, with golden vectors for counting in code points and for the pattern differences (`engine-whitespace-class`), and the import renaming ODK's spelling.
+
+  **Not live** — a request. Filed by `M244`. **Tier: during-testing.**
+
+- **`minor` · `xlsform-import-answer-limit-shapes` — Kobo's "choose up to N", "only answer" and word-cap formulas import as constraints, not as `M243`'s settings, so they refuse after the fact instead of stopping a tick or counting words.**
+  Found by `M244` (2026-11-17). `M243` (#568, held) made word limits, a choice cap and an only answer field settings, carried by this product's own XLSForm as `#meridian` tokens. A Kobo author writes them as `count-selected(.) <= N`, `not(selected(., 'x') and count-selected(.) > 1)` and a word-cap `regex(…)`; `M244` imports the first two as `count(.)` expressions and the third as a Pattern rule, which refuse correctly, but only on Next or Submit. The settings are not on `M244`'s base, so the shapes could not land on them there.
+
+  The remedy, when taken (once #568 is on the trunk): recognise the three shapes in `XlsformExpressionTranslator::constraint()` and turn each into its setting, keeping the expression for anything else.
+
+  **Not live** — a request. Filed by `M244`. **Tier: during-testing.**
+
+- **`nit` · `xlsform-export-callout-tone` — XLSForm export writes a note's callout as a markdown quote, so its tone (info, success, warning, danger) does not survive a round trip.**
+  Found by `M244` (2026-11-17). ODK's markdown has no tone, and a quote re-imports as an info callout. A `#meridian` marker on the note could carry each callout's tone, as it carries the other round-trip breadcrumbs.
+
+  **Not live** — a lossy round trip of this product's own export, documented in `docs/xlsform-interop-spec.md` §3. Filed by `M244`. **Tier: after-launch.**
 
 - ✅ **CLOSED BY `M240` (2026-11-15) — ****`minor` · `builder-copy-section` — The builder copies one question at a time, so a repeated structure like NHETE's 35 indicator blocks takes about 1,700 saves by hand.**
   Found by `M237` (2026-11-14). `FormBuilderService::duplicateField()` copies one question, and there is no section copy. Building NHETE took 1,725 builder requests (`NheteBuilderRouteTest`), each indicator a note, four dropdowns, a calculation and a comment whose conditions name its siblings.
@@ -16279,7 +16333,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Latent** — needs text within a few characters of the limit. Filed by `M240`. **Tier: after-launch.**
 
-- **`minor` · `answer-rules-words-choices` — No word limit, no "choose at most N" and no "only answer" choice exist as settings; each needs a hand-written rule that shows an error after the fact.**
+- ✅ **CLOSED BY `M243` (2026-11-16) — ****`minor` · `answer-rules-words-choices` — No word limit, no "choose at most N" and no "only answer" choice exist as settings; each needs a hand-written rule that shows an error after the fact.**
   Found by `M237` (2026-11-14). NHETE builds today with three workarounds:
   - a whole-answer pattern for "up to 1,500 words";
   - `count(.) <= 2` for "choose up to two";
@@ -16291,21 +16345,55 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Not live** — a request. Filed by `M237`. **Tier: during-testing.**
 
-- **`minor` · `note-details-block` — A note has no collapsible "details" block, so long optional reading is always open.**
+  ✅ **CLOSED BY `M243` (2026-11-16), on its branch.** Built as the remedy says, with four corrections the row did not know:
+  - **Field settings, not rule rows.** `config.min_words`/`max_words` on a Short or Long text, `min_choices`/`max_choices` and `options[].exclusive` on a multi-select, read by `FormField::answerLimits()` and both engines. A rule row can sit in an any/all group, so it is never absolute, and rule rows never reach the respondent's render model, so neither the count nor the lock could have been built on them.
+  - **Words split on the Unicode White_Space set written out**, in `AnswerLimits` and `words.ts`, never `\s`: the two engines read `\s` differently (`engine-whitespace-class`).
+  - **An "only answer" box is never locked by the cap**, so switching to "No view" never needs every other tick taken back first.
+  - **XLSForm carries the settings as `#meridian` tokens**, not ODK constraints, which this product's own import refuses at publish (`xlsform-import-odk-functions`).
+
+  On the screen: a live count under the box ("12 of 1,500 words", and how many too many once over), a multi-select that cannot take one choice too many, and an only answer that clears and locks the rest; the builder's Validation tab has Words or Choices, and the Options tab an Only answer column. Pinned by `tests/golden/validation/answer_rules.json` (27 vectors, both engines), `AnswerLimitsTest`, `XlsformAnswerLimitsTest`, the Vitest cases, and NHETE: its three workarounds are settings now, refused by their own rules, kept through export and re-import, and met in the browser by `nhete-walk.spec.ts` and `nhete-builder-block.spec.ts`. Version 0.22.0.
+
+- ✅ **CLOSED BY `M245` (2026-11-18) — ****`minor` · `note-details-block` — A note has no collapsible "details" block, so long optional reading is always open.**
   Found by `M237` (2026-11-14). NHETE keeps each indicator's formula, sources, watch-outs and "Research behind this" under a collapsed *More about this indicator*. Today all 35 are drawn open (`NhetePlan`'s `research-open` count is 30). `ContentBlocks` holds heading, paragraph, callout, divider and image only. Bullet lists are the table item *"Rich-text / media content block (headings, lists, …)"* at the top of this file.
 
   The remedy, when taken: a `details` block with a summary line and its own blocks, collapsed by default and printed open on paper and PDF.
 
   **Not live** — a request. Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M245` (2026-11-18), on its branch, held for the merge point.** Built as the remedy says: `{type: details, summary, blocks}`, one level deep, its blocks counted toward the note's 50, drawn by the new `MdsDisclosure` (DSR §3.7c) and printed open (`R-c083b711`, closed beside it). Every reader of note content recurses into it: the publish gate's image check, the guest image route, the offline warm-up and the screen-reader summary. Bullet and numbered lists shipped with it (the table item at the top of this file). NHETE's 9 research panels and 35 "More about this indicator" sections are now 44 collapsed details blocks (`NheteBuilderRouteTest`).
 
-- **`minor` · `form-glossary` — A form has no glossary, so a term cannot open its definition where it is used.**
+- ✅ **CLOSED BY `M245` (2026-11-18) — ****`minor` · `form-glossary` — A form has no glossary, so a term cannot open its definition where it is used.**
   Found by `M237` (2026-11-14). NHETE marks 27 terms and all 35 indicator codes as glossary words, 115 uses in all (`NhetePlan`'s `glossary-plain` count). Today they are plain text, and the definitions would have to sit on a screen of their own. Nothing in `app/` or the respondent app holds a glossary, and the design system's `Tooltip` is used by neither.
 
   The remedy, when taken: a per-form glossary (term, definition), terms marked in note content and labels, a pop-up in the respondent app, and plain definitions on paper, PDF and exports.
 
   **Not live** — a request. Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M245` (2026-11-18), on its branch, held for the merge point.** A form's glossary is a draft-versioned table (`form_version_glossary_entries`), edited under Form settings → Glossary and frozen into each published snapshot. A note's word marked `[[word]]` opens its meaning in a dialog; a Glossary button on the guest page, the encode page and the version view lists every term; paper and the PDF end with them. Two corrections, by the user's design in planning (`D229`):
+  - **Labels are not marked.** A question's label is drawn inside its `<label for>`, which may hold no button, so the Glossary button covers a question's words. NHETE's 12 markers in grid rows stay plain (`glossary-in-label`).
+  - **Exports carry nothing yet.** The XLSForm exporter on this branch's base writes a note's label only; the glossary's export and import is its own row, `xlsform-note-lists-details-glossary`, for once #580 is on the trunk.
+  The row's premise was off in the same-shape fixture: its placeholder scramble had broken 6 of the 7 non-code term links. Four were repaired by their letter shape; the other two are a plural and a short form of an existing term in the real module, which a mark by exact text cannot reach (`glossary-inflected-forms`). NHETE now publishes with a 62-term glossary and 113 marked words, all resolving.
 
-- **`minor` · `grid-question-table` — A grid cannot be a table of questions: its cells cannot drive a condition, a row cannot be hidden, a cell cannot be required-when or "not needed", and a row cannot carry details.**
+- **`minor` · `xlsform-note-lists-details-glossary` — XLSForm carries no list, details block or glossary: an exported note loses them, and an imported markdown list becomes "• " paragraphs.**
+  Found by `M245` (2026-11-18). This branch's base exports a note's label only. #580 (`M244`, held) exports content as markdown and imports it back, but `XlsformMarkdown` knows no `list` or `details` block and drops both, and its import writes a markdown list as paragraphs starting "• " because no list block existed. Nothing in XLSForm holds a glossary, and a `[[word]]` mark is not ODK markdown.
+
+  The remedy, when taken (once #580 is on the trunk): `toMarkdown()` writes a list as markdown and a details block as its summary and blocks, with a `#meridian` marker so it re-imports collapsed; the import reads a markdown list as a list block; the glossary travels on a sheet of its own (or `#meridian` rows), and a mark as `[[word]]` in the label's markdown. ⚠️ When this branch takes the trunk after #580, `NheteBuilderRouteTest`'s export → re-import shape check needs `toMarkdown()` and `plainText()` to know both blocks at once — the minimum lands in that merge (the claim says so); the rest is this row.
+
+  **Not live** — a request. Filed by `M245`. **Tier: during-testing.**
+
+- **`minor` · `nhete-walk-note-content` — The 49-page NHETE walk never meets a list, a details block or a glossary word, because it seeds the plain Meridian workbook.**
+  Found by `M245` (2026-11-18). `NheteE2eSeeder` imports the Meridian-dialect workbook, whose notes are plain text (`NheteWorkbook::noteText()`), so `nhete-walk.spec.ts` checks scroll and axe on pages with no disclosures and no glossary words. They are checked in a browser only on "Before Your Visit" (`public-runtime-axe.spec.ts`) and in the builder (`nhete-builder-block.spec.ts`), never at NHETE's scale of 44 disclosures and 113 words.
+
+  The remedy, when taken: seed NHETE through the builder plan's content (or an export that carries it, once `xlsform-note-lists-details-glossary` lands) and have the walk open a details block and a glossary word on the indicator pages, with axe in each state.
+
+  **Not live** — a request. Filed by `M245`. **Tier: during-testing.**
+
+- **`nit` · `glossary-inflected-forms` — A glossary word must be written exactly as its term, so a plural or a short form cannot be marked.**
+  Found by `M245` (2026-11-18). A mark names its term by its own text (`ContentBlocks`' span `term`). The real NHETE marks a plural of one term and a short form of another, once each, so those two stay plain text in the fixture (`NhetePlan`'s `glossary-shown-form` count is 2).
+
+  The remedy, when taken: `[[shown|term]]` — the span keeps `text` and names a different `term`. `ContentBlocks` refuses a `|` in a term today precisely so this can be added without changing what any stored mark means; the change is relaxing "term equals its text", the editor syntax, and `NhetePlan`.
+
+  **Not live** — a request. Filed by `M245`. **Tier: during-testing.**
+
+- ✅ **CLOSED BY `M246` (2026-11-18) — ****`minor` · `grid-question-table` — A grid cannot be a table of questions: its cells cannot drive a condition, a row cannot be hidden, a cell cannot be required-when or "not needed", and a row cannot carry details.**
   Found by `M237` (2026-11-14). NHETE's Stop 8 is two tables per domain, and today both become blocks of questions.
   - **The indicator table** has five answer columns, a long-text column, a cut-off cell that six rows cannot answer, and a comment required for three reasons.
   - **The parts table** has rows shown only for indicators the office keeps.
@@ -16320,12 +16408,113 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Not live** — a request. Filed by `M237`. **Tier: during-testing.**
 
-- **`minor` · `grid-wide-sticky-explorer` — A wide table cannot be drawn on a respondent's page, nothing is sticky, and grid answers cannot be charted.**
+  ✅ **CLOSED BY `M246` (2026-11-18), on its branch, held for the merge point.** A row may be shown only when an answer calls for it and carry details under its label (content blocks, no picture); a Grid row may mark cells "Not needed"; a Grid column may be shown only when an answer calls for it, and in each row be needed or required only when its row says so, reading `${.col}` to its left; `long_text` joins the column types (`GridRules`, `config` only, no migration). Both engines decide them in their grid pass and report `gridRelevance`; the screen hides what is not asked, greys "Not needed", draws each cell's own error, and the builder edits them under each row and column in the Grid tab. Paper marks a conditional row or column and greys "Not needed"; XLSForm export writes each cell's rules. NHETE's three agreement grids, four indicator tables and a parts table per indicator are drawn as grids (`NhetePlan::TABLE`, `NheteTableRouteTest`). Left open as rows of their own: row details on paper, row details in XLSForm, a long-text column's word limit, a column's help text, renaming a named row or column safely, a labelled grid in the inbox and PDF, a version check for a cached page, cells in automations, and publish judging a cell by its column's type.
+
+- **`minor` · `grid-row-details-on-paper` — A grid row's details reach the screen but not the printed blank form or the response PDF.**
+  Found by `M246` (2026-11-18). Paper and PDF print a grid's rows by their labels (`BlankFormPrintPresenter::gridRows()`); on this branch's base they print no note content at all, which #589 (`M245`, held) changes with `PrintedContent`. NHETE's indicator rows carry their definition, cut-off and research as details, so a paper respondent sees only "A01 · name".
+
+  The remedy, when taken (once #589 is on the trunk): print each row's details under its label through `PrintedContent`, and teach `PrintedFormMatcher` the new printed lines in the grid's region, as it learned a note's.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`minor` · `xlsform-grid-row-details` — An exported grid loses its rows' details.**
+  Found by `M246` (2026-11-18). `XlsformExporter::emitMatrix()` writes one question per cell with its rules, and nothing for a row's details; this branch's base writes a note's label only, and #580 (`M244`, held) brings `XlsformMarkdown`.
+
+  The remedy, when taken (once #580 is on the trunk): write each row's details as a note row before its cells, through `XlsformMarkdown`, with a `#meridian` marker naming the row.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`minor` · `grid-column-answer-limits` — A long-text grid column has no word limit, so NHETE's 1,500-word cap on its table comments is lost.**
+  Found by `M246` (2026-11-18). #568 (`M243`, held) gives a question `min_words`/`max_words` (`AnswerLimits`, both engines); a grid column has no such setting, and a grid's cells take no rule rows. `NhetePlan`'s table layout counts it (`grid-column-word-cap`).
+
+  The remedy, when taken (once #568 is on the trunk): a column's `min_words`/`max_words` (and a choice column's at-most), read by both engines' grid pass with golden vectors, set under the column in the Grid tab, and exported as the cell's constraint.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`nit` · `grid-column-help-text` — A grid column has no help text.**
+  Found by `M246` (2026-11-18). NHETE's cut-off and coverage columns carry a hint as questions; as grid columns they have nowhere to put it (`grid-column-hint` in `NhetePlan`'s table layout).
+
+  The remedy, when taken: a column's `hint`, drawn under its header in the table and its caption in the cards, tied to its controls by `aria-describedby`, printed on paper and exported as the cells' `hint`.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`minor` · `grid-value-rename-carries` — Renaming or removing a grid row or column that a rule elsewhere names leaves the rule pointing at nothing.**
+  Found by `M246` (2026-11-18). A cell is named by its row's and column's values (`${grid.row.col}`). The Grid tab says "Named by …" under a named row or column, and publish refuses the dangling cell by name, but the rename does not carry — as a key rename did not before `M242` (#545, held).
+
+  The remedy, when taken: a row or column value rename rewrites every `${grid.row…}` that names it, through `ExpressionKeyRewriter` and the template rename, on the server, as `KeyRenameCarrier` does a key.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`nit` · `grid-answers-labelled-table` — The inbox and the response PDF show a grid as one line of values, which a long-text column makes hard to read.**
+  Found by `M246` (2026-11-18). `SchemaValueFormatter::formatGrid()` writes `row: col=cell; …` by values, not labels; a comment of several sentences sits inside it.
+
+  The remedy, when taken: the inbox and the PDF draw a grid as a table of its asked cells, by labels, with each long-text cell in full.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`minor` · `runtime-engine-handshake` — A respondent's cached old page, given a newer form, reads rules it does not know as if they were not there.**
+  Found by `M246` (2026-11-18). The service worker serves the page's shell and assets from cache when the network is slow or gone, and the form's schema separately; nothing checks that the engine in the cached page understands the schema. An engine from before `M246` given a form with `${grid.row.col}` stops on the reference and treats every question as shown, and ignores a grid's row and column rules. The server still refuses a wrong answer, and since `M246` shows it on its cell.
+
+  The remedy, when taken: the schema carries the engine version it needs; an older page reloads when online, or says it needs updating when offline; the sync manifest carries the same.
+
+  **Latent** — reachable only with a page cached before a release. Filed by `M246`. **Tier: during-testing.**
+
+- **`nit` · `automation-grid-cell-conditions` — A form automation's condition cannot read a grid cell.**
+  Found by `M246` (2026-11-18). `AutomationCondition` refuses a condition naming a cell, and its catalogue offers none, so "send an email when indicator A01 is kept" cannot be written.
+
+  The remedy, when taken: the automation catalogue offers always-asked cells as the condition editor does, and `AutomationCondition` checks a cell's grid, row and column.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`nit` · `grid-cell-operand-judge` — Publish does not judge a grid cell's use by its column's type, so `${grid.row.col} > 3` on a text column publishes and is always false.**
+  Found by `M246` (2026-11-18). `ExpressionValidationGate`'s ordering checks (`ExpressionKeyUse`, `ExpressionOperandJudge`) read a whole question's `OperandKind`; a cell is not one, so it is not judged. The builder's condition editor offers only what a cell's column type allows, so only a hand-written expression meets this.
+
+  The remedy, when taken: judge a cell as its column's type (a Likert row as a number) in the same walk.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- **`nit` · `nhete-walk-tables` — The 49-page NHETE walk never meets a real grid, because it seeds the block-layout workbook.**
+  Found by `M246` (2026-11-18). `NheteE2eSeeder` imports the Meridian-dialect workbook, written from `NhetePlan`'s block layout (XLSForm cannot carry a grid back in), so `nhete-walk.spec.ts` checks scroll and axe on Stop 8 as blocks of questions. Real grids are checked in a browser on the showcase form (`public-runtime-axe.spec.ts`) and in the builder (`nhete-builder-block.spec.ts`), never at NHETE's scale of 42 grids and a 12-row indicator table. #589 files the same gap for note content (`nhete-walk-note-content`).
+
+  The remedy, when taken: a seeder that builds `NhetePlan::TABLE` through the services rather than a workbook, and the walk run on it at the three widths.
+
+  **Not live** — a request. Filed by `M246`. **Tier: during-testing.**
+
+- ✅ **CLOSED BY `M247` (2026-11-20) — ****`minor` · `grid-wide-sticky-explorer` — A wide table cannot be drawn on a respondent's page, nothing is sticky, and grid answers cannot be charted.**
   Found by `M237` (2026-11-14). `RuntimeShell.vue` caps every respondent page at 44rem, so NHETE's table, drawn true from 900 px, can never be one. Neither grid component uses `position: sticky` for its header row or first column. The explorer cannot chart a grid (`explorer-unchartable-questions`).
 
   The remedy, when taken: a wide-page option per form or section, a sticky header and first column for wide grids (scrolling inside the table, never the page), and one explorer row per grid row.
 
   **Not live** — a request. Filed by `M237`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M247` (2026-11-20), on its branch, held for the merge point (`D231`).** A section's Advanced tab gains **Wide page — for big tables** (`form_sections.page_width`, additive): while that section is on screen the guest page widens to the scanned-paper view's 90rem column from a 64rem viewport (`page-width.ts`; in single-page mode when any shown section is wide), the banner with it, and the encode page lifts its 45rem column. A grid's table pins its first column and, for more than eight shown rows on a screen at least 40rem tall, its header row in a box capped at 75dvh; the box is a named, focusable group when it overflows, and scroll padding keeps a focused cell clear of the pinned cells. The explorer's **Rows of a grid** source counts each answered row of each response once, with the Row and each column as fields (ADR `0025-data-explorer.md` §D9). Left out, each filed: `repeat-table-sticky`, `wide-page-prose-measure`, `explorer-grid-row-order`, `xlsform-page-width`.
+
+- **`nit` · `repeat-table-sticky` — A repeating section drawn as a table pins neither its header row nor its first column.**
+  Found by `M247` (2026-11-20). `RepeatTableFrame.vue` is the other grid-like table a respondent meets, and `M247` pinned only `MatrixGrid.vue`'s. A long household roster drawn as a table scrolls its column names out of view as a grid did.
+
+  The remedy, when taken: the same local layers, opaque pinned cells, height cap and focusable box `MatrixGrid.vue` has, on the repeat table — ideally one shared rule rather than a second copy.
+
+  **Not live** — a request. Filed by `M247`. **Tier: during-testing.**
+
+- **`nit` · `wide-page-prose-measure` — On a wide page, a note's text and a question's description run the full 90rem.**
+  Found by `M247` (2026-11-20). "Wide page" widens the whole column so a grid can be a table (`D231`); everything else on that page takes the width too, so a long note reads at well over the comfortable measure on a big screen.
+
+  The remedy, when taken: keep prose — notes, descriptions, hints — at a reading measure inside a wide column, and let only tables and repeat tables take the full width.
+
+  **Not live** — a request. Filed by `M247`. **Tier: during-testing.**
+
+- **`nit` · `explorer-grid-row-order` — A grid charted row by row lists its rows by count or by label, not in the grid's own order.**
+  Found by `M247` (2026-11-20). "Rows of a grid" makes the Row an ordinary category, so the explorer's sorts (by value, or by name) apply; NHETE's indicators read A01 … A11 in the form and by count on the chart.
+
+  The remedy, when taken: a "form order" sort for a category whose values have an author's order — a grid's rows, a choice's options.
+
+  **Not live** — a request. Filed by `M247`. **Tier: during-testing.**
+
+- **`nit` · `xlsform-page-width` — An exported or imported XLSForm does not carry a section's wide page.**
+  Found by `M247` (2026-11-20). `form_sections.page_width` is not written by `XlsformExporter` nor read by the importer, as `repeat_layout` is not; a form re-imported from its own export loses "Wide page".
+
+  The remedy, when taken: a `#meridian` token on the group's row, as the answer limits use, read back on import.
+
+  **Not live** — a request. Filed by `M247`. **Tier: during-testing.**
 
 - ✅ **CLOSED BY `M248` (2026-11-21) — ****`minor` · `respondent-edit-after-submit` — A respondent cannot change their answers after Submit, even while the form is still open.**
   Found by `M237` (2026-11-14). NHETE says *"Until the closing date, a person can come back on the same device and change answers"*. Only staff can edit a submission (`SubmissionAnswerEditService`), and a finalized draft cannot be saved again. It pairs with the single-response-only row filed by `M130` and with `D118`'s same-device "Continue where you left off" row.
@@ -16384,7 +16573,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Not live** — a request. Filed by `M237`. **Tier: during-testing.**
 
-- **`minor` · `xlsform-default-language-name` — An XLSForm whose `default_language` is a language name, as ODK and Kobo write it ("English", "English (en)"), sets the form's locale to that name, and the guest page then carries an invalid `<html lang>` that axe refuses.**
+- ✅ **CLOSED BY `M244` (2026-11-17) — ****`minor` · `xlsform-default-language-name` — An XLSForm whose `default_language` is a language name, as ODK and Kobo write it ("English", "English (en)"), sets the form's locale to that name, and the guest page then carries an invalid `<html lang>` that axe refuses.**
   Found by `M239` (2026-11-14), on the NHETE walk's first axe scan: `html-lang-valid` on the welcome page, *"<html> element must have a valid value for the lang attribute"*.
   - The NHETE workbook's settings say `default_language: English`. `XlsformImporter::applySettings()` copies it into `forms.default_locale` as it stands, and `public-runtime.blade.php` writes `<html lang="English">`.
   - `docs/xlsform-interop-spec.md` §4 maps `default_language` to `forms.default_locale` and says nothing about its form. This product's own export writes a code (`en`), so its own round trip never shows it; a workbook from ODK or Kobo does.
@@ -16394,6 +16583,95 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: read `default_language` as a locale code; take the code from the ODK form `Name (code)`; map a bare name only when it is unambiguous, else keep the workspace's locale and say so in the import's warnings.
 
   **Live** — any form imported from a Kobo or ODK workbook on the testing server today. Filed by `M239`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M244` (2026-11-17), on its branch.** `XlsformLanguages` reads `Name (code)`, an unambiguous name (Bikol and Bisaya are left out) or a bare code; anything else leaves the form's locale, with a warning. **The row understated itself:** a workbook with only `label::English` columns stored every label as `''` and displayed only because the locale was also `English`, so mapping the locale alone would have blanked every label. The import now takes the default language's column as the base and keys every translation by code. `NheteE2eSeeder` no longer sets `en` itself.
+
+- **`nit` · `engine-whitespace-class` — The two validation engines disagree on what `\s` matches, so a `pattern` rule can pass in the browser and be refused on submit, or the reverse.**
+  Found by `M243` (2026-11-16), measured with PHP 8.4.14 (PCRE 10.44) and Node 24 while planning the word count. Under the `u` flag, `\s` matches U+0085 (next line) and U+180E (Mongolian vowel separator) in PHP and not in JavaScript, and U+FEFF (zero-width no-break space) in JavaScript and not in PHP. `StructuredRuleEvaluator::compilePattern()` and its TypeScript twin compile an author's pattern as written, so any pattern using `\s` or `\S` inherits the split. No golden vector holds one of the three characters. `M243`'s word count avoids it by splitting on the Unicode White_Space set written out as a list.
+
+  The remedy, when taken: rewrite `\s`/`\S` in an author's pattern to one explicit class in both engines (or refuse the three characters at the save door), with a golden vector for each character.
+
+  **Latent** — needs one of three rare characters inside an answer checked by a pattern that uses `\s`. Filed by `M243`. **Tier: before-launch.**
+
+- **`nit` · `length-rule-value-cast` — A length rule's value is read differently by the two engines, and publish never checks it.**
+  Found by `M243` (2026-11-16). `min_length`/`max_length` read `rule_value` as an integer: PHP's `(int)` reads `"1e3"` as 1000, while the TypeScript twin's `phpIntCast` (`structured-rule-evaluator.ts`) reads it as 1. `ExpressionValidationGate::assertRuleValue()` checks that a pattern compiles and that a minimum or maximum value is numeric, but checks no length value at all, so `"1e3"`, `"-5"` or `"ten"` publishes.
+
+  The remedy, when taken: refuse a length value that is not a plain whole number at the save door and the publish gate, with a golden vector pinning both engines on a refused shape.
+
+  **Latent** — needs an author to type an exponent or a word into a length rule's value. Filed by `M243`. **Tier: before-launch.**
+
+- **`minor` · `print-answer-rule-hints` — A printed blank form shows no word limit, no "choose up to N" and no "only answer" mark, so a paper respondent cannot follow the rules the keyer is later held to.**
+  Found by `M243` (2026-11-16). `BlankFormPrintPresenter::fieldRows()` prints the label, the required mark, "(if applicable)", the author's hint and a box per option. It prints no rule at all; the only one it reads is `max_length`, to size a long answer's ruled lines (`authoredMaxLength()`). `M243` adds word limits, choice limits and "only answer" choices, and the keyer's screen enforces them, so a paper answer that breaks one cannot be keyed as written.
+
+  The remedy, when taken: print a short line under the label ("Up to 1,500 words", "Tick up to 2"), mark an "only answer" option, and size a long answer's lines from its word limit too.
+
+  **Not live** — a request, and it needs a printed form using one of `M243`'s settings. Filed by `M243`. **Tier: before-launch.**
+
+- **`minor` · A key renamed in the builder can take a key some published version held for another question, though a copy never may.**
+  Found by `M242` (2026-11-16) while carrying a rename into the draft's references (`R-ade0b598`). `FormBuilderService::freeKey()` checks the draft's questions and, when the key changes, its sections; it never asks `RetiredFieldKeys::everHeld()`, the set `DraftCopier` keeps every copy off.
+  - `D225`'s reason for that set is that old answers must not attach to a new question under an old name. Version 1 asked `age`, the draft deleted it, and a rename of another question to `age` is saved as typed.
+  - Taking a retired key may be deliberate, to pick a question up again, so the remedy is a decision first: keep such a key free to take, or keep it as a copy does (`age_2`) and say why under Field key.
+
+  **Latent** until an author renames a question onto a key a published version held. Filed by `M242`. **Tier: during-testing.**
+
+- **`nit` · On a live form, renaming a key leaves the thank-you message naming the old key, for the author to change just before publishing.**
+  Found by `M242` (2026-11-16). `D227` **A**: `forms.confirmation_message` is form-level and the live version reads it (`PublicFormPresenter`), so `KeyRenameCarrier` rewrites it only while no version is live and otherwise reports `left`. The builder then says *"The thank-you message is shared with the live form, so it still names “age”. Change it just before you publish."*, and publish refuses the message until it is changed (`TemplateValidationGate`).
+
+  The remedy, when taken: carry the rename at publish instead, rewriting the message inside the publish transaction from the keys that changed between the live version and the draft (`form_fields.lineage_id` pairs a question across them).
+
+  **Live** on every published form whose thank-you message shows an answer. Filed by `M242`. **Tier: after-launch.**
+
+- **`nit` · The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number.**
+  Found by `M242` (2026-11-16). Since `M242` a key that changes is free only when no question and no section holds it (`FormBuilderService::freeKey()`). `ConfigPanel.vue`'s `keyClash` still looks only at the store's questions, and `sectionKeyClash` only at its sections, so typing a section's key into Field key warns of nothing, and the kept-key notice after the save is the first the author hears of it.
+
+  Folding the other table into the warning needs the panel to know the row's saved key: a question that already shares a section's key keeps it when it is saved unchanged, and must not be warned.
+
+  **Live.** Filed by `M242`. **Tier: during-testing.**
+
+- ✅ **CLOSED BY `M252` (2026-11-26) — `minor` · The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection.**
+  Found by `M252` (2026-11-26), from the user's request in chat, decided as `D236`.
+  - The name came from `APP_NAME` in only some places: the tab titles, email, the Welcome page and the authenticator-app label. It was written out as "Meridian" in 19 places in the pages (the shell's wordmarks, Settings, What's new, the integrations editor) and in 6 PHP strings (the welcome email, the default maintenance message, two connector messages, a Drive title).
+  - ⚠️ `APP_NAME` also named the session cookie and both cache prefixes. Renaming the product by setting alone would have signed everyone out, broken BHW Connect's admin sign-in (its server forwards the cookie by its name, `meridian-session`), and orphaned every cache key.
+  - The identifiers that say `meridian` stay, because something already deployed or already on a tester's device reads each one back: IndexedDB `meridian-offline`, the `meridian:*` storage keys, `X-Meridian-Challenge`, the `#meridian` XLSForm markers, the `_meridian-*` DNS records, the database roles.
+
+  **Live** — every page of the testing server says Meridian today. Filed by `M252`. **Tier: during-testing.** ✅ **CLOSED BY `M252` (2026-11-26):** the cookie and both cache prefixes are literals (`config/session.php`, `config/cache.php`, `config/database.php`), and `ProductNameTest` loads each under a different `APP_NAME` (3 of 3 mutants caught). The name is `config('app.name')` and `app.short_name`, shared with every page and read through `useAppName()`, and the 25 strings read it. The top bar shows "iConnect" alone in the phone band. The icon is an "iC", drawn by `scripts/generate-app-icons.php`. The box's `APP_NAME` changes at the merge point.
+
+- ✅ **CLOSED BY `M253` (2026-11-26) — `minor` · Collection, Analytics and the portal still share one address, though the user gave each its own.**
+  Found by `M252` (2026-11-26), from the user's request in chat, decided as `D236`: the portal (today's BHW home page) at `iconnect.com.de`, iConnect Analytics at `analytics.iconnect.com.de` with no `/bhw-connect`, and iConnect Collection at `collection.iconnect.com.de`.
+  - Collection's session cookie is host-only (`SESSION_DOMAIN=null`, ADR-0009, ADR-0019), so Analytics' admin sign-in, which reads that cookie today, needs the shared sign-in pass `D236` chose.
+  - The remedy, planned in full in the approved plan (`~/.claude/plans/lets-rename-the-following-frolicking-curry-of-c1c815ee-ed31-4db4-acc6-18d73249c3a9.md`, Part 2): the pass; a layout test for `CENTRAL_DOMAIN=iconnect.com.de` with the label `collection`; the portal vhost's routing generated from the route table; the probe and both judges for three names; the BHW deploy's health URL taken from the box's base path; a retiring `/sw.js` on the old address; ADR 0027; the runbook. Then the box switch (Part 3) at the merge point, and the message to jongsky25 (Part 4), whose steps are his (`D210`).
+
+  **Live** — one address serves both apps today. Filed by `M252`. **Tier: during-testing.** ✅ **CLOSED BY `M253` (2026-11-26), its repository half:** the sign-in pass (`App\Support\Auth\SignInPass`, issued last in the workspace group, honoured by `whoami` alone through `auth:web,signin-pass`, checked against the live session row; `SignInPassTest`, 6 of 6 mutants caught). The layout is pinned by `CollectionLayoutTest`. The portal vhost's routing comes from `php artisan portal:redirects` (`PortalRedirectsTest`, 5 of 5 caught). The retiring `public/sw-retire.js` is in, and BHW's health URL is taken from the box's own base path in both workflows. The headers judge probes `collection.`. ADR-0024 §D2 and §D5 are amended, the runbook gains §8.5, and the working agreement §8. The box switch itself is the row below.
+
+- ✅ **CLOSED BY `M253` (2026-12-11) — `minor` · The switch to three addresses has not run on the box.**
+  Found by `M253` (2026-11-26). The repository half is built (`R-43038865`). The box steps are runbook §8.5: the two DNS records, the hosts entry, one `<MDomain>` for three names, the vhosts (the portal's block from `php artisan portal:redirects`, and a loopback vhost for the console), the switch window, and BHW's settings and rebuild. They run at a merge point the user names, after #644 and `M253`'s PR are live, between the census before and after. ✅ **The Apache half was rehearsed on the PC's Apache on 2026-12-01** (`M253`'s follow-up). Its result:
+  - §8.5 now carries the exact configuration that ran, with box paths. It found five defects in the first draft:
+    - `Protocols http/1.1 acme-tls/1` was missing on three vhosts, so the certificate would never have been issued.
+    - The `<MDomain>` change came a restart before the vhosts it needs.
+    - The portal had no `<Directory>` grant, so `/sw.js` answered 403.
+    - The loopback copy carried dead `/bhw-connect` lines.
+    - Step 2's `whoami` reason named the wrong vhost.
+  - The steps are reordered so the certificate for three names is won alongside, before the window, as `D216`'s was.
+  - One finding is filed as its own row: the central callbacks reach BHW.
+
+  **Latent** — nothing on the box has changed; it becomes work at the merge point. Filed by `M253`. **Tier: during-testing.** ✅ **CLOSED BY `M253` (2026-12-11), at the merge point of 2026-12-10/11:** the box switched, by runbook §8.5. Step 3 (the three-name certificate and the two new vhosts) ran 2026-12-10. #645 merged as `e31d0f15`; its deploy 48631776122 went live with nothing to migrate. Step 4a built BHW's release with an empty base path (the first `npm ci` failed `EBUSY` on `esbuild.exe`, most likely Defender scanning it; the retry built). Step 4b's window ran 12:39:17–12:39:42 PHT: `.env`, `domains` `iconnect` → `collection`, the portal and loopback vhosts, BHW swapped to `e31d0f15`, both cron tasks re-pointed. Step 6 passed from the PC: one certificate for three names to 2027-03-10, the headers judge on `collection.`, `/sw.js` the retiring worker, old addresses 301/308 to their new hosts, every address and every portal link 200. The census after equals the census before (1 · 6 · 12 · 28 · 22 · 62 · 31 · 74). Step 7: the fallback pair covers three names, the `com.de` hosts entry is gone, the console answers on the box, `feedback-pull.json` points at `collection.`. Signing in on `collection.` and then opening Analytics' admin waits on jongsky25's change to read the pass (`D210`).
+
+- **`nit` · The configuration probe and judge know one site name, and the box will serve three after the switch.**
+  Found by `M253` (2026-11-26). `scripts/staging-config-judge.php` (`M251`, held in #640) holds `CONFIG_SITE = 'iconnect.com.de'` and requires exactly one vhost per port for it. After §8.5 runs, the box serves `iconnect.com.de` (public and loopback), `analytics.` and `collection.`, each with the crawl header, `D54`'s HSTS and the certificate pair, and each `*:80` vhost redirecting to its own name. The remedy: extend the probe and the judge to the three names and the loopback vhost, with fixtures from the box's real report after the switch, as `M251` built its own. **Live** — the box serves three names since the switch of 2026-12-11; the judge itself is still in held #640. Filed by `M253`. **Tier: during-testing.**
+
+- **`nit` · The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.**
+  Found by `M253` (2026-11-26). `scripts/staging-headers-judge.php` probes six paths on `STAGING_HOST`, which `M253` set to `collection.iconnect.com.de`. The portal (`iconnect.com.de`) and iConnect Analytics (`analytics.iconnect.com.de`) are served by BHW through the proxy and carry `X-Robots-Tag` only from their own vhosts, so a lost line there is invisible to the nightly run. The remedy: give the judge a probe on each of the two hosts, judged for `X-Robots-Tag` and HSTS. **Live** — both hosts serve since the switch of 2026-12-11, and the nightly run still judges `collection.` alone. Filed by `M253`. **Tier: during-testing.**
+
+- **`minor` · Google sign-in and the OAuth connectors call back to the central host, and after the switch that host's public vhost hands those paths to BHW.**
+  Found by `M253`'s rehearsal of runbook §8.5 (2026-12-01), measured on the PC's Apache.
+  - **The callbacks.** Google sign-in's redirect URI is `https://<CENTRAL_DOMAIN>/auth/google/callback` (`config/services.php`, ADR-0019). Every OAuth connector's is `https://<CENTRAL_DOMAIN>/oauth/<provider>/callback` (ADR-0009). Each is one URI for every workspace.
+  - **What the switch does to them.** After §8.5, `CENTRAL_DOMAIN=iconnect.com.de`, and that name's public vhost is the portal. `PortalRedirects::STAYS` keeps `auth` and `oauth` out of the redirects, so the block's proxy line sends them to BHW. BHW answered `/auth/google/redirect` and `/oauth/google_sheets/callback` with its own 404.
+  - **Only the loopback vhost serves them,** and Google sends the browser, never the box.
+  - **It is not a regression.** Since `D216` the central host has been `com.de`, someone else's website from outside, so a sign-in or connector configured on the box cannot complete today either.
+  - **The remedy, when taken, is a choice of which host owns the central callbacks.** Either:
+    - carve `/auth/google/` and `/oauth/` out of the portal vhost's proxy into this app (a PHP handler on those paths alone, with `PortalRedirects` and its test changed with them); or
+    - make the callbacks a workspace host's and register that.
+
+  **Latent** — it matters only if the box's `.env` sets `GOOGLE_CLIENT_ID` or a connector's client id, which the merge-point session reads without printing a value. Filed by `M253`. **Tier: before-launch.**
 
 - ✅ **CLOSED BY `M254` (2026-11-26) — `minor` · symfony/routing 8.1.11 carries two advisories published 2026-11-25, so composer audit fails every Meridian CI run.**
   Found by `M254` (2026-11-26), on #645's run 45776980298, the first to fail on them. #644's run passed the same step hours earlier, so the advisory database changed between the two. `symfony/routing` v8.1.11 is behind CVE-2026-133746 and CVE-2026-133754 (fixed in 8.1.12). Once that was bumped, the audit named the rest of the same Symfony batch: `symfony/http-kernel` v8.1.11 (CVE-2026-133743) and `symfony/mailer` v8.1.1 (CVE-2026-133751, CVE-2026-133755). Every Meridian pull request's static-analysis job is red until the trunk carries the fix, the held ones included. BHW-only pull requests skip that job.
@@ -16405,10 +16683,43 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** — the lock on main holds v13.42.0 today. Filed by `M254`. **Tier: during-testing.** ✅ **CLOSED BY `M254` (2026-12-04):** a lock-only bump, `composer update laravel/framework`, v13.42.0 → v13.45.0 and nothing else. `--with-dependencies` would have moved 58 packages, Symfony 8.1 → 8.2 among them. `composer audit`: no advisories.
 
+- ✅ **CLOSED BY `M272` (2026-12-10) — `minor` · nesbot/carbon 3.13.0 carries two advisories published 2026-12-10, so composer audit fails every Meridian CI run.**
+  Found by `M272` (2026-12-10), on #669's run 48444850208 (job 148805787588, step 23), the first to fail on them; #668's run 48331576722 passed the same step the day before. `nesbot/carbon` 3.13.0 is behind two advisories, both medium and both affecting every version up to 3.15.1: CVE-2026-141398 (`isoFormat()` and `translatedFormat()` take quadratic time in the length of the format string) and CVE-2026-140253 (`CarbonInterval::fromString()` takes quadratic time in the number of parts). Nothing under `app/`, `routes/`, `config/` or `database/` calls either, so here they are a red gate rather than a known path from a request. Every Meridian run fails at the audit until the trunk carries the fix, and so do the nightly run, every held pull request's re-run and every deploy, which needs a green CI. BHW-only pull requests skip the audit.
+
+  **Live** — the lock on main holds 3.13.0 today. Filed by `M272`. **Tier: during-testing.** ✅ **CLOSED BY `M272` (2026-12-10):** a lock-only bump, `composer update nesbot/carbon`, 3.13.0 → 3.15.2. It also locks the one package Carbon 3.15 newly requires, `symfony/polyfill-time` v1.42.0. Nothing else moved, and `composer.json` and the lock's `content-hash` are unchanged. `composer audit`: no advisories.
+
 - ✅ **CLOSED BY `M254` (2026-12-04) — `minor` · M261's `.htaccess` checksum is a gitleaks false positive, and because every pull request's scan reads every branch, it reddens all of them, jongsky25's BHW-only ones included.**
   Found by jongsky25 on his #654 (run 47253295525, job 144774293056, step 30, the secret scan alone), and reproduced by `M254` (2026-12-04) with gitleaks v8.21.2 on a fresh full clone: 3,221 commits, one leak, `2ddb03a3…:tests/Feature/Deploy/HtaccessUnprovedTest.php:generic-api-key:28`. The value is `HTACCESS_DIRECTIVES_SHA256`, the sha256 of `public/.htaccess`'s directive lines, recomputed from the file and equal. It is not a secret. The commit is only on the M261 branch, but a full-history checkout fetches every branch, so every pull request's scan reaches it. Our own runs stopped earlier, at the Composer audit, which hid it. jongsky25 left both files alone because they are Meridian's.
 
   **Live** — every pull request's secret scan since the M261 branch was pushed (2026-12-03). Filed by `M254`. **Tier: during-testing.** ✅ **CLOSED BY `M254` (2026-12-04):** one fingerprint in `.gitleaksignore`, naming that commit, file, rule and line and nothing else, with the reason beside it. Measured both ways on the full clone: 1 leak without it, none with it. The M261 branch also takes `// gitleaks:allow` on the line, so its own squash merge, a new commit the fingerprint does not name, stays clean.
+
+- ✅ **CLOSED BY `M272` (2026-12-10) — `major` · robrichards/xmlseclibs 3.1.5, under SAML sign-in, carries seven advisories (one critical: signature forgery), so composer audit fails every Meridian CI run, #670's included.**
+  Found by `M274` (2026-12-10), on #672's run 48533098597 (static job, step 23): nine advisories in two packages, where #671's run 48506159078 the same morning found two in one (Carbon). The seven new ones are all on `robrichards/xmlseclibs` below 4.0.0 (reported 2026-08-24, newly in the audit's database): one critical (RSA-to-HMAC key confusion allows signature forgery), two high, three medium and one low. It comes in only through `onelogin/php-saml` 4.3.2 (`^3.1.5`), and `app/Services/Sso/SsoAssertionValidator.php` checks every SAML response with php-saml's `Response::isValid()`, so the signature advisories reach any workspace that sets up SAML sign-in; this app decrypts no assertions (`SsoSamlSettings.php`), so the decryption ones do not.
+
+  **Live** — the lock on main holds xmlseclibs 3.1.5 and php-saml 4.3.2 today. Filed by `M274` on #672's branch. **Tier: early-testing.** ✅ **CLOSED BY `M272` (2026-12-10):** folded into #670 by the user's answer, so the merge point that carries the link realignment can pass. `composer update onelogin/php-saml robrichards/xmlseclibs`: 4.3.2 → 4.6.0 and 3.1.5 → 4.0.2. php-saml 4.6.0 requires xmlseclibs `^4.0`, and nothing else moved. `composer audit`: no advisories. `tests/Feature/Sso`: 230 passed, and the fake IdP signs with xmlseclibs 4 unchanged.
+
+- ✅ **CLOSED BY `M253` (2026-12-10) — `major` · guzzlehttp/guzzle 7.15.2, laravel/framework 13.45.0 and phpseclib/phpseclib 3.0.58 carry fourteen new advisories, so composer audit fails main's run after #644's merge and its deploy is skipped.**
+  Found by `M253` (2026-12-10), on main's run 48569070428 after #644 merged (static job, step 23, the audit alone), and again on #645's run 48569283481. Five advisories on Guzzle below 7.17.4, newly in the audit's database that evening. Once Guzzle was updated, six more on `laravel/framework` below 13.46.0 (all medium, reported 2026-12-09): an open-redirect bypass in `enforceSameOrigin()`, three on a trusted proxy's `X-Forwarded-Prefix`, memory exhaustion in wildcard validation messages, and operator injection in two-argument `whereRelation()`/`wherePivot()`/`whereNot()`. This app sets no `X-Forwarded-Prefix` and calls none of those three.
+
+  **Live** — main's lock holds Guzzle 7.15.2 and Laravel 13.45.0 today, and #644 merged but did not deploy. Filed by `M253` on #645's branch. **Tier: early-testing.** ✅ **CLOSED BY `M253` (2026-12-10):** folded into #645 by the user's answer, so the one deploy carries #644 and #645 together. `composer update guzzlehttp/guzzle guzzlehttp/psr7 guzzlehttp/promises`: 7.15.2 → 7.17.5, 2.13.0 → 2.13.7, 2.5.1 → 2.6.2. `composer update laravel/framework`: 13.45.0 → 13.46.0, and nothing else moved; auth, HTTP, security, tenancy, public, guest, platform, navigation and RBAC feature tests: 870 passed. Every test that fakes outbound HTTP (23 files): 281 passed. Then #645's run 48579910777 found three more, on `phpseclib/phpseclib` 3.0.58 (one high: ChaCha20-Poly1305 skips its tag check on the libsodium engine), under Socialite and xmlseclibs, newly in the database twelve minutes after the local audit: `composer update phpseclib/phpseclib`, 3.0.58 → 3.0.59. `composer audit --locked`: exit 0, with only the two ignores of the next row.
+
+- **`minor` · Packagist mis-records two Laravel advisories' ranges, so `composer.json` ignores them by id until it is corrected.**
+  Found by `M253` (2026-12-10) while clearing the row above. Packagist's copies join two ranges with `|` (an OR) where a comma belongs, so every Laravel 12 and 13 version reads as affected, 13.46.0 included, and no update can pass the audit. #670's audit passed that afternoon, so the error is new that day. GitHub's own records, read with `gh api advisories/<id>`:
+  - `PKSA-4hy6-m98j-dz9f` = GHSA-5wcm-3v2w-8362, *Unauthorized Data Destruction*: Packagist `>=12.45.0|<13.27.0`, GitHub `>= 13.0.0, < 13.27.0` (and `>= 12.45.0, < 12.68.0`).
+  - `PKSA-8qx3-n5y5-vvnd` = GHSA-78fx-h6xr-vch4, *File Validation Bypass*: Packagist `<11.44.1|>=12|<12.1.1`, GitHub `>= 12.0.0, < 12.1.1` (and `>= 11.0.0, < 11.44.1`, `< 10.48.29`).
+
+  By the user's answer (2026-12-10), `composer.json`'s `config.audit.ignore` names those two ids and nothing else, each with this reason; any other advisory still fails the audit. The remedy, when taken: once `composer audit --locked --format=json` without the two entries shows both ranges with a comma, delete both entries and prove the audit passes without them.
+
+  **Live** — the two entries are in `composer.json` from #645. Filed by `M253` on #645's branch. **Tier: during-testing.**
+
+- **`major` · The builder's "still there after a refresh straight after the change" is proved only against a test server that answers one request at a time; with four server processes the desktop case failed.**
+  Found by `M253` (2026-12-11) on #645's run 48582066007. laravel/framework 13.46.0 (#62747) made `artisan serve` start the four workers `.env.example` asks for (`PHP_CLI_SERVER_WORKERS=4`); before it, serve ignored them while reloading on `.env` changes. With four workers, `builder-settings-refresh.spec.ts:188` (desktop) failed twice, at 48.1 s and 1.1 min. It had passed on every run before, in 10–12 s: runs 48559437626, 48569070428 and 48569283481 that day. Which setting was lost is not known. The workers outlived the server, the job hung for two hours after its last test and was cancelled, and the report uploads only on failure.
+  - `playwright.config.ts` now gives the test server one process, as this gate always ran. That restores the gate. It does not answer this row.
+  - **Premise:** the box's Apache answers requests side by side, so a tester's refresh can be served beside the save it follows. Whether the builder's put-back-on-load (`M170`, the user's urgent report of 2026-10-14) covers that has never been tested.
+
+  The remedy, when taken: run that one spec in the e2e container with `PHP_CLI_SERVER_WORKERS=4` and read which settings it names as lost, and why. Then fix the builder if a refresh loses a setting under a server that answers side by side, or show the failure is the test's own timing. Keep one spec running with workers, so the gate sees what the box does.
+
+  **Live** — unproven on the box; the measured failure is the test server's. Filed by `M253` on #645's branch. **Tier: early-testing.**
 
 - **`minor` · `next-increment-ignores-held` — `scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone, so while increments are held it, and the hand-off built from it, name a number a held pull request already carries.**
   Found by `M254`'s close-out (2026-12-04). Before the close-out the hand-off read `next=M242`; after `M254`'s release it reads `next=M255`. Every number from `M242` to `M261` but `M254` is claimed, pushed and held under a `## HELD` heading in `docs/claims/lane-a.md` (#545 to #653), and `derive_increment()` reads only `## RELEASED` headings and merged pull-request titles, neither of which a held increment has. `M255` is #647's.
@@ -16418,3 +16729,108 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both; a test with a held heading above the released maximum.
 
   **Live** — the hand-off on main reads `next=M255` today. Filed by `M254`. **Tier: during-testing.**
+
+- **`minor` · `collection-logout-page` — iConnect Analytics' admin "Sign out" cannot sign anyone out since the move to three addresses, and iConnect Collection has no log-out page a browser can open.**
+  Found by jongsky25 (2026-12-11), reading prompt 4 of the Codex prompts. `apps/bhw-connect/components/admin/sign-out-button.tsx` sends a script `POST` to Collection's `/logout` carrying the `XSRF-TOKEN` cookie. Since `D236` Collection lives at `collection.iconnect.com.de` and Analytics at `analytics.iconnect.com.de`, and Collection's cookies are host-only, so Analytics cannot read that token and the POST fails. Collection's only log-out is Fortify's `POST /logout` (`vendor/laravel/fortify/routes/routes.php`), so a plain visit to `collection.iconnect.com.de/logout` gets an error page. A person can still log out from Collection's own account menu, which ends the sign-in pass for both apps (`SignInPass` and the `Logout` listener in `FortifyServiceProvider`). Exempting `/logout` from CSRF was refused before (`native-form-submission.test.ts`).
+
+  The remedy, by `D242` A: `GET /logout` in `routes/tenant.php`'s authenticated group, answered by a new Inertia page `resources/js/Pages/auth/SignOut.vue` with one **Log out** button (`<Link href="/logout" method="post" as="button">`, as `TwoFactorRequired.vue` does) and a Cancel link to `/`, styled from the shared shell. A guest is sent to `/login`. `POST /logout` is untouched, and `PortalRedirects` already sends `iconnect.com.de/logout` to Collection. A Pest test shows the page to a signed-in user, sends a guest to `/login`, and checks that `POST /logout` still logs out and queues the `iconnect-signin` forget cookie when `SIGNIN_PASS_DOMAIN` is set; a deliberate defect turns it red. jongsky25 replaces his button with a plain link to `meridianUrl("/logout")` and merges it after we tell him, through the user, that the page is live.
+
+  **Live** — no `GET /logout` route exists on main today. Filed by `M275`, in the session that opened it. **Tier: early-testing.**
+
+- ✅ **CLOSED BY `M275` (2026-12-11) — `minor` · league/commonmark 2.10.3 carries three advisories, so composer audit fails every Meridian CI run, `main`'s own close-out included.**
+  Found by `M275` (2026-12-11), on `main`'s close-out run 48721326764 (*Static analysis, style & security*, step *Composer audit (SCA)*), so the docs-only deploy 48726820169 was skipped and nothing went live; #645's run 48624801426 passed the same step on 2026-12-10. `league/commonmark` 2.10.3 is behind three advisories, all fixed in 2.10.8 or later: `PKSA-2bmm-q557-5vc9` (medium, up to 2.10.8: inefficient regular expressions allow a denial of service, especially with PCRE's JIT off), `PKSA-r8hh-2rbv-9n38` (medium: excessive backtracking parsing an AttributesExtension attribute list) and `PKSA-m1cp-gj4q-vmzp` (low: `max_delimiters_per_line` undercounts long delimiter runs). Only `laravel/framework` requires it (`^2.8.1`); app code on `main` does not call CommonMark, and Laravel's markdown mail runs its values through `htmlspecialchars` first, so here they are a red gate rather than a known path from a request. Every Meridian run fails at the audit until the trunk carries the fix, and so do the nightly run, every held pull request's re-run and every deploy, which needs a green CI. BHW-only pull requests skip the audit.
+
+  **Live** — the lock on main holds 2.10.3 today. Filed by `M275`. **Tier: early-testing.** ✅ **CLOSED BY `M275` (2026-12-11):** a lock-only bump, `composer update league/commonmark`, 2.10.3 → 2.10.12. Nothing else moved, and `composer.json` and the lock's `content-hash` are unchanged (Composer now also writes a `published-time` beside `time`). `composer audit --locked`: exit 0, with only the two Laravel ids `composer.json` ignores. Mail tests and the NHETE import tests: 96 passed. Held #580 adds `league/commonmark` to `composer.json` for `XlsformMarkdown`; when it takes the trunk after this, it keeps 2.10.12 and recomputes the hash.
+
+- ✅ **CLOSED BY `M279` (2026-12-13) — `minor` · laravel/pint 1.29.3 carries an advisory, so composer audit fails every Meridian CI run, #674's merge run included.**
+  Found by `M279` (2026-12-13), on #674's merge run 49105201564 on `083a4f6f` (*Static analysis, style & security*, step *Composer audit (SCA)*), so Deploy 49108246913 was skipped and jongsky25's merged #677 still did not go live. `laravel/pint` 1.29.3 is behind `PKSA-dsy9-9bhh-pkx6` (medium, GHSA-x3fj-vxgr-g763: an arbitrary file write outside the project, affected `<1.32.2`, reported 2026-11-18). #674's own run 48963400582 passed the same step the day before, so the advisory reached the database between the two runs. Pint is `require-dev` only, run by `composer lint` and CI's Pint step; the box installs without dev packages, so it never reaches the box. It is still a red gate: every Meridian run fails at the audit until the trunk carries the fix, and so do the nightly run, every held pull request's re-run and every deploy, which needs a green CI. BHW-only pull requests skip the audit.
+
+  **Live** — the lock on main holds 1.29.3 today. Filed by `M279`. **Tier: early-testing.** ✅ **CLOSED BY `M279` (2026-12-13):** a lock-only bump, `laravel/pint` v1.29.3 → v1.32.3; only that package's block moved, and `composer.json` and the lock's `content-hash` are unchanged. This host's Composer 2.8.12 also dropped the `published-time` fields a newer Composer had written on eight other packages, so the lock was rebuilt from main's with Pint's block alone swapped in; `composer validate` passes. `composer audit --locked`: exit 0, with only the two Laravel ids `composer.json` ignores. Pint 1.32.3's `--test` passes over the whole tree, so nothing is reformatted.
+
+- ✅ **CLOSED BY `M280` (2026-12-14) — `minor` · masterminds/html5 2.10.1 carries two advisories, so composer audit fails every Meridian CI run on main.**
+  Found by `M280` (2026-12-14), on main's scheduled run 49139514228 on `82a99431` (*Static analysis, style & security*, step *Composer audit (SCA)*), so Deploy 49144254123 was skipped. `masterminds/html5` 2.10.1 is behind two advisories, both medium and affected `<=2.11.0`: `PKSA-cnsr-z4mf-dxg5` (GHSA-pj59-fvjc-74pp: quadratic parse-error bookkeeping, unescaped `xmlns:*` serialization, invalid UTF-8 deletion) and `PKSA-hwqc-tm2g-7g35` (GHSA-6c7p-58mg-f5jv: form feeds turn a safe attribute into a dangerous one). The push run 49132724265 on the same sha an hour earlier passed the same step, so the records reached the database between the two runs. Only `dompdf/dompdf` requires it (`^2.0`); the app never calls it directly. Unlike Pint it is a production package, so the box installs it and it parses every submission PDF and blank-form print. Every Meridian run fails at the audit until the trunk carries the fix, and so do the nightly run, every held pull request's re-run and every deploy, which needs a green CI; #677's merge run 48796776043 shows a jongsky25 merge to main is then not deployed. BHW-only pull requests skip the audit.
+
+  **Live** — the lock on main holds 2.10.1 today. Filed by `M280`. **Tier: early-testing.** ✅ **CLOSED BY `M280` (2026-12-14):** a lock-only bump, `masterminds/html5` 2.10.1 → 2.13.0; only that package's block moved, and `composer.json` and the lock's `content-hash` are unchanged. This host's Composer 2.8.12 again also stripped the `published-time` fields on eight other packages and rewrote `plugin-api-version`, so the lock is main's with the html5 block alone swapped in; `composer validate` passes. `composer audit --locked`: exit 0, with only the two Laravel ids `composer.json` ignores. 2.12.0 adds `ext-mbstring` to its requirements, which dompdf already requires. Bare `pint --test` passes on the host. The submission PDF, blank-form print and printed-form OCR suites, which render through dompdf's `loadHtml` and so through this parser: 167 passed (1,144 assertions) in the container.
+
+- ✅ **CLOSED BY `M287` (2026-12-16) — `minor` · vlucas/phpdotenv 5.6.3 carries four advisories, so composer audit fails every Meridian CI run.**
+  Found by `M287` (2026-12-16), on `M286`'s PR run 49700576922 (*Static analysis, style & security*, step *Composer audit (SCA)*, 02:22 UTC). Main's scheduled run 49667682798 on `400edc82` passed the same step at 22:51 UTC the evening before, so the records reached the database between the two. The four, all against `vlucas/phpdotenv`, all fixed in 5.8.1 (released 2026-11-23): `PKSA-z26z-pvg7-6wn1` (low, multiline values can consume excessive CPU time, `>=3.0.0,<5.8.1`), `PKSA-w814-cy5q-nwjc` (low, nested variable references, `>=4.0.0,<5.8.1`), `PKSA-z72b-191g-gkwd` (low, large or crafted values) and `PKSA-p46d-v8yb-vzz1` (medium, invalid UTF-8 in a variable name can crash PHP, `>=5.5.0,<5.7.0`). Only `laravel/framework` requires it (`^5.6.1`). It is a production package: Laravel reads `.env` through it whenever the config cache is rebuilt, which `deploy.ps1` does inside the maintenance window. The `.env` files are the operator's, so the crafted input is not a tester's to send. Every Meridian run, main's nightly and every held PR included, fails at the audit until the trunk carries the fix, and a red run skips the deploy, jongsky25's BHW merges included.
+
+  **Live** — the lock on main holds 5.6.3 today. Filed by `M287`. **Tier: early-testing.** ✅ **CLOSED BY `M287` (2026-12-16):** a lock-only bump of three packages, `vlucas/phpdotenv` v5.6.3 → v5.8.1, `graham-campbell/result-type` v1.1.4 → v1.2.0 and `phpoption/phpoption` 1.9.5 → 1.10.0. 5.8.1 needs `result-type ^1.2`, so phpdotenv alone is refused; `--with-dependencies` would also have moved two Symfony polyfills, which it does not need. The container's Composer moved only those three blocks this time: `composer.json`, the lock's `content-hash` and every other package are unchanged, measured by decoding both locks. `composer audit --locked`: no advisories, with no ignore. `composer validate` passes. The app boots, this repository's `.env` and `.env.example` parse under 5.8.1 (59 and 71 keys), and `tests/Feature/Deploy`, `tests/Feature/Releases` and `tests/Unit` pass in the container (2,211). ⚠️ **5.8.0 reports an unterminated double-quoted value instead of dropping it**, so a box `.env` line with one would make `config:cache` throw inside the deploy's window, which leaves the site down. Before the deploy that carries this, a read-only check on the box lists the key names of any double-quoted line it does not close; it should list none.
+
+- ✅ **CLOSED BY `M287` (2026-12-16) — `minor` · six Symfony packages at 8.1.0–8.1.12 carry 26 advisories, so composer audit fails every Meridian CI run.**
+  Found by `M287` (2026-12-16, about 15:35 UTC), on the audit re-run before #687's merge. It failed on #687's own lock, which had passed the same step at run 49716109083 earlier that day. The 26 were reported 2026-12-16 08:12–08:32 UTC, and main's run 49818451183 on `65779703` (14:21 UTC) fails the same step on them. So jongsky25's three BHW merges of that afternoon, #688, #689 and #690, were never deployed. All 26 are fixed in 8.1.15 on the 8.1 line (and 8.2.2 on 8.2):
+  - `symfony/http-foundation`: eight, among them trusted forwarded headers a client can choose, query strings PHP and `Request::getUri()` read differently, and signed URIs whose parameter names PHP reads differently.
+  - `symfony/http-kernel`: seven, mostly in `HttpCache`, which the app does not use, and the `{exception}` placeholder shared with `error-handler`.
+  - `symfony/mime`: five.
+  - `symfony/routing`: three.
+  - `symfony/mailer`: two.
+  - `symfony/error-handler`: one.
+
+  `laravel/framework` requires them all, and all six are production packages: every request goes through `http-foundation`, `http-kernel` and `routing`, and every notification email through `mailer` and `mime`.
+
+  **Live** — the lock on main holds the vulnerable versions today. Filed by `M287`. **Tier: early-testing**, as the phpdotenv row above, for the same reason: a red audit skips every deploy. ✅ **CLOSED BY `M287` (2026-12-16):** a lock-only bump of the six to v8.1.15:
+  - `error-handler` v8.1.0.
+  - `http-foundation` v8.1.12.
+  - `http-kernel` v8.1.12.
+  - `mailer` v8.1.12.
+  - `mime` v8.1.10.
+  - `routing` v8.1.12.
+
+  A plain `composer update` of the six would take `error-handler`, `http-foundation` and `mime` to 8.2.2 and lock a new `symfony/polyfill-deepclone`. Constraining each to `~8.1.15` moves those six blocks and nothing else; `composer.json`, the lock's `content-hash` and every other package are unchanged, measured by decoding both locks. `composer audit --locked`: no advisories, with no ignore. `composer validate` passes. The app boots on Laravel 13.46.0 with its 334 routes. Pest over `tests/Feature/Http`, `Auth`, `Mail`, `Security`, `Sso`, `Public`, `Guest`, `Api`, `Deploy`, `Releases`, `Notifications`, `Webhooks` and `tests/Unit` passes in the container (3,246). It rides the same PR as the phpdotenv row because merged alone, either fix leaves main red at the audit (`D244`, widened).
+
+- ✅ **CLOSED BY `M288` (2026-12-17) — `minor` · vite carries GHSA-p4f5-76q4-ffq7, a critical dev-server advisory, so the npm audit fails every Meridian CI run.**
+  Found by `M288` (2026-12-17), on main's run 49941831604 on `04047b68` (`M287`'s close-out push). *Static analysis, style & security* failed one step, *npm audit (SCA)*, with `vite — critical — 4.0.0 - 6.4.5`, one node: `packages/design-system/node_modules/vite` 6.4.4. Composer audit in the same job was clean. Deploy 49947601421 was skipped, so `76d97555` stays live. The advisory was published 2026-12-16 at 17:26 UTC, 32 minutes after #687's trunk run 49852063888 had passed the same step. It is remote code execution through Vite's dev server when the server is exposed to the network (`--host` or `server.host`), fixed in 6.4.6, 7.3.8, 8.1.7, 8.2.5 and 8.3.7.
+  - **Three copies, and the gate sees one.** The root lock also holds `node_modules/vite` 8.1.3, inside the advisory's 8.0.0–8.1.6 range, but `--omit=dev` drops it. `packages/design-system/package-lock.json` holds 6.4.3, and no gate audits that lock, although CI's design-system jobs install from it.
+  - **Production is not exposed.** The testing box serves built assets and never runs a dev server.
+  - **The development PC is.** `docker-compose.yml`'s node service runs `npm run dev -- --host 0.0.0.0` with port 5173 published, and Storybook publishes 6006, with the repository bind-mounted. That is the advisory's exact condition, so all three copies move, not only the one the gate reports.
+  - `apps/bhw-connect` locks vite 7.3.6, in range too. That is jongsky25's (`D210`), not ours.
+
+  **Live** — the locks on main hold 8.1.3, 6.4.4 and 6.4.3 today. Filed by `M288`. **Tier: early-testing.** As with `M280`'s and `M287`'s audit rows, the reason is that a red audit skips every deploy, jongsky25's BHW merges included. ✅ **CLOSED BY `M288` (2026-12-17):** a lock-only change, merged alone by `D245`.
+  - Root lock, 24 blocks: `vite` 8.1.3 → 8.1.7; `rolldown` 1.1.4 → 1.1.8 (8.1.7 needs `~1.1.7`) with its 13 platform bindings; `@oxc-project/types` 0.138.0 → 0.139.0; the wasm binding's helpers (`@emnapi/core` and `@emnapi/runtime` removed, `@emnapi/wasi-threads` 1.2.3, `@tybys/wasm-util` 0.10.5, one nested `@emnapi/wasi-threads` 1.2.2 added); and `packages/design-system/node_modules/vite` 6.4.4 → 6.4.6.
+  - Design system's lock, one block: `vite` 6.4.3 → 6.4.6.
+  - Both `package.json` files are unchanged: each vite range was pinned to the fixed patch for the resolve, then restored.
+  - This host's npm 11.6.1 also rewrote the `peer` flag on about 50 untouched blocks, as `M201` met. Only the blocks npm genuinely changed are spliced into main's locks; `npm install --package-lock-only` then reads both as up to date, with no block changing.
+  - `npm audit --omit=dev` and `scripts/npm-audit-judge.php` read JUDGED CLEAN, 0 at every level.
+
+- **`minor` · Dev-only packages in both npm locks carry advisories that no gate reads, and two are code injection through the Storybook dev server this PC publishes on port 6006.**
+  Found by `M288` (2026-12-17), auditing both locks without `--omit=dev` after the vite change. The npm audit's production-only scope is deliberate: the policy was locked with the user in PR #61, and nothing is wrong with the gate. What is unqueued is the dev-machine exposure.
+  - The root lock, dev included: 58 advisories (5 critical, 8 high, 44 moderate, 1 low). The criticals are `storybook` and `@storybook/core` 8.6.18, `concurrently`, `cross-spawn` and `shell-quote`.
+  - `packages/design-system/package-lock.json`: 48 (3 critical, 8 high, 37 moderate). The criticals are `storybook` and `@storybook/core` 8.6.18, and `cross-spawn` 7.0.6.
+  - **The two that reach this PC:** GHSA-px85-f4q5-jh77, *Storybook dev server vulnerable to code injection from the local network* (high), and GHSA-f2ph-cmg5-wxc8, *missing origin validation in Storybook preview allows code injection from malicious websites* (critical). Both cover 8.0.0 up to 8.6.19. `docker-compose.yml` publishes Storybook's 6006 from the node container, and `npm run ds:storybook` starts it.
+  - `cross-spawn`'s three are Windows-only command and argument injection. The Windows hosts that run npm are this PC and the testing box's deploy, where npm installs and builds only.
+  - **Nearly all are fixed in range.** npm reports a non-major fix for every package but `style-dictionary`, whose fix (5.8.1 for a prototype pollution) is a major. `storybook` 8.6.19 is inside `^8.6.0`.
+  - The remedy: an in-range `npm audit fix` (never `--force`) in both locks, spliced block by block past this host's `peer`-flag rewrite as `M288` did. Then the design system's build and Storybook's axe job in CI must pass. `style-dictionary` 5 is a separate, deliberate upgrade.
+
+  **Live** — both locks hold these versions today. Filed by `M288`. **Tier: during-testing.**
+
+- **`nit` · Every asset build prints *"inlineDynamicImports option is deprecated, please use codeSplitting: false instead"*, from `vite-plugin-pwa`'s service-worker build, since rolldown 1.1.8.**
+  Found by `M288` (2026-12-17), in its container build. Main's Frontend job on vite 8.1.3 / rolldown 1.1.4 (run 49852063888) prints no such line, so it arrives with `M288`'s rolldown 1.1.4 → 1.1.8.
+  - The option is not ours. `vite.config.ts` does not name it. `vite-plugin-pwa` 1.3.0 sets `inlineDynamicImports: true` in its `injectManifest` build (`dist/vite-build-*.js`), and 2.0.0, the latest on 2026-12-17, still does.
+  - Today it is only a warning: the build exits 0 and writes the service worker. A rolldown release that removes the option would break the service-worker build, and with it every deploy's asset step.
+  - The remedy is a `vite-plugin-pwa` release that uses `codeSplitting: false`. Until then there is nothing to change on our side; check the plugin's changelog at the next dependency update.
+
+  **Live** — every build prints it today. Filed by `M288`. **Tier: after-launch.**
+
+- ✅ **CLOSED BY `M288` (2026-12-17) — `minor` · guzzlehttp/guzzle 7.17.5 carries a high advisory, so composer audit fails every Meridian CI run.**
+  Found by `M288` (2026-12-17), on #691's second run 50011558976 (*Static analysis, style & security*, step *Composer audit (SCA)*). The advisory is `PKSA-m2sm-vwsc-j9wy` (GHSA-jxpx-53gf-mvvw), high: *a proxy request header used as the HTTP proxy on CLI application servers*, affecting `>=7.0.0,<7.19.1`. It was reported 2026-12-17 at 00:48 UTC, 18 minutes after main's run 49941831604 had passed the same step, so main fails it too. `laravel/framework`, `laravel/socialite` and `league/oauth1-client` require guzzle, and Laravel's HTTP client runs on it, so it is a production package: the connectors, webhooks and the OCR calls go through it.
+
+  **Live** — the lock on main holds 7.17.5 today. Filed by `M288`. **Tier: early-testing.** As with the vite row above, a red audit skips every deploy. ✅ **CLOSED BY `M288` (2026-12-17):** a lock-only bump of two packages, in the same PR as the vite row (`D245`, widened), because merged without it #691 would leave main red.
+  - `guzzlehttp/guzzle` 7.17.5 → 7.19.1, and `guzzlehttp/psr7` 2.13.7 → 2.13.8, which 7.19.1 requires. `-w` would also have moved `symfony/deprecation-contracts` and four polyfills, which it does not need.
+  - The container's Composer 2.11.1 rewrote `published-time` on five untouched blocks. Only the two blocks are spliced into main's lock, decoded as objects so an empty `{}` survives, which keeps `composer.json` and the lock's `content-hash` unchanged.
+  - `composer validate` passes, and `composer audit --locked` finds no advisories, with no ignore. Pest over `tests/Feature/Connectors`, `Webhooks`, `Ocr`, `Automations`, `Auth`, `Sso`, `Admin`, `Http` and `Mail` passes in the container against the installed 7.19.1 (1,248 tests, 6,482 assertions).
+
+- ✅ **CLOSED BY `M289` (2026-12-17) — `minor` · The root `package-lock.json` lacks `@emnapi/core` and `@emnapi/runtime`, so the box's `npm ci` refuses it and every deploy fails.**
+  Found by `M289` (2026-12-17), in Deploy 50034568502 on `55c19556` (`M288`, #691), after trunk CI 50028906733 had passed 8/8. The stage's `composer install` passed, then `npm ci` exited `EUSAGE`: *"Missing: @emnapi/core@1.11.3 from lock file"*, and the same for `@emnapi/runtime`. The deploy stopped before its maintenance window, so the live tree stayed at `76d97555` and nothing was touched.
+  - **The cause was `M288`'s splice.** `@rolldown/binding-wasm32-wasi` 1.1.8 depends on both packages (optional, wasm32 only). This PC's npm 11.6.1 leaves them out of the lock. npm 11.16, the one Node 24 ships and the box runs, requires them for `npm ci`. The splice took the host npm's omission for a real change.
+  - **Reproduced** in the node container (npm 11.16.0) on main's lock: `npm ci --dry-run` prints the same two lines.
+  - Every CI job installs with `npm install`, which repairs the lock silently, so CI was green; see the row below.
+
+  **Live** — the lock on main lacks both today, and every deploy fails at `npm ci`. Filed by `M289`. **Tier: early-testing.** As with the audit rows, nothing deploys until it lands. ✅ **CLOSED BY `M289` (2026-12-17):** the lock as npm 11.16's `npm install --package-lock-only` writes it, taken verbatim: the two blocks at 1.11.3 and the `peer` flag on `@emnapi/wasi-threads`, 26 lines and nothing else. `npm ci --dry-run` under npm 11.16 then adds 1,058 packages with no error, and the design system's lock 745. The npm audit judge still reads clean. Merged alone by `D246`.
+
+- **`minor` · No CI job installs with `npm ci`, the command the box's deploy runs, so a lock that `npm ci` refuses merges green and fails only at the deploy.**
+  Found by `M289` (2026-12-17). `.github/workflows/ci.yml` installs with `npm install --no-audit --no-fund` in four jobs. Its comment explains why: the lock is generated on Windows, and `npm install` tolerates what that leaves out. `deploy.ps1` runs `npm ci`, which refuses a lock out of step with `package.json`.
+  - That gap let `M288`'s lock through every required check and fail Deploy 50034568502.
+  - The trap that produced the lock, this PC's npm 11.6.1 dropping entries a newer npm requires, was already recorded at `M192` and recurred anyway. A gate is what makes it stop recurring.
+  - The remedy: a `npm ci --dry-run --ignore-scripts` step in one Node job of `ci.yml`, for the root and the design system's lock (about a second each). Prove it red on `55c19556`'s lock and green on `M289`'s with a committed mutation through `scripts/mutate.php`.
+
+  **Live** — no job runs it today. Filed by `M289`. **Tier: early-testing.**

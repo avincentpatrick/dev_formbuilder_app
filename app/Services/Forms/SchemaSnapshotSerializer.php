@@ -77,6 +77,13 @@ final class SchemaSnapshotSerializer
                 ->sortBy('key', SORT_STRING)->values()->all(),
         ];
 
+        // M245 (`R-d0bbb7bb`): the version's glossary, in its one order (by key, then term, byte-wise). Omitted when
+        // empty, as `repeat_layout` is, so every version and template published before the glossary hashes as it did.
+        $glossary = FormGlossaryService::snapshotOf($version->id);
+        if ($glossary !== []) {
+            $canonical['glossary'] = $glossary;
+        }
+
         /** @var array<string, mixed> $sorted */
         $sorted = $this->ksortRecursive($canonical);
 
@@ -124,8 +131,8 @@ final class SchemaSnapshotSerializer
     private function section(FormSection $s): array
     {
         // M185 (`R-0a7275ce`): a section laid out as a table says so; one drawn as cards carries no key at all, so every
-        // version and template published before the table existed — and every one since without it — hashes as it did.
-        $layout = $s->repeat_layout === 'table' ? ['repeat_layout' => 'table'] : [];
+        // version and template published before the table existed — and every one since without it — hashes as it did. M247 (`D231`): `page_width` likewise.
+        $layout = [...($s->repeat_layout === 'table' ? ['repeat_layout' => 'table'] : []), ...($s->page_width === 'wide' ? ['page_width' => 'wide'] : [])];
 
         return [
             'key' => $s->key,

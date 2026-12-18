@@ -143,6 +143,8 @@ const CATEGORIES = 'app/Enums/FieldCategory.php';
 const PRESENTER = 'app/Services/Forms/BuilderPresenter.php';
 const CHOICES = 'resources/js/components/builder/ChoicesEditor.vue';
 const VALIDATION = 'resources/js/components/builder/ValidationEditor.vue';
+// M243: a question's word and choice limits, at the top of its Validation tab.
+const ANSWER_LIMITS = 'resources/js/components/builder/AnswerLimitsEditor.vue';
 const CONDITIONS = 'resources/js/components/builder/ConditionRows.vue';
 const PREVIEW = 'resources/js/components/builder/PreviewPane.vue';
 // M185: a grid edited where the Preview draws it, and a repeatable section's layout.
@@ -150,6 +152,9 @@ const MATRIX_GRID = 'resources/js/components/submissions/MatrixGrid.vue';
 const REPEAT_LAYOUT = 'resources/js/components/builder/RepeatLayoutSelect.vue';
 const LOGIC = 'resources/js/components/builder/LogicRail.vue';
 const SETTINGS = 'resources/js/components/forms/FormSettingsSections.vue';
+// M245: a form's glossary, and the button respondents open it with.
+const GLOSSARY = 'resources/js/components/forms/GlossaryPanel.vue';
+const GLOSSARY_BUTTON = 'resources/js/components/submissions/GlossaryButton.vue';
 const DETAILS = 'resources/js/components/builder/GeneralPanel.vue';
 const PAGES = 'resources/js/components/builder/PageModePanel.vue';
 const THEME = 'resources/js/components/builder/ThemePanel.vue';
@@ -500,6 +505,11 @@ const guide: ChapterDraft[] = [
                         [ui('Details', SETTINGS), ' — the title and description. Click ', ui('Save details', DETAILS), ' after a change.'],
                         [ui('Pages', SETTINGS), ' — ', ui('Step by step', PAGES), ' (one section per screen) or ', ui('One page', PAGES), ' (everything on one long page). Saves as soon as you choose.'],
                         [ui('Theme', SETTINGS), ' — the colours of the form. ', ui('Workspace brand', THEME), ' uses your workspace’s colours. Saves as soon as you choose.'],
+                        [
+                            ui('Glossary', SETTINGS), ' — the terms your form explains. Type a ', ui('Term', GLOSSARY), ' and its ', ui('Definition', GLOSSARY),
+                            ', then click ', ui('Add term', GLOSSARY), '. In a note, mark a word as [[word]] and respondents tap it to read its meaning; a ',
+                            ui('Glossary', GLOSSARY_BUTTON), ' button on every page lists them all. Changes reach respondents when you publish.',
+                        ],
                         [ui('Share', SETTINGS), ' — the public link. See ', link('Share your form', '#share'), '.'],
                         [
                             ui('Schedule', SETTINGS), ' — when the form opens and closes (', ui('Opens at', SCHEDULE), ', ', ui('Closes at', SCHEDULE),
@@ -643,7 +653,7 @@ const guide: ChapterDraft[] = [
                     ),
                     steps(
                         ['Click ', ui('New chart', EXPLORE_BOARD), ' (or ', ui('Build a chart', EXPLORE_BOARD), ' if you have none yet).'],
-                        ['Under ', ui('Data source', EXPLORE_CHART), ', choose what to count. To chart the answers to a form, choose the form under ', ui('Form', EXPLORE_CHART), '.'],
+                        ['Under ', ui('Data source', EXPLORE_CHART), ', choose what to count. To chart the answers to a form, choose the form under ', ui('Form', EXPLORE_CHART), '. To count a grid row by row — for example, how many chose each answer in every row of a table — choose “Rows of a grid”, the form, and the grid under ', ui('Grid', EXPLORE_CHART), '; each answered row of each response counts once.'],
                         ['Choose a ', ui('Chart type', EXPLORE_CHART), ' and what to ', ui('Group by', EXPLORE_CHART), '. The chart redraws as you change it.'],
                         ['Narrow it with ', ui('Filters', EXPLORE_CHART), ' and the ', ui('Date range', EXPLORE_CHART), ', and tick ', ui('Show the numbers', EXPLORE_CHART), ' to see the table behind the chart.'],
                         ['Click ', ui('Save chart', EXPLORE_CHART), ', give it a ', ui('Name', EXPLORE_SAVE), ', and tick ', ui('Share with the workspace', EXPLORE_SAVE), ' if your colleagues should see it too.'],
@@ -697,6 +707,10 @@ const CHOICE_FILTER = 'resources/js/components/builder/ChoiceFilterEditor.vue';
 const DATA_SHARING = 'resources/js/components/forms/DataSharingPanel.vue';
 const LIKERT_MATRIX = 'resources/js/components/builder/LikertMatrixEditor.vue';
 const MATRIX = 'resources/js/components/builder/MatrixEditor.vue';
+// M246 (`grid-question-table`): a grid row's settings and a Grid column's rules.
+const GRID_ROW = 'resources/js/components/builder/GridRowRules.vue';
+const GRID_COLUMN = 'resources/js/components/builder/GridColumnRules.vue';
+const GRID_CELLS = 'resources/js/components/builder/grid-condition-cells.ts';
 const GRID_LAYOUT = 'resources/js/components/builder/GridLayoutSelect.vue';
 const GEO = 'resources/js/components/builder/GeoEditor.vue';
 const MEDIA = 'resources/js/components/builder/MediaEditor.vue';
@@ -864,6 +878,11 @@ const reference: ChapterDraft[] = [
                 title: 'Validation',
                 blocks: [
                     p('Rules stop a wrong answer before the form is sent. Click ', ui('Add rule', VALIDATION), ', choose the kind of rule, fill in its value, and write the message respondents see when it fails in “', ui('Error message shown to the respondent', VALIDATION), '”.'),
+                    p(
+                        'Above the rules, a ', ui('Short text', FIELD_TYPES), ' or ', ui('Long text', FIELD_TYPES), ' question has ', ui('Words', ANSWER_LIMITS), ' — ', ui('At least', ANSWER_LIMITS), ' and ',
+                        ui('At most', ANSWER_LIMITS), ' — and people see a count of their words as they type. A ', ui('Multiple choice', FIELD_TYPES), ' question has ', ui('Choices', ANSWER_LIMITS),
+                        ' instead: once the most are ticked, the other boxes cannot be ticked. Leave a box empty for no limit.',
+                    ),
                     p('The kinds of rule, and the questions they suit:'),
                     list(
                         [ui('Minimum value', RULE_TYPES), ' and ', ui('Maximum value', RULE_TYPES), ' — numbers and ', ui('Likert scale', FIELD_TYPES), '. For example, an age from 0 to 120. For a number, set the rule to “', ui('Another question’s answer', VALIDATION), '” to use an answer instead of a fixed number — for example, “days off” at most “days worked”.'],
@@ -887,7 +906,7 @@ const reference: ChapterDraft[] = [
                 title: 'Advanced',
                 blocks: [
                     list(
-                        [ui('Field key', CONFIG), ' — the question’s short name, used in exports, formulas and conditions. Lowercase and unique in the form: if another question already uses the key you type, the builder says so and saves the next free one (for example age_2).'],
+                        [ui('Field key', CONFIG), ' — the question’s short name, used in exports, formulas and conditions. Lowercase and unique in the form: if another question or section already uses the key you type, the builder says so and saves the next free one (for example age_2). Change a key and every condition, formula and piped label that uses it changes with it; the panel says how many did. The thank-you message changes too until the form is first published; after that, change it yourself just before you publish.'],
                         [ui('Section', CONFIG), ' — move the question into a section, or to ', ui('No section (top level)', CONFIG), '.'],
                         [
                             '“', ui('Show this question only when…', CONFIG), '” — ask the question only when earlier answers make it relevant. Click ', ui('Add condition', CONDITIONS),
@@ -935,7 +954,8 @@ const reference: ChapterDraft[] = [
                             ui('Advanced', CONFIG), ': ', ui('Repeatable group', CONFIG), ' lets respondents fill the section in more than once — one entry per household member, for example. ',
                             ui('Min instances', CONFIG), ' and ', ui('Max instances', CONFIG), ' set how many entries are allowed. ',
                             ui('Layout', REPEAT_LAYOUT), ' draws the entries as ', ui('A card per entry', REPEAT_LAYOUT), ', or as ', ui('A table, a row per entry', REPEAT_LAYOUT),
-                            ' — every question a column. A table holds text, numbers, dates and choices; a section with any other question stays as cards, and the setting names it. Phones show a card per entry either way, and the response PDF and the paper form draw the table too.',
+                            ' — every question a column. A table holds text, numbers, dates and choices; a section with any other question stays as cards, and the setting names it. Phones show a card per entry either way, and the response PDF and the paper form draw the table too. ',
+                            ui('Wide page — for big tables', CONFIG), ' lets the page use the whole width of a big screen while the section is on screen, so a wide grid is drawn as a table rather than squeezed. Phones are unchanged, and so is the Preview pane.',
                         ],
                         ['“', ui('Show this section only when…', CONFIG), '” — show or skip the whole section, like a question.'],
                     ),
@@ -960,6 +980,7 @@ const reference: ChapterDraft[] = [
                     list(
                         ['Tabs: ', ui('Basics', CONFIG), ', ', ui('Validation', CONFIG), ', ', ui('Advanced', CONFIG), '.'],
                         ['Useful rules: ', ui('Minimum length', RULE_TYPES), ', ', ui('Maximum length', RULE_TYPES), ', ', ui('Must match a pattern', RULE_TYPES), '.'],
+                        ['A word limit: ', ui('Words', ANSWER_LIMITS), ' at the top of ', ui('Validation', CONFIG), '. People see a count of their words as they type.'],
                     ),
                     p(
                         'A Short text can suggest answers as people type: on ', ui('Basics', CONFIG), ', under ', ui('Suggestions come from', SUGGESTIONS), ', pick ',
@@ -1094,6 +1115,10 @@ const reference: ChapterDraft[] = [
                         'Tick boxes; the respondent ticks every choice that applies. Its ', ui('Options', CONFIG), ' tab works like ', link('Single choice', '#type-single-choice'),
                         ', including ', ui('Choice layout', CONFIG), ' and where its choices come from: typed here, a list file, or another form’s answers. In a condition, check it with ', ui('includes', CONDITION_ROW), ' or ', ui('does not include', CONDITION_ROW), '.',
                     ),
+                    p(
+                        ui('Choices', ANSWER_LIMITS), ' at the top of its ', ui('Validation', CONFIG), ' tab sets how many may be ticked: once the most are ticked, the other boxes cannot be ticked. On its ',
+                        ui('Options', CONFIG), ' tab, tick ', ui('Only answer', CHOICES), ' beside a choice such as “None of these”: ticking it clears and locks every other box.',
+                    ),
                 ],
             },
             {
@@ -1166,7 +1191,7 @@ const reference: ChapterDraft[] = [
                     p('Several statements, each rated on the same scale, in one table: the scale’s words across the top and one round button for each statement and point. On a phone each statement becomes a card with its scale on one line. On the ', ui('Grid', CONFIG), ' tab:'),
                     list(
                         [ui('Rows come from', LINKED), ' — ', ui('Typed here', LINKED), ', ', ui('A list file', LINKED), ' or ', ui("Another form's answers", LINKED), '. Rows from a list or a form are copied in when you publish; publish again to pick up new answers.'],
-                        [ui('Rows', LIKERT_MATRIX), ' — the statements to rate.'],
+                        [ui('Rows', LIKERT_MATRIX), ' — the statements to rate. Under each one, ', ui('Row settings', GRID_ROW), ': ', ui('Show this row only when…', GRID_ROW), ' and ', ui('Details under the row’s label', GRID_ROW), '.'],
                         [ui('Scale points', LIKERT_MATRIX), ' — the rating scale shared by every row, from lowest to highest.'],
                         [ui('Layout', GRID_LAYOUT), ' — ', ui('Table where it fits', GRID_LAYOUT), ', or ', ui('Cards everywhere', GRID_LAYOUT), '.'],
                     ),
@@ -1242,8 +1267,15 @@ const reference: ChapterDraft[] = [
                     p('Text, headings or a picture for the respondent to read. It asks nothing. Build it on the ', ui('Content', CONFIG), ' tab by adding blocks:'),
                     list(
                         [ui('Heading', CONTENT), ' — a ', ui('Large heading', CONTENT), ' or a ', ui('Small heading', CONTENT), '.'],
-                        [ui('Paragraph', CONTENT), ' — text, with ', ui('Bold', CONTENT), ', ', ui('Italic', CONTENT), ' and ', ui('Link', CONTENT), ' buttons.'],
+                        [
+                            ui('Paragraph', CONTENT), ' — text, with ', ui('Bold', CONTENT), ', ', ui('Italic', CONTENT), ', ', ui('Link', CONTENT), ' and ',
+                            ui('Glossary word', CONTENT), ' buttons. A glossary word opens its meaning from the form’s ', link('Glossary', '#settings'), '.',
+                        ],
                         [ui('Callout', CONTENT), ' — a coloured box; choose its ', ui('Kind of callout', CONTENT), '.'],
+                        [ui('List', CONTENT), ' — a ', ui('Bulleted list', CONTENT), ' or a ', ui('Numbered list', CONTENT), '; type one item to a line in ', ui('Items', CONTENT), '.'],
+                        [
+                            ui('Details', CONTENT), ' — a ', ui('Summary', CONTENT), ' line that respondents tap to open the blocks you add inside it. Paper and PDF print it open.',
+                        ],
                         [ui('Divider', CONTENT), ' — a line across the page.'],
                         [ui('Add an image', CONTENT), ' — a picture. Give it a ', ui('Description', CONTENT), ' for people who cannot see it; publishing refuses an image without one.'],
                     ),
@@ -1280,13 +1312,14 @@ const reference: ChapterDraft[] = [
                     p('A table of questions: each row is asked in every column, and each column takes its own kind of answer. It is a table on a wide screen and a card per row on a phone. On the ', ui('Grid', CONFIG), ' tab:'),
                     list(
                         [ui('Rows come from', LINKED), ' — ', ui('Typed here', LINKED), ', ', ui('A list file', LINKED), ' (each row of the file a row of the grid, up to 200) or ', ui("Another form's answers", LINKED), '.'],
-                        [ui('Rows', MATRIX), ' — each row is a question.'],
-                        [ui('Columns', MATRIX), ' — each column is asked in every row. Under each one: its ', ui('Type', MATRIX), ' (one choice, several choices, short text, a whole or decimal number, or a date), ', ui('Required in every row', MATRIX), ', and for a choice column where its choices come from — typed, a list file or another form’s answers.'],
+                        [ui('Rows', MATRIX), ' — each row is a question. Under each one, ', ui('Row settings', GRID_ROW), ': ', ui('Show this row only when…', GRID_ROW), ', ', ui('Not needed in this row', GRID_ROW), ' (those cells read “Not needed” and are never asked), and ', ui('Details under the row’s label', GRID_ROW), ' — text shown under the row, with no pictures.'],
+                        [ui('Columns', MATRIX), ' — each column is asked in every row. Under each one: its ', ui('Type', MATRIX), ' (one choice, several choices, short or long text, a whole or decimal number, or a date), ', ui('Required in every row', MATRIX), ', for a choice column where its choices come from — typed, a list file or another form’s answers — and its ', ui('Column rules', GRID_COLUMN), ': ', ui('Show this column only when…', GRID_COLUMN), ', ', ui('In each row, this cell is needed only when…', GRID_COLUMN), ' and ', ui('In each row, this cell is required when…', GRID_COLUMN), '. The two in-each-row rules can read ', ui('This row’s', GRID_CELLS), ' cells to the left.'],
                         [ui('Cell choices come from', LINKED), ' and ', ui('Cell choices', MATRIX), ' — the choices of every choice column with no list of its own.'],
                         [ui('Layout', GRID_LAYOUT), ' — ', ui('Table where it fits', GRID_LAYOUT), ', or ', ui('Cards everywhere', GRID_LAYOUT), '.'],
                     ),
                     tip('info', 'Rows and choices from a list file or another form are copied into the grid when you publish, so the paper form, the PDF and every export show them. Publish again to pick up new answers.'),
-                    tip('info', 'Grids cannot be used in conditions or formulas, or inside a repeatable section. A spreadsheet gives every cell its own column, beside the grid’s one-line summary.'),
+                    tip('info', 'A condition, a formula or a label elsewhere can use one cell of a grid: pick it as “Grid — Row — Column”. A condition or a formula can only use a cell that is always asked — its row and column have no condition, and it is never “Not needed” — and a label can show any cell of a grid before it. A row or column whose code has a space or a full stop cannot be picked.'),
+                    tip('info', 'A grid cannot sit inside a repeatable section. A spreadsheet gives every cell its own column, beside the grid’s one-line summary.'),
                 ],
             },
         ],

@@ -17,6 +17,7 @@ import type {
     ComparisonOperator,
     GridColumnSpec,
     GridConfig,
+    GridRowRule,
     LogicOperator,
     RenderSources,
     SchemaField,
@@ -282,7 +283,7 @@ export interface ResolvedMatrixColumn {
 export function resolveMatrix(
     matrix: RenderMatrix | null,
     locale: string,
-): { rows: { value: string; label: string }[]; columns: ResolvedMatrixColumn[]; cells: { value: string; label: string }[]; layout: 'table' | 'stacked' } | null {
+): { rows: { value: string; label: string }[]; columns: ResolvedMatrixColumn[]; cells: { value: string; label: string }[]; layout: 'table' | 'stacked'; rowDetails?: Record<string, unknown[]> } | null {
     if (matrix === null) {
         return null;
     }
@@ -296,7 +297,8 @@ export function resolveMatrix(
         ...(column.type !== undefined ? { type: column.type, options: resolve(column.options ?? []), required: column.required === true } : {}),
     }));
 
-    return { rows: resolve(matrix.rows), columns, cells: resolve(matrix.cells), layout: matrix.layout };
+    // M246: row details are note content, shown in the form's base language as a note's is (`D70`).
+    return { rows: resolve(matrix.rows), columns, cells: resolve(matrix.cells), layout: matrix.layout, ...(matrix.rowDetails !== undefined ? { rowDetails: matrix.rowDetails } : {}) };
 }
 
 /** A `config.<key>` option-value list (as strings) the engine grid membership check reads. */
@@ -325,7 +327,7 @@ function optionValues(raw: unknown): string[] {
 }
 
 /** The types a matrix column may take (M183, `R-5033e87e`; mirror of PHP `MatrixColumns::TYPES`). */
-const MATRIX_COLUMN_TYPES = ['single_select', 'multi_select', 'short_text', 'integer', 'decimal', 'date'];
+const MATRIX_COLUMN_TYPES = ['single_select', 'multi_select', 'short_text', 'long_text', 'integer', 'decimal', 'date'];
 
 /** A grid's stored column objects, skipping anything that is not one. */
 function rawColumns(field: RawField): Record<string, unknown>[] {
@@ -345,8 +347,23 @@ function engineGridConfig(field: RawField): GridConfig {
         columns: configValueList(field, 'columns'),
         cells: configValueList(field, 'cells'),
     };
+    // M246 (`grid-question-table`): a row's own show-when and (a Grid's) "Not needed" columns, only where a row has one.
+    const rowRules: Record<string, GridRowRule> = {};
+    const rawRows = Array.isArray(field.config?.rows) ? (field.config.rows as unknown[]) : [];
+    for (const row of rawRows) {
+        if (row === null || typeof row !== 'object' || Array.isArray(row)) continue;
+        const entry = row as Record<string, unknown>;
+        const relevant = ruleText(entry.relevant);
+        const notNeeded = field.field_type === 'matrix' && Array.isArray(entry.not_needed)
+            ? entry.not_needed.filter((column): column is string => typeof column === 'string' && column !== '')
+            : [];
+        if (entry.value === undefined || entry.value === null || (relevant === null && notNeeded.length === 0)) continue;
+        rowRules[String(entry.value)] = { relevant, not_needed: notNeeded };
+    }
+    const withRows: GridConfig = Object.keys(rowRules).length > 0 ? { ...grid, row_rules: rowRules } : grid;
+
     if (field.field_type !== 'matrix') {
-        return grid;
+        return withRows;
     }
 
     const specs: Record<string, GridColumnSpec> = {};
@@ -354,13 +371,24 @@ function engineGridConfig(field: RawField): GridConfig {
         const type = typeof column.type === 'string' && column.type !== '' ? column.type : null;
         const options = optionValues(column.options);
         const required = column.required === true;
-        if (column.value === undefined || column.value === null || (type === null && options.length === 0 && !required)) {
+        const relevant = ruleText(column.relevant);
+        const neededWhen = ruleText(column.needed_when);
+        const requiredWhen = ruleText(column.required_when);
+        const hasRule = relevant !== null || neededWhen !== null || requiredWhen !== null;
+        if (column.value === undefined || column.value === null || (type === null && options.length === 0 && !required && !hasRule)) {
             continue;
         }
-        specs[String(column.value)] = { type, options, required };
+        specs[String(column.value)] = hasRule
+            ? { type, options, required, relevant, needed_when: neededWhen, required_when: requiredWhen }
+            : { type, options, required };
     }
 
-    return Object.keys(specs).length > 0 ? { ...grid, column_specs: specs } : grid;
+    return Object.keys(specs).length > 0 ? { ...withRows, column_specs: specs } : withRows;
+}
+
+/** M246: a grid rule's text, or null when blank. */
+function ruleText(text: unknown): string | null {
+    return typeof text === 'string' && text.trim() !== '' ? text : null;
 }
 
 /** A `config.<key>` option list projected to render {value,label} pairs (labels/translations kept). */
@@ -419,11 +447,22 @@ function buildMatrix(field: RawField): RenderMatrix | null {
             return [{ ...pair, type, options, required: column.required === true }];
         });
 
+    // M246: a row's details, only for a row that has any.
+    const rowDetails: Record<string, unknown[]> = {};
+    for (const row of Array.isArray(field.config?.rows) ? (field.config.rows as unknown[]) : []) {
+        if (row === null || typeof row !== 'object' || Array.isArray(row)) continue;
+        const entry = row as Record<string, unknown>;
+        if (entry.value !== undefined && entry.value !== null && Array.isArray(entry.details) && entry.details.length > 0) {
+            rowDetails[String(entry.value)] = entry.details as unknown[];
+        }
+    }
+
     return {
         rows: configOptionPairs(field, 'rows'),
         columns,
         cells,
         layout: field.config?.layout === 'stacked' ? 'stacked' : 'table',
+        ...(Object.keys(rowDetails).length > 0 ? { rowDetails } : {}),
     };
 }
 /** Read a `config.<key>` value coerced to a finite number, or null. */
@@ -523,6 +562,7 @@ function toRenderField(field: RawField): RenderField {
         calculation: calculationDisplayOf(field),
         suggestions: suggestionsOf(field),
         choiceFilter: choiceFilterOf(field),
+        limits: answerLimitsOf(field),
         visibility: visibilityOf(field),
         sequence: field.sequence,
         sectionSequence: field.section_sequence,
@@ -590,7 +630,7 @@ function toRenderSection(section: RawSection): RenderSection {
         isRepeatable: section.is_repeatable,
         minInstances: section.min_instances ?? null,
         maxInstances: section.max_instances ?? null,
-        repeatLayout: section.repeat_layout === 'table' ? 'table' : 'cards',
+        repeatLayout: section.repeat_layout === 'table' ? 'table' : 'cards', pageWidth: section.page_width === 'wide' ? 'wide' : 'normal',
         relevantExpression: section.relevant_expression,
     };
 }
@@ -658,6 +698,10 @@ export function buildEngineSchema(schema: SchemaResponse): EngineSchema {
         media: isMediaFieldType(f.field_type) ? engineMediaConfig(f) : null,
         // M177 (`R-f44e9d00`): Show to respondents — a Never question raises no error nobody could repair.
         visibility: visibilityOf(f),
+        // M243 (`R-1da063f4`): answer limits — word limits on text, choice limits and "only answer" choices on a multi-select.
+        words: f.field_type === 'short_text' || f.field_type === 'long_text' ? answerBounds(f, 'min_words', 'max_words') : null,
+        choices: f.field_type === 'multi_select' ? answerBounds(f, 'min_choices', 'max_choices') : null,
+        exclusive: f.field_type === 'multi_select' ? exclusiveOptions(f) : null,
     }));
 
     const sections: SchemaSection[] = schema.version.schema.sections.map((s) => ({
@@ -768,4 +812,59 @@ function calculationDisplayOf(field: RawField): Record<string, unknown> | null {
     }
 
     return Object.keys(display).length > 0 ? display : null;
+}
+
+/**
+ * M243 (`R-1da063f4`): an answer limit — a whole number of at least 1, else none. An integer, or a string of digits, is
+ * read; anything else is no limit, the mirror of PHP `AnswerLimits::bound()`, so one stored value is never read two ways.
+ */
+export function configWhole(config: Record<string, unknown> | null | undefined, key: string): number | null {
+    const raw = config?.[key];
+    const value = typeof raw === 'number' ? raw : typeof raw === 'string' && /^[0-9]+$/.test(raw) ? Number(raw) : null;
+
+    return value !== null && Number.isInteger(value) && value >= 1 ? value : null;
+}
+
+/** M243: a pair of limits, or null when neither is set. */
+function answerBounds(field: RawField, minKey: string, maxKey: string): { min: number | null; max: number | null } | null {
+    const min = configWhole(field.config, minKey);
+    const max = configWhole(field.config, maxKey);
+
+    return min === null && max === null ? null : { min, max };
+}
+
+/** M243: a multi-select's "only answer" choices, in option order, each with the label its message names. */
+function exclusiveOptions(field: RawField): { value: string; label: string }[] {
+    const raw = field.config?.options;
+    if (!Array.isArray(raw)) {
+        return [];
+    }
+    const out: { value: string; label: string }[] = [];
+    for (const option of raw) {
+        if (option === null || typeof option !== 'object' || (option as { exclusive?: unknown }).exclusive !== true) {
+            continue;
+        }
+        const value = (option as { value?: unknown }).value;
+        if (typeof value !== 'string' && typeof value !== 'number') {
+            continue;
+        }
+        const label = (option as { label?: unknown }).label;
+        out.push({ value: String(value), label: typeof label === 'string' && label !== '' ? label : String(value) });
+    }
+
+    return out;
+}
+
+/**
+ * M243: the answer limits the respondent's screen shows — the same projections the engine reads, so the count under a
+ * box and the lock on a choice follow the limit the engine checks. Null when the question has none.
+ */
+function answerLimitsOf(field: RawField): RenderField['limits'] {
+    const isText = field.field_type === 'short_text' || field.field_type === 'long_text';
+    const isMulti = field.field_type === 'multi_select';
+    const words = isText ? answerBounds(field, 'min_words', 'max_words') : null;
+    const choices = isMulti ? answerBounds(field, 'min_choices', 'max_choices') : null;
+    const exclusive = isMulti ? exclusiveOptions(field).map((option) => option.value) : [];
+
+    return words === null && choices === null && exclusive.length === 0 ? null : { words, choices, exclusive };
 }

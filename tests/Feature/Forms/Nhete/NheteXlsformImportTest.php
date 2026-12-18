@@ -162,16 +162,14 @@ it('imports the Meridian-dialect NHETE workbook, publishes it, and keeps the ans
 
     expect($submit($base)->status())->toBe(201);
 
-    // Kept: "up to two" and "No view or opinion stands alone", written as constraints this product reads.
+    // Kept since M243: the 1,500-word cap, "up to two" and "No view or opinion stands alone", as `#meridian` settings.
     expect($refusedOn($submit([...$base, 'q3_1' => ['access', 'results', 'use']])))->toBe(['q3_1'])
-        ->and($refusedOn($submit([...$base, 'q3_2' => ['noview', 'ip']])))->toBe(['q3_2']);
+        ->and($refusedOn($submit([...$base, 'q3_2' => ['noview', 'ip']])))->toBe(['q3_2'])
+        ->and($refusedOn($submit([...$base, 'q1_1' => NheteAnswers::words(1501)])))->toBe(['q1_1']);
 
     // Kept since M244: "required when", written in the `required` column and read as "Required when…" (`R-ea0cc482`).
     // Until M244 the column was read as yes or blank, and a missing comment passed.
     expect($refusedOn($submit(array_diff_key($base, ['a07_comment' => 1]))))->toBe(['a07_comment']);
-
-    // LOST in this dialect: the 1,500-word cap, which it does not write (the Kobo dialect's `regex()` carries it below).
-    expect($submit([...$base, 'q1_1' => NheteAnswers::words(1501)])->status())->toBe(201);
 })->group('nhete');
 
 it('imports the whole module in the Kobo dialect, publishes it, and refuses what the original refuses', function (): void {

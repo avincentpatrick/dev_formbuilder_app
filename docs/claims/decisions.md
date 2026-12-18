@@ -24,10 +24,61 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D236`, the last filed, was asked and answered on 2026-11-26 in the planning of `M252`. A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
+
+**Asked and answered 2026-12-17 (user decision, in chat), right after Deploy 50034568502 failed.**
+
+It was asked because `D137` merges only at a merge point, and `D245` covered `M288` alone.
+
+- **A — build now, merge alone once green (chosen, the session's recommendation).** As #691. The census before (2026-12-17 08:46:27 UTC) stands, because the failed deploy touched nothing. The deploy that follows carries `M288` and `M289` together.
+- **B — build now, hold for the next merge point.** Every deploy fails at the same step until then, jongsky25's included.
+
+**What the answer files:**
+- Nothing new. The merge is `M289`'s own. `M289` files its lock row and closes it, and files the row for the missing `npm ci` gate (tier `early-testing`).
+
+### D245 — A critical advisory against `vite` (GHSA-p4f5-76q4-ffq7, remote code execution through an exposed dev server) reached the audit database on 2026-12-16, 32 minutes after #687's trunk run passed, and fails every Meridian CI run at the npm audit: main's, every held PR's, and so every deploy, jongsky25's BHW merges included. `M288` clears it. When does it merge? **A — build it now and merge it alone as soon as it is green, with the census before and after; the held queue stays held.**
+
+**Asked and answered 2026-12-17 (user decision, in chat), at the start of `M288`.**
+
+It was asked because `D137` merges only at a merge point. The last five advisory fixes went both ways: `M272` (#670) merged first at a merge point, while `M275`, `M279`, `M280` and `M287` merged alone (`D244`).
+
+- **A — build now, merge alone once green (chosen, the session's recommendation).** As #687: the user takes the census before, the PR merges, and the user takes the census after. Deploys work again for both apps.
+- **B — build now, hold for the next merge point.** Main stays red until then, so nothing deploys, jongsky25's merges included.
+- **C — file the row only.** Nothing is built this session.
+
+**What the answer files:**
+- Nothing new. The merge is `M288`'s own, recorded at its release. `M288` files the vite row and closes it, closes `R-48d60b35`, and files two rows: the dev-only advisories (tier `during-testing`) and the build's new `inlineDynamicImports` deprecation warning from `vite-plugin-pwa` (tier `after-launch`).
+- **Widened before the merge (2026-12-17, about 09:30 UTC), as `D244` was.** The census before had been taken (08:46:27 UTC). #691's second run then failed at *Composer audit*: one high advisory against `guzzlehttp/guzzle` 7.17.5, reported 00:48 UTC. That is 18 minutes after main's last run passed the step, so main fails it too. The same kind of fix goes into the same PR, which still merges alone: guzzle 7.19.1 and `guzzlehttp/psr7` 2.13.8, lock-only. Merged without it, #691 would leave main red, and a red main deploys nothing. Its row is filed and closed in the same PR (claim `da9e7ca4`).
+
+### D244 — Four advisories against `vlucas/phpdotenv` reached the audit database on 2026-12-16 and fail every Meridian CI run: main's nightly, every held PR, and jongsky25's BHW merges, since a red run skips the deploy. `M287` (#687) clears them. When does it merge? **A — alone, as soon as it is green: the census before and after, and a read-only box check for unterminated `.env` quotes before the deploy; the held queue stays held.**
+
+**Asked and answered 2026-12-16 (user decision, in chat), while `M287` was built.**
+
+It was asked because `D137` merges only at a merge point, and the last four advisory fixes went both ways: `M272` (#670) merged first at a merge point, by the user's choice on 2026-12-10, while `M275`, `M279` and `M280` merged alone (2026-12-13 and 2026-12-14).
+
+- **A — alone, once green (chosen, the session's recommendation).** As #680. The user takes the census before, runs a read-only check on the box that lists the key names of any double-quoted `.env` line left unclosed (5.8.0 reports one instead of dropping it, and `config:cache` runs inside the deploy's window), the PR merges, and the user takes the census after. Deploys work again for both apps.
+- **B — first at the next merge point.** As #670. Every run on main stays red until then, so nothing deploys, jongsky25's merges included.
+
+**What the answer files:**
+- Nothing new. The merge is `M287`'s own, recorded at its release.
+- **Widened before the merge (2026-12-16, about 15:40 UTC).** The census before and the box check were both taken. Then the audit re-run that comes before the merge failed on #687's own lock: 26 advisories against six Symfony packages, reported 08:12–08:32 UTC. The same patches go into the same PR, which still merges alone: six packages to v8.1.15. Merged without them, main would stay red at the audit and nothing would deploy, so the answer's purpose needs both. This needs no new question. The second row is filed and closed by `M287`, and the widening is recorded in its claim.
+
+### D242 — jongsky25 asked where iConnect Analytics should send a person to log out, now that Collection is on its own address and Analytics' script `POST` to Collection's `/logout` can no longer carry Collection's `XSRF-TOKEN` cookie. **A — Collection gets a log-out page a browser can open: `GET /logout` shows one Log out button, which logs the person out of both apps; Analytics links to it.**
+
+**Asked and answered 2026-12-11 (user decision, in chat), in the session after the merge point of 2026-12-10/11.**
+
+It was asked because Collection's only log-out was Fortify's `POST /logout`, so a plain visit to `collection.iconnect.com.de/logout` got an error page, and exempting `/logout` from CSRF had been refused before (`native-form-submission.test.ts`). A log-out on Collection already ends the shared sign-in pass (`SignInPass` and the `Logout` listener in `FortifyServiceProvider`), so one page there logs a person out of both apps.
+
+- **A — a log-out page on Collection (chosen, the session's recommendation).** `GET /logout` in the authenticated group answers with a page holding one Log out button that posts with Collection's own token. Analytics replaces its button with a plain link to `meridianUrl("/logout")`. jongsky25 builds his half now and merges it after we tell him, through the user, that the page is live.
+- The other option put to the user that evening was not written down; only the choice and the ruled-out CSRF exemption were recorded.
+
+**What the answer files:**
+- `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**
@@ -85,6 +136,15 @@ The options:
 - **C — warn only.** Import keeps them as written and names each one; the author rewrites them before publishing.
 
 **What it creates:** `M244`'s `XlsformExpressionTranslator::constraint()`, and the export writing Pattern and length rules as `regex()`/`string-length()`. B's work is filed as `xlsform-expression-text-functions`, `during-testing`.
+
+### D227 — A renamed key now carries into every condition, formula and piped answer of the draft (`R-ade0b598`). The form's thank-you message names keys too, but it is form-level and the live version reads it. What does a rename do with it? **A — it follows only while the form has never been published; on a live form it is left as written, and the builder says to change it just before publishing.**
+
+**Asked and answered 2026-11-16 (user decision, in chat), in the planning of `M242`.**
+- **A — only while nothing is live (chosen, the session's recommendation).** The live thank-you page stays right; on a live form the author changes the message by hand, and publish refuses it until then, as it does today.
+- **B — always at once.** Simplest, but on a live form the thank-you page shows that answer blank until the draft is published.
+- **C — at publish.** On a live form, publishing rewrites the message from the keys that changed. Nothing blank and nothing by hand, but it touches the publish step.
+
+**What it creates:** `M242`'s `KeyRenameCarrier` (`confirmation`: `carried` or `left`). The live case not following on its own is filed as its own row, `after-launch`.
 
 ### D226 — Renaming a question's key leaves every condition, formula and piped `${…}` that names it broken until publish refuses it (`R-ade0b598`). The copy feature needs the same rewriting engine. Is that fix folded into the copy increment? **A — no: its own increment, straight after, on the copy's rewriter.**
 

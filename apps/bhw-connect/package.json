@@ -59,6 +59,9 @@
     "vitest": "^3"
   },
   "overrides": {
-    "image-size": "^2.0.4"
+    "image-size": "^2.0.4",
+    "exceljs": {
+      "unzipper": "0.12.5"
+    }
   }
 }

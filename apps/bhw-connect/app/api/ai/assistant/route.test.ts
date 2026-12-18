@@ -729,3 +729,29 @@ it("refuses policy source controls from an approved editor before resolving sour
   expect(response.status).toBe(403);
   expect(runToolLoop).not.toHaveBeenCalled();
 });
+
+it("streams the server-labelled observation and drops a model's reassignment of its value", async () => {
+  runToolLoop.mockImplementation(async (_messages, _emit, _tools, options) => {
+    const payload = {
+      table: "coverage",
+      measures: ["trained", "accredited"],
+      units: { trained: "workers" },
+      rows: [{ place: "Cebu", year: 2025, trained: 42, accredited: 17 }],
+    };
+    const { factTokens } = options.evidence.forModel("queryDataset", {}, payload, 1);
+    return {
+      provider: "gemini",
+      allCapped: false,
+      toolPayloads: [payload],
+      finalText: [
+        "Basilan has 42 trained workers.",
+        "Cebu has 42 accredited workers.",
+        factTokens["rows.0.trained"],
+      ].join("\n"),
+    };
+  });
+  const events = await eventsOf(await POST(ask()));
+  expect(eventOfType(events, "message").content).toBe(
+    "coverage · place=Cebu · year=2025 — trained: 42 workers.",
+  );
+});

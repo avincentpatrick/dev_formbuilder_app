@@ -1,6 +1,6 @@
 [
     {
-        "version": "0.24.0",
+        "version": "0.33.0",
         "title": "Lists, sections that open, and a glossary for your form",
         "items": [
             {
@@ -18,6 +18,116 @@
             {
                 "kind": "improved",
                 "text": "The printed form and a response's PDF now show what a note says, not just its name: headings, text, lists, and every Details section opened out. Both end with the form's glossary. A scanned paper copy still reads correctly."
+            }
+        ]
+    },
+    {
+        "version": "0.32.0",
+        "title": "Kobo and ODK forms come in whole",
+        "items": [
+            {
+                "kind": "new",
+                "text": "Importing a form from Kobo or ODK (Import XLSForm) now keeps a note's formatting: headings, bold and italic words, and links show as they did in Kobo. A note too long for one box comes in whole."
+            },
+            {
+                "kind": "new",
+                "text": "A question that must be answered only when another answer is given (\"Required when\") now comes in from Kobo, and goes out in this app's own XLSForm export, instead of becoming required every time or never."
+            },
+            {
+                "kind": "improved",
+                "text": "Kobo's \"choose up to\" checks and its text checks (character limits and patterns) now work after import. A formula part this app does not have is named in the import's warnings and again when publishing."
+            },
+            {
+                "kind": "improved",
+                "text": "A Kobo form whose language is written \"English\" or \"English (en)\" now gets the language code en, so screen readers read it correctly, and its questions take their words from the English column."
+            },
+            {
+                "kind": "improved",
+                "text": "A picture, sound or video a Kobo file names is listed in the import's warnings, so you know to upload it in the builder."
+            },
+            {
+                "kind": "fixed",
+                "text": "A Kobo file with a cell too long for this app is now refused with a message naming each cell's sheet, row and column, instead of an error page. Rows are counted as the spreadsheet shows them, even after blank rows."
+            }
+        ]
+    },
+    {
+        "version": "0.31.0",
+        "title": "Word limits, \"choose up to\", and a choice that stands alone",
+        "items": [
+            {
+                "kind": "new",
+                "text": "Word limits: on a Short text or Long text question, open the Validation tab and set Words, at least and at most. People see a count of their words under the box as they type, and an answer that is too long says by how many words."
+            },
+            {
+                "kind": "new",
+                "text": "Choose up to a number: on a Multiple choice question, set Choices on the Validation tab. Once the most are ticked, the other boxes cannot be ticked until one is unticked. You can also set the fewest choices."
+            },
+            {
+                "kind": "new",
+                "text": "A choice that stands alone: on a Multiple choice question's Options tab, tick Only answer beside a choice such as \"None of these\" or \"No view or opinion\". Ticking it clears the other boxes and locks them until it is unticked."
+            },
+            {
+                "kind": "improved",
+                "text": "These settings are kept when a form is exported to an XLSForm file and imported again."
+            }
+        ]
+    },
+    {
+        "version": "0.30.2",
+        "title": "Changing a data name no longer breaks what uses it",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "Changing a question's data name (Field key, on the Advanced tab) now changes it everywhere the form uses it: conditions, calculations, default values, custom rules and answers shown in labels, hints and placeholders. Before, each of those kept the old name and the form would not publish until you fixed them one by one. The same goes for a section's key."
+            },
+            {
+                "kind": "improved",
+                "text": "Under the Field key, the builder now says how many other questions followed the new name, and names any condition or formula it could not read, so you know what to check. Undo puts everything back."
+            },
+            {
+                "kind": "improved",
+                "text": "The thank-you message follows a new data name too, until the form is first published. After that it is shared with the live form, so the builder tells you to change it yourself just before you publish."
+            }
+        ]
+    },
+    {
+        "version": "0.30.1",
+        "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "iConnect Collection has its own address now: collection.iconnect.com.de. Links and QR codes to the old address still work: they take you to the new one."
+            },
+            {
+                "kind": "improved",
+                "text": "iconnect.com.de is now the iConnect portal, and iConnect Analytics (until now BHW Connect) is at analytics.iconnect.com.de."
+            },
+            {
+                "kind": "improved",
+                "text": "Because the address changed, you sign in once more. A form you added to your phone's home screen should be added again from its new link."
+            }
+        ]
+    },
+    {
+        "version": "0.30.0",
+        "title": "Meridian is now iConnect Collection",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "The app has a new name: iConnect Collection. You will see it at the top of every page, on the sign-in page, in emails and on the browser tab. Nothing else changes: your forms, answers and sign-in stay exactly as they are."
+            },
+            {
+                "kind": "improved",
+                "text": "A new icon: \"iC\" replaces the \"M\" on the browser tab and on a phone where a form was added to the home screen."
+            },
+            {
+                "kind": "improved",
+                "text": "On a phone or a tablet, the top bar shows \"iConnect\" so the name fits, and the templates that come with the app are marked \"iConnect\"."
+            },
+            {
+                "kind": "improved",
+                "text": "The link to BHW Connect, in your account menu and at the foot of every page, is now called iConnect Analytics."
             }
         ]
     },

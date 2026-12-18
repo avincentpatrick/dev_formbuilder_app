@@ -14,11 +14,13 @@ use App\Models\User;
 use App\Rules\ContentBlocks;
 use App\Services\Forms\BlankFormPrintRenderer;
 use App\Services\Forms\FormService;
+use App\Services\Xlsform\XlsformMarkdown;
 use App\Support\Forms\Glossary;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\Nhete\NheteAnswers;
 use Tests\Support\Nhete\NheteBuilderDriver;
@@ -160,6 +162,8 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
         'a disagreement row whose own question was skipped' => [['tor_t03' => null], 'tor_t03'],
         'the consent box left unticked' => [['q0_0' => []], 'q0_0'],
     ];
+    // M243: the three answer rules are settings now, each refused by its own rule.
+    $ruleOf = ['q1_1' => 'words_too_many', 'q3_1' => 'choices_too_many', 'q3_2' => 'choice_exclusive'];
     foreach ($refusals as $what => [$change, $key]) {
         $answers = array_filter([...$base, ...$change], static fn (mixed $v): bool => $v !== null);
         $response = $submit($answers);
@@ -167,7 +171,8 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
         $failed = $response->json('error.details.fields') ?? [];
         expect($response->status())->toBe(422, "{$what}: expected a refusal, got {$response->status()}")
             ->and(array_column($failed, 'field'))->toContain($key)
-            ->and(count($failed))->toBe(1, "{$what}: refused on more than {$key}: ".json_encode($failed));
+            ->and(count($failed))->toBe(1, "{$what}: refused on more than {$key}: ".json_encode($failed))
+            ->and(isset($ruleOf[$key]) ? $failed[0]['rule'] : null)->toBe($ruleOf[$key] ?? null);
         $report['refusals'][$what] = $failed[0];
     }
 
@@ -314,22 +319,53 @@ it('builds the whole NHETE module through the builder routes, publishes it, and 
     ];
     $flush();
 
-    // Every question comes back by key, but every note comes back with no content (`xlsform-export-note-content`), and
-    // every "Required when…" comment comes back ALWAYS required: export writes `conditional` as `required = yes` and puts
-    // the condition nowhere (`XlsformExporter`; `xlsform-export-required-when`). So a response the original takes, the
-    // copy refuses — on exactly the comment boxes the scenario leaves empty.
-    $conditional = array_values(array_map(
-        static fn (array $e): string => $e['key'],
-        array_filter($plan->elements(), static fn (array $e): bool => $e['required'] === 'conditional'),
-    ));
-    $answeredComments = array_keys(array_intersect_key($base, array_flip($conditional)));
+    // M244: every question comes back by key, every note with its content as the markdown the export wrote
+    // (`R-7e134c37`), and every rule the original refuses with: "Required when…" as a `required` formula (`R-ea0cc482`,
+    // `R-0ceefbb4`), the word cap's Pattern as `regex()` (`D228`), "up to two" as written. Until M244 every note came back
+    // empty and every comment box always required, so the copy refused the response the original takes.
+    $notesOf = static fn (string $versionId): Collection => FormField::query()->where('form_version_id', $versionId)
+        ->where('field_type', 'note')->get()->keyBy('key');
+    // M245, at its merge after M244: a list comes back as a paragraph to an item and a details block as its summary and
+    // then its blocks, which is what `flatten()` says the workbook carries (`xlsform-note-lists-details-glossary`).
+    $shape = static function (FormField $note): array {
+        $blocks = XlsformMarkdown::flatten($note->config['content'] ?? []);
+
+        return [array_column($blocks, 'type'), XlsformMarkdown::plainText($blocks)];
+    };
+    enterTenant($tenant->id, $admin->id);
+    $originalNotes = $notesOf((string) $form->current_published_version_id);
+    $copiedNotes = $notesOf((string) $reimport->current_published_version_id);
+    $withContent = $originalNotes->filter(static fn (FormField $note): bool => ($note->config['content'] ?? []) !== []);
+
+    // M243: the answer limits come back as settings through the `#meridian` column.
+    $reimported = FormField::query()->where('form_version_id', $reimport->current_published_version_id)->get()->keyBy('key');
+    expect($reimported['q1_1']->answerLimits()['words'] ?? null)->toBe(['min' => null, 'max' => 1500])
+        ->and($reimported['q3_1']->answerLimits())->toBe(['words' => null, 'choices' => ['min' => null, 'max' => 2], 'exclusive' => ['noview']]);
+
     expect($report['export_reimport']['import_status'])->toBe(302)
         ->and($report['export_reimport']['fields'])->toBe($report['fields'])
-        ->and($report['export_reimport']['notes_with_content'])->toBe(0)
         ->and($report['export_reimport']['published'])->toBeTrue()
-        ->and($report['export_reimport']['full_response'])->toBe(422)
-        ->and(array_column($report['export_reimport']['full_response_refused_on'], 'field'))
-        ->toEqualCanonicalizing(array_values(array_diff($conditional, $answeredComments)));
+        ->and($report['export_reimport']['full_response'])->toBe(201, json_encode($report['export_reimport']['full_response_refused_on']))
+        ->and($report['export_reimport']['word_cap_refuses'])->toBeTrue()
+        ->and($report['export_reimport']['required_when_refuses'])->toBeTrue()
+        ->and($report['export_reimport']['up_to_two_refuses'])->toBeTrue();
+
+    // A note whose content, once its picture is left out, is one paragraph of plain words comes back as that label,
+    // which shows the same words (a plain short note stays a label on import); every other comes back as content.
+    $asLabel = [];
+    foreach ($withContent as $key => $note) {
+        [$types, $words] = $shape($note);
+        if (($copiedNotes[$key]->config['content'] ?? []) === [] && $types === ['paragraph']) {
+            expect($copiedNotes[$key]->label)->toBe($words, "the note {$key} came back with other words");
+            $asLabel[] = $key;
+
+            continue;
+        }
+        expect($shape($copiedNotes[$key]))->toBe([$types, $words], "the note {$key} came back changed");
+    }
+    $report['export_reimport']['notes_back_as_label'] = $asLabel;
+    $flush();
+    expect($report['export_reimport']['notes_with_content'])->toBe($withContent->count() - count($asLabel));
 
     // ── 7. A term a note marks is removed from the next draft's glossary: publish refuses, naming the word ──────────
     enterTenant($tenant->id, $admin->id);

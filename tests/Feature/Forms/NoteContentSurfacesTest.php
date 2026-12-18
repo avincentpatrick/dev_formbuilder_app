@@ -26,8 +26,9 @@ uses(RefreshDatabase::class);
 |--------------------------------------------------------------------------
 | Since M130 (`R-c9f50df2`) the screens render the content — the guest page, the encode page, the preview. Since M245
 | (`R-c083b711`) so do the printed form and the response PDF, in place of the label as on screen (`D69`): a link with its
-| address after it, a picture as its description. The XLSForm export and the CSV export still show the note by its
-| label, or not at all. `docs/piping-output-encoding-design.md` §5 records it per surface; these cases hold it true.
+| address after it, a picture as its description. Since M244 (`R-7e134c37`) the XLSForm export carries the content, as
+| markdown in the note's label. The CSV export still shows the note by its label, or not at all.
+| `docs/piping-output-encoding-design.md` §5 records it per surface; these cases hold it true.
 |
 | ⚠️ EVERY ABSENCE IS PAIRED WITH A PRESENCE FROM THE SAME OUTPUT. "The sentinel is not in it" is also what an empty
 | or broken output says, so each case first shows the output carries something it must.
@@ -95,11 +96,15 @@ it('prints the content in a response’s PDF, beside the answers, in place of th
         ->and($html)->not->toContain('Welcome to the clinic.');
 });
 
-it('keeps the content out of the XLSForm export, which still carries the note by its label', function (): void {
-    $workbook = json_encode(app(XlsformExporter::class)->build($this->form, $this->version), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+it('carries the content into the XLSForm export as the markdown ODK renders, leaving out the picture (M244)', function (): void {
+    $survey = app(XlsformExporter::class)->build($this->form, $this->version)['survey']['rows'];
+    $note = array_values(array_filter($survey, static fn (array $row): bool => ($row['name'] ?? null) === 'welcome'))[0];
 
-    expect($workbook)->toContain('Welcome to the clinic.')
-        ->and($workbook)->not->toContain(NOTE_SURFACES_SENTINEL);
+    expect($note['label'])->toBe(
+        '# '.NOTE_SURFACES_SENTINEL." heading\n\n"
+        .NOTE_SURFACES_SENTINEL.' paragraph, [and a link](https://example.org/'.NOTE_SURFACES_SENTINEL.")\n\n"
+        .'> '.NOTE_SURFACES_SENTINEL.' callout'
+    )->and($note['label'])->not->toContain('image');
 });
 
 it('keeps the content out of the CSV export, which no note ever reaches', function (): void {

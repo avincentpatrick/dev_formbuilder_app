@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createCatalogReader } from "./reader";
-import { CATALOG } from "./definitions";
+import { CATALOG, FHSIS_KEYS } from "./definitions";
 
 const mock = vi.hoisted(() => ({ client: vi.fn(), source: vi.fn() }));
 vi.mock("@/lib/db/supabase", () => ({ createSupabaseServerClient: mock.client }));
@@ -74,6 +74,15 @@ describe("catalog read boundary", () => {
       "coverage_pct,topic_slug,n_trained,n_total,ci_low,ci_high,median_training_year",
     );
     expect(query.select.mock.calls.flat()).not.toContain("*");
+  });
+
+  it("reads only registered FHSIS totals in one selected-place query", async () => {
+    const { query, from } = client({ data: [], error: null });
+    const db = createCatalogReader();
+    await Promise.all(FHSIS_KEYS.map((key) => db.rows(spec(`fhsis.${key}`), 12, area)));
+    expect(from).toHaveBeenCalledTimes(1);
+    expect(query.eq).toHaveBeenCalledWith("breakdown", "total");
+    expect(query.in).toHaveBeenCalledWith("indicator_key", FHSIS_KEYS);
   });
 
   it("does not leak selected-location cache into another area, source or request", async () => {

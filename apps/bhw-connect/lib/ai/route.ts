@@ -79,7 +79,7 @@ const LANE_PATTERNS: readonly { lane: RouteLane; pattern: RegExp }[] = [
   {
     lane: "lineage",
     pattern:
-      /\b(where (?:does|did) .{0,60}come from|what built|which migration|lineage|provenance|derived from|how (?:is|was) .{0,60}(?:computed|calculated|built)|what would break)\b/i,
+      /\b(where (?:does|did) .{0,60}come from|what built|which migration|lineage|provenance|derived from|how (?:is|was) .{0,60}(?:computed|calculated|built)|what would break|what depends on|what feeds)\b/i,
   },
   {
     lane: "data-quality",
@@ -231,7 +231,7 @@ export function applyCarriedScope(
  * silently drops every later one, so a second system message would be invisible on the provider
  * the cascade reaches first.
  */
-export function routeSystemFacts(route: AssistantRoute): string {
+export function routeSystemFacts(route: AssistantRoute, question = ""): string {
   const lines: string[] = [];
 
   if (route.scope) {
@@ -248,7 +248,11 @@ export function routeSystemFacts(route: AssistantRoute): string {
       break;
     case "lineage":
       lines.push(
-        "This is a PROVENANCE question. Use traverseGraph on the lineage graph with direction `both`, and quote the path with the file or slide each step cites.",
+        /\b(what depends on|what would break)\b/i.test(question)
+          ? "Use traverseGraph with direction in to find dependants. Quote the path and its source."
+          : /\b(what feeds|what built|where (does|did).*come from)\b/i.test(question)
+            ? "Use traverseGraph with direction out to find sources. Quote the path and its source."
+            : "This is a PROVENANCE question. Follow rule 9 to choose the edge direction and quote each step with its source.",
       );
       break;
     case "data-quality":

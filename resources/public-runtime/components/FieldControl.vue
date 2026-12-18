@@ -8,13 +8,15 @@
 import { computed, inject } from 'vue';
 import FieldInput, { type AnswerValue, type EncodeField } from '@/components/submissions/FieldInput.vue';
 import { resolveCascade, resolveMatrix, resolveText } from '../lib/schema-mapping';
-import { useRuntime, OfflineMediaKey, UploadUrlKey } from '../composables/context';
+import { useRuntime, AmendModeKey, OfflineMediaKey, UploadUrlKey } from '../composables/context';
 import type { RenderField } from '../lib/types';
 
 const props = defineProps<{ field: RenderField }>();
 const runtime = useRuntime();
 const resolveUploadUrl = inject(UploadUrlKey, null);
 const stashOffline = inject(OfflineMediaKey, null);
+// M248 (`D232`) — changing a SENT response: its photos, files and signatures show what was sent (`AmendModeKey`).
+const amendMode = inject(AmendModeKey, false);
 
 const marker = computed(() => runtime.requiredMarkerFor(props.field));
 
@@ -97,6 +99,8 @@ const isGrid = computed<boolean>(() => props.field.fieldType === 'matrix' || pro
         :error="isGrid ? runtime.gridErrorFor(field.key) : runtime.errorFor(field.key)"
         :grid-relevance="isGrid ? runtime.gridRelevanceFor(field.key) : null"
         :cell-errors="isGrid ? runtime.cellErrorsFor(field.key) : undefined"
+        :read-only="amendMode"
+        read-only-audience="respondent"
         @update:model-value="onUpdate"
         @cell-touched="(path: string) => runtime.markTouched(`${field.key}.${path}`)"
     />

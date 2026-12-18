@@ -1,6 +1,6 @@
 {
   "grammar_version": "2.0",
-  "total": 231,
+  "total": 245,
   "files": {
     "relevance": 8,
     "required": 8,
@@ -20,6 +20,7 @@
     "temporal": 9,
     "whole_number": 6,
     "visibility": 5,
+    "grid_rules": 14,
     "answer_rules": 27
   }
 }

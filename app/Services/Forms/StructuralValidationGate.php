@@ -16,6 +16,7 @@ use App\Models\FormVersionGlossaryEntry;
 use App\Rules\ContentBlocks;
 use App\Services\Validation\SemanticValidator;
 use App\Support\Forms\Glossary;
+use App\Support\Forms\GridRules;
 use App\Support\Forms\MatrixColumns;
 use Illuminate\Support\Collection;
 
@@ -163,7 +164,7 @@ final class StructuralValidationGate
                 if ($field->form_section_id !== null && $repeatableSectionIds->has($field->form_section_id)) {
                     $violations[] = PublishValidationException::compositeInRepeatableSection($field->key);
                 }
-                $violations[] = $this->capture(fn () => $this->assertMatrixConfigResolves($field));
+                $violations[] = $this->capture(fn () => $this->assertMatrixConfigResolves($field, $glossaryKeys));
             }
             // Increment G5b1: geo carries no config to validate, but its geometry projection is one row per
             // field per submission (top-level only), so a geo field may not sit in a repeatable section
@@ -566,8 +567,10 @@ final class StructuralValidationGate
      * and the shared `cells` are required only while some choice column draws from them — so a grid of numbers, dates
      * and choice columns with lists of their own publishes with none. `FieldTypeConversion::incomplete()` asks the
      * same question through the same helper.
+     *
+     * @param  array<string, int>  $glossaryKeys  the version's glossary keys, as array keys (for row details)
      */
-    private function assertMatrixConfigResolves(FormField $field): void
+    private function assertMatrixConfigResolves(FormField $field, array $glossaryKeys): void
     {
         // M185 (`D161`): rows or cells from a list or a form were copied in before this gate runs; still empty, the link is
         // unfinished or refused, which `LinkedChoiceGate` names — so "no rows" is not said beside it.
@@ -575,6 +578,7 @@ final class StructuralValidationGate
             $this->assertOptionListResolves($field, 'rows', 'rows');
         }
         $this->assertOptionListResolves($field, 'columns', 'columns');
+        $this->assertGridRowSettingsResolve($field, $glossaryKeys);
 
         if ($field->field_type !== FieldType::Matrix) {
             return;
@@ -671,6 +675,60 @@ final class StructuralValidationGate
                     $field->key,
                     'block '.$block.'’s glossary word “'.$term.'” is not in this form’s glossary — add it under Form settings → Glossary, or remove its [[ ]]',
                 );
+            }
+        }
+    }
+
+    /**
+     * M246 (`grid-question-table`) — a grid row's own settings at publish: its details are note content with no picture,
+     * strictly as a note's are, within the row-details bounds ({@see GridRules::detailsProblem()}); and on a Grid, every
+     * "Not needed" cell names one of the grid's columns. What a row's or column's condition may name is the expression
+     * gate's. Since M245 (at this branch's merge after it) a glossary word in a row's details must find its term in the
+     * version's glossary, as a note's must.
+     *
+     * @param  array<string, int>  $glossaryKeys  the version's glossary keys, as array keys
+     */
+    private function assertGridRowSettingsResolve(FormField $field, array $glossaryKeys): void
+    {
+        $config = (array) $field->config;
+        $columns = array_flip(array_map(
+            static fn (array $column): string => (string) ($column['value'] ?? ''),
+            MatrixColumns::columns($config),
+        ));
+
+        foreach (array_values((array) ($config['rows'] ?? [])) as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $label = 'row '.($index + 1);
+
+            if (($row[GridRules::DETAILS] ?? null) !== null) {
+                $problem = GridRules::detailsProblem($row[GridRules::DETAILS], strict: true);
+                if ($problem !== null) {
+                    throw PublishValidationException::matrixConfigInvalid($field->key, "{$label}'s details: {$problem}");
+                }
+
+                foreach (ContentBlocks::termMarks($row[GridRules::DETAILS]) as ['block' => $block, 'term' => $term]) {
+                    if (! isset($glossaryKeys[Glossary::key($term)])) {
+                        throw PublishValidationException::matrixConfigInvalid(
+                            $field->key,
+                            "{$label}'s details: block {$block}’s glossary word “{$term}” is not in this form’s glossary — add it under Form settings → Glossary, or remove its [[ ]]",
+                        );
+                    }
+                }
+            }
+
+            $notNeeded = $row[GridRules::NOT_NEEDED] ?? [];
+            if ($notNeeded === []) {
+                continue;
+            }
+            if ($field->field_type !== FieldType::Matrix || ! is_array($notNeeded)) {
+                throw PublishValidationException::matrixConfigInvalid($field->key, "{$label} marks cells “Not needed”, which only a Grid’s columns can be");
+            }
+            foreach ($notNeeded as $column) {
+                if (! is_string($column) || ! isset($columns[$column])) {
+                    throw PublishValidationException::matrixConfigInvalid($field->key, "{$label} marks a column “Not needed” that the grid does not have (".(is_string($column) ? $column : '?').')');
+                }
             }
         }
     }

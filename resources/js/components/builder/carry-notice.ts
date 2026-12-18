@@ -11,6 +11,7 @@ const COLUMN_WORDS: Record<string, string> = {
     default_value: 'default value formula',
     calculated_formula: 'formula',
     constraint: 'custom rule',
+    grid_rules: 'row or column rule',
 };
 
 /** "2 other questions and 1 section that named “age” now name “age_years”." — null when nothing else named it. */

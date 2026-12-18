@@ -280,9 +280,11 @@ final class NheteBuilderDriver
      */
     private function payload(array $e, string $version): array
     {
+        // M246: a grid's settings — its rows and their details, its columns and their rules — as the Grid tab saves them.
         // M243: the word cap, "up to two" and "No view or opinion stands alone" are the question's own settings — the
         // Validation tab's Words and Choices, and the Options tab's Only answer — not hand-written rules.
-        $config = array_filter(['max_words' => $e['max_words'], 'max_choices' => $e['max_choices']], static fn (mixed $v): bool => $v !== null);
+        $config = is_array($e['config'] ?? null) ? $e['config'] : [];
+        $config += array_filter(['max_words' => $e['max_words'], 'max_choices' => $e['max_choices']], static fn (mixed $v): bool => $v !== null);
         if ($e['options'] !== []) {
             $config['options'] = array_map(static fn (array $o): array => ['value' => $o[0], 'label' => $o[1]] + ($o[0] === $e['exclusive'] ? ['exclusive' => true] : []), $e['options']);
         }

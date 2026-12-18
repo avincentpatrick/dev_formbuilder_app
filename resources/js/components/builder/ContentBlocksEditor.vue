@@ -54,12 +54,19 @@ import {
 } from './content-blocks';
 import { linkLooksSafe, normalizeSpans, parseMarkup, serializeSpans } from './content-markup';
 import { findEntry, type GlossaryEntry } from './glossary';
+import { GRID_ROW_DETAIL_LIMITS } from './grid-rules';
 import { ContentGlossaryKey } from '@/components/submissions/note-content';
 
 const props = withDefaults(
     defineProps<{
         blocks: ContentBlock[];
         formId: string;
+        /**
+         * M246 (`grid-question-table`): `row` edits a grid row's details — shown under the row's label, with no picture (a
+         * guest is served a picture only from a note) and the row-details bound. `note` (the default) is a note's content.
+         * A nested editor inside a details block is given its parent's.
+         */
+        purpose?: 'note' | 'row';
         /** Inside a details block (M245): no notices, no Details button, and the parent's limit. */
         nested?: boolean;
         /** Prefixes every id and block number, so a nested editor's controls stay unique and say where they are. */
@@ -68,7 +75,7 @@ const props = withDefaults(
         /** A nested editor's limit is the whole note's, which its parent counts. */
         atCapacity?: boolean;
     }>(),
-    { nested: false, idPrefix: '', numberPrefix: '', atCapacity: false },
+    { purpose: 'note', nested: false, idPrefix: '', numberPrefix: '', atCapacity: false },
 );
 
 const emit = defineEmits<{ 'update:blocks': [blocks: ContentBlock[]] }>();
@@ -96,7 +103,10 @@ const levelOptions = [
 
 const LINK_NOTE = 'A link must start with https://, http://, mailto: or tel: — until it does, it is saved as plain text.';
 
-const atLimit = computed(() => (props.nested ? props.atCapacity : countBlocks(props.blocks) >= CONTENT_LIMITS.maxBlocks));
+// M246: a row's details hold fewer blocks than a note — the mirror of `GridRules::MAX_ROW_DETAIL_BLOCKS`, which counts
+// the blocks inside a details block too, as `countBlocks()` does.
+const maxBlocks = computed(() => (props.purpose === 'row' ? GRID_ROW_DETAIL_LIMITS.maxBlocks : CONTENT_LIMITS.maxBlocks));
+const atLimit = computed(() => (props.nested ? props.atCapacity : countBlocks(props.blocks) >= maxBlocks.value));
 
 const glossary = inject(
     ContentGlossaryKey,
@@ -415,13 +425,16 @@ function blockLabel(index: number, block: ContentBlock): string {
     <div class="cbe">
         <!-- Two facts an author needs before composing anything, so both are there from first paint. -->
         <template v-if="!nested">
-            <p class="cbe__notice" data-content-notice="replaces-label">
+            <p v-if="purpose !== 'row'" class="cbe__notice" data-content-notice="replaces-label">
                 Respondents see this content in place of the note's label.
             </p>
+            <p v-else class="cbe__notice" data-content-notice="row-details">Respondents see these details under the row's label.</p>
             <p class="cbe__hint">Shown in the form's default language only.</p>
         </template>
 
-        <p v-if="blocks.length === 0 && !nested" class="cbe__hint" data-content-empty>This note has no content yet. Add a block below.</p>
+        <p v-if="blocks.length === 0 && !nested" class="cbe__hint" data-content-empty>
+            {{ purpose === 'row' ? 'This row has no details yet. Add a block below.' : 'This note has no content yet. Add a block below.' }}
+        </p>
         <p v-else-if="blocks.length === 0" class="cbe__hint" data-content-empty>Nothing inside yet. Add a block below.</p>
 
         <ol v-else class="cbe__list">
@@ -528,6 +541,7 @@ function blockLabel(index: number, block: ContentBlock): string {
                         :blocks="block.blocks"
                         :form-id="formId"
                         nested
+                        :purpose="purpose"
                         :id-prefix="`${idPrefix}d${index}-`"
                         :number-prefix="`${blockNumber(index)}.`"
                         :at-capacity="atLimit"
@@ -581,6 +595,7 @@ function blockLabel(index: number, block: ContentBlock): string {
         </div>
 
         <MdsFormField
+            v-if="purpose !== 'row'"
             v-slot="{ id, describedby, invalid }"
             label="Add an image"
             help="PNG, JPEG or WebP, up to 2 MB. It is added at the end."
@@ -599,7 +614,7 @@ function blockLabel(index: number, block: ContentBlock): string {
         </MdsFormField>
         <p v-if="uploading" class="cbe__hint" role="status">Uploading the image…</p>
         <p v-if="atLimit && !nested" class="cbe__hint">
-            A note can hold at most {{ CONTENT_LIMITS.maxBlocks }} blocks, counting those inside a details block.
+            {{ purpose === 'row' ? 'A row' : 'A note' }} can hold at most {{ maxBlocks }} blocks, counting those inside a details block.
         </p>
     </div>
 </template>

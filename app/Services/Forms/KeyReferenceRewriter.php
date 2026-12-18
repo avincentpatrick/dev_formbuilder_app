@@ -10,6 +10,7 @@ use App\Models\FormFieldValidation;
 use App\Models\FormSection;
 use App\Services\Expressions\ExpressionKeyRewriter;
 use App\Services\Templates\TemplateParser;
+use App\Support\Forms\GridRules;
 use App\Support\Forms\OtherSpecify;
 
 /**
@@ -21,7 +22,8 @@ use App\Support\Forms\OtherSpecify;
  * - a field's and a section's `relevant_expression`;
  * - a Calculated field's `config.calculated_formula`;
  * - `default_value`, but ONLY when `default_value_is_expression` — otherwise it is a literal answer;
- * - a validation row's `expression` (a custom constraint; `.` is the field itself and has no key).
+ * - a validation row's `expression` (a custom constraint; `.` is the field itself and has no key);
+ * - M246: a grid's own rules in `config` ({@see GridRules}) — its rows' and columns' conditions.
  *
  * Templates, through {@see TemplateParser::rewriteKeys()} — exactly the columns `TemplateValidationGate` reads:
  * a field's `label`, `hint`, `placeholder` and the label and hint translations; a section's `label` and
@@ -80,6 +82,16 @@ final class KeyReferenceRewriter
             $partner = $config[OtherSpecify::CONFIG_KEY] ?? null;
             if (is_string($partner) && isset($map[$partner])) {
                 $config[OtherSpecify::CONFIG_KEY] = $map[$partner];
+            }
+
+            // M246: a grid's own rules — its rows' and columns' conditions — name other questions too. At its merge after
+            // M242 they go through the same reporting rewrite, so one that cannot be read is reported once, as `grid_rules`.
+            $gridUnread = [];
+            $config = GridRules::mapExpressions($field->field_type, $config, function (string $expression) use ($map, &$gridUnread): ?string {
+                return $this->expression($expression, $map, 'grid_rules', $gridUnread);
+            });
+            if ($gridUnread !== []) {
+                $unread[] = 'grid_rules';
             }
 
             // Only when it changed: an untouched config keeps its stored form, so the row is not dirtied by a round trip.

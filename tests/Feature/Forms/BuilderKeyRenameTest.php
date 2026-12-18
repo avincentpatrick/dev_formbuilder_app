@@ -353,3 +353,31 @@ it('replies with no carried block when the key is kept', function (): void {
 
     renameCarryField($form, $admin, $r['age'], 'age')->assertOk()->assertJsonMissingPath('carried');
 });
+
+it('carries a renamed key into a grid’s own rules: a row’s show-when and a column’s show-when and required-when', function (): void {
+    // M246 (`grid-question-table`), at its merge after M242: a grid's rows and columns hold conditions of their own,
+    // which `KeyReferenceRewriter::field()` rewrites with the rest of the question, and `${.col}` names this row's cell.
+    [, $admin, $form] = renameCarryWorkspace();
+    $v = $form->draftVersion;
+    $age = addFormField($v, $admin, 'age', FieldType::Integer, 0);
+    $grid = addFormField($v, $admin, 'checks', FieldType::Matrix, 1, ['config' => [
+        'rows' => [['value' => 'r1', 'label' => 'Row 1', 'relevant' => '${age} > 1'], ['value' => 'r2', 'label' => 'Row 2']],
+        'columns' => [
+            ['value' => 'done', 'label' => 'Done', 'type' => 'single_select', 'options' => [['value' => 'y', 'label' => 'Yes']]],
+            ['value' => 'why', 'label' => 'Why', 'type' => 'long_text', 'relevant' => '${age} >= 18', 'required_when' => '${.done} = \'y\' and ${age} < 60'],
+        ],
+        'cells' => [],
+    ]]);
+
+    $reply = renameCarryField($form, $admin, $age, 'age_years')
+        ->assertOk()
+        ->assertJsonPath('carried.unread', []);
+
+    expect(array_column($reply->json('carried.fields'), 'id'))->toBe([$grid->id]);
+    enterTenant($form->tenant_id, $admin->id);
+    $config = $grid->refresh()->config;
+    expect($config['rows'][0]['relevant'])->toBe('${age_years} > 1')
+        ->and($config['rows'][1])->not->toHaveKey('relevant')
+        ->and($config['columns'][1]['relevant'])->toBe('${age_years} >= 18')
+        ->and($config['columns'][1]['required_when'])->toBe('${.done} = \'y\' and ${age_years} < 60');
+});

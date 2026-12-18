@@ -49,6 +49,7 @@ import MatrixEditor from './MatrixEditor.vue';
 import MediaEditor from './MediaEditor.vue';
 import PrefillEditor from './PrefillEditor.vue';
 import ValidationEditor from './ValidationEditor.vue';
+import AnswerLimitsEditor from './AnswerLimitsEditor.vue';
 import FieldHistory from './FieldHistory.vue';
 import type { DiffWords } from './conflict-diff';
 import { referenceCandidates, type ReferenceSource } from './reference-candidates';
@@ -58,6 +59,7 @@ import { TAKES_NO_DEFAULT } from '../../../public-runtime/lib/defaults';
 import type { ContentBlock } from './content-blocks';
 import { describeSavePath, freeKeyFor, sortFieldSaveErrors, tabForSavePath } from './field-save-errors';
 import { LABEL_COUNT_FROM, LABEL_MAX, oneLine } from './label-text';
+import { carrySentences } from './carry-notice';
 import type { BuilderStore } from './useBuilderStore';
 import type { BuilderValidation, ComparableField, ConditionCatalogue, ConditionFieldOption, EnumOption, LocalField, LocalSection } from './types';
 interface Choice {
@@ -282,6 +284,17 @@ const keyClash = computed<{ holder: string; free: string } | null>(() => {
 });
 /** M172: the server kept a different key than the one sent — said under Field key until the key is saved as typed. */
 const keyNotice = computed(() => (field.value ? props.store.keyNotices?.value[field.value.uid] ?? null : null));
+/** M242 (`R-ade0b598`): what the last rename carried into the rest of the draft — said under the key until the row's next save. */
+const carryLines = computed<string[]>(() => {
+    const notice = field.value ? props.store.carryNotices?.value[field.value.uid] : undefined;
+    return notice ? carrySentences(notice) : [];
+});
+/** M242: the kept key for a section too — a rename that meets a question's key is kept with a number since this increment. */
+const sectionKeyNotice = computed(() => (section.value ? props.store.keyNotices?.value[section.value.uid] ?? null : null));
+const sectionCarryLines = computed<string[]>(() => {
+    const notice = section.value ? props.store.carryNotices?.value[section.value.uid] : undefined;
+    return notice ? carrySentences(notice) : [];
+});
 /** M172: the same as `keyClash`, among the form's sections. */
 const sectionKeyClash = computed<{ holder: string; free: string } | null>(() => {
     const target = section.value;
@@ -599,6 +612,21 @@ watch(librarySaved, (value) => {
         }, 2500);
     }
 });
+
+// M243 (`R-1da063f4`): the answer limits a question's type takes, at the top of its Validation tab — words or choices, by
+// the server's lists (`word_limit_types`, `choice_limit_types`), never a list kept here.
+const answerLimitKind = computed<'words' | 'choices' | null>(() => {
+    const type = field.value?.field_type;
+    if (type === undefined) return null;
+    if (enums.word_limit_types?.includes(type)) return 'words';
+    if (enums.choice_limit_types?.includes(type)) return 'choices';
+    return null;
+});
+function answerLimit(end: 'min' | 'max'): number | null {
+    const raw = answerLimitKind.value === null ? null : field.value?.config[`${end}_${answerLimitKind.value}`];
+    return typeof raw === 'number' ? raw : null;
+}
+
 </script>
 
 <template>
@@ -715,7 +743,7 @@ watch(librarySaved, (value) => {
                     </template>
 
                     <template v-else-if="activeTab === 'options'">
-                        <LinkedChoicesEditor v-if="enums.linked_choice_types?.includes(field.field_type)" :config="field.config" :sources="choiceSources" :filter-sources="props.store.linkableSources" :form-id="store.formId" :field-type="field.field_type" @update:config="field.config = $event; props.store.touch(field.uid, 'field')" /><ChoicesEditor v-if="choiceSourceOf(field.config) === 'typed'" :options="choices" @update:options="setConfig('options', $event)" /><OtherSpecifyControl :store="props.store" />
+                        <LinkedChoicesEditor v-if="enums.linked_choice_types?.includes(field.field_type)" :config="field.config" :sources="choiceSources" :filter-sources="props.store.linkableSources" :form-id="store.formId" :field-type="field.field_type" @update:config="field.config = $event; props.store.touch(field.uid, 'field')" /><ChoicesEditor v-if="choiceSourceOf(field.config) === 'typed'" :options="choices" :allow-exclusive="enums.choice_limit_types?.includes(field.field_type) ?? false" @update:options="setConfig('options', $event)" /><OtherSpecifyControl :store="props.store" />
                         <MdsFormField
                             v-if="layoutOptions.length > 0"
                             label="Choice layout"
@@ -819,6 +847,14 @@ watch(librarySaved, (value) => {
                     </template>
 
                     <template v-else-if="activeTab === 'validation'">
+                        <AnswerLimitsEditor
+                            v-if="answerLimitKind"
+                            :kind="answerLimitKind"
+                            :min="answerLimit('min')"
+                            :max="answerLimit('max')"
+                            @update:min="setConfig(`min_${answerLimitKind}`, $event)"
+                            @update:max="setConfig(`max_${answerLimitKind}`, $event)"
+                        />
                         <ValidationEditor
                             :validations="field.validations" combinator-family="constraint"
                             :rule-types="enums.validation_rule_types"
@@ -845,8 +881,11 @@ watch(librarySaved, (value) => {
                             <MdsButton size="sm" variant="secondary" @click="setField('key', keyClash.free)">Use {{ keyClash.free }}</MdsButton>
                         </div>
                         <p v-else-if="keyNotice" class="config__kept-text" data-key-notice role="status">
-                            “{{ keyNotice.wanted }}” is used by another question, so this one was saved as “{{ keyNotice.kept }}”.
+                            “{{ keyNotice.wanted }}” is used by another question or section, so this one was saved as “{{ keyNotice.kept }}”.
                         </p>
+                        <div v-if="carryLines.length > 0" class="config__kept" data-carry-notice role="status">
+                            <p v-for="line in carryLines" :key="line" class="config__kept-text">{{ line }}</p>
+                        </div>
                         <MdsFormField label="Section" v-slot="{ id }">
                             <MdsSelect
                                 :id="id"
@@ -990,6 +1029,12 @@ watch(librarySaved, (value) => {
                                 Used by “{{ sectionKeyClash.holder }}”. It will be saved as <code>{{ sectionKeyClash.free }}</code>.
                             </p>
                             <MdsButton size="sm" variant="secondary" @click="setSection('key', sectionKeyClash.free)">Use {{ sectionKeyClash.free }}</MdsButton>
+                        </div>
+                        <p v-else-if="sectionKeyNotice" class="config__kept-text" data-key-notice role="status">
+                            “{{ sectionKeyNotice.wanted }}” is used by another question or section, so this one was saved as “{{ sectionKeyNotice.kept }}”.
+                        </p>
+                        <div v-if="sectionCarryLines.length > 0" class="config__kept" data-carry-notice role="status">
+                            <p v-for="line in sectionCarryLines" :key="line" class="config__kept-text">{{ line }}</p>
                         </div>
                         <MdsFormField label="Description" v-slot="{ id }">
                             <ReferenceInput

@@ -64,9 +64,14 @@ final class PublishValidationException extends RuntimeException
      * An authored `relevant`/`constraint` expression that will not parse or references an unknown field
      * (F3's publish-time expression gate). `$detail` is the wrapped {@see ExpressionException::slug()}.
      */
-    public static function expressionInvalid(?string $fieldKey, string $detail): self
+    public static function expressionInvalid(?string $fieldKey, string $detail, ?string $function = null): self
     {
         $where = $fieldKey !== null ? "on “{$fieldKey}” " : '';
+
+        // M244 (`R-bb470c3a`): a function the grammar does not have is named, so a Kobo author can read the refusal.
+        if ($function !== null) {
+            return self::one($fieldKey, $detail, "The expression {$where}uses “{$function}”, which this app does not have ({$detail}).");
+        }
 
         return self::one($fieldKey, $detail, "The expression {$where}is invalid ({$detail}).");
     }
@@ -644,5 +649,14 @@ final class PublishValidationException extends RuntimeException
     private static function one(?string $field, string $code, string $message): self
     {
         return new self($message, [['field' => $field, 'code' => $code, 'message' => $message]]);
+    }
+
+    /**
+     * M243 (`R-1da063f4`): a question whose answer limits no answer can meet — a minimum above its maximum, or a
+     * multi-select asking for more choices than it has that can be chosen together. `$detail` names the numbers.
+     */
+    public static function answerLimitsInvalid(string $fieldKey, string $detail): self
+    {
+        return self::one($fieldKey, 'answer_limits_invalid', "The question “{$fieldKey}” has answer limits no answer can meet ({$detail}).");
     }
 }

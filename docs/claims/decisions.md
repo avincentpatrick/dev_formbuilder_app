@@ -128,6 +128,20 @@ The options:
 - One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
 - `M251` itself, as the answer's first use.
 
+### D229 — A note's content and a form's glossary reach paper, and glossary words are marked — how? **Paper: print the content and a glossary page (A). Words: the author marks each one, and a Glossary button on every page lists them all (A).**
+
+**Asked and answered 2026-11-17 (user decision, in chat), in the planning of `M245` (NHETE recommendation 4).** Two questions, each put with its options and the session's recommendation.
+
+1. **Paper and PDF printed a note's label alone, never its content (`R-c083b711`), and the new rows asked for details printed open and definitions on paper.**
+   - **A — print the content and a glossary page (chosen, the recommendation).** Paper shows what the screen shows, details open, ending with a Glossary page; the scan reader learns the new printed text.
+   - **B — leave paper as it is.** Details and the glossary never reach paper; `R-c083b711` stays open.
+2. **How does a respondent open a glossary word's meaning?** A question's label is drawn inside its `<label for>`, which may hold no button, so a label's words cannot be marked in any option.
+   - **A — the author marks words (chosen, the recommendation).** `[[word]]` in a note's text; only marked words open their meaning. A Glossary button on every page lists every term, which covers a question's words.
+   - **B — automatic in notes.** Every use of a term in note text opens it, nothing to mark; frequent terms light up everywhere.
+   - **C — the Glossary button only.** No word opens in place.
+
+**What the answer files:** `M245` builds both and closes `R-c083b711`, `note-details-block` (`R-93e22765`) and `form-glossary` (`R-d0bbb7bb`); `form-glossary`'s *"marked in … labels"* is answered by the button, not built. It files `xlsform-note-lists-details-glossary`, `nhete-walk-note-content` and `glossary-inflected-forms`, each `during-testing`. No retier.
+
 ### D228 — Kobo forms check typed text with `regex(…)` and `string-length(…)`, which this product's formula language does not have, so such a form imported and then could not publish (`R-bb470c3a`). How does the import handle them? **A — a whole check becomes this product's Pattern or length rule; any other use is kept as written, with a warning naming it.**
 
 **Asked and answered 2026-11-17 (user decision, in chat), in the planning of `M244`.** Reserved on `M244`'s branch; `D227` is held PR #545's.

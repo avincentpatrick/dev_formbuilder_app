@@ -108,7 +108,7 @@ final class XlsformMarkdown
     public static function plainText(array $blocks): string
     {
         $lines = [];
-        foreach ($blocks as $block) {
+        foreach (self::flatten($blocks) as $block) {
             $text = match ($block['type'] ?? null) {
                 'heading' => (string) ($block['text'] ?? ''),
                 'paragraph', 'callout' => self::spanText($block['spans'] ?? []),
@@ -120,6 +120,76 @@ final class XlsformMarkdown
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * Content blocks as the workbook's markdown carries them, which is what an export read back by the import gives
+     * (M245 at the merge after M244): a list as one paragraph to an item, starting with its marker as
+     * {@see self::listBlocks()} writes it; a details block as its summary in bold, then its own blocks, open; a glossary
+     * word as its plain words; a picture left out. The rest is `xlsform-note-lists-details-glossary`.
+     *
+     * @param  array<int, mixed>  $blocks
+     * @return list<array<string, mixed>>
+     */
+    public static function flatten(array $blocks): array
+    {
+        $out = [];
+        foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+            $type = $block['type'] ?? null;
+            if ($type === 'image') {
+                continue;
+            }
+            if ($type === 'list') {
+                $number = 1;
+                foreach (is_array($block['items'] ?? null) ? $block['items'] : [] as $item) {
+                    $spans = self::plainSpans(is_array($item) ? ($item['spans'] ?? []) : []);
+                    if (trim(self::spanText($spans)) === '') {
+                        continue;
+                    }
+                    $marker = ($block['style'] ?? null) === 'numbered' ? ($number++).'. ' : self::BULLET;
+                    $out[] = ['type' => 'paragraph', 'spans' => [['text' => $marker], ...$spans]];
+                }
+
+                continue;
+            }
+            if ($type === 'details') {
+                $summary = trim((string) ($block['summary'] ?? ''));
+                if ($summary !== '') {
+                    $out[] = ['type' => 'paragraph', 'spans' => [['text' => $summary, 'bold' => true]]];
+                }
+                array_push($out, ...self::flatten(is_array($block['blocks'] ?? null) ? $block['blocks'] : []));
+
+                continue;
+            }
+            if (isset($block['spans']) && is_array($block['spans'])) {
+                $block['spans'] = self::plainSpans($block['spans']);
+            }
+            $out[] = $block;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Spans without a glossary word's mark, which no markdown carries.
+     *
+     * @param  array<int, mixed>  $spans
+     * @return list<array<string, mixed>>
+     */
+    private static function plainSpans(array $spans): array
+    {
+        $out = [];
+        foreach ($spans as $span) {
+            if (is_array($span)) {
+                unset($span['term']);
+                $out[] = $span;
+            }
+        }
+
+        return $out;
     }
 
     /**
@@ -149,9 +219,50 @@ final class XlsformMarkdown
      */
     public function toMarkdown(array $blocks): string
     {
+        return implode("\n\n", $this->markdownChunks($blocks));
+    }
+
+    /**
+     * One chunk of markdown to a block. A list is written as a markdown list, which the import reads back as one
+     * paragraph to an item starting with its marker; a details block as its summary in bold, then its own blocks
+     * (since M245; {@see self::flatten()} is what that reads back as).
+     *
+     * @param  array<int, mixed>  $blocks
+     * @return list<string>
+     */
+    private function markdownChunks(array $blocks): array
+    {
         $out = [];
         foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
             $type = $block['type'] ?? null;
+            if ($type === 'list') {
+                $lines = [];
+                $number = 1;
+                foreach (is_array($block['items'] ?? null) ? $block['items'] : [] as $item) {
+                    $line = $this->paragraphLine(is_array($item) ? ($item['spans'] ?? null) : null);
+                    if ($line !== null) {
+                        $lines[] = (($block['style'] ?? null) === 'numbered' ? ($number++).'. ' : '- ').$line;
+                    }
+                }
+                if ($lines !== []) {
+                    $out[] = implode("\n", $lines);
+                }
+
+                continue;
+            }
+            if ($type === 'details') {
+                $summary = trim((string) ($block['summary'] ?? ''));
+                $line = $summary === '' ? null : $this->paragraphLine([['text' => $summary, 'bold' => true]]);
+                if ($line !== null) {
+                    $out[] = $line;
+                }
+                array_push($out, ...$this->markdownChunks(is_array($block['blocks'] ?? null) ? $block['blocks'] : []));
+
+                continue;
+            }
             if ($type === 'heading') {
                 $text = trim((string) ($block['text'] ?? ''));
                 if ($text !== '') {
@@ -159,13 +270,9 @@ final class XlsformMarkdown
                     $out[] = str_repeat('#', $level).' '.str_replace('#', '\\#', $this->escape($text, false));
                 }
             } elseif ($type === 'paragraph' || $type === 'callout') {
-                $spans = is_array($block['spans'] ?? null) ? $this->normalize($this->edgeSpacesOutside($block['spans'])) : [];
-                if ($spans === []) {
+                $line = $this->paragraphLine($block['spans'] ?? null);
+                if ($line === null) {
                     continue;
-                }
-                $line = $this->renderSpans($spans);
-                if (! $this->readsBackAs($line, $spans)) {
-                    $line = $this->escape(self::spanText($spans), true);
                 }
                 $out[] = $type === 'callout' ? '> '.$line : $line;
             } elseif ($type === 'divider') {
@@ -173,7 +280,22 @@ final class XlsformMarkdown
             }
         }
 
-        return implode("\n\n", $out);
+        return $out;
+    }
+
+    /**
+     * Spans as one line of markdown that reads back as the same spans, or as plain words where it would not; null when
+     * there are no words. A glossary word's mark is not written: it is not ODK markdown.
+     */
+    private function paragraphLine(mixed $spans): ?string
+    {
+        $spans = is_array($spans) ? $this->normalize($this->edgeSpacesOutside(self::plainSpans($spans))) : [];
+        if ($spans === []) {
+            return null;
+        }
+        $line = $this->renderSpans($spans);
+
+        return $this->readsBackAs($line, $spans) ? $line : $this->escape(self::spanText($spans), true);
     }
 
     // ── Reading ──────────────────────────────────────────────────────────────────────────────────

@@ -171,8 +171,15 @@ final class NhetePlan
             foreach ($screen['items'] as $item) {
                 array_push($elements, ...$this->expand($item));
             }
+            // M246 at its merge after M242 (`R-ade0b598`): a question and a section of one version no longer share a key
+            // — a key that changes is free only when no section holds it, so the builder would save the table layout's
+            // `tor` grid as `tor_2` beside its `tor` screen. Such a screen is keyed `{key}_page`; nothing names a section.
+            $key = (string) $screen['key'];
+            if (in_array($key, array_column($elements, 'key'), true)) {
+                $key .= '_page';
+            }
             $sections[] = [
-                'key' => (string) $screen['key'],
+                'key' => $key,
                 'label' => (string) $screen['label'],
                 'stop' => (string) $screen['stop'],
                 'relevant' => $screen['show_if'] ?? null,

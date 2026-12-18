@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\FormSection;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Forms\FormService;
@@ -154,6 +155,14 @@ it('imports the Meridian-dialect NHETE workbook, publishes it, and keeps the ans
         ->and($outcome['published'])->toBeTrue('publish refused: '.json_encode($outcome['publish_toast']));
 
     $form = $outcome['form'];
+    // M249 (`progress-chapters`, `D233`): each stop is an outer group in the workbook, and imports as the chapter its first
+    // screen starts; the "use" choices' short labels ride the choices sheet. Progress labels have no column.
+    enterTenant($tenant->id, $admin->id);
+    $version = Form::query()->findOrFail($form->id)->current_published_version_id;
+    $planChapters = array_column(array_filter($plan->sections(), static fn (array $s): bool => isset($s['chapter'])), 'chapter', 'key');
+    expect(FormSection::query()->where('form_version_id', $version)->whereNotNull('chapter')->orderBy('sequence')->pluck('chapter', 'key')->all())->toBe($planChapters)
+        ->and(FormSection::query()->where('form_version_id', $version)->count())->toBe(count($plan->sections()))
+        ->and(array_filter(array_column(FormField::query()->where('form_version_id', $version)->where('key', 'a01_use')->value('config')['options'], 'short_label')))->toHaveCount(6);
     // M244 (`R-49262cca`): the settings sheet's `default_language: English` is stored as its code, so the guest page
     // writes a valid `<html lang>`. Until M244 it was stored as the name.
     expect($form->default_locale)->toBe('en');
@@ -192,6 +201,14 @@ it('imports the whole module in the Kobo dialect, publishes it, and refuses what
         ->and($notes->every(static fn (FormField $note): bool => mb_strlen($note->label) <= NheteWorkbook::LABEL_MAX))->toBeTrue()
         ->and($notes->every(static fn (FormField $note): bool => ! str_contains($note->label, '**') && ! str_starts_with($note->label, '#')))->toBeTrue();
 
+    // M249, at its merge after M244: the stops' outer groups fold into the same ten chapters in this dialect too, their
+    // names read as plain text within the section-label limit.
+    enterTenant($tenant->id, $admin->id);
+    $version = Form::query()->findOrFail($outcome['form']->id)->current_published_version_id;
+    $planChapters = array_column(array_filter($plan->sections(), static fn (array $s): bool => isset($s['chapter'])), 'chapter', 'key');
+    expect($planChapters)->toHaveCount(10)
+        ->and(FormSection::query()->where('form_version_id', $version)->whereNotNull('chapter')->orderBy('sequence')->pluck('chapter', 'key')->all())->toBe($planChapters);
+
     [$submit, $refusedOn] = nheteSubmitter($tenant, $admin, $outcome['form'], 'nhete-kobo');
     $base = NheteAnswers::scenario($plan);
 
@@ -204,6 +221,14 @@ it('imports the whole module in the Kobo dialect, publishes it, and refuses what
 
 it('meets each Kobo habit the NHETE module would carry, one at a time', function (): void {
     [$tenant, $admin] = nheteWorkspace();
+
+    // M249 (`D233`): a Kobo author names the ten stops the way ODK does — an outer group around each stop's screens —
+    // and writes no short-label column of ours. (The whole module imports only once `xlsform-import-long-label` is fixed.)
+    $kobo = (new NheteWorkbook(new NhetePlan, NheteWorkbook::KOBO))->sheets();
+    $outer = array_filter($kobo['survey']['rows'], static fn (array $row): bool => $row['type'] === 'begin group' && str_starts_with((string) $row['name'], 'ch_'));
+    expect($outer)->toHaveCount(10)
+        ->and($kobo['choices']['headers'])->not->toContain('short_label');
+
     $choices = [['list_name' => 'l', 'name' => 'a', 'label' => 'A'], ['list_name' => 'l', 'name' => 'b', 'label' => 'B'], ['list_name' => 'l', 'name' => 'change', 'label' => 'Change']];
 
     // A note longer than the 500-character label column becomes note content, and the label keeps its words, cut to fit

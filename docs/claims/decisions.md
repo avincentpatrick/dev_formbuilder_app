@@ -128,6 +128,25 @@ The options:
 - One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
 - `M251` itself, as the answer's first use.
 
+### D233 — A long form needs named chapters on its progress bar, and a dropdown needs its own placeholder and a short word when closed: how is a chapter marked, how is the short word shown, where does it work, and what does the bar show? **Starts a chapter (A). Drawn over the box (A). Questions and table columns (A). Chapters and the current chapter's pages (A).**
+
+**Asked and answered 2026-11-23 (user decision, in chat), in the planning of `M249` (NHETE recommendation 6b).** Four questions, each put with its options and the session's recommendation.
+
+1. **NHETE groups its 49 pages into 10 named stops. How does a form author mark which pages belong to a chapter on the progress bar?**
+   - **A — "Starts a chapter" (chosen, the recommendation).** On the page that begins a chapter, tick "Starts a chapter" and name it; the pages after it belong to it until the next one. NHETE needs 10 names. A Kobo or ODK outer group made only of groups imports as a chapter.
+   - **B — a name on every page.** Neighbouring pages with the same name form one chapter. NHETE needs 49 names, and one typo splits a chapter in two.
+2. **NHETE wants a closed dropdown to show only a short word ("Include") while the open list shows the full sentence. A phone's own dropdown cannot show different text closed and open. Which way?**
+   - **A — draw it over the box (chosen, the recommendation).** The phone's own dropdown stays; the open list and screen readers get the full text, and the short word is drawn over the closed box. Windows high-contrast mode shows the full text instead.
+   - **B — a new custom dropdown.** It can show anything, but gives up the phone's own picker and is the hardest accessibility pattern there is.
+   - **C — the placeholder only for now**, with the short label filed for later.
+3. **Where does the short closed label work?**
+   - **A — dropdown questions and the dropdown columns of a question table (chosen, the recommendation).** NHETE's 35-row indicator table is where "Include" matters most.
+   - **B — dropdown questions only**, with table columns filed for later.
+4. **With chapters on, what does the progress bar show?** A form with no chapter keeps today's numbered dots, unchanged.
+   - **A — the chapters and the current chapter's own page dots (chosen, the recommendation).** A row of chapter marks, and under it the current chapter's pages, so any page already seen can still be reached in one step.
+   - **B — the chapters only.** One mark per chapter; a jump goes to a chapter's first page.
+
+**What the answer files:** `M249` builds all four and closes `R-ee5e000c` (`progress-chapters`) and `R-359ddb99` (`dropdown-placeholder`), with `dropdown-cannot-clear` and `progress-title-unpiped` filed and closed beside them. It files `xlsform-progress-label`, `xlsform-placeholder`, `chapters-paper-encode` and `placeholder-shown-for-choice-buttons`, each `during-testing`.
 ### D232 — A respondent's own answers: how do they come back after the tab is closed, and after Submit? **The way back: the device plus a link (A). After Submit: one setting with three choices (A). Only before review (A). Continue carries on the same saved draft (A).**
 
 **Asked and answered 2026-11-21 (user decision, in chat), in the planning of `M248` (NHETE recommendation 6a).** Four questions, each put with its options and the session's recommendation.

@@ -95,7 +95,7 @@ it('folds an outer group made only of groups into a chapter on its first page', 
     $sections = FormSection::query()->where('form_version_id', $draft->id)->orderBy('sequence')->get();
     expect($sections->pluck('key')->all())->toBe(['s1a', 's1b', 's2a'])
         ->and($sections[0]->chapter)->toBe('Your starting point')
-        ->and($sections[0]->chapter_translations)->toBe(['Filipino (fil)' => 'Ang iyong simula'])
+        ->and($sections[0]->chapter_translations)->toBe(['fil' => 'Ang iyong simula'])
         ->and($sections[1]->chapter)->toBeNull()
         ->and($sections[2]->chapter)->toBeNull();
 });

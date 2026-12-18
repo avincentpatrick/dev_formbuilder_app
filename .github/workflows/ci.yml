@@ -399,6 +399,8 @@ jobs:
         if: needs.scope.outputs.bhw_only != 'true'
         # npm install (not ci): the lockfile is generated on Windows and npm can omit
         # Linux-only transitive optional deps (e.g. @emnapi); install reconciles them.
+        # The deploy runs `npm ci`, which does not reconcile them, so the frontend job's
+        # "Lock installs with npm ci" step refuses such a lock (M290).
         run: npm install --no-audit --no-fund
 
       # ⛔ FETCH AND JUDGE ARE TWO STEPS, AND A RETRY LOOP IS THE WRONG FIX (M72).
@@ -630,6 +632,26 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+      # ── M290 (`R-3a3add3c`): the root lock must install with `npm ci`, the command deploy.ps1 runs on the box ──
+      # Every job in this file installs with `npm install`, which quietly repairs a lock that is out of step with
+      # package.json. The box's deploy runs `npm ci`, which refuses such a lock. So `M288`'s lock, which lacked
+      # two `@emnapi` entries that npm 11.16 requires, passed every required check and failed only at the deploy:
+      # Deploy 50034568502, `EUSAGE`, "Missing: @emnapi/core@ from lock file".
+      #
+      # ⛔ THIS STEP MUST STAY BEFORE THE JOB'S FIRST `npm install`. That command rewrites the lock it reads, so a
+      # check placed after it would read the repaired file and pass whatever was committed.
+      #
+      # `--dry-run` installs nothing, and `--offline` reads no registry. The check compares package.json with the
+      # lock and nothing else, so a registry outage can neither redden it nor hide a fault. M290's claim measured
+      # it with an empty cache.
+      #
+      # It checks the ROOT lock only, because that is the one the deploy installs with `npm ci`. The design
+      # system's lock is installed with `npm install` (`ds:install`), which accepts a lock out of step.
+      # tests/Feature/Docs/NpmCiLockGateTest.php pins both deploy commands, so this scope moves if either does.
+      - name: Lock installs with npm ci (the deploy's command)
+        run: |
+          echo "node $(node --version), npm $(npm --version)"
+          npm ci --dry-run --ignore-scripts --no-audit --no-fund --offline
       - run: npm install --no-audit --no-fund
       - name: Install design-system deps
         run: npm --prefix packages/design-system install --no-audit --no-fund

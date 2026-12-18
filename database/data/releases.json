@@ -1,6 +1,6 @@
 [
     {
-        "version": "0.22.0",
+        "version": "0.31.0",
         "title": "Word limits, \"choose up to\", and a choice that stands alone",
         "items": [
             {
@@ -18,6 +18,64 @@
             {
                 "kind": "improved",
                 "text": "These settings are kept when a form is exported to an XLSForm file and imported again."
+            }
+        ]
+    },
+    {
+        "version": "0.30.2",
+        "title": "Changing a data name no longer breaks what uses it",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "Changing a question's data name (Field key, on the Advanced tab) now changes it everywhere the form uses it: conditions, calculations, default values, custom rules and answers shown in labels, hints and placeholders. Before, each of those kept the old name and the form would not publish until you fixed them one by one. The same goes for a section's key."
+            },
+            {
+                "kind": "improved",
+                "text": "Under the Field key, the builder now says how many other questions followed the new name, and names any condition or formula it could not read, so you know what to check. Undo puts everything back."
+            },
+            {
+                "kind": "improved",
+                "text": "The thank-you message follows a new data name too, until the form is first published. After that it is shared with the live form, so the builder tells you to change it yourself just before you publish."
+            }
+        ]
+    },
+    {
+        "version": "0.30.1",
+        "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "iConnect Collection has its own address now: collection.iconnect.com.de. Links and QR codes to the old address still work: they take you to the new one."
+            },
+            {
+                "kind": "improved",
+                "text": "iconnect.com.de is now the iConnect portal, and iConnect Analytics (until now BHW Connect) is at analytics.iconnect.com.de."
+            },
+            {
+                "kind": "improved",
+                "text": "Because the address changed, you sign in once more. A form you added to your phone's home screen should be added again from its new link."
+            }
+        ]
+    },
+    {
+        "version": "0.30.0",
+        "title": "Meridian is now iConnect Collection",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "The app has a new name: iConnect Collection. You will see it at the top of every page, on the sign-in page, in emails and on the browser tab. Nothing else changes: your forms, answers and sign-in stay exactly as they are."
+            },
+            {
+                "kind": "improved",
+                "text": "A new icon: \"iC\" replaces the \"M\" on the browser tab and on a phone where a form was added to the home screen."
+            },
+            {
+                "kind": "improved",
+                "text": "On a phone or a tablet, the top bar shows \"iConnect\" so the name fits, and the templates that come with the app are marked \"iConnect\"."
+            },
+            {
+                "kind": "improved",
+                "text": "The link to BHW Connect, in your account menu and at the foot of every page, is now called iConnect Analytics."
             }
         ]
     },

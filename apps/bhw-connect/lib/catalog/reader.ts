@@ -1,7 +1,13 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/db/supabase";
 import { readDatasetBySlug, type DatasetRead } from "@/lib/db/dataset";
-import { ACCEPTED_RELEASES, CATALOG, type IndicatorSpec, type CatalogTable } from "./definitions";
+import {
+  ACCEPTED_RELEASES,
+  CATALOG,
+  FHSIS_KEYS,
+  type IndicatorSpec,
+  type CatalogTable,
+} from "./definitions";
 import { createBarangayReader } from "./barangay";
 import { UUC_EDITIONS } from "@/lib/uuc-phc/editions";
 
@@ -125,11 +131,19 @@ export function createCatalogReader(): CatalogReader {
           key,
           (async (): Promise<RowsRead> => {
             try {
-              // Each selected geography has at most 44 topic rows or a small category breakdown.
-              // Read 1,000; reaching the cap fails closed instead of silently claiming completeness.
-              const { data, error } = await createSupabaseServerClient()
-                .from(spec.table)
-                .select(columns(spec.table))
+              const client = createSupabaseServerClient();
+              // One cached read serves all registered FHSIS totals at this place, excluding
+              // the age/sex and morbidity rows that can fill the 1,000-row response.
+              const projection = columns(spec.table);
+              const query =
+                spec.table === "fact_fhsis_indicator"
+                  ? client
+                      .from(spec.table)
+                      .select(projection)
+                      .eq("breakdown", "total")
+                      .in("indicator_key", FHSIS_KEYS)
+                  : client.from(spec.table).select(projection);
+              const { data, error } = await query
                 .eq("dataset_id", datasetId)
                 .eq("geo_code", selection.code)
                 .eq("geo_level", selection.level)

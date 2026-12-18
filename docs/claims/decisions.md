@@ -128,6 +128,15 @@ The options:
 - One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
 - `M251` itself, as the answer's first use.
 
+### D228 — Kobo forms check typed text with `regex(…)` and `string-length(…)`, which this product's formula language does not have, so such a form imported and then could not publish (`R-bb470c3a`). How does the import handle them? **A — a whole check becomes this product's Pattern or length rule; any other use is kept as written, with a warning naming it.**
+
+**Asked and answered 2026-11-17 (user decision, in chat), in the planning of `M244`.** Reserved on `M244`'s branch; `D227` is held PR #545's.
+- **A — convert the common shapes (chosen, the session's recommendation).** `regex(., '…')` and `string-length(.) <= N` as a whole constraint, or one `and`-part of it, become the Pattern and length rules both engines already run. No new formula functions.
+- **B — add both to the formula language**, so they work anywhere (show-when, calculations), in both engines with golden vectors. Bigger, and the browser and the server read some patterns differently.
+- **C — warn only.** Import keeps them as written and names each one; the author rewrites them before publishing.
+
+**What it creates:** `M244`'s `XlsformExpressionTranslator::constraint()`, and the export writing Pattern and length rules as `regex()`/`string-length()`. B's work is filed as `xlsform-expression-text-functions`, `during-testing`.
+
 ### D227 — A renamed key now carries into every condition, formula and piped answer of the draft (`R-ade0b598`). The form's thank-you message names keys too, but it is form-level and the live version reads it. What does a rename do with it? **A — it follows only while the form has never been published; on a live form it is left as written, and the builder says to change it just before publishing.**
 
 **Asked and answered 2026-11-16 (user decision, in chat), in the planning of `M242`.**

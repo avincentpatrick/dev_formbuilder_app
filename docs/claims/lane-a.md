@@ -16,6 +16,30 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M291`, `R-0109d166`: the Field key's warning names a section that holds the key, and the Section key's a question (m291-field-key-section-clash)
+
+Taken 2026-12-19. Branch `m291-field-key-section-clash`, cut from origin/main at `fc21c52a`, PR into main, **held for the next merge point** (merges last, after #693).
+Row: `R-0109d166` — *"The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number."* Tier during-testing; the first row of the line not already built in a held pull request (every row above it is closed on a held branch, measured by diffing each open PR's `docs/pipeline.md` against main's).
+
+### Evidence verified
+- `ConfigPanel.vue`'s `keyClash` looks only at `props.store.fields` and `sectionKeyClash` only at `props.store.sections` — **held**.
+- `FormBuilderService::freeKey()` (now under `app/Services/Forms/`) adds the other table's keys whenever `$wanted !== $row->key` — **held**; both update paths call it (the section update and the field update), so the rule is symmetric.
+- The kept-key notice under Field key (`keyNotices`, `data-key-notice`) is the first word the author gets — **held**.
+
+### Premise verified
+- *"Folding the other table in needs the row's saved key"* — **held, and the store has it but does not share it**: `useBuilderStore`'s `baselines` map is the last-persisted copy of every row (its key included), is a plain `Map` (not reactive), and is not returned. The panel needs it exposed (`savedKey(uid)`) and the map made shallow-reactive, so the warning follows a save that moves the saved key without a keystroke. No computed or watcher in the store reads `baselines`, and `clone()` is a JSON round trip, so a shallow-reactive map changes nothing else.
+- *"A question that already shares a section's key keeps it when saved unchanged"* — **held for questions, unpinned for sections**: `BuilderKeyRenameTest`'s *"keeps a renamed key out of the section keys, but never renames a key that already shares one on an unrelated edit"* covers a question only. A section renamed to a question's key runs the same `freeKey()`, untested; this increment adds that case, so both halves the warning forecasts are pinned.
+- Ownership and overlap: Meridian's builder, nothing under `apps/`. Held #669 (`M271`), #675 (`M276`) and #681 (`M281`) change `useBuilderStore.ts`, and #681 `ConfigPanel.vue` — every hunk elsewhere (the vue import line here and #675's edit-journal import have one unchanged line between them); checked with `git merge-tree` before the PR.
+
+### Remedy verdict
+The row's fix — fold the other table into the warning, except when the typed key is the row's saved key — **works**: it is exactly `freeKey()`'s rule (other table counted only on a change), the saved key is in `baselines`, and `freeKeyFor()` already computes the kept key from any list of taken keys. The warning names the holder's kind when it is the other table ("Used by the section “Household”."), since the plain quote would read as a question.
+
+Files: `resources/js/components/builder/ConfigPanel.vue`, `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/field-save-errors.ts`, `resources/js/components/builder/key-clash.test.ts`, `tests/Feature/Forms/BuilderKeyRenameTest.php`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: `VERSION` and `database/data/releases.json` (`ReleaseNotesFileTest`).
+Namespaces spent: nothing from either namespace. `VERSION` 0.38.0 → 0.38.1 against main; the held queue's older numbers are renumbered at the merge point anyway.
+Prediction: the new Vitest cases red before the fix, green after; the rest of the builder's Vitest files and `BuilderKeyRenameTest` unchanged; PHPStan cannot move (no `app/`, `database/` or `routes/` change); vue-tsc clean. Most likely to be wrong: the `shallowReactive` map's type (`ShallowReactive<Map<…>>`) under vue-tsc, or a builder test that leans on `baselines` not being reactive.
+
 ## HELD — `M290`, `R-3a3add3c`: CI installs the root lock with `npm ci`, the command the box's deploy runs, so a lock the box refuses cannot merge green (m290-npm-ci-lock-gate) — BUILT AND HELD: PR #693, CI 50412713051 every job green with real step counts, Boundary 50412709818
 
 **BUILT AND HELD (2026-12-19): PR #693, cut from main at `e704e2cf`, carrying this claim (`ce54c521`). Held for the next merge point (`D137`, on the user's word), merging last, after `M286`'s #686. No version bump. Closes `R-3a3add3c`; files `R-e30c4083`.**

@@ -16703,12 +16703,16 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** on every published form whose thank-you message shows an answer. Filed by `M242`. **Tier: after-launch.**
 
-- **`nit` · The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number.**
+- ✅ **CLOSED BY `M291` (2026-12-19) — `nit` · The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number.**
   Found by `M242` (2026-11-16). Since `M242` a key that changes is free only when no question and no section holds it (`FormBuilderService::freeKey()`). `ConfigPanel.vue`'s `keyClash` still looks only at the store's questions, and `sectionKeyClash` only at its sections, so typing a section's key into Field key warns of nothing, and the kept-key notice after the save is the first the author hears of it.
 
   Folding the other table into the warning needs the panel to know the row's saved key: a question that already shares a section's key keeps it when it is saved unchanged, and must not be warned.
 
-  **Live.** Filed by `M242`. **Tier: during-testing.**
+  **Live.** Filed by `M242`. **Tier: during-testing.** ✅ **CLOSED BY `M291` (2026-12-19):** both warnings come from `keyClashFor()` in `field-save-errors.ts`, which applies the save's own rule: the other kind's keys are counted only when the typed key differs from the row's saved one. A section's key typed into Field key now says *"Used by the section “Roster”. It will be saved as roster_2."* as it is typed, and a question's key typed into Section key names the question.
+  - **The saved key:** the store's `baselines` map, the last copy the server confirmed, is exposed as `savedKey(uid)` and is now shallow-reactive, so the warning follows a save that lands after the author typed on.
+  - **The key it offers counts both kinds, as the save does.** Before, a question typed to `age` beside a section `age_2` was told `age_2`, and the save kept `age_3`.
+  - **The section half of the server's rule is now pinned too.** `BuilderKeyRenameTest` covered only a question renamed to a section's key.
+  - **Proved red:** three mutants, each caught by the case meant for it. A plain `Map` broke the in-flight case, and ignoring the saved key broke the shared-key case. Server-side, applying the rule to questions only broke the new section case.
 
 - ✅ **CLOSED BY `M252` (2026-11-26) — `minor` · The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection.**
   Found by `M252` (2026-11-26), from the user's request in chat, decided as `D236`.

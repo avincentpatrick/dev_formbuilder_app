@@ -325,6 +325,37 @@ it('keeps a renamed key out of the section keys, but never renames a key that al
         ->assertJsonMissingPath('carried');
 });
 
+/*
+ * M291 (`R-0109d166`) — the section half of the same rule, which the builder's Section key warning forecasts as it is
+ * typed (`keyClashFor()` in `field-save-errors.ts`): a section renamed to a question's key is kept with a number, and a
+ * section already sharing a question's key keeps it when it is saved unchanged.
+ */
+it('keeps a renamed section key out of the question keys, but never renames one that already shares a key', function (): void {
+    [, $admin, $form] = renameCarryWorkspace();
+    $r = renameCarryDraft($form->draftVersion, $admin);
+    $patchSection = static function (FormSection $section, string $key) use ($form, $admin): TestResponse {
+        enterTenant($form->tenant_id, $admin->id);
+        $stored = FormSection::query()->whereKey($section->id)->firstOrFail();
+
+        return test()->withHeaders(builderHeaders($form))->actingAs($admin)
+            ->patchJson("http://acme.meridian.test/forms/{$form->id}/sections/{$stored->id}", [
+                'key' => $key, 'label' => $stored->label, 'is_repeatable' => $stored->is_repeatable, 'version' => builderToken($stored),
+            ]);
+    };
+
+    // A question holds `weight`, so the section is kept as `weight_2`.
+    $patchSection($r['about'], 'weight')
+        ->assertOk()
+        ->assertJsonPath('key', 'weight_2');
+
+    // A section already sharing a question's key (another writer made it) keeps it when it is saved unchanged.
+    enterTenant($form->tenant_id, $admin->id);
+    $shared = FormSection::create(['form_version_id' => $form->draft_version_id, 'key' => 'bmi', 'label' => 'Body', 'sequence' => 3]);
+    $patchSection($shared, 'bmi')
+        ->assertOk()
+        ->assertJsonPath('key', 'bmi');
+});
+
 it('rewrites the thank-you message while no version is live, and leaves it on a live form (D227 A)', function (): void {
     [$tenant, $admin, $form] = renameCarryWorkspace();
     $v = $form->draftVersion;

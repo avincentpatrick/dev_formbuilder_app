@@ -16,7 +16,38 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M290`, `R-3a3add3c`: CI installs the root lock with `npm ci`, the command the box's deploy runs, so a lock the box refuses cannot merge green (m290-npm-ci-lock-gate)
+## HELD — `M290`, `R-3a3add3c`: CI installs the root lock with `npm ci`, the command the box's deploy runs, so a lock the box refuses cannot merge green (m290-npm-ci-lock-gate) — BUILT AND HELD: PR #693, CI 50412713051 every job green with real step counts, Boundary 50412709818
+
+**BUILT AND HELD (2026-12-19): PR #693, cut from main at `e704e2cf`, carrying this claim (`ce54c521`). Held for the next merge point (`D137`, on the user's word), merging last, after `M286`'s #686. No version bump. Closes `R-3a3add3c`; files `R-e30c4083`.**
+- **CI:** run 50412713051 on `626c6ccf`, 8 jobs with real step counts, all green:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 13 (12 before, plus the new step) · Pest 11 · axe 11 · Scope 5. The run took 40 minutes.
+  - Pest: 8,175 passed (39,588 assertions), with the 3 warnings and 1 skip main's run 50397507777 carries. Main read 8,172 and 39,571, so the difference is this test's 3 cases and 17 assertions.
+  - E2E: 952 passed, 86 skipped.
+  - The new step printed *"node v24.24.0, npm 11.21.3"* and *"added 1058 packages in 976ms"*.
+  - Boundary 50412709818: 5 steps, green. GitHub reads the PR as CLEAN.
+- **The step proved red on CI, by a committed mutation.** `4ed219fe` put back `55c19556`'s lock, and `10715f7e` reverted it. Run 50411936685 on the mutation:
+  - Frontend failed at step 4, the new step, with `EUSAGE`, *"Missing: @emnapi/core@1.11.3 from lock file"* and the runtime line. Every later step was skipped.
+  - Static analysis (33), design-system axe (11), Contract (16), BHW (22) and Scope (5) were green. Static analysis and axe each ran `npm install` on the broken lock, which repaired it.
+  - E2E's own install and build passed on that lock before my next push cancelled the job, along with Pest. Neither finished, so their verdicts on the mutation are **unmeasured**.
+  - Boundary 50411937474 was green.
+- **`scripts/mutate.php`, 4 of 4 caught**, each by the arm meant for it, and each sha restored:
+  - the step moved after `npm install`: the order arm;
+  - `npm ci` changed to `npm install`: the command arm;
+  - `continue-on-error: true` added: the command arm;
+  - `deploy.ps1`'s `@('ci')` changed to `@('install')`: the deploy arm.
+  - The harness refused `ci.yml` while it was uncommitted, so the work was committed first (`475d23d1`).
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+5 lines), pipeline-lint, citation liveness, `state.php --check`.
+  - Container: the new test with `BoundaryWorkflowTest`, `NpmAuditJudgeTest`, `DocumentedCommandDriftTest`, `GateBaselinesTest`, `SecretScanDepthTest` and `DeploySkipAllowlistTest`: 47 passed. `BacklogProvenanceTest` passed with the new row.
+  - PHPStan does not scan `tests/` or `.github/`, so this diff cannot move it.
+- **Built:** every claimed file and no other. No `deploy.ps1` or `package.json` edit.
+- **Filed:** `R-e30c4083`, a `nit`, latent, before-launch. CI's npm floats with the newest Node 24 (11.21.3 on 2026-12-19). The box's npm has never been measured; `M289` inferred 11.16. Nothing ties the gate's npm to the deploy's.
+- **Merge:** `git merge-tree` against all 42 other open PR heads. Neither `ci.yml` nor the new test conflicts with any of them, #675's `e2e` hunk and #684's `scope` hunk included. Each held branch conflicts only in the usual tracker files, or in code it already conflicts with main over since the NHETE merges.
+- **How the prediction fared:**
+  - Right: the arm was green and caught every mutant. The mutated lock reddened only Frontend, at the new step, with the two "Missing" lines. The revert brought every job back to green.
+  - Right about CI's npm wording or notices not mattering: it worded the failure as 11.16 does, adding only the versions.
+  - **Wrong in a way I had not foreseen:** CI's npm is not 11.16 but 11.21.3, newer than the box's assumed version. The claim's premise that *"CI's npm is no older than the box's"* held, but only by luck, and nothing pins it. That is `R-e30c4083`.
+  - Not measured: Pest and E2E on the mutation, which were cancelled.
 
 Taken 2026-12-19. Branch `m290-npm-ci-lock-gate`, cut from origin/main at `e704e2cf`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M286`'s #686.
 Session start:

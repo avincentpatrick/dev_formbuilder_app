@@ -16,7 +16,32 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M291`, `R-0109d166`: the Field key's warning names a section that holds the key, and the Section key's a question (m291-field-key-section-clash)
+## HELD — `M291`, `R-0109d166`: the Field key's warning names a section that holds the key, and the Section key's a question (m291-field-key-section-clash) — BUILT AND HELD: PR #694, CI 50466402239 every job green with real step counts, Boundary 50466400644
+
+**BUILT AND HELD (2026-12-19): PR #694, cut from main at `fc21c52a`, carrying this claim (`5ec66652`). Held for the next merge point (`D137`, on the user's word), merging last, after `M290`'s #693. `VERSION` 0.38.1 with its What's new note; the held queue's older numbers renumber above 0.38.0 at the merge point anyway. Closes `R-0109d166`; files nothing.**
+- **CI:** run 50466402239 on `ee0997b4`, 8 jobs with real step counts, all green:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Pest: 8,173 passed (39,582 assertions), with the 3 warnings and 1 skip main's run 50397507777 carries. Main read 8,172 and 39,571: the one more test is the new section case; 6 of the 11 more assertions are its own, and the other 5 were not traced.
+  - Vitest: 311 files, 5,011 tests; no new file, the cases went into `key-clash.test.ts`. E2E: 952 passed, 86 skipped.
+  - Boundary 50466400644: 5 steps, green. GitHub reads the PR as CLEAN. Two earlier runs on the branch were cancelled by the close-out pushes, which the final run covers.
+- **Red before the fix:** of the 5 new Vitest cases, the 4 that describe the defect failed (no warning, or `age_2` where the save keeps `age_3`); the fifth, a shared key not warned of, passed before and after, as it should.
+- **Mutants, 3 of 3 caught, each by the case meant for it, each file restored byte for byte:**
+  - `baselines` as a plain `Map`: the in-flight case (*"follows the saved key…"*). A scratch harness, because `scripts/mutate.php` runs Pest only; it kept that script's rules (token from files, exactly once, the sha must move, restore from a byte copy, sha verified).
+  - `counted = other` (the saved key ignored): the shared-key case and the in-flight case.
+  - `freeKey()` applying both kinds to questions only (`&& $row instanceof FormField`), through `scripts/mutate.php`: the new section case, 1 failed, 10 passed.
+- **Local gates:**
+  - Container: the builder's Vitest folder (81 files, 1,172 tests), `npm run type-check` exit 0, and Pest `ReleaseNotesFileTest`, `BuilderKeyRenameTest`, `BuilderRoutesTest`, `BuilderCopyTest` (35 passed).
+  - E2E on built assets: `builder-key-rename.spec.ts` and `nhete-builder-block.spec.ts` at three widths, 7 passed and 2 skipped (the key-rename spec is desktop only).
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+4 lines), pipeline-lint, citation liveness at its ceiling of 15, `state.php --check`.
+  - PHPStan cannot move: no `app/`, `database/` or `routes/` change.
+- **Built:** every claimed file, plus 17 backlog citations into the two files this moved (see below). No `app/` change: the server's rule was already right.
+- **Merge:** `git merge-tree` against every open PR head. This branch adds no conflict to any of them; each conflicts on the same files against it as against main (the tracker files, and #681's `useBuilderStore.ts`, already in conflict with main).
+- **How the prediction fared:**
+  - Right: red before, green after; the rest of the builder suite and `BuilderKeyRenameTest` unchanged; vue-tsc clean. The `shallowReactive` map's type, the risk I named, was no trouble, and no builder test leaned on the map being plain.
+  - **Wrong, and not foreseen: the citations.** Moving lines in `useBuilderStore.ts` (+2) and `ConfigPanel.vue` (−2, −5) put 3 backlog citations on blank lines, which took the liveness ledger from 15 to 18 and blocked preflight, and put 14 more on other code, which the lint cannot see. All 17 were repointed, each mapped through the diff's hunks and checked byte-identical at its new line.
+  - Wrong in my test, not the app: the first Section key case looked on the Advanced tab; a section's key is on Basics.
+  - A known trap repeated: the first local e2e run used `docker compose run` without `--no-deps` and recreated `app` and `postgres`; the run that counted followed the recipe (node stopped, `npm run build`, `--no-deps`).
+
 
 Taken 2026-12-19. Branch `m291-field-key-section-clash`, cut from origin/main at `fc21c52a`, PR into main, **held for the next merge point** (merges last, after #693).
 Row: `R-0109d166` — *"The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number."* Tier during-testing; the first row of the line not already built in a held pull request (every row above it is closed on a held branch, measured by diffing each open PR's `docs/pipeline.md` against main's).

@@ -16,7 +16,36 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M292`, `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`: Placeholder is offered only on questions that show one, an XLSForm workbook carries a question's placeholder both ways, and both npm locks take their in-range fixes for the dev-only advisories (m292-placeholder-xlsform-dev-locks)
+## HELD — `M292`, `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`: Placeholder is offered only on questions that show one, an XLSForm workbook carries a question's placeholder both ways, and both npm locks take their in-range fixes for the dev-only advisories (m292-placeholder-xlsform-dev-locks) — BUILT AND HELD: PR #696, CI 50581812969 every job green with real step counts, Boundary 50581811440
+
+**BUILT AND HELD (2026-12-20): PR #696, cut from main at `23b33a83`, carrying this claim (`4abdedc0`). Held for the next merge point (`D137`, on the user's word), merging last, after `M291`'s #694. `VERSION` 0.38.2 with its What's new note: #694 is 0.38.1. Closes `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`; files `R-691ceb69` (the export's bare language codes) and `R-28ca1dde` (the advisories left after the fix), both during-testing.**
+- **CI:** run 50581812969 on `4ecf833a`, 8 jobs with real step counts, all green:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Pest: 8,177 passed (39,600 assertions), with the 3 warnings and 1 skip main carries. Main read 8,172: the five more are `AnswerLimitsTest`'s new case and `XlsformPlaceholderTest`'s four.
+  - Vitest: 311 files, 5,010 tests, on vitest 4.1.12 and happy-dom 20.14.6. E2E: 952 passed, 86 skipped, `builder-settings-refresh.spec.ts` green at mobile and desktop. Storybook axe on 8.6.20: 47 suites, 357 tests.
+  - Boundary 50581811440: 5 steps, green. GitHub reads the PR as CLEAN. One earlier run, on `d5567a81`, was cancelled by the status push, which the final run covers.
+- **Measured before the code:**
+  - pyxform 5.0.0 (`xls2xform --skip_validate --json`, in a scratchpad venv) passes a bare `placeholder` survey column over: on a probe workbook and on this app's own export, no warning about it and no placeholder in the XForm. Its one warning is about the label language `fil`, filed as `R-691ceb69`.
+  - Chromium 149 in the e2e container: `:placeholder-shown` true for text, email, tel, url and number; false for date, time and datetime-local. So the list is eight types.
+- **Mutants, 5 of 5 caught, each file restored byte for byte:**
+  - Through `scripts/mutate.php`: Dropdown dropped from `takesPlaceholder()` (`AnswerLimitsTest` and two `XlsformPlaceholderTest` cases); the export's placeholder cell removed (the round trip); the import's `placeholder: null` (three cases); `PLACEHOLDER = 256` (the over-limit case, which pins the literal `256 of 255`, and the hardening width check).
+  - A scratch Vitest harness with that script's rules: `ConfigPanel`'s condition back to `!isCalculated` turned 2 of the 4 new cases red, the two that say where Placeholder is not offered.
+- **Local gates:**
+  - Container: the whole Vitest suite, 299 files and 4,820 tests (the container collects fewer than CI). Four tree-scanning files timed out beside the type-check and PHPStan and passed alone, 12 of 12. Also `npm run type-check`, `npm run build`, the design system's Storybook build, Pest `tests/Feature/Xlsform` (63), `AnswerLimitsTest`, and `tests/Feature/Docs` with `ReleaseNotesFileTest` (269 passed). The one red is `SuiteCollectionFloorTest`, the bind-mount truncation.
+  - PHPStan: 0 on the host with `vendor/` matching the lock. The container showed 59 `property.notFound` phantoms, none in the diff.
+  - E2E on built assets: the Help capture (`playwright.capture.config.ts`) passed. `builder-settings-refresh.spec.ts` failed locally at desktop and mobile with *"This item changed elsewhere"*: the local `artisan serve` runs 4 workers (`.env`), the condition this spec is known to fail under. A one-worker server on port 8001 failed earlier, at the first save, for a reason not established. CI's one-worker run, green, is the result.
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint, pipeline-lint, citation liveness at its ceiling of 15, `state.php --check`.
+- **Built:** the claimed files, with these differences:
+  - Not changed: `XlsformExportTest` and `XlsformImportTest`; their cases went into a new `tests/Feature/Xlsform/XlsformPlaceholderTest.php`. `manual.test.ts`, which passed as it is. `ConflictDialog.test.ts`'s fixture, since the list is optional.
+  - Added: `public/images/help/left-panel.png`, since the capture re-shoots both pictures. The left one had shown Yes / No and Duration since `M177` retired them, so `LEFT_PICTURE` is 290×741. Also `.gitignore`: Storybook 8.6.20 writes `.storybook/storybook.lock` on its first run, a one-machine record nothing here reads.
+  - Six backlog citations moved through the diff's hunks (`8fad1647`).
+  - The locks: root 73 versions moved and 1 block added, the design system's 50 moved and 2 removed, with no `peer`-flag noise. The root's `brace-expansion` 1.x, which neither `audit fix` nor `npm update` would move, was spliced as one block, 1.1.16 → 1.1.22; `npm install --package-lock-only` then changed nothing. No critical is left: root 58 → 40 (2 high), design system 48 → 35 (1 high). `npm ci --dry-run` passes under npm 11.16.0 and 11.21.3, and the production audit is JUDGED CLEAN.
+- **Merge:** `git merge-tree` against all 45 other open PR heads. Against main this branch has no conflict, and it changes the conflict set of only #694 (`PROGRESS.md`, `VERSION`, `releases.json`, the backlog, the line) and #693 (`PROGRESS.md`, the line). Those are the tracker files and the version pair, resolved at every merge point. No code file conflicts.
+- **How the prediction fared:**
+  - Right: pyxform passed the column over without a word, the outcome I named most likely to be wrong. Every mutant was caught, `npm ci --dry-run` was clean under both npms, and the host gates were green.
+  - **Wrong: the audit was not left with `style-dictionary` alone at high.** `happy-dom` 20.14.6 is high too (two advisories, both needing untrusted HTML), and its fix is 21, a major. Both are queued in `R-28ca1dde`.
+  - Wrong in the detail: Storybook went to 8.6.20, not 8.6.19, and axe stayed green. Unforeseen: the brace-expansion splice; the stale left Help picture; Storybook's lock file; and `0.38.2`, not the `0.38.1` the first close-out draft carried, because #694 holds 0.38.1.
+  - Unforeseen and unexplained: the one-worker local run of `builder-settings-refresh.spec.ts`. CI settled the spec, not that run.
 
 Taken 2026-12-20. Branch `m292-placeholder-xlsform-dev-locks`, cut from origin/main at `23b33a83`, PR into main, **held for the next merge point** (merges last, after #694).
 Rows, all during-testing; the line's early-testing rows (`R-9511b200`, `R-3a3add3c`, `R-57dc6d64`) are all held (`M276`, `M290`, `M277`):

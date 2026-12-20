@@ -16606,12 +16606,19 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Not live** — a request. Filed by `M249`. **Tier: during-testing.**
 
-- **`nit` · `xlsform-placeholder` — No question's placeholder is carried by XLSForm, export or import.**
+- ✅ **CLOSED BY `M292` (2026-12-20) — `nit` · `xlsform-placeholder` — No question's placeholder is carried by XLSForm, export or import.**
   Found by `M249` (2026-11-23). `XlsformExporter` writes no placeholder column, `XlsformImportParser` reads none, and `docs/xlsform-interop-spec.md` never mentions it; a Kobo author folds it into the hint. A form exported and imported again loses every placeholder, a dropdown's "Choose…" included.
 
   The remedy, when taken: a `placeholder` survey column our export writes and our import reads (ODK and Kobo pass an unknown column over).
 
-  **Live** — any form with a placeholder, exported and imported on the testing server today. Filed by `M249`. **Tier: during-testing.**
+  **Live** — any form with a placeholder, exported and imported on the testing server today. Filed by `M249`. **Tier: during-testing.** ✅ **CLOSED BY `M292` (2026-12-20):** the export writes a `placeholder` survey column after the hint columns, only when a question whose control shows one has one, and the import reads it back. pyxform 5.0.0 passes the column over with no warning, measured on this app's own export. A placeholder on a type that shows none, or in another language, is dropped with a warning naming the question; one over 255 characters refuses the file, naming the cell, and formatting is taken out with a warning.
+
+- **`nit` · `xlsform-export-language-names` — An XLSForm export heads a translation column with the bare language code (`label::fil`), which pyxform reports is not a machine-readable language declaration.**
+  Found by `M292` (2026-12-20), converting this app's own export with pyxform 5.0.0 (`xls2xform --skip_validate --json`). The conversion succeeds; its one warning is *"language declarations do not contain valid machine-readable codes: fil"*. ODK reads a language from a column headed `label::Filipino (fil)`, a name with its code in brackets, and uses the code for the form's `lang` in Collect and Enketo. `XlsformExporter` writes `label::` and `hint::` with the code alone.
+  - Our own import already reads `Name (code)` as the code (`XlsformLanguages`, since `M244`), so a round trip would not change.
+  - The remedy, when taken: head each translation column `Name (code)`, the name taken from `XlsformLanguages`'s table (a code it has no name for keeps its bare heading), and prove the warning gone with pyxform.
+
+  **Live** — every export of a form with a second language, on the testing server today. Filed by `M292`. **Tier: during-testing.**
 
 - **`nit` · `xlsform-short-label-translations` — A choice's short label leaves XLSForm export in the form's own language only.**
   Found by `M249` (2026-11-23). Import reads `short_label::<lang>`, but export writes only `short_label`: a translated extra choices column has not been proven safe in pyxform and Kobo.
@@ -16627,12 +16634,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Not live** — a request. Filed by `M249`. **Tier: during-testing.**
 
-- **`nit` · `placeholder-shown-for-choice-buttons` — The builder offers a Placeholder for radio and tick-box questions, which never show one.**
+- ✅ **CLOSED BY `M292` (2026-12-20) — `nit` · `placeholder-shown-for-choice-buttons` — The builder offers a Placeholder for radio and tick-box questions, which never show one.**
   Found by `M249` (2026-11-23). `ConfigPanel` shows the Placeholder box for every type but a calculation. A single or multiple choice drawn as radios or tick boxes, a Likert scale and a yes/no have no empty box to show it in, so what an author types there goes nowhere.
 
   The remedy, when taken: offer Placeholder only for the types whose control has an empty box, from a server list as `short_label_types` is.
 
-  **Live** — the builder on the testing server today. Filed by `M249`. **Tier: during-testing.**
+  **Live** — the builder on the testing server today. Filed by `M249`. **Tier: during-testing.** ✅ **CLOSED BY `M292` (2026-12-20):** `FieldType::takesPlaceholder()` names the eight types whose control shows one (short text, long text, email, phone, web address, whole number, decimal number and dropdown), and the builder offers Placeholder only on those, from the server's `placeholder_types`. A date, a time and a date-time are out: Chromium 149 measured `:placeholder-shown` false on all three native inputs. A question that already stores one still shows the box, so it can be cleared. The Help manual's right-panel tour, which pointed at a single choice's Placeholder, drops that part.
 
 - **`minor` · `xlsform-nested-group-relevance` — A condition on an outer XLSForm group is lost for the groups inside it.**
   Found by `M249` (2026-11-23). Import flattens nested groups into sections of their own, and a section's condition does not reach the sections after it, so an outer group's `relevant` applies to the outer group's own (usually empty) section only. The inner groups' pages show whatever the outer condition says. A pure container with no condition becomes a chapter since `M249`; one with a condition keeps today's flattening, and with it this defect.
@@ -16875,7 +16882,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - This host's npm 11.6.1 also rewrote the `peer` flag on about 50 untouched blocks, as `M201` met. Only the blocks npm genuinely changed are spliced into main's locks; `npm install --package-lock-only` then reads both as up to date, with no block changing.
   - `npm audit --omit=dev` and `scripts/npm-audit-judge.php` read JUDGED CLEAN, 0 at every level.
 
-- **`minor` · Dev-only packages in both npm locks carry advisories that no gate reads, and two are code injection through the Storybook dev server this PC publishes on port 6006.**
+- ✅ **CLOSED BY `M292` (2026-12-20) — `minor` · Dev-only packages in both npm locks carry advisories that no gate reads, and two are code injection through the Storybook dev server this PC publishes on port 6006.**
   Found by `M288` (2026-12-17), auditing both locks without `--omit=dev` after the vite change. The npm audit's production-only scope is deliberate: the policy was locked with the user in PR #61, and nothing is wrong with the gate. What is unqueued is the dev-machine exposure.
   - The root lock, dev included: 58 advisories (5 critical, 8 high, 44 moderate, 1 low). The criticals are `storybook` and `@storybook/core` 8.6.18, `concurrently`, `cross-spawn` and `shell-quote`.
   - `packages/design-system/package-lock.json`: 48 (3 critical, 8 high, 37 moderate). The criticals are `storybook` and `@storybook/core` 8.6.18, and `cross-spawn` 7.0.6.
@@ -16884,7 +16891,20 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - **Nearly all are fixed in range.** npm reports a non-major fix for every package but `style-dictionary`, whose fix (5.8.1 for a prototype pollution) is a major. `storybook` 8.6.19 is inside `^8.6.0`.
   - The remedy: an in-range `npm audit fix` (never `--force`) in both locks, spliced block by block past this host's `peer`-flag rewrite as `M288` did. Then the design system's build and Storybook's axe job in CI must pass. `style-dictionary` 5 is a separate, deliberate upgrade.
 
-  **Live** — both locks hold these versions today. Filed by `M288`. **Tier: during-testing.**
+  **Live** — both locks hold these versions today. Filed by `M288`. **Tier: during-testing.** ✅ **CLOSED BY `M292` (2026-12-20):** `npm audit fix --package-lock-only --ignore-scripts`, never `--force`, run in the node container, whose npm 11.16.0 is the box's, so no `peer`-flag rewrite entered and nothing had to be spliced past one. The root lock moved 73 versions and the design system's 50; `storybook` and `@storybook/*` are 8.6.20 in both, past both Storybook advisories, and `concurrently`, `cross-spawn` and `shell-quote` are fixed. One block was spliced by hand: the root's `brace-expansion` 1.x, which the fix would not move, 1.1.16 → 1.1.22, after which `npm install --package-lock-only` changes nothing.
+  - No critical is left. Root 58 → 40 (2 high), the design system's 48 → 35 (1 high); what is left needs a major or has no fix, and is queued in the next row.
+  - `npm ci --dry-run` passes for both locks under npm 11.16.0 and under 11.21.3, CI's. The production audit still reads JUDGED CLEAN.
+  - The whole Vitest suite passes on vitest 4.1.12 and happy-dom 20.14.6: 299 files, 4,820 tests. The design system's Storybook build passes, and Storybook's axe job is read in the pull request's CI.
+
+- **`nit` · After `M292`'s in-range fix, the dev-only advisories left in both npm locks need a major upgrade or have no fix: `happy-dom` 21, `style-dictionary` 5, and the Storybook test runner's jest chain.**
+  Found by `M292` (2026-12-20), auditing both locks with dev included after its `npm audit fix`. Nothing is critical. The production audit is clean, as before.
+  - The root lock: 40 (2 high, 38 moderate). The design system's: 35 (1 high, 34 moderate).
+  - **High, `happy-dom` 20.14.6** (root only), Vitest's DOM: GHSA-834v-8h66-3h79 (host code execution through an import alias) and GHSA-c8p4-j97h-3vg8 (SSRF through an iframe or a stylesheet link). Both need *untrusted* HTML parsed; the tests parse only this app's own. The fix is 21.0.4, outside `^20.10.6`.
+  - **High, `style-dictionary` 4.4.0** (both locks), the design system's token build: GHSA-vj5c-m527-mpff, prototype pollution in `convertTokenData`. The fix is 5.8.1, outside `^4.3.0`. Already named by the row above as a separate, deliberate upgrade; this row queues it.
+  - **The moderates** come through `@storybook/test-runner` 0.22.1 (jest, nyc and their helpers), `@storybook/vue3-vite` 8.6 (`vue-component-meta`, fixed only past Storybook 10.5's betas; npm offers 11.0.7), `vite-plugin-pwa` 1.3.0 (through `workbox-build`'s `glob`; npm's only offer is a downgrade to 1.1.0), and `@vue/test-utils`' `js-beautify` (no fix). npm's offers for the test runner and `addon-essentials` are downgrades, never taken.
+  - The remedy, when taken: `happy-dom` 21 with the whole Vitest suite run on it; `style-dictionary` 5 with the token build compared byte for byte; Storybook 10.5 or later for the design system, with its axe job read in CI. Each is its own change.
+
+  **Live** — both locks hold these versions today. They are dev-only: no package here ships in the built app, and the Storybook dev server's code injection is gone with 8.6.20. Filed by `M292`. **Tier: during-testing.**
 
 - **`nit` · Every asset build prints *"inlineDynamicImports option is deprecated, please use codeSplitting: false instead"*, from `vite-plugin-pwa`'s service-worker build, since rolldown 1.1.8.**
   Found by `M288` (2026-12-17), in its container build. Main's Frontend job on vite 8.1.3 / rolldown 1.1.4 (run 49852063888) prints no such line, so it arrives with `M288`'s rolldown 1.1.4 → 1.1.8.

@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.38.2",
+        "title": "Placeholder only where it shows, and kept in a workbook",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "In the builder, Placeholder (on the Basics tab) is now offered only on questions that show one: a box to type in, a number, or a Dropdown. Single choice, Multiple choice, a Likert scale and a date or time never show it, so what was typed there went nowhere. A question that already has one keeps the box, so you can clear it."
+            },
+            {
+                "kind": "fixed",
+                "text": "A form downloaded as an XLSForm workbook now keeps each question’s placeholder, and uploading the workbook again puts it back. Before, every placeholder was lost on the way, a Dropdown’s “Choose…” included."
+            }
+        ]
+    },
+    {
         "version": "0.38.0",
         "title": "See how far people agree",
         "items": [

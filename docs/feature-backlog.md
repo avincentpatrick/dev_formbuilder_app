@@ -2422,7 +2422,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   answer: N consecutive definitive `NotFound`s is the shape to consider, and ADR-0012 explicitly defers the same
   question for custom hosts. Carried as `docs/security-threat-model.md` residual 32. Filed by `M18`. **Latent** — needs control of a verified domain to change hands; nothing re-reads a verified domain on a cadence and no scheduler runs on the box, judged by `M65`. **Tier: before-launch.**
 
-- **`minor` · The tenant-facing SSO domains card on `/settings/sso` does not exist, so verification is
+- ✅ **CLOSED BY `M293` (2026-12-20) — `minor` · The tenant-facing SSO domains card on `/settings/sso` does not exist, so verification is
   operator-assisted.** Filed 2026-08-26 by M18. ⚠️ **THIS IS A LANE A ROW AND THAT IS STRUCTURAL, NOT A
   PREFERENCE**: the card is `resources/js/**`, Lane A's outright since the 2026-08-25 widening, and Standing
   Rule 7(b-bis) says a paired change split across two lanes is the one thing that cannot work. The interim
@@ -2435,7 +2435,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   release should each emit a `domain`-style audit row in the same increment**. `SsoConnectionPresenter::page()`
   gains a `domains` key; `SsoFailureRow` needs no change (its `reason` is a plain string with `reason_label`
   composed server-side). Note the refusal's own hint deliberately names the DNS TXT record rather than a screen,
-  precisely so it was not a lie before this row lands — update it to name the card once it does. Filed by `M18`. **Live** — the tenant-facing card is still absent, so tenant-side verification stays unreachable without an operator, judged by `M65`. **Tier: during-testing.**
+  precisely so it was not a lie before this row lands — update it to name the card once it does. Filed by `M18`. **Live** — the tenant-facing card is still absent, so tenant-side verification stays unreachable without an operator, judged by `M65`. **Tier: during-testing.** ✅ **CLOSED BY `M293` (2026-12-20), `D247`:** `/settings/sso` gains an **Email domains** card (`SsoDomainsCard.vue`, fed by a new `domains` prop from `SsoConnectionPresenter::page()`): an admin adds a domain, sees the TXT record to publish, checks it and removes it, over `POST /settings/sso/domains`, `POST …/{domain}/verify` and `DELETE …/{domain}` on `SsoSettingsController`. Claim and check carry `feature:sso_saml`; the release does not, so a downgraded workspace can still give a domain up, and the settings signpost and page stay reachable for a workspace holding only a domain. `SsoDomainService`'s verbs take the admin as actor and write `sso_domain` audit rows (claim; a check that turns the domain verified; release), keyed on the tenant with the domain in the payload and never the token; `sso:domains` passes no actor and still writes none. `SsoFailureReason::DomainNotVerified`'s hint now names the card. ⚠️ **One premise correction:** the row said each verb should emit a `domain`-style row; a check that changes nothing writes none, `domain`'s own noise rule (audit spec §1). Pinned by `SsoDomainWebTest` (claim, verify, release, normalisation, refusals, 404 across workspaces, both gates, the audit rows, the console writing none), `SsoSettingsWebTest` (the `domains` prop), `SsoSettingsCardTest` (the domains-only signpost) and `cards.test.ts`. Filed beside it: the unthrottled DNS check on both domain cards (before-launch). The page's missing axe and responsive scan is already a row, `M191`'s (after-launch).
 
 - ✅ **CLOSED BY `M121` (2026-10-01) — `minor` · `MemberController::invite()` validates `['required', 'email', 'max:255']` and a role, with no
   domain-ownership check.** Filed 2026-08-26 by M18. The same root on the invitation door, and the first link in
@@ -16953,3 +16953,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - Remedy: a one-off command that replays the engine over each stored response of a form with a calculation inside a repeatable section, the clock pinned as the PDF's replay pins it, and writes only the entry values. Additive only: no answer is changed or removed.
 
   **Live** wherever such a form already has responses. Filed by `M293`. **Tier: during-testing.**
+
+- **`minor` · Checking a domain's DNS record on `/domains` and on `/settings/sso`'s Email domains card is unthrottled, and each check is a live DNS lookup.**
+  Found by `M293` (2026-12-20), while adding the second of the two.
+  - `POST /domains/{domain}/verify` and `POST /settings/sso/domains/{domain}/verify` carry `can:tenant.settings.manage` and a plan feature, and no `throttle`.
+  - Each request asks `DnsTxtResolver` for a TXT record at a name the workspace chose. An admin, or a script holding an admin's session, can make the server send as many lookups as it can post.
+  - Bounded: only an admin of a workspace on a plan with the feature can reach either route, and a lookup is one UDP round trip.
+  - Remedy: a named rate limiter on both routes, per user and per workspace (a few checks a minute is plenty for someone waiting on DNS), with a refusal that says when to try again.
+
+  **Live** — neither route is throttled today. Filed by `M293`. **Tier: before-launch.**

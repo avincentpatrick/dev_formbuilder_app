@@ -379,6 +379,21 @@ Route::middleware([
     Route::delete('/settings/sso', [SsoSettingsController::class, 'destroy'])
         ->middleware('can:tenant.settings.manage')->name('settings.sso.destroy');
 
+    // M293 (`R-387dd26e`, ADR-0016 §D34) — the workspace's own email domains, which the `sso:domains` command alone
+    // could manage before. The same asymmetry as above: claiming and checking CREATE or WIDEN what single sign-on
+    // may admit, so they carry `feature:sso_saml`; the release does not, so a downgraded workspace can give a
+    // domain up. No `step-up`: that guards the import alone, which replaces the identity provider outright. A
+    // domain is proven by a DNS record only its controller can publish, and is a policy change like the one above.
+    // `{domain}` is a string the controller looks up in this workspace, never a bound model.
+    Route::post('/settings/sso/domains', [SsoSettingsController::class, 'claimDomain'])
+        ->middleware(['can:tenant.settings.manage', 'feature:sso_saml'])->name('settings.sso.domains.store');
+    Route::post('/settings/sso/domains/{domain}/verify', [SsoSettingsController::class, 'verifyDomain'])
+        ->where('domain', '[A-Za-z0-9.-]+')
+        ->middleware(['can:tenant.settings.manage', 'feature:sso_saml'])->name('settings.sso.domains.verify');
+    Route::delete('/settings/sso/domains/{domain}', [SsoSettingsController::class, 'releaseDomain'])
+        ->where('domain', '[A-Za-z0-9.-]+')
+        ->middleware('can:tenant.settings.manage')->name('settings.sso.domains.destroy');
+
     /*
     | SSO STEP-UP (Phase 4, P1c, ADR-0016 §D22–§D24) — the protocol answer to `step-up`, and the reason two
     | SAML routes live in the AUTHENTICATED group while the other three sit in the unauthenticated protocol

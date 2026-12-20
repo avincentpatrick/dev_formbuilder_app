@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\PlanTier;
 use App\Models\SsoConnection;
+use App\Models\SsoVerifiedDomain;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
@@ -86,6 +87,25 @@ it('keeps linking the page for a downgraded tenant that still has a connection',
             ->where('sso.configured', true)
             ->where('sso.entitled', false)
             ->where('sso.status', 'active'));
+});
+
+it('keeps linking the page for a downgraded tenant that holds only an email domain', function (): void {
+    // M293 (`R-387dd26e`): a domain is released on that page, and the release is open off the plan, so a workspace
+    // with no connection but a claimed domain must still be able to reach it to give the domain up.
+    $this->withoutVite();
+    assignPlanTier(PlanTier::Business);
+    SsoVerifiedDomain::factory()->forDomain('acme.test')->create();
+
+    app()->forgetInstance(EntitlementService::class);
+    enterTenant($this->tenant->id, $this->admin->id);
+
+    $this->actingAs($this->admin)
+        ->get(settingsPage())
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('sso.visible', true)
+            ->where('sso.configured', false)
+            ->where('sso.entitled', false));
 });
 
 it('shows nothing to a tenant that is neither entitled nor configured', function (): void {

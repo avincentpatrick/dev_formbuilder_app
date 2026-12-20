@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Tenant\Sso;
 
+use App\Enums\DomainVerificationFailure;
 use App\Http\Controllers\Concerns\ResolvesTenant;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\ImportSsoMetadataRequest;
+use App\Http\Requests\Tenant\StoreSsoDomainRequest;
 use App\Http\Requests\Tenant\UpdateSsoConnectionRequest;
 use App\Http\Requests\Tenant\UpdateSsoStatusRequest;
 use App\Models\User;
 use App\Services\Sso\SsoConnectionPresenter;
 use App\Services\Sso\SsoConnectionService;
+use App\Services\Sso\SsoDomainService;
 use App\Services\Sso\SsoMetadataException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +36,11 @@ use Inertia\Response;
  * The write targets the SUBDOMAIN-RESOLVED tenant only, never an id from the request — {@see ResolvesTenant}.
  * Transactions live in {@see SsoConnectionService}, because the audit row must be atomic with the change and
  * a controller is the wrong place to open one.
+ *
+ * M293 (`R-387dd26e`): the email-domain verbs live here too, over {@see SsoDomainService} — the lifecycle the
+ * `sso:domains` command already drove on a workspace's behalf. `{domain}` is a string, never a bound model, and
+ * is looked up in the current workspace by {@see SsoDomainService::findForTenant()}; RLS is the isolation
+ * underneath it (`sso_verified_domains` is strict, unlike `domains`).
  */
 final class SsoSettingsController extends Controller
 {
@@ -122,6 +130,71 @@ final class SsoSettingsController extends Controller
             'message' => $connection->servesProtocol()
                 ? 'Single sign-on is on.'
                 : 'Single sign-on is off.',
+        ]);
+    }
+
+    /** Claim an email domain and mint its TXT challenge (M293). The row grants nothing until it is verified. */
+    public function claimDomain(StoreSsoDomainRequest $request, SsoDomainService $domains): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $row = $domains->claim($this->currentTenant(), $request->emailDomain(), $user);
+
+        return back()->with('toast', [
+            'type' => 'success',
+            'message' => $row->isVerified()
+                ? "{$row->domain} is already verified."
+                : "{$row->domain} added. Publish the TXT record shown for it, then check it.",
+        ]);
+    }
+
+    /**
+     * Look the domain's TXT record up now. A refusal is told in the admin's own terms, as on `/domains`: the three
+     * {@see DomainVerificationFailure} cases ask for three different things — wait, fix a typo, or nothing at all.
+     */
+    public function verifyDomain(Request $request, SsoDomainService $domains, string $domain): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $row = $domains->findForTenant($this->currentTenant(), $domain);
+        abort_if($row === null, 404);
+
+        if ($domains->verify($row, $user)) {
+            return back()->with('toast', [
+                'type' => 'success',
+                'message' => "{$row->domain} is verified. New people with an address there can now join through single sign-on.",
+            ]);
+        }
+
+        return back()->with('toast', [
+            'type' => 'error',
+            'message' => match ($row->verification_failure_reason) {
+                DomainVerificationFailure::Mismatch => "A TXT record exists for {$row->domain}, but its value does not match.",
+                DomainVerificationFailure::LookupFailed => "We could not reach the nameservers for {$row->domain}. Nothing to fix on your side — try again in a few minutes.",
+                default => "No TXT record found for {$row->domain} yet. DNS changes can take up to an hour to show.",
+            },
+        ]);
+    }
+
+    /** Give an email domain up. Ungated by the plan feature, like {@see self::destroy()}: a tenant can always undo. */
+    public function releaseDomain(Request $request, SsoDomainService $domains, string $domain): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $row = $domains->findForTenant($this->currentTenant(), $domain);
+        abort_if($row === null, 404);
+
+        $wasVerified = $row->isVerified();
+        $domains->release($row, $user);
+
+        return back()->with('toast', [
+            'type' => 'success',
+            'message' => $wasVerified
+                ? "{$row->domain} removed. New people with an address there can no longer join through single sign-on; members already here are unaffected."
+                : "{$row->domain} removed.",
         ]);
     }
 

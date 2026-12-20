@@ -48,6 +48,7 @@ final class AuditableTypes
         'connection' => 'Integration',
         'connection_subscription' => 'Integration rule',
         'sso_connection' => 'Single sign-on',
+        'sso_domain' => 'Single sign-on email domain',
         'subscription' => 'Subscription',
         'tenant_users' => 'Membership',
         'resource_grants' => 'Access grant',

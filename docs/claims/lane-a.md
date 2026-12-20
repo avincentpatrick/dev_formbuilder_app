@@ -16,6 +16,33 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config)
+
+Taken 2026-12-20 by `M293`'s session, after `M293`'s CI went red on this case. Branch `m295-ocr-ink-memory-config`, cut from origin/main at its tip, PR into main, **held for the next merge point** (`D137`, on the user's word), and proposed to merge **FIRST** there (`D248`, asked in this session): every held PR re-runs CI on a main that grows as the batch merges, so without this the case goes red mid-batch.
+Row: `R-c92dd426`, early-testing (it blocks a merge point), new, filed on this branch: *"The OCR ink step's memory test needs CI's test process under 448 MB, and the full suite has grown to it."*
+The number: `state.php` on main names M290; `M290`–`M294` are held above and below (`M294` is a side session's, #702).
+
+**No collision.** No open PR touches `app/Services/Ocr/OcrScanReader.php`, `config/ocr.php` or `tests/Feature/Ocr/ReadOcrScanJobTest.php` (`git diff --name-only origin/main...origin/<branch>` over every open `m2xx` head). Both this branch and the others append to `docs/feature-backlog.md` and regenerate `docs/pipeline.md`, as every held branch does.
+
+### Evidence verified
+- CI run 50623829005 (#701, `35f6aed3`), job 156207303175: `ReadOcrScanJobTest` › *"reads a tick Vision never returned from the ink in its box"*, `Failed asserting that 536870912 is less than 536870912`, at `$workerLike = max(256 MB, memory_get_usage(true) + 64 MB)` against `OcrScanReader::INK_MEMORY` (512 MB). **Held, read from the job's log:** the process was at exactly 448 MB there.
+- The case's own comment, from `M160` (2026-10-12): *"CI's full suite is past 350 MB by here"*. **Held:** about 100 MB of growth in two months.
+
+### Premise verified
+- **Main alone is just under the edge, not over it:** #702's CI (run 50626441225, main plus one E2E spec, no Pest change) passed Pest. #701 adds about thirty Pest cases and tipped it. So any held PR can trip it once the batch's earlier PRs have merged under it.
+- `INK_MEMORY` has one reader besides the step: this test, by reflection. No document names the 512 MB figure but the claim file's `M160` record; `docs/deployment-infrastructure.md` names the worker's 128M, which is unchanged.
+- The behaviour stays: the step raises the limit only when it is below the ceiling and never when it is `-1`, and gives it back.
+
+### Remedy verdict
+- **None offered; measured.** The ceiling becomes `config('ocr.ink.memory')`, 512 MB by default, read with `Config::integer()`. The case sets its worker-like limit at what the process uses plus 64 MB (floor 256 MB) and the configured ceiling 128 MB above that, so the gap holds at any suite size. It also reads `memory_limit` INSIDE the step (in its image opener), which proves the step raised the limit to the configured ceiling; until now the case proved only the restore. A second case pins the default at 512 MB.
+- Prove it red: the step's ceiling hard-coded back to 512 MB must turn the case red where the configured ceiling differs.
+
+Files: `app/Services/Ocr/OcrScanReader.php`, `config/ocr.php`, `tests/Feature/Ocr/ReadOcrScanJobTest.php`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D248`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D248`; nothing from the migration or ADR namespaces.
+Prediction: Pest's OCR folder green, the mutant caught, PHPStan unmoved (`Config::integer()` types the read), and #701's Pest green once rebased on this. No version bump: nothing a person sees changes. **Least sure:** whether a worker-like limit only 64 MB above the process's use leaves room for the scan's work before the step raises it, once that use is high.
+
 ## HELD — `M293`, `R-387dd26e`, `R-1c31e7cf` and `R-6f7cc72f`: a workspace claims, checks and releases its own SSO email domain on `/settings/sso`; a calculation inside a repeatable section is worked out for each entry by both engines and stored; and the first-boot `.env` steps set the log to rotate daily at `info` (m293-sso-domains-repeat-calc-logs) — BUILT AND HELD: PR #701, CI 50623829005 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges first), Boundary 50623829182
 
 **BUILT AND HELD (2026-12-20): PR #701, cut from main at `5e32c13c`, carrying this claim (`f1bb1e92`). Held for the next merge point (`D137`, on the user's word), merging last, after `M292`'s #696 — and AFTER `M295`, whose fix this PR's one red needs. `VERSION` 0.39.0 with its What's new note: #696 is 0.38.2. Closes `R-387dd26e` and `R-1c31e7cf`; `R-6f7cc72f` stays open with its box half owed AT the merge point (the user's choice). Files `R-35c154c1` and `R-81965865` (during-testing), `R-a4ea5722` (before-launch) and `d247-generator-wording`.**

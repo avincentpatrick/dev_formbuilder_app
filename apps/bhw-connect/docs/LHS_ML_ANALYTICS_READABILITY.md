@@ -2,7 +2,7 @@
 
 Phase 0 worksheet, 20 December 2026. New card: Local Health Systems Maturity Levels.
 Audited from the owner-supplied LHSMLIS extract. This is an assessment: no table, loader,
-route or card exists yet, and nothing here approves publication. This repository is public,
+route or card exists yet. This repository is public and source data never enters it,
 so this page holds rules and field meanings only. It gives no result, count of results or
 place-level finding.
 
@@ -19,7 +19,7 @@ characteristics hold the level back. An analyst needs the rule that produces the
 | Issuance | DOH AO 2020-0037 and the LHS ML monitoring tool, as named by the extract's own README. The issuance itself has not been read here. |
 | Tables to load | `v_summary_status_result`, `v_summary_status`, `general_information_for_monitoring_forms`, `characteristics`, `health_systems_building_blocks`, `v_uhc_is`, `bhw_connect_area_map` (geography only) |
 | Proposed release | `lhs-ml-2025`, fiscal year 2025, the newest year with every form tagged Validated |
-| Reuse terms | **Not established.** The README marks the submission "[For Review]". Blocks release. |
+| Reuse terms | Public display of the results approved by the owner, 20 December 2026. The extract states no licence, so the card cites the source and claims no wider reuse terms. The README marks the submission "[For Review]". |
 
 ## Meaning of the level
 
@@ -93,7 +93,7 @@ independent cities on the ordered scale with a text legend. No ranking, score or
 
 ## Open before release
 
-1. May it be published, and under what reuse terms? (owner)
+1. ~~May it be published?~~ Yes (owner, 20 December 2026).
 2. Are the four plain labels right, above all "ready to integrate" = Preparatory? (BLHSD)
 3. What level applies when the steps are achieved out of order? (BLHSD)
 4. Are validated results final, or can the live system still revise them? (BLHSD)

@@ -2,7 +2,7 @@
 
 Phase 0 worksheet, 20 December 2026. New card: Local Government Unit Health Scorecard.
 Audited from the owner-supplied LGU HSC extract. This is an assessment: no table, loader,
-route or card exists yet, and nothing here approves publication. This repository is public,
+route or card exists yet. This repository is public and source data never enters it,
 so this page holds rules and field meanings only. It gives no result, count of results or
 place-level finding.
 
@@ -18,7 +18,7 @@ Reader question: **How is this LGU doing against the national targets, and in wh
 | Tables to load | `tbl_indicator_main_data`, `tbl_indicator_main`, `tbl_indicator_list`, `tbl_indicator_accesslevel`, `ref_indicator_category`, `tbl_submitted_scorecard`, `ref_city_2025`, `ref_province_2025` |
 | Proposed release | `lgu-hsc-2024`. Submissions for 2024 closed on 2025-12-30. The 2025 profile stays open until 2027-06-30 and is incomplete, so it is provisional and not released. |
 | Source date | Value rows for 2024 and 2025 carry no created or updated time. Use the export date and say so. |
-| Reuse terms | **Not established.** Blocks release. |
+| Reuse terms | Public display of the results approved by the owner, 20 December 2026. The extract states no licence, so the card cites the source and claims no wider reuse terms. |
 
 ## Findings that change the plan
 
@@ -122,7 +122,7 @@ Same-region peers must be of the same LGU level.
 
 ## Open before release
 
-1. May it be published, and under what reuse terms? (owner)
+1. ~~May it be published?~~ Yes (owner, 20 December 2026).
 2. Which office issues it, and is AO 2021-0002 the issuance for 2024? (owner)
 3. Is "value reaches the target" the official meaning of met? Are there official bands? (issuing office)
 4. What is the true TB case notification target? (issuing office)

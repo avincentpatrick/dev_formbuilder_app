@@ -1,43 +1,68 @@
 # LIPH analytics and readability
 
-Phase 0 worksheet, 20 December 2026. New card: Local Investment Plan for Health.
+Phase 0 worksheet, completed 20 December 2026. Card: Local Investment Plan for Health, on the card standard
+(`docs/CARD_STANDARD.md`).
 
-⛔ **Not complete: the source has not been read.** The supplied archive,
-`liphis-dataset-20261029-171813.zip`, is password-protected, all 33 files of it. Only the file names
-are visible. Every line below marked *expected* is a question for the file, not a finding. No
-schema, loader or wording may be built from this page.
+Reader question: **What does this area plan to invest in for health, and who is expected to pay?**
 
-Reader question: **What does this LGU plan to invest in health, for which years, and who pays?**
+## Source and release
 
-## What the file names show
+| Item        | Finding                                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Publisher   | DOH, Local Investment Plan for Health Information System (LIPHIS v3)                                                                 |
+| Extract     | Snapshot of 29 October 2026, with its own dictionary, manifest and checksums                                                         |
+| Coverage    | One three-year cycle, 2026-2027-2028; one plan record per province or independent city                                               |
+| Release     | `liph-2026-2028`, approved for publication by the owner on 20 December 2026                                                          |
+| Privacy     | No people in the extract. Its README asks that row-level data with office and role not be published; only counts per plan are loaded |
+| Reuse terms | Not stated in the extract                                                                                                            |
 
-| Files | What they appear to be (expected) | First question |
-| --- | --- | --- |
-| `README.md`, `data_dictionary.xlsx`, `manifest.csv` | The extract's own documentation | Issuing office, issuance, coverage, privacy treatment |
-| `liph_list`, `liph_details` | The plans and their lines | One row per LGU and plan period? Plan status? |
-| `liph_aop_details`, `flat_aop_lines` | Annual operational plan lines, and a flattened copy | Do they hold the same lines? Loading both would double the money. |
-| `aop_supplemental` | Supplemental plans | Added to the original or replacing it? |
-| `analytics_rollup` | Totals made by the source system | Do they equal the sum of the lines? At what approval status? |
-| `ref_funding_source`, `ref_expense_category`, `ref_investment_needs` | Code lists | Full list of payers and their wording |
-| `ref_programs`, `ref_subprograms`, `ref_components`, `ppa_lookup` | Programme breakdown | Can one line count under several programmes? |
-| `ref_liph_hsa`, `ref_liph_si`, `ref_liph_lhsp` | Plan structure | Meaning of each code |
-| `ref_region`, `ref_prov`, `ref_citymun` | Geography | Code series; Maguindanao, Negros Island Region, Manila |
-| `liph_aop_monitoring`, `_funding`, `ref_monitoring_*`, `ref_funding_shift_reasons` | Monitoring | Very small files; probably too sparse to publish |
-| `*_comments` | Free text | Exclude: may name people |
-| `admin_lock_*`, `ref_userlevels` | System administration | Exclude |
+## Peso amounts are not published
 
-## Rules already fixed by the plan
+⛔ The owner decided this on 20 December 2026: **counts of planned items, no peso totals.**
 
-- Planned amounts, never spending. The word "planned" stays beside every amount.
-- Plans of different periods are never added together.
-- A municipal plan and its province's plan may contain the same money. No roll-up until proved otherwise.
-- An LGU without a loaded plan is "no plan loaded", not zero pesos and not "has no plan".
-- No per-person amount until a denominator is approved. Population's parent totals are partial.
-- The first map shows availability only.
-- Only an approved or concurred plan may be released; which status means that is unknown.
+Costs are typed by hand as quantity and unit cost, and some entries are impossible. Added up as encoded,
+the plans exceed any real budget many times over. LIPHIS flags suspicious lines itself, but leaving those
+out still gives totals that cannot be right, and the total keeps changing with any cut-off chosen. A cut-off
+of our own would also remove real hospital projects. Counts and shares of items do not depend on cost.
+
+Pesos can be added from a corrected extract, as a new release. Never compute one from this release.
+
+## What is loaded
+
+`db/load-liph.mjs` reads `liph_list`, `analytics_rollup` and three code lists. `analytics_rollup` is the
+source's own summary, with the same numbers as the LIPHIS dashboard. The line-level files are not needed,
+so free text is never copied to the server, and no facility, office or role enters the database.
+
+| Data point    | Field                     | Unit             | Meaning and limits                                                                         |
+| ------------- | ------------------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| Planned items | `total`                   | Count            | One thing to be funded in one year. Deleted lines are already excluded by the source       |
+| Payer         | `fund_source_id`          | Seven codes      | Code 7, `UNFUNDED`, is shown as “No funding source yet” and is never called a payer        |
+| Program       | `program_id`              | 32 codes         | The twenty MOH-BARMM programs are shown as one line                                        |
+| Expense type  | `expense_cat_id`          | Three codes      | Capital outlay, personal services, other operating expenses                                |
+| Year          | `aop_year`                | 2026, 2027, 2028 | Never added together: a continuing item is listed in each year                             |
+| Plan          | `list_id`, `prov_huc_icc` | Place            | Independent cities go to the city's own place, with its province-level area as `node_code` |
+
+Each breakdown counts the same items again, so the loader checks every row against all of them and the page
+never adds them.
+
+## States
+
+| State              | Rule                                                                                                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No items           | The plan record exists and has no items for the year. Never “no plan”, “not yet” or zero pesos: many of these records carry the same status as plans with items, so the items may be missing from the source |
+| Starts later       | The page opens on the first year that has items, and names the empty years                                                                                                                                   |
+| Not supported      | Municipalities, component cities and city districts plan inside their province or city; barangays and congressional districts have no plan                                                                   |
+| Retired place code | Seven codes of renamed, moved or divided areas are left out. Only the former Negros Oriental code holds items; they may repeat its current plan. The loader reports how many                                 |
+
+Review status: almost all 2026 items were verified by a DOH regional office (CHD). Almost all 2027 and 2028 items were
+validated by a DOH representative. A few hundred pending items are in the source's own summary and stay in.
+
+## Excluded
+
+Costs and the source's cost flags, monitoring (two records), comments, free text, facilities, encoder roles, lock
+tables, and any ranking of places.
 
 ## Open
 
-1. An unlocked copy of the extract. (owner)
-2. May it be published, at what level of detail, and under what reuse terms? (owner)
-3. Everything in the field, unit, denominator, date, geography and state worksheet, once readable.
+1. Corrected costs from the LIPHIS team, before any peso figure. (owner)
+2. Whether the items under the former Negros Oriental code are real or repeated. (LIPHIS team)

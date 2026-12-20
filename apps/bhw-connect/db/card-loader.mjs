@@ -34,6 +34,8 @@ export function placeIndex(rows) {
       children.set(row.parent_code, [...(children.get(row.parent_code) ?? []), row.geo_code]);
   return {
     get: (code) => byCode.get(code),
+    /** The one city a province-level area consists of, or undefined when it holds several places. */
+    onlyCity: (code) => (children.get(code)?.length === 1 ? children.get(code)[0] : undefined),
     place(code) {
       const row = byCode.get(code);
       requireThat(

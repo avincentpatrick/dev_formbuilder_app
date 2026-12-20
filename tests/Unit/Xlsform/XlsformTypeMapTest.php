@@ -57,6 +57,42 @@ it('resolves reverse tokens with appearance disambiguation', function (): void {
         ->and($map->toFieldType('geopoint'))->toBe(FieldType::Geopoint);
 });
 
+/*
+ * M296 (`R-2133ab3c`) — an ODK appearance is a list of space-separated tokens, so the type map reads tokens.
+ * It used to compare the whole cell, and `minimal autocomplete` — a dropdown in every ODK client — came in
+ * as a Single choice; so did `multiline thousands-sep` as a Short text and `signature new-front` as a photo.
+ */
+it('reads an appearance as space-separated tokens, as ODK does (M296)', function (): void {
+    $map = typeMap();
+
+    expect($map->toFieldType('select_one yn', 'minimal autocomplete'))->toBe(FieldType::Dropdown)
+        ->and($map->toFieldType('select_one yn', "autocomplete\tMINIMAL"))->toBe(FieldType::Dropdown)
+        ->and($map->toFieldType('select_one yn', "minimal search('cities')"))->toBe(FieldType::Dropdown)
+        ->and($map->toFieldType('text', 'multiline thousands-sep'))->toBe(FieldType::LongText)
+        ->and($map->toFieldType('text', 'numbers thousands-sep'))->toBe(FieldType::Phone)
+        ->and($map->toFieldType('image', 'signature new-front'))->toBe(FieldType::Signature);
+});
+
+it('matches a whole token and never part of one, and `minimal` only on select_one (M296)', function (): void {
+    $map = typeMap();
+
+    expect($map->toFieldType('select_one yn', 'minimalist'))->toBe(FieldType::SingleSelect)
+        ->and($map->toFieldType('select_one yn', "search('minimal')"))->toBe(FieldType::SingleSelect)
+        ->and($map->toFieldType('text', 'no-multiline'))->toBe(FieldType::ShortText)
+        ->and($map->toFieldType('select_multiple yn', 'minimal autocomplete'))->toBe(FieldType::MultiSelect);
+});
+
+it('takes the tokens a type consumed out of the appearance it keeps, and nothing else (M296)', function (): void {
+    expect(XlsformTypeMap::appearanceWithout('minimal autocomplete', 'minimal'))->toBe('autocomplete')
+        ->and(XlsformTypeMap::appearanceWithout('Autocomplete MINIMAL', 'minimal'))->toBe('Autocomplete')
+        ->and(XlsformTypeMap::appearanceWithout('minimal', 'minimal'))->toBeNull()
+        ->and(XlsformTypeMap::appearanceWithout('MINIMAL', 'minimal'))->toBeNull()
+        // The rest is kept as written: a `search(...)` call's own spacing is the author's, not ours to tidy.
+        ->and(XlsformTypeMap::appearanceWithout("minimal search('a',  'b')", 'minimal'))->toBe("search('a',  'b')")
+        ->and(XlsformTypeMap::appearanceWithout('minimalist', 'minimal'))->toBe('minimalist')
+        ->and(XlsformTypeMap::appearanceWithout('minimal autocomplete', null))->toBe('minimal autocomplete');
+});
+
 it('never auto-infers yes_no from a two-option select_one (§3)', function (): void {
     // A select_one is always SingleSelect on import — a two-option list is not assumed to be yes/no.
     expect(typeMap()->toFieldType('select_one yn'))->toBe(FieldType::SingleSelect);

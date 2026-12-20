@@ -123,15 +123,18 @@ final class XlsformTypeMap
             return $fromMarker;
         }
 
-        $appearance = $appearance !== null ? strtolower(trim($appearance)) : null;
+        // M296 (`R-2133ab3c`): an ODK appearance is space-separated TOKENS (`minimal autocomplete`), so each
+        // type is picked by a token the cell holds, never by the whole cell. Matching the whole cell made a
+        // `minimal autocomplete` dropdown a Single choice. The text arm's order is the precedence.
+        $tokens = self::appearanceTokens($appearance);
         // XLSForm select types carry the list_name inline ("select_one yn"); keep only the leading token.
         $token = strtolower(trim(explode(' ', trim($type))[0]));
 
         return match ($token) {
-            'text' => match ($appearance) {
-                'multiline' => FieldType::LongText,
-                'numbers' => FieldType::Phone,
-                'hidden' => FieldType::Hidden,
+            'text' => match (true) {
+                in_array('multiline', $tokens, true) => FieldType::LongText,
+                in_array('numbers', $tokens, true) => FieldType::Phone,
+                in_array('hidden', $tokens, true) => FieldType::Hidden,
                 default => FieldType::ShortText,
             },
             'integer' => FieldType::Integer,
@@ -140,18 +143,55 @@ final class XlsformTypeMap
             'date' => FieldType::Date,
             'time' => FieldType::Time,
             'datetime' => FieldType::Datetime,
-            'select_one', 'select one' => $appearance === 'minimal' ? FieldType::Dropdown : FieldType::SingleSelect,
+            'select_one', 'select one' => in_array('minimal', $tokens, true) ? FieldType::Dropdown : FieldType::SingleSelect,
             'select_multiple', 'select multiple' => FieldType::MultiSelect,
             'geopoint' => FieldType::Geopoint,
             'geotrace' => FieldType::Geotrace,
             'geoshape' => FieldType::Geoshape,
             'file' => FieldType::FileUpload,
-            'image' => $appearance === 'signature' ? FieldType::Signature : FieldType::ImageCapture,
+            'image' => in_array('signature', $tokens, true) ? FieldType::Signature : FieldType::ImageCapture,
             'audio' => FieldType::AudioCapture,
             'video' => FieldType::VideoCapture,
             'note' => FieldType::Note,
             default => null,
         };
+    }
+
+    /**
+     * An appearance cell's tokens, lower-cased: ODK separates appearances with whitespace (M296, `R-2133ab3c`).
+     * A token is a whole run of non-space characters, so `minimalist` is not `minimal` and neither is the
+     * `'minimal')` inside a `search(...)` call.
+     *
+     * @return list<string>
+     */
+    public static function appearanceTokens(?string $appearance): array
+    {
+        if ($appearance === null) {
+            return [];
+        }
+
+        $parts = preg_split('/\s+/u', mb_strtolower(trim($appearance)), -1, PREG_SPLIT_NO_EMPTY);
+
+        return is_array($parts) ? array_values($parts) : [];
+    }
+
+    /**
+     * The author's appearance less every token of the one the type mapping forced, or null when nothing is left
+     * (M296, `R-2133ab3c`): a `minimal autocomplete` Dropdown keeps `autocomplete`, and its export puts
+     * `minimal` back in front. What is left is kept as written, its own spacing included, because the rest of a
+     * cell can be an ODK `search(...)` call whose arguments are the author's.
+     */
+    public static function appearanceWithout(string $appearance, ?string $forced): ?string
+    {
+        $kept = $appearance;
+
+        foreach (self::appearanceTokens($forced) as $token) {
+            $kept = (string) preg_replace('/(?:^|\s+)'.preg_quote($token, '/').'(?=\s|$)/iu', '', $kept);
+        }
+
+        $kept = trim($kept);
+
+        return $kept === '' ? null : $kept;
     }
 
     /**

@@ -456,7 +456,7 @@ quote it*, now on its fourth gate.
   respondent can be on step 5 having never seen step 3). Put that rule in §3.9 before generalising.
   Migrating it puts **17 assertions** at risk across `resources/public-runtime/__tests__/components.test.ts`
   and `public-runtime-axe.spec.ts`, inside a separate Vue SPA that imports eight design-system components.
-  The second consumer is `Pages/submissions/Encode.vue:935-937` — a bare `p aria-live="polite"` reading
+  The second consumer is `Pages/submissions/Encode.vue:941-937` — a bare `p aria-live="polite"` reading
   "Step 3 of 5" with no landmark and no navigable steps, pinned by nine assertions in `encode.test.ts`.
 
 - **A `--mds-person-identity-*` scale** — `MdsAvatar` is monochrome, and DSR §3.12 records why reusing the
@@ -2996,7 +2996,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   what makes a button dangerous, and the next fetch-backed button written in that file should not be
   written this way. Fix is the same one-line `if (channelsLoading.value) return;`. Filed by `M23`. **Not live** — the repaired button guard already stops the duplicate click, exactly as the row itself says, judged by `M65`. ✅ **CLOSED BY `M94` (2026-09-14) — NOT LIVE.** The channel-refresh button's own loading state already ignores a second click, and the call is a read with no side effect, so no defect is reachable.
 - **`minor` · Thirteen Vitest stubs across four files are silently inert.**
-  `resources/js/Pages/submissions/show.test.ts:109-113,266-270` · `resources/js/components/sso/cards.test.ts:37`
+  `resources/js/Pages/submissions/show.test.ts:109-113,266-270` · `resources/js/components/sso/cards.test.ts:41`
   · `resources/js/components/sso/SsoPolicyCard.test.ts:84` · `resources/js/Layouts/AppLayout.test.ts:49` —
   all key `global.stubs` on the **barrel export alias** (`MdsCard`, `MdsBadge`, `MdsModal`, `MdsTextarea`,
   `MdsFormField`, `MdsToastHost`). Vue Test Utils matches a stub against the component's own inferred name,
@@ -3420,7 +3420,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   pins the gate. The cross-tenant case is kept because it pins RLS at binding, and it carries a comment
   saying in as many words that it is not a substitute.
   ⛔⛔ **AND THE CENSUS FOUND THE GATE IS WALKED AROUND BY A SIBLING ROUTE — LIVE, NOT LATENT.**
-  `GET /attachments/{attachment}` (`routes/tenant.php:761-756`) is authorized by `AttachmentPolicy::view()`,
+  `GET /attachments/{attachment}` (`routes/tenant.php:776-756`) is authorized by `AttachmentPolicy::view()`,
   whose entire body was `$user->can('submissions.view')` — **it never read its `$attachment` argument**.
   ADR-0015 §D6 filed the screenshot into that same shared table, and `RolePermissionSeeder` grants
   `submissions.view` to `viewer`, `reviewer` and `form_editor` while granting `feedback.view` to none of
@@ -3437,7 +3437,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   refused everything would have satisfied every other case in the file.
   ⚠️ **CITATION DRIFT IN THE ROW, THE THIRD INCREMENT RUNNING.** `:154` is a `Storage::assertExists` call;
   the `is_pii => true` assertion is `:150` and the "file's own words" comment is `:149`. `:230` and
-  `routes/tenant.php:429-430` were exact.
+  `routes/tenant.php:444-430` were exact.
   ⛔ **THE METHOD IS THE TRANSFERABLE PART: A GATE IS ONLY AS NARROW AS THE WIDEST ROUTE THAT REACHES THE
   SAME BYTES.** Walking the surfaces this row names finds nothing; enumerating *every endpoint in the
   repository that serves stored bytes* and asking of each which test asserts a refusal found that **four of
@@ -5247,7 +5247,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   (`config/app.php:120-124`, not `:99-106`); `docs/adr/0009:168` again (the "stock `slack` block" pointer
   now lands on the **Google sign-in** block this branch added — the exact conflation the sentence forbids);
   `docs/adr/0016:133,:135,:147` (ADR-0019 §D6b, not §D7); `docs/adr/0020:43`; `docs/adr/0011:8,:111`
-  (`MdsTabs` exists as of J4c1); `docs/audit-compliance-logging-spec.md:56`;
+  (`MdsTabs` exists as of J4c1); `docs/audit-compliance-logging-spec.md:57`;
   `docs/piping-output-encoding-design.md:181` (was `:180`; **M57 moved it by one line and the citation
   linter caught it in the same run** — the ledger tier went 18 → 19 and named this pointer, which is the
   clearest evidence yet for the rule this very row is about); `docs/offline-first-sync-design.md:128`;
@@ -7493,7 +7493,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   row at `docs/data-dictionary.md:221`. The two places that would consult it gate on something else —
   `app/Policies/SubmissionPolicy.php:42` returns `submissions.create` with the published-version and
   Editor-grant conjuncts on the lines below, summarised at `app/Policies/SubmissionPolicy.php:33`, and no
-  conjunct is this flag; the encode routes at `routes/tenant.php:676` reason explicitly about two *other*
+  conjunct is this flag; the encode routes at `routes/tenant.php:691` reason explicitly about two *other*
   omitted gates without mentioning it. ⚠️ **TWO CORRECTIONS THE JOIN MADE TO THE FINDING, AND BOTH CHANGE
   THE ROW.** (a) It is one of **five** unread flags — `allow_api_import`, `allow_offline_sync`,
   `allow_ocr_single` and `allow_ocr_linelist` are equally reader-less. The other four sit ahead of unbuilt
@@ -7552,7 +7552,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   (2026-09-06), joined and refuted by `M80`. Not one of the 68 route registrations in `routes/api.php`
   contains `users` or `roles`; `app/Http/Controllers/Api/V1/` holds 22 controllers and none is a user, role
   or member controller; no `read:users` / `write:roles` Sanctum ability exists. The capability ships on the
-  web surface only — `routes/tenant.php:412`, `:411`, `:417`, `:419`, `:421`. ⛔ **THE CODE ALREADY NAMES
+  web surface only — `routes/tenant.php:427`, `:411`, `:417`, `:419`, `:421`. ⛔ **THE CODE ALREADY NAMES
   THE CONSEQUENCE:** `app/Http/Resources/Api/V1/AuditResource.php:28` says in as many words that there is
   no `/api/v1/users` endpoint, so an API-only consumer of `GET /api/v1/audits` receives `user_id` and
   `acting_as_user_id` UUIDs it cannot resolve. ⛔ **AND THE ENDPOINT WAS NEVER RETRACTED — IT SHAPED THE
@@ -7561,8 +7561,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the comment opening at `config/permission.php:20`. ⚠️ **The one near-miss is a circular pointer, not a
   deferral**: `docs/multi-tenancy-rbac-design.md:745` defers the request/response *shapes* to Doc #14, and
   `docs/api-specification.md:13` points straight back at §7.1 as the authoritative inventory. Neither
-  defers the build. This repository builds `/api/v1` twins deliberately — `routes/tenant.php:796` says
-  so — so the web surface does not discharge it. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ⛔ **THIS IS THE ROW THAT MADE THE ANSWER `C` RATHER THAN `A`.** `D38`'s premise sentence *"nothing shipped depends on them"* is false here: the documented `GET /api/v1/roles` is the stated reason roles use UUIDv7 primary keys rather than Spatie's bigints, cited at `docs/multi-tenancy-rbac-design.md:56`, `app/Models/Role.php:13` and `config/permission.php:20-21`. **That schema shipped**, so a plain trim orphans the rationale for a decision already paid for. ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Users & roles row is marked **not built (`D38`)** in place and keeps the forward reference as the reason roles use UUIDv7 keys (`docs/multi-tenancy-rbac-design.md` §4). That document's §11 line, which `M190` ended in a `Queued` disposition naming this row, now ends *Not planned* (owed only if the endpoints are built), and `config/permission.php`'s present-tense "addressable via `GET /api/v1/roles`" now says the endpoint is documented and not built; `Role.php` and the permission-tables migration already said "forward-referenced". Drift: the member routes are now `routes/tenant.php:429-454`, with a two-factor reset beside them, and the "/api/v1 twins" sentences moved.
+  defers the build. This repository builds `/api/v1` twins deliberately — `routes/tenant.php:811` says
+  so — so the web surface does not discharge it. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ⛔ **THIS IS THE ROW THAT MADE THE ANSWER `C` RATHER THAN `A`.** `D38`'s premise sentence *"nothing shipped depends on them"* is false here: the documented `GET /api/v1/roles` is the stated reason roles use UUIDv7 primary keys rather than Spatie's bigints, cited at `docs/multi-tenancy-rbac-design.md:56`, `app/Models/Role.php:13` and `config/permission.php:20-21`. **That schema shipped**, so a plain trim orphans the rationale for a decision already paid for. ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Users & roles row is marked **not built (`D38`)** in place and keeps the forward reference as the reason roles use UUIDv7 keys (`docs/multi-tenancy-rbac-design.md` §4). That document's §11 line, which `M190` ended in a `Queued` disposition naming this row, now ends *Not planned* (owed only if the endpoints are built), and `config/permission.php`'s present-tense "addressable via `GET /api/v1/roles`" now says the endpoint is documented and not built; `Role.php` and the permission-tables migration already said "forward-referenced". Drift: the member routes are now `routes/tenant.php:444-454`, with a two-factor reset beside them, and the "/api/v1 twins" sentences moved.
 
 - ✅ **CLOSED BY `M193` (2026-10-28) — ****`minor` · §7.1's `Form draft` row pins four `/api/v1` builder endpoints registered nowhere, and the
   `validations` sub-resource exists on neither surface.** Measured by `M79`'s sweeps (2026-09-06), joined
@@ -7583,7 +7583,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `app/Services/Forms/FormBuilderService.php:252`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
   them as an addressable resource at all. ⚠️ Adjacent and deliberately in scope of the same repair:
   `docs/architecture/technical-architecture.md:441` also pins `POST /api/v1/forms` and
-  `PATCH/DELETE /api/v1/forms/{form}`, and only the two GETs exist. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Form draft row is marked **not built (`D38`)** — sections and fields have tenant-web twins only, the draft is read through the builder page, and validations are saved inline with their field — and the Forms row says the two `GET`s are implemented (Increment E) and `POST`, `PATCH` and `DELETE` are not, the tenant-web app creating, editing and archiving forms. `FormApiController`'s class docblock, which said the writes "extend this same pattern in Phase 1", now says only the reads are built; `openapi.json` exported byte-identical. Drift: the forms family is one line lower (`:169` to `:201`), the builder block is `routes/tenant.php:622-681` and no longer all on `FormBuilderController`, and `FormBuilderService` writes validations at `:276`, `:319` and `:993`.
+  `PATCH/DELETE /api/v1/forms/{form}`, and only the two GETs exist. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Form draft row is marked **not built (`D38`)** — sections and fields have tenant-web twins only, the draft is read through the builder page, and validations are saved inline with their field — and the Forms row says the two `GET`s are implemented (Increment E) and `POST`, `PATCH` and `DELETE` are not, the tenant-web app creating, editing and archiving forms. `FormApiController`'s class docblock, which said the writes "extend this same pattern in Phase 1", now says only the reads are built; `openapi.json` exported byte-identical. Drift: the forms family is one line lower (`:169` to `:201`), the builder block is `routes/tenant.php:637-681` and no longer all on `FormBuilderController`, and `FormBuilderService` writes validations at `:276`, `:319` and `:993`.
 
 - **`minor` · The parity matrix scores API/programmatic import as Phase-1 shipped, and the code's own enum
   docblock calls it a later channel.** Measured by `M79`'s sweeps (2026-09-06), joined and refuted by
@@ -7613,7 +7613,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - **`minor` · §7.1's flat webhook-delivery paths and §7.4's per-tenant delivery-log UI both contradict the
   same document's per-endpoint spec, and only the per-endpoint form was built.** Measured by `M79`'s sweeps
   (2026-09-06), joined and refuted by `M80`. Every delivery listing in the tree is parent-scoped —
-  `routes/api.php`'s `webhooks.deliveries.index` and `webhooks.deliveries.redeliver` routes, `routes/tenant.php:790`, and the query chains opening at
+  `routes/api.php`'s `webhooks.deliveries.index` and `webhooks.deliveries.redeliver` routes, `routes/tenant.php:805`, and the query chains opening at
   `app/Http/Controllers/Api/V1/WebhookDeliveryController.php:31` and
   `app/Services/Webhooks/WebhookEndpointPresenter.php:105`, whose `webhook_endpoint_id` predicates sit on
   the following line in each — and `openapi.json` carries the nested pair only. ⛔ **DO NOT TAKE THIS AS
@@ -7784,7 +7784,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   registration was read for its per-minute value and none is 300, none is user-keyed at that figure.
   ⚠️ **"The only throttle on an authenticated tenant route" is likewise too strong** —
   `routes/tenant.php`'s `throttle:120,1` was the only *numeric-literal* throttle in the `auth` group (`M128` added `throttle:20,1`),
-  while `routes/tenant.php:386` and `:395` carry named limiters in the same group, both 20/min. Neither is
+  while `routes/tenant.php:401` and `:395` carry named limiters in the same group, both 20/min. Neither is
   300, so the conclusion survives; a taker grepping `throttle:` will get three hits and should not read
   that as the row being overtaken. ⚠️ **Premise for whoever writes the remedy:**
   `app/Providers/AppServiceProvider.php:380` records that `throttle:api` is priority-sorted *ahead of*
@@ -7926,7 +7926,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   shape** — `'x' => 'datetime',` against `'x' => Carbon::now(),` — so shape cannot do it and the value
   must. ⛔ **The first draft accepted any right-hand side and reported TEN live columns as dormant**,
   two of which were being written one frame from where it said nothing touched them
-  (`app/Services/Sso/SsoDomainService.php:97`, `app/Services/Attachments/AttachmentStorageService.php:89`).
+  (`app/Services/Sso/SsoDomainService.php:115`, `app/Services/Attachments/AttachmentStorageService.php:89`).
   That is the over-collecting direction and it manufactures defects. ⚠️ **The residual risk runs the
   other way and is smaller but real**: the vocabulary lists the cast names this corpus uses today, so a
   custom cast class not spelled `::class`, or a future built-in, falls outside it, is read as a write,
@@ -8286,7 +8286,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   it falsifies a dated record. **The prescribed sequence is not available.** The ceiling therefore moves
   17 → 18 — a raise, which the constant permits with the reason stated, and the reason is that the ledger
   did not change at all. The resolver got better and the rot was always there.
-  ⚠️ **THE ROW'S FLAGSHIP TIER-1 INSTANCE IS ALIVE.** `Pages/submissions/Encode.vue:935` resolves and
+  ⚠️ **THE ROW'S FLAGSHIP TIER-1 INSTANCE IS ALIVE.** `Pages/submissions/Encode.vue:941` resolves and
   line 897 is not blank, so widening leaves tier 1 at **0 rotten** and buys zero new tier-1 detections.
   That citation is substantively wrong — it describes a control ~350 lines away — but that is the class
   this gate cannot see by design, and an open row already owns it.
@@ -9025,7 +9025,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   a shipped test pins it that way.**~~ Found by `M89`'s fan-out (2026-09-10) while closing the 23503 row.
   `bootstrap/app.php:343-349` renders a `feature:` denial as `back()` on its non-API arm, and the
   `feature:field_library` routes — `forms.fields.from-library`, `forms.fields.save-to-library`,
-  `forms.library-items` (`routes/tenant.php:580-589`) — are driven by `builderClient.ts`, which sends
+  `forms.library-items` (`routes/tenant.php:595-589`) — are driven by `builderClient.ts`, which sends
   `Accept: application/json`. ⛔ **So the client follows the redirect, receives HTML, falls into its own
   `catch` at `builderClient.ts:68` and shows a generic "Request failed"** — the user is never told the
   feature is not on their plan. ⚠️ **This is strictly worse than the 23503 row it was found beside**: that
@@ -11411,7 +11411,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   come from `BuilderPresenter::enums()`, which is `ucfirst` over an underscore replacement. ⚠️ **The app already
   knows how to do both, two tabs away:** `ConditionRow.vue:180-210` ships `has at least`, `is blank`,
   `does not include`, and filters by context. The validation editor simply never got it. ⛔ **One paired change
-  must ship in the same increment or this is a net weakening:** `Encode.vue:1265` has no `novalidate` while
+  must ship in the same increment or this is a net weakening:** `Encode.vue:1271` has no `novalidate` while
   `PageView.vue:144` and `StepView.vue:203` do, so a bad email is rejected for a staff keyer and accepted from a
   respondent on the same form. Adding `novalidate` aligns them and removes the only enforcement that exists —
   which is safe only once the per-type `pattern` defaults land beside it. **Live.** Filed by `M110`.
@@ -11526,11 +11526,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   being incomplete, and never paper over a gap — it substitutes a legible placeholder and records an issue, which
   is also how *"show what is wrong to the user"* gets delivered **before** publish rather than at it. ⛔ **One of
   the eight draft-only states is load-bearing and the rest are bookkeeping:** `safeEvaluate()`
-  (`useFormRuntime.ts:323-332`) catches a parser throw, degrades the **whole form** to everything-relevant, and
+  (`useFormRuntime.ts:325-332`) catches a parser throw, degrades the **whole form** to everything-relevant, and
   sets `engineFailed` permanently true for the session. A half-typed condition must therefore be pre-parsed and
   emitted as `null`, never handed to the engine. ✅ `condition-model.ts:85` already exports a bare
   `parseExpression()`, so that check is a direct call and not a second parser. **Live.** Filed by `M110`.
-  **Tier: early-testing.** ✅ **CLOSED BY `M112` (2026-09-26) — `B6`, AND IT SHIPPED A GATE THE ROW DID NOT ASK FOR.** `resources/js/components/builder/draft-snapshot.ts` exports `projectDraft()`, which creates one new file and edits none. ✅ **EVERY CITATION HELD.** `condition-model.ts:85` does export a bare `parseExpression()`, so the pre-parse is a direct call and not a second parser; `useFormRuntime.ts:323-332`'s `safeEvaluate()` does catch a parser throw, degrade the WHOLE FORM to everything-relevant and latch `engineFailed` true for the session — which is what makes the pre-parse load-bearing rather than tidy. ⛔ **A SHAPE GAP THE ROW DOES NOT MENTION, MEASURED AT SOURCE RATHER THAN INFERRED: the builder's model is missing EVERY translation column the runtime's model requires.** `ServerField` carries no `label_translations`, `hint_translations` or `default_value_is_expression`; `ServerSection` carries no `label_translations`/`description_translations`; `BuilderValidation` carries no `error_message_translations`, `logic_group_ordinal` or `logic_operator` — while `RawField`, `RawSection` and `RawValidation` require all of them. A grep of `BuilderPresenter.php` finds **no `*_translations` key at all**. They are synthesized as `null`, so **the preview renders the default locale only** — filed below rather than left for `B7` to discover. ✅ **`shape` EXCLUDES LABELS, HINTS, PLACEHOLDERS AND TRANSLATIONS BY CONSTRUCTION, AND INCLUDES OPTION *VALUES* BUT NOT OPTION *LABELS*** — the property `B7` depends on to rebuild the runtime on structural change rather than on every keystroke, asserted in both directions so neither half can pass trivially. ⛔ **THE REAL DELIVERABLE IS `tests/Feature/Docs/DraftProjectionMirrorDriftTest.php`**, which turns a hand-mirror into a guarded one — this repository has ten unguarded ones in this very area. **It catches the gap TypeScript cannot:** an OPTIONAL member added to `RawField` compiles clean while the projection silently omits it, proved by mutation. ⚠️ **AND THE GATE CAUGHT A DEFECT IN ITSELF ON ITS FIRST RUN** — `key,` and `config,` are ES shorthand, so a colon-only regex silently missed two of `RawField`'s seventeen members; it now matches both forms and holds a measured member-count floor. ✅ **19 Vitest cases and 4 Pest cases; four mutations CAUGHT with disjoint kill sets** — reversing the field sort comparator reddens ONLY the duplicate-key case (which is why that case asserts by LABEL, not by position), leaking the label into `shape` reddens ONLY the no-remount property, an optional member added to `RawField` reddens the mirror and the floor, and renaming the `// mirror:` anchor reddens the anti-vacuity arm rather than reporting a clean mirror while blind.
+  **Tier: early-testing.** ✅ **CLOSED BY `M112` (2026-09-26) — `B6`, AND IT SHIPPED A GATE THE ROW DID NOT ASK FOR.** `resources/js/components/builder/draft-snapshot.ts` exports `projectDraft()`, which creates one new file and edits none. ✅ **EVERY CITATION HELD.** `condition-model.ts:85` does export a bare `parseExpression()`, so the pre-parse is a direct call and not a second parser; `useFormRuntime.ts:325-332`'s `safeEvaluate()` does catch a parser throw, degrade the WHOLE FORM to everything-relevant and latch `engineFailed` true for the session — which is what makes the pre-parse load-bearing rather than tidy. ⛔ **A SHAPE GAP THE ROW DOES NOT MENTION, MEASURED AT SOURCE RATHER THAN INFERRED: the builder's model is missing EVERY translation column the runtime's model requires.** `ServerField` carries no `label_translations`, `hint_translations` or `default_value_is_expression`; `ServerSection` carries no `label_translations`/`description_translations`; `BuilderValidation` carries no `error_message_translations`, `logic_group_ordinal` or `logic_operator` — while `RawField`, `RawSection` and `RawValidation` require all of them. A grep of `BuilderPresenter.php` finds **no `*_translations` key at all**. They are synthesized as `null`, so **the preview renders the default locale only** — filed below rather than left for `B7` to discover. ✅ **`shape` EXCLUDES LABELS, HINTS, PLACEHOLDERS AND TRANSLATIONS BY CONSTRUCTION, AND INCLUDES OPTION *VALUES* BUT NOT OPTION *LABELS*** — the property `B7` depends on to rebuild the runtime on structural change rather than on every keystroke, asserted in both directions so neither half can pass trivially. ⛔ **THE REAL DELIVERABLE IS `tests/Feature/Docs/DraftProjectionMirrorDriftTest.php`**, which turns a hand-mirror into a guarded one — this repository has ten unguarded ones in this very area. **It catches the gap TypeScript cannot:** an OPTIONAL member added to `RawField` compiles clean while the projection silently omits it, proved by mutation. ⚠️ **AND THE GATE CAUGHT A DEFECT IN ITSELF ON ITS FIRST RUN** — `key,` and `config,` are ES shorthand, so a colon-only regex silently missed two of `RawField`'s seventeen members; it now matches both forms and holds a measured member-count floor. ✅ **19 Vitest cases and 4 Pest cases; four mutations CAUGHT with disjoint kill sets** — reversing the field sort comparator reddens ONLY the duplicate-key case (which is why that case asserts by LABEL, not by position), leaking the label into `shape` reddens ONLY the no-remount property, an optional member added to `RawField` reddens the mirror and the floor, and renaming the `// mirror:` anchor reddens the anti-vacuity arm rather than reporting a clean mirror while blind.
 
 - ✅ **CLOSED BY `M118` (2026-09-28) — `minor` · The builder's middle pane is a structural outline that renders no input control of any kind, so an
   author cannot see the form until it is published.** Filed 2026-09-25 by `M110`, from the same report.
@@ -11950,7 +11950,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   easy to write WRONG:** `M112`'s first attempt transcribed the patterns into the test and was defeated by the
   documented doubled-backslash collapse — it passes only because it reads the shipped constants rather than a
   copy of them, which is the property any gate here must keep. A Vitest case importing the exported JSON, or a
-  golden-vector entry, would both work. **Live.** Filed by `M112`. **Tier: early-testing.** ✅ **CLOSED BY `M115` (2026-09-27) — GATED IN THE ENGINE THAT CANNOT SEE PCRE, AND THE GATE CAUGHT THE DEFECT ON DEMAND.** `resources/public-runtime/engine/__tests__/default-field-patterns.test.ts` reads the three bodies **out of `app/Support/Forms/DefaultFieldRules.php` itself** — `readFileSync` + a regex over the `private const` lines, the idiom `resources/js/composables/__tests__/useServerAutosave.test.ts:853-886` already uses — compiles each through the real `StructuredRuleEvaluator.compilePattern()` in V8, and drives the same accept/reject table the PHP half drives. The samples moved to `tests/fixtures/default-field-patterns.json`, read by both engines, so the table has one copy: 23 Vitest cases and 23 Pest cases over 18 shared vectors. ⛔ **`tests/golden/validation/` WAS THE WRONG HOME AND THAT IS WHY IT IS NOT THERE:** `patterns` is pinned at 5 and the validation total at 114 in that corpus's `manifest.json`, restated in `docs/testing-strategy.md:56` and two further documents, so adding vectors there would have spread the change across four files for no gain. ⛔ **THE ROW UNDERSTATED THE FAILURE MODE AND THE CORRECTION IS THE WHOLE VALUE.** It says a JS-incompatible body makes the client throw "while the server validates happily". Measured: the throw is swallowed **two layers below** the degradation path — `matchesPattern()` catches it and returns `false` (`resources/public-runtime/engine/structured-rule-evaluator.ts:126-129`), so `safeEvaluate()`'s `engineFailed` latch (`useFormRuntime.ts:323-332`) **never fires and the degraded banner never renders**. The field silently rejects every non-empty answer with no diagnostic anywhere, and the publish gate cannot help: `StructuredRuleEvaluator::isCompilablePattern()` (`:144-147`, called at `ExpressionValidationGate.php:186`) runs **PCRE**, so it agrees with the server rather than with V8. ✅ **PROVED BY TWO MUTATIONS WITH DISJOINT KILL SETS, BOTH RUN BY HAND BECAUSE `mutate.php` DRIVES PEST ONLY (`R-eecdb678`), BOTH RESTORED BY SHA256 COMPARISON.** (a) A possessive quantifier `{5,19}+` on the phone body — identical PCRE verdicts on every sample, a `SyntaxError` in V8: **Vitest 4 failed, Pest 23 passed**, which is the parity defect itself reproduced on demand. (b) A doubled backslash in the email body — PHP stores it as one so its verdicts are unchanged: **the escape-refusal arm fired by name, Pest stayed green**, proving that arm guards a READER defect rather than a behaviour change. ⚠️ **AND THE SECOND MUTATION'S FIRST ATTEMPT WAS THE `M31` TRAP, LIVE:** the first `\s` in that file is in the **class docblock**, so the token matched prose, the sha256 moved, and both suites stayed green — a mutation that never reached the target reads exactly like a gate that works. Only re-reading the mutated LINE caught it, which is why `mutate.php` prints it.
+  golden-vector entry, would both work. **Live.** Filed by `M112`. **Tier: early-testing.** ✅ **CLOSED BY `M115` (2026-09-27) — GATED IN THE ENGINE THAT CANNOT SEE PCRE, AND THE GATE CAUGHT THE DEFECT ON DEMAND.** `resources/public-runtime/engine/__tests__/default-field-patterns.test.ts` reads the three bodies **out of `app/Support/Forms/DefaultFieldRules.php` itself** — `readFileSync` + a regex over the `private const` lines, the idiom `resources/js/composables/__tests__/useServerAutosave.test.ts:853-886` already uses — compiles each through the real `StructuredRuleEvaluator.compilePattern()` in V8, and drives the same accept/reject table the PHP half drives. The samples moved to `tests/fixtures/default-field-patterns.json`, read by both engines, so the table has one copy: 23 Vitest cases and 23 Pest cases over 18 shared vectors. ⛔ **`tests/golden/validation/` WAS THE WRONG HOME AND THAT IS WHY IT IS NOT THERE:** `patterns` is pinned at 5 and the validation total at 114 in that corpus's `manifest.json`, restated in `docs/testing-strategy.md:56` and two further documents, so adding vectors there would have spread the change across four files for no gain. ⛔ **THE ROW UNDERSTATED THE FAILURE MODE AND THE CORRECTION IS THE WHOLE VALUE.** It says a JS-incompatible body makes the client throw "while the server validates happily". Measured: the throw is swallowed **two layers below** the degradation path — `matchesPattern()` catches it and returns `false` (`resources/public-runtime/engine/structured-rule-evaluator.ts:126-129`), so `safeEvaluate()`'s `engineFailed` latch (`useFormRuntime.ts:325-332`) **never fires and the degraded banner never renders**. The field silently rejects every non-empty answer with no diagnostic anywhere, and the publish gate cannot help: `StructuredRuleEvaluator::isCompilablePattern()` (`:144-147`, called at `ExpressionValidationGate.php:186`) runs **PCRE**, so it agrees with the server rather than with V8. ✅ **PROVED BY TWO MUTATIONS WITH DISJOINT KILL SETS, BOTH RUN BY HAND BECAUSE `mutate.php` DRIVES PEST ONLY (`R-eecdb678`), BOTH RESTORED BY SHA256 COMPARISON.** (a) A possessive quantifier `{5,19}+` on the phone body — identical PCRE verdicts on every sample, a `SyntaxError` in V8: **Vitest 4 failed, Pest 23 passed**, which is the parity defect itself reproduced on demand. (b) A doubled backslash in the email body — PHP stores it as one so its verdicts are unchanged: **the escape-refusal arm fired by name, Pest stayed green**, proving that arm guards a READER defect rather than a behaviour change. ⚠️ **AND THE SECOND MUTATION'S FIRST ATTEMPT WAS THE `M31` TRAP, LIVE:** the first `\s` in that file is in the **class docblock**, so the token matched prose, the sha256 moved, and both suites stayed green — a mutation that never reached the target reads exactly like a gate that works. Only re-reading the mutated LINE caught it, which is why `mutate.php` prints it.
 
 - **`minor` · Ordered comparison of dates and times is refused rather than supported, so `end_date >
   start_date` is a rule an author cannot express at all.** Found by `M113` (2026-09-26) while closing
@@ -12015,7 +12015,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   field-type literal in `resources/` while building the census, rather than by trusting either filing row's
   count. Beyond the ten declarations `R-09f73330` names and the already-gated `RENDERS_NOTHING`, the same type
   strings appear as bare inline disjunctions at eight places in `schema-mapping.ts`,
-  `FieldInput.vue`'s `MEDIA_TYPES` and `computedText`, `semantic-validator.ts:468,474,480,659,806,834`, `MediaEditor.vue:42`,
+  `FieldInput.vue`'s `MEDIA_TYPES` and `computedText`, `semantic-validator.ts:479,474,480,659,806,834`, `MediaEditor.vue:42`,
   `GeoInput.vue:38-43` and `ConfigPanel.vue`'s `config_editor` comparisons (cited as `:113` until `M116`, where that was a bare `);` and went blank — number DROPPED, not repaired). ⛔ **Two of them are ADDITIONAL COPIES of sets the census
   already guards** — `schema-mapping.ts` held a fourth four-member media disjunction (number dropped by `M249`: its line went blank), and `:115` and `:400`
   are a second and third geo triple — so the census's own equality assertions can be green while a sibling
@@ -12133,7 +12133,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M134` (2026-10-05) — **`minor` · The encode page still enforces four families of native browser validation the guest runtime does
   not, and nothing in the repository can turn that difference red.** Filed 2026-09-27 by `M115`, split out of
-  `R-e878d49a` on the user's decision when the blast radius measured wider than that row's framing. `Encode.vue:1265`
+  `R-e878d49a` on the user's decision when the blast radius measured wider than that row's framing. `Encode.vue:1271`
   has no `novalidate` while `PageView.vue:144` and `StepView.vue:203` do, so one form rejects an answer from a
   staff keyer and accepts it from a respondent. ⛔ **Adding `novalidate` removes FOUR families, not one**, and
   `DefaultFieldRules` replaces exactly one of them: `type="email"`/`type="url"` mismatch (replaced by a seeded
@@ -12183,14 +12183,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M121` (2026-10-01) — `minor` · A respondent is never told the rule engine failed — every conditional question is shown with no
   conditions applied, and the submit guard lets them submit anyway.** Found by `M116` (2026-09-28), beside
-  the row above. `useFormRuntime.safeEvaluate()` (`resources/public-runtime/composables/useFormRuntime.ts:320-332`)
+  the row above. `useFormRuntime.safeEvaluate()` (`resources/public-runtime/composables/useFormRuntime.ts:322-332`)
   catches any evaluation throw, sets `engineFailed` and returns a degraded result in which everything is
   relevant and there are zero field errors. ⛔ **THE DEGRADE IS INVISIBLE AND IT DEFEATS THE GUARD.** Because
   the degraded result carries no errors, `passed` is `true`, so `RuntimeSession.vue`'s `submit()` does not
   stop on `field-errors`; the respondent fills a form whose skip logic and conditional requiredness are
   silently inert, submits, and meets the server's generic 422. ⛔ **AND THE BANNER EXISTS, ON THE WRONG
   PAGE.** `engineFailed` has exactly one consumer — the staff encode page's *"Conditions could not be
-  applied"* notice (`resources/js/Pages/submissions/Encode.vue:1252-1257`) — and grep finds no consumer under
+  applied"* notice (`resources/js/Pages/submissions/Encode.vue:1258-1257`) — and grep finds no consumer under
   `resources/public-runtime/components` or `App.vue` at all. So a keyer is warned and a respondent is not.
   ⚠️ **Whether the guest surface should warn or REFUSE is a product question this row must settle**, because
   a form whose conditions are inert may be collecting answers to questions that should have been skipped.
@@ -14359,7 +14359,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   **Live.** Filed by `M171`. **Tier: early-testing.** **Retiered up from `during-testing` 2026-10-15 by `M172`: the user's order of 2026-10-15 — the two blockers first, then this UI programme, then the testers' first-round items (`D128`).** ✅ **CLOSED BY `M173` (2026-10-16):** `AppLayout.vue` and `AdminLayout.vue` cap no width; one more step of side padding (`--mds-space-12`) from a 1920px viewport; `WIDE_PAGES` and the `--wide` class deleted, the builder's `--fluid` kept. `AppLayout.test.ts` gives every former wide page and every former exclusion the plain column and pins the stylesheet as text; `list-layout.spec.ts` measures `/submissions`, `/settings` and `/dashboard` filling the region at 1920 (1600 and 1200px in a 1680px region on the trunk) and at 2560, with 48px padding at 1920 and 32px at 1440. The stories carry no cap. DSR §3.0 and §6 amended — the row's "ten pages" with a 480px `dl` collapse were five pages and one component, and the `TwoColumnLayout` primitive §6 named was never built, so the amendment records the `auto-fill` pattern instead. Three comments that explained themselves by the cap corrected; `FormCard.vue`'s dated measurement left as history.
 
 - ✅ **CLOSED BY `M173` (2026-10-16) — ****`minor` · The settings pages stack 640px cards in one column, so a wide screen shows one narrow column and the rest of the page empty.**
-  `resources/js/Pages/Settings/Index.vue` (`.settings-card { max-width: 640px }`) with `:475` a column; `resources/js/Pages/Settings/Sso.vue:158`
+  `resources/js/Pages/Settings/Index.vue` (`.settings-card { max-width: 640px }`) with `:475` a column; `resources/js/Pages/Settings/Sso.vue:168`
   and `:151`; `resources/js/Pages/admin/Settings.vue:201`; and the same 640px cap re-declared in every card component —
   `resources/js/components/settings/AboutCard.vue:110`, `resources/js/components/settings/MaintenanceCard.vue:104`,
   `resources/js/components/settings/ModulesCard.vue:121`, `resources/js/components/settings/AccessCard.vue:159`,
@@ -14581,7 +14581,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The testers' request (2026-10-15): *"there must also a way to check the older version for history"*. `app/Services/Forms/FormHubPresenter.php:87-92`
   sends each version's id, number, status and published date; `resources/js/Pages/forms/Show.vue:444-487` draws the panel with
   Print blank and Restore as the only actions; `form_versions.change_summary` (`app/Services/Forms/SchemaChangeClassifier.php`,
-  by key) reaches no page; an old version is reachable only as the Print blank PDF (`routes/tenant.php:580`), the XLSForm download
+  by key) reaches no page; an old version is reachable only as the Print blank PDF (`routes/tenant.php:595`), the XLSForm download
   (`:554`) or `GET /api/v1/forms/{form}/versions/{version}`. The remedy: the panel lists each version's summary (added, removed and
   changed questions by label) and a View that opens the old version read-only through the preview runtime from `schema_snapshot`
   (a tenant route beside the Print blank one). The interactive field-by-field diff stays `version-diff-ui` (built by `M189`)
@@ -14661,7 +14661,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Left by `M133`'s v1 and `M141` and recorded on `R-5fdbc47c`: the preview runtime (`resources/js/components/builder/PreviewRuntime.vue`)
   is built from the draft's props, which carry `linkable_sources` (`app/Services/Forms/BuilderPresenter.php:106-108`) but never a
   list's rows or a link's answers, so an author checks a PSGC cascade or a linked list only on the published form. The remedy: a
-  tenant route beside the choice-list routes (`routes/tenant.php:1118-1127`) returns the draft's linked lists and the first 200 rows
+  tenant route beside the choice-list routes (`routes/tenant.php:1133-1127`) returns the draft's linked lists and the first 200 rows
   of each list-bound question with "showing 200 of N", and the preview merges them the way the guest runtime does
   (`resources/public-runtime/lib/linked-choices.ts:89-112`). **Live.** Filed by `M172`. **Tier: early-testing.** **Amended 2026-10-15 by `M172`:** an old version opened read-only from the hub (`resources/js/Pages/forms/VersionView.vue`) draws `schemaWithoutListOptions()` through the same preview, so a list-backed cascade shows no choices there either; the same route closes both. **Taken by T3 (`M184`), 2026-10-23 (`D138`), for relayed `R1-1b` and `R1-3b`; two routes, not one — the builder needs edit access and the version view only view access.** ✅ **CLOSED BY `M184` (2026-10-23):** `GET /forms/{form}/choices` (the draft) and `/forms/{form}/versions/{version}/choices` (a published version) serve another form's answers, a cascade's lists, a question's list file and a Short text's suggestions, built from the draft as publishing would build them (`ChoicePreviewPresenter`), each cut to its first 200 — per level for a cascade, keeping children of the choices kept above — with its size; the preview and the read-only version view write them in with the runtime's own merges, a long list's question saying "Showing the first 200 of N choices here; the form shows them all." The two "appear on the live form, not here" limitations are gone. Released at merge point 5 as PR #377 (`916f9e21`), live on staging since 2026-10-24; relayed `R1-3b` resolved at `916f9e21`.
 
@@ -14826,7 +14826,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - **`minor` · A keyer on the manual-entry page cannot open the reference files the form's version carries.**
   Found by `M174` while verifying `R-66952d33`: a version's reference files (`M132`; hidden from respondents since `M138`, `D92` A)
-  are listed only to whoever may edit the form (`routes/tenant.php:1113`, `can:update,form`, on the draft), and
+  are listed only to whoever may edit the form (`routes/tenant.php:1128`, `can:update,form`, on the draft), and
   `app/Services/Submissions/EncodeFormPresenter.php:203-233` sends none, so a staff member keying a paper response cannot open the
   instructions or the blank the author attached. `D136` A (the user, 2026-10-16) put the manual-entry side panel's facts and steps in
   `M174` and filed this as its own row. The remedy: the presenter sends the entered version's reference files (name, size, a download
@@ -14839,7 +14839,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   fix only, and `:12` records that `feedback_reports.status` carries no CHECK; only `app/Services/Admin/SuperAdminService.php:813`
   (`transitionFeedback()`) moves it, writing an audit row and nothing else; `app/Enums/NotificationType.php:48` starts a list with no
   feedback value; the reporter gets the toast at `app/Http/Controllers/Tenant/FeedbackController.php:73` and, below Owner and Admin,
-  cannot open `/feedback` at all (`routes/tenant.php:451-452`, `can:feedback.view`). The remedy (`D139`): the statuses read
+  cannot open `/feedback` at all (`routes/tenant.php:466-452`, `can:feedback.view`). The remedy (`D139`): the statuses read
   **New · Ongoing · Resolved · Declined** — `reviewed` and `wont_fix` keep their stored values and change their labels only, so no
   row is touched — with a CHECK generated from the enum; new → ongoing, resolved or declined; ongoing → resolved or declined;
   resolved or declined → ongoing; a nullable `resolution_note`; Resolved and Declined dispatch a new notification type (the bell and
@@ -14999,7 +14999,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`minor` · The builder preview leaves out a section whose questions are all hidden or calculated, so the author cannot see the section they made.**
   The user (2026-10-16): *"if a type of question is calculated, and it is the only question in a section, the section itself will
-  be hidden in the section tab, making the user confuse"*. `resources/public-runtime/composables/useFormRuntime.ts:504` (`pagesOf()`)
+  be hidden in the section tab, making the user confuse"*. `resources/public-runtime/composables/useFormRuntime.ts:506` (`pagesOf()`)
   keeps a page only when one of its fields renders (`:503`), and the builder preview runs the same engine;
   `resources/js/components/builder/PreviewPane.vue:239` counts as empty only a section with no fields at all; only the Logic view
   says *"Nobody filling the form sees this section"* (`resources/js/components/builder/LogicRail.vue:150`). The remedy: the preview
@@ -15009,7 +15009,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`minor` · Questions move one at a time; an author cannot select several and send them to another section.**
   The testers' comment (2026-10-11, comment 4): *"Form builder does not all[ow] bulk movement of questions to a section"*. The
   builder's selection holds one item (`resources/js/components/builder/types.ts:330`), though the server's reorder already takes
-  whole lists (`routes/tenant.php:624`). The remedy: a checkbox per question in Structure (shift-click for a range) and a "Move to
+  whole lists (`routes/tenant.php:639`). The remedy: a checkbox per question in Structure (shift-click for a range) and a "Move to
   section…" action — one order write, one undo entry — built after the save-token row so a bulk move does not set off the conflict
   dialog. **Live.** Filed by `M174`. **Tier: early-testing.** ✅ **CLOSED BY `M177` (2026-10-19):** `D146` A — a tick box on every Structure row (`MdsCheckbox` gains `hideLabel`, the label the accessible name; story and DSR note), Shift for a range, a sticky bar with a native select (DSR §3.4b) that moves the ticked questions to the end of a section in the order they stood: one order write, one undo entry. Measured and left: a failed order write keeps its undo entry under "Not saved", as a failed edit does. CI's clipped-node guard then found the canvas newly passing by accident; `.canvas` positions itself now (`R-7d7ee3ae`, four remain). Red first: 6 and the e2e. Mutants caught: a write per question, Shift ignored. Live on staging since merge point 2 (PR #370, `a5b718bb`).
 
@@ -15290,7 +15290,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - **`minor` · A grid shows one error for the whole question, so a respondent is not told which cell is wrong.**
   Both engines report a grid's errors per cell, with the cell's path (`resources/public-runtime/engine/semantic-validator.ts`,
   `processMatrix` and `processLikertMatrix`: `field_required` and `choice_not_in_options` at `<row>.<column>`), but the runtime
-  hands a question only its first message (`resources/public-runtime/composables/useFormRuntime.ts:877-890`, `errorFor()`), and
+  hands a question only its first message (`resources/public-runtime/composables/useFormRuntime.ts:879-890`, `errorFor()`), and
   the grid draws one error under the whole table. With typed columns (`M183`) a grid can be wrong in more ways — a number cell
   holding text, a required column left empty — and the respondent still sees "This field is required" with no cell marked. Found
   by `M183` beside `R-1c1d7266`. The remedy: an `errorsFor(key)` that keeps the cell paths, the grid marking the cell or cells at

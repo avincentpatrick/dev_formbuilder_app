@@ -170,7 +170,9 @@ Paired files taken: `manual.ts` with `help-pictures.capture.ts` and `right-panel
 Namespaces spent: nothing from either namespace.
 Prediction: Pest, Vitest, PHPStan and the host gates green after the fixtures gain the list; every mutant caught; the lock's `npm ci --dry-run` clean under npm 11.16 and 11.21.3; the root audit left with `style-dictionary` alone at high or above. **Most likely wrong:** that pyxform passes a bare `placeholder` survey column over without a word; second, that Storybook 8.6.19 leaves the axe job's numbers unchanged.
 
-## ACTIVE BESIDE `M293` — `M294`, `R-737df1c7`: the explore scans wait for the chart they came to scan, so `Save chart` is never read in the frame that enables it (m294-explore-scan-settles)
+## HELD — `M294`, `R-737df1c7`: the explore scans wait for the chart they came to scan, so `Save chart` is never read in the frame that enables it (m294-explore-scan-settles) — BUILT AND HELD: PR #702, CI 50626441225 still running when this was written
+
+**Built 2026-12-20.** The prediction held: the failure reproduces with the same two hexes, in the one frame that enables the button, and nothing but the spec moved. The old file fails under forced timing in both themes; the new one passes, and 25 of 25 unforced repeats on mobile dark. Wrong in one part: no chart is scanned for the first time, because the seeded grid has no answered rows in the default range, so the settled preview is the "Nothing in this range" sentence. `PROGRESS.md` is not touched: its block belongs to `M293`'s session.
 
 Taken 2026-12-20 by a side session, in its own worktree, while `M293` above stays the lane's active claim and is not edited here. Branch `m294-explore-scan-settles`, cut from origin/main at `f1bb1e92`, PR into main, **held for the next merge point** (`D137`).
 Row: `R-737df1c7`, early-testing, new, filed on this branch: *"An explore scan starts while the preview is still loading, so axe can read `Save chart` in the frame that enables it and fail its contrast."*

@@ -449,6 +449,8 @@ final class BuilderPresenter
             // choices on the Options tab — from `FieldType`'s own questions, never listed in the client.
             'word_limit_types' => array_values(array_map(static fn (FieldType $type): string => $type->value, array_filter(FieldType::cases(), static fn (FieldType $type): bool => $type->takesWordLimits()))),
             'choice_limit_types' => array_values(array_map(static fn (FieldType $type): string => $type->value, array_filter(FieldType::cases(), static fn (FieldType $type): bool => $type->takesChoiceLimits()))),
+            // M292 (`R-bca8925f`): the types whose Basics tab offers a Placeholder, the ones whose control shows one.
+            'placeholder_types' => array_values(array_map(static fn (FieldType $type): string => $type->value, array_filter(FieldType::cases(), static fn (FieldType $type): bool => $type->takesPlaceholder()))),
         ];
     }
 

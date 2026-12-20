@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { forceTheme, settlePaint } from './support/axe';
+import { forceTheme, settleAnimations } from './support/axe';
 
 /*
  * The data explorer (M236, ADR-0025) — the board of saved charts and the chart builder.
@@ -28,8 +28,8 @@ const themes = ['light', 'dark'] as const;
 async function scanPane(page: Page, selector: string, label: string): Promise<void> {
     await page.mouse.move(0, 0);
 
-    // Wait for the un-hover to PAINT — see `support/axe.ts`'s `assertClean`.
-    await settlePaint(page);
+    // Nothing may be animating when axe samples, the un-hover included — see `support/axe.ts`'s `assertClean`.
+    await settleAnimations(page);
     const results = await new AxeBuilder({ page })
         .include(selector)
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -51,11 +51,26 @@ async function openBoard(page: Page): Promise<void> {
     await expect(page.locator('.explore [aria-busy="true"]')).toHaveCount(0, { timeout: 10_000 });
 }
 
+/**
+ * Wait until the preview has drawn its answer, and `Save chart`, which waits on that answer, is on offer.
+ *
+ * ⛔ A SCAN THAT STARTS BEFORE THIS CAN FAIL ON A BUTTON THAT IS FINE (M294). `Save chart` is disabled until a result
+ * arrives. In the one frame that enables it, its `disabled` attribute is gone while its colours are still the disabled
+ * pair: a CSS transition, even reduced motion's 1ms one, reads as its START value until the next frame. axe skips a
+ * disabled button, so in that frame alone it measured the grey pair as an enabled button's: `#6d7588` on `#2c374c`,
+ * 2.58. No wait on paints or animations closes that, because the answer lands whenever the server sends it.
+ */
+async function previewSettled(page: Page): Promise<void> {
+    await expect(page.locator('.explore-builder .explore-result')).toHaveAttribute('aria-busy', 'false', { timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Save chart' })).toBeEnabled();
+}
+
 /** Open the builder and wait for its first preview to have been drawn. */
 async function openBuilder(page: Page): Promise<void> {
     await page.goto('/explore/new', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { name: 'Preview' })).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.explore-builder .mds-bar')).toBeVisible({ timeout: 10_000 });
+    await previewSettled(page);
 }
 
 for (const theme of themes) {
@@ -101,6 +116,7 @@ for (const theme of themes) {
         await page.getByLabel('Split by').selectOption('source');
         await expect(page.locator('.explore-builder .mds-col')).toBeVisible();
         await expect(page.locator('.explore-builder .mds-chart-legend')).toBeVisible();
+        await previewSettled(page);
 
         await scanPane(page, '.explore-builder', `explore builder, split columns ${theme}`);
 
@@ -123,9 +139,16 @@ for (const theme of themes) {
         await expect(page.getByLabel('Grid', { exact: true })).toBeVisible();
         await expect(page.getByText('Choose the grid whose rows to count.')).toBeVisible();
 
+        // The prompt goes when a query STARTS, so it says nothing about the answer. And when the grid's questions are slow
+        // to load, a first query runs without the Row: the one to wait for is the one that groups by it.
+        const answered = page.waitForResponse(
+            (response) => response.url().endsWith('/explore/query') && (response.request().postData() ?? '').includes('"field":"row"'),
+        );
         await page.getByLabel('Grid', { exact: true }).selectOption('indicators');
         await expect(page.getByLabel('Group by')).toHaveValue('row');
         await expect(page.getByText('Choose the grid whose rows to count.')).toBeHidden();
+        await answered;
+        await previewSettled(page);
 
         await scanPane(page, '.explore-builder', `explore builder, rows of a grid ${theme}`);
     });
@@ -147,6 +170,7 @@ for (const theme of themes) {
         await expect(page.locator('.explore-builder .agreement table')).toBeVisible({ timeout: 10_000 });
         await expect(page.locator('.explore-builder .agreement caption')).toHaveCount(1);
         await expect(page.locator('.explore-builder .agreement tbody tr')).toHaveCount(14);
+        await previewSettled(page);
 
         await scanPane(page, '.explore-builder', `explore builder, agreement list ${theme}`);
     });

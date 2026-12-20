@@ -16,6 +16,39 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M296`, `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`: an open decision that names a row is checked against that row; Publish sets a form's languages from the published version's own text; an XLSForm appearance is read as tokens on import and merged on export (m296-retier-link-form-languages-appearance-tokens)
+
+Taken 2026-12-21. Branch `m296-retier-link-form-languages-appearance-tokens`, cut from origin/main at `28b32527`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M293`'s #701. One PR by `D247` A: the three rows share no file, and each touches a different hub.
+Rows, all during-testing and `ready` on the line, named by the user for this batch:
+- `R-7d0853f5` *"Nothing relates a decision that RE-TIERS a row to the row it re-tiers, and `P7d` deliberately does not close that half."*
+- `R-21e88dd1` *"No part of the application writes `forms.supported_locales`, so no form can become multilingual through the product."*
+- `R-2133ab3c` *"An XLSForm appearance is matched as one whole string on import, so `minimal autocomplete` makes a Single choice rather than a Dropdown."*
+
+The number: `state.php` on main names M290, but `M290`–`M295` are held (#693, #694, #696, #701, #702, #703); nothing names M296. `D249` is next past every held branch's `decisions.md` (they stop at `D248`). Version 0.39.1, over #701's 0.39.0.
+
+**Still open on every held branch** (main's line cannot see what a held branch closes): each row's whole paragraph hashed on `origin/main` and on all 47 open PR heads — identical on every Meridian branch, so none closes or annotates any of the three. No held diff touches `XlsformTypeMap.php`, any appearance code, `supported_locales`, `PublishService.php`, `LocaleVariant.php` or `scripts/pipeline-lint.php`. No branch, main included, has an open decision.
+
+### Evidence verified
+- `R-7d0853f5`: P7d (`p7d_awaits_tier()` in `scripts/pipeline-lint.php`) still compares only a DECLARED `Awaits` token's decision tier. **Held.** The row's `scripts/pipeline.php:341` citation is **false now**: that line prints the tree's sha in the generator's summary. Row ids are made by `state.php`'s `finish_row()`, `'R-'.substr(sha1(rtrim($title)), 0, 8)` over the token-stripped headline: still content-derived, eight hex, so the mechanism the row describes **holds**.
+- `R-21e88dd1`: nothing under `app/` writes `forms.supported_locales` (readers only: `PublicFormPresenter`, `FormSettingsPresenter`, `AnalyticsPresenter`; `EncodeFormPresenter` and `FormVersionViewController` hand out the default alone). `FormMetadataRequest` takes `title` and `description` only. `XlsformImporter::applySettings()` writes `default_locale` and leaves the list. **All held.** `LocaleVariant::languagesIn()`'s comment (`M229`) cites this row as the reason print reads the version's own text.
+- `R-2133ab3c`: `XlsformTypeMap::toFieldType()` matches the trimmed, lower-cased cell whole. **Held, run on the host:** `minimal autocomplete` → `single_select`, `MINIMAL  search('x')` → `single_select`, `multiline thousands-sep` → `short_text`, `signature new` → `image_capture`. `XlsformExporter::appearance()` returns the forced appearance outright when the type has one, so a Dropdown's stored extra tokens are dropped on export. **Held.** `docs/xlsform-interop-spec.md`'s `appearance` row documents the whole-cell match.
+
+### Premise verified
+- `R-7d0853f5`: *"it would be vacuous today"* **holds**: zero open decisions exist, on main or any held branch. So, like P7d, the new rule is green on arrival, and its proof is the controls in `PipelineLintControlsTest.php` plus a committed mutant, not the tree. The ANSWERED half already has a reader (`scripts/retier-payload.php`, `M231`); this claim builds the OPEN half only. `pipeline-lint.php` and its controls are touched by no held branch except two fixture lines of the controls in #647.
+- `R-21e88dd1`: the builder has no per-question translation editor, so an XLSForm import is the only way translations enter a form. The data dictionary already describes the column as *"Locales this specific form has translations for"*. The tenant's own `supported_locales` is unwritten too, so filtering by it would keep the defect.
+- `R-2133ab3c`: no held branch touches the type map or the appearance code; #668, #671 and #696 edit other hunks of `XlsformExporter.php`, and #671, #682 and #696 other hunks of `XlsformImportParser.php`. The tests assert single-token cells only, so none pins the defect.
+
+### Remedy verdict
+- `R-7d0853f5`: **none prescribed beyond "a heading-to-row citation rule"; measured shape.** A new **P7f** reads every backticked `R-xxxxxxxx` in an OPEN decision heading: it must resolve to a row on the line (otherwise the row was reworded or closed under the question, so re-cite it or answer the question), and that row must not be more urgent than the decision (P7d's direction). A row that itself awaits the decision is left to P7d, and a heading with no tier to P7a/P7c, so no defect is reported twice.
+- `R-21e88dd1`: **none prescribed; `D249` A, the user, 2026-12-21 ("On Publish").** `PublishService::publish()` step 8 writes `supported_locales` beside `capability_flags`, from the same frozen snapshot: the default plus `LocaleVariant::languagesIn()`. A form already live picks its languages up at its next Publish (no fill, by the answer).
+- `R-2133ab3c`: **the row's ordering is the remedy, measured:** token matching on import first, then the export merges the forced tokens with the stored ones. `resolveAppearance()` keeps the author's tokens less those the type consumed, so `select_multiple` + `minimal` still keeps `minimal`.
+
+Files: `scripts/pipeline-lint.php`, `tests/Feature/Docs/PipelineLintControlsTest.php`, `CLAUDE.md` (its pipeline-lint bullet); `app/Services/Forms/PublishService.php`, `app/Support/Forms/LocaleVariant.php` (its comment), a new `tests/Feature/Forms/PublishSupportedLocalesTest.php`; `app/Services/Xlsform/XlsformTypeMap.php`, `app/Services/Xlsform/XlsformImportParser.php` (`resolveAppearance()` only), `app/Services/Xlsform/XlsformExporter.php` (`appearance()` only), `tests/Unit/Xlsform/XlsformTypeMapTest.php`, `tests/Feature/Xlsform/XlsformAppearanceRoundTripTest.php`; `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/xlsform-interop-spec.md` (the `appearance` row), `docs/data-dictionary.md` (the `forms.supported_locales` line), `docs/form-versioning-schema-migration.md` (§3.2 step 8), `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D249`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D249`; nothing from the migration or ADR namespaces.
+Prediction: each row's new cases red on the unfixed code and green after; the P7f mutants caught; `pipeline-lint` green on the tree, with no open decision naming a row; PHPStan unmoved but for the publish step's typing; no E2E spec reached. **Least sure:** whether writing `supported_locales` at publish moves any existing test that pins a form's column after a publish (a seeded `['en','fil']` form whose version has no `fil` text would narrow to `['en']`).
+
 ## HELD — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) — BUILT AND HELD: PR #703, CI 50633390361 every job green with real step counts, Boundary 50633387831
 
 **BUILT AND HELD (2026-12-20): PR #703, cut from main at `cbf3d2c2`, carrying this claim. Held for the next merge point (`D137`) and merging FIRST there: `D248` A, the user, in chat the same day ("First at next merge point"), recorded on this branch. No `VERSION` bump: nothing a person sees changes. Files and closes `R-c92dd426`. #701 (`M293`) re-runs its Pest on top of it at the merge point.**

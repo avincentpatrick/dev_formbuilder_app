@@ -729,7 +729,7 @@ const DEFAULT_RULES = 'app/Support/Forms/DefaultFieldRules.php';
 
 // The two pictures' CSS sizes — half their pixels (captured at a device scale of 2). `manual.test.ts` checks them
 // against the files, so re-running the capture script and changing a picture's size reddens it until these follow.
-const LEFT_PICTURE = { width: 290, height: 813 };
+const LEFT_PICTURE = { width: 290, height: 741 };
 const RIGHT_PICTURE = { width: 370, height: 498 };
 
 /** "Not available for manual entry yet (Phase 2)." — what a respondent sees for a type the form cannot ask yet. */

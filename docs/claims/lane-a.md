@@ -170,6 +170,31 @@ Paired files taken: `manual.ts` with `help-pictures.capture.ts` and `right-panel
 Namespaces spent: nothing from either namespace.
 Prediction: Pest, Vitest, PHPStan and the host gates green after the fixtures gain the list; every mutant caught; the lock's `npm ci --dry-run` clean under npm 11.16 and 11.21.3; the root audit left with `style-dictionary` alone at high or above. **Most likely wrong:** that pyxform passes a bare `placeholder` survey column over without a word; second, that Storybook 8.6.19 leaves the axe job's numbers unchanged.
 
+## ACTIVE BESIDE `M293` — `M294`, `R-737df1c7`: the explore scans wait for the chart they came to scan, so `Save chart` is never read in the frame that enables it (m294-explore-scan-settles)
+
+Taken 2026-12-20 by a side session, in its own worktree, while `M293` above stays the lane's active claim and is not edited here. Branch `m294-explore-scan-settles`, cut from origin/main at `f1bb1e92`, PR into main, **held for the next merge point** (`D137`).
+Row: `R-737df1c7`, early-testing, new, filed on this branch: *"An explore scan starts while the preview is still loading, so axe can read `Save chart` in the frame that enables it and fail its contrast."*
+The number: `state.php` on main names M290; `M290`–`M292` are held below and `M293` is active above.
+
+**No collision with `M293`.** None of its files is taken. Both branches regenerate `docs/pipeline.md` and append to `docs/feature-backlog.md`, as every held branch does. Of the open PRs, only #504 carries `explore-axe.spec.ts`: the paused first draft of the explorer, which `M236` replaced on main.
+
+### Evidence verified
+- Attempt 1 of CI run 50591905012 (`480d2439`, docs only): `[mobile] explore-axe.spec.ts` *"a grid counted row by row (dark)"*, `color-contrast` 2.58, `#6d7588` on `#2c374c`, on `.mds-button--primary`. **Held, read from the job's log.** The node's own HTML in that report carries **no `disabled`**.
+- The two colours are the dark theme's `--mds-neutral-400` and `--mds-neutral-200` exactly. **They are the disabled pair at the start of the change, not a blend part-way through it.**
+
+### Premise verified
+- *"The enabled or disabled colours may themselves fail"*: the disabled pair is below 4.5 by design and exempt under WCAG 1.4.3; axe skips a button that is `disabled`. To be confirmed against the enabled pair on the running page.
+- **The row understates itself.** `Save chart` is `:disabled="result === null"` (`Explore/Chart.vue`), and the test's last wait, the prompt hiding, is satisfied when the query STARTS. So the scan ran while the preview was loading: it usually measured a skeleton and never the chart the test is named for.
+
+### Remedy verdict
+- **None offered. To be measured before the fix is written**: hold `/explore/query` open so the answer lands between the paint wait and axe's read. Expected remedy: wait for the settled preview (the chart drawn, `aria-busy` false, `Save chart` enabled), then for every animation, through `settleAnimations`. No axe rule weakened, no element excluded, `failOnFlakyTests` untouched.
+
+Files: `tests/e2e/explore-axe.spec.ts`.
+Shared artefacts taken: `tests/e2e/explore-axe.spec.ts`, `docs/feature-backlog.md`, `docs/pipeline.md`.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Prediction: the failure reproduces with the same two hexes once the response is timed; only the E2E job can move, and its test count does not. No version bump: nothing a person sees changes. Least sure: scanning the drawn grid chart for the first time may find a real contrast fault.
+
 ## HELD — `M291`, `R-0109d166`: the Field key's warning names a section that holds the key, and the Section key's a question (m291-field-key-section-clash) — BUILT AND HELD: PR #694, CI 50466402239 every job green with real step counts, Boundary 50466400644
 
 **BUILT AND HELD (2026-12-19): PR #694, cut from main at `fc21c52a`, carrying this claim (`5ec66652`). Held for the next merge point (`D137`, on the user's word), merging last, after `M290`'s #693. `VERSION` 0.38.1 with its What's new note; the held queue's older numbers renumber above 0.38.0 at the merge point anyway. Closes `R-0109d166`; files nothing.**

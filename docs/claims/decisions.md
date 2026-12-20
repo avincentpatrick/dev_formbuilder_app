@@ -29,6 +29,29 @@ _None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237
 
 ## ANSWERED
 
+### D247 — While merges wait for a merge point, may rows that touch DIFFERENT hub files share one PR? The user named three rows for one batch (`R-387dd26e`, `R-6f7cc72f`, `R-1c31e7cf`). They share no file, but each edits a different hub, and `D13` as amended by `D235` puts rows on different hubs in separate PRs. **A — yes: while merges wait for a merge point, rows that touch different hub files may share one PR, provided no two rows edit the same file.**
+
+**Asked and answered 2026-12-20 (user decision, in chat), in the planning of `M293`.** The user picked the session's recommendation, "One PR, change the rule".
+
+It was asked because the batch the user named breached `D13` item 1's second clause as `D235` left it. The hubs, from the derived set (`scripts/backlog-triage.php --json`, threshold 3):
+- `R-387dd26e`: `routes/tenant.php` and `docs/data-dictionary.md`.
+- `R-1c31e7cf`: `docs/PRD.md`, its Queued marker.
+- `R-6f7cc72f`: `docs/deployment-infrastructure.md`.
+
+`D13`'s escalation rule says a third exception for one reason means the rule needs an answer instead. #9 and #10 were both for the merge-point reason, and `D235` answered the first form of it. So this is a decision, not exception #11.
+
+The options:
+- **A — one PR, and the rule changes (chosen, the session's recommendation).** Rows that touch different hubs may share one PR while merges wait for a merge point (`D137`), provided no two rows edit the same file, hub or not. Each row lands as its own commits, and a row that runs long moves to its own PR. `D15`'s own reasoning is the argument: rows in different files cannot collide. And three PRs would put three deploys and three close-outs into the merge-point sitting, where one does the same work.
+- **B — three PRs, `M293`–`M295`.** The rule stays as written, at three times the merge-point deploys.
+
+**How it amends `D13`:** item 1's second clause now reads *"at most one row may touch a hub file, unless — while merges wait for a merge point — no two rows edit the same file."* That makes `D235`'s same-hub case one instance of a wider rule. Clause 1 is unchanged. So is the rest:
+- Items 2–5 are untouched: verification still fans out per row.
+- Each row keeps its own `Evidence verified`, `Premise verified` and `Remedy verdict`.
+
+**What the answer files:**
+- `M293` itself, as the answer's first use.
+- One row, `d247-generator-wording`, tier `during-testing`, filed by `M293` on its branch. The line's Next section (`scripts/pipeline.php`) and the hand-off (`scripts/next-section.php`) still restate `D13`'s original cap. Held #640 carries `d235-generator-wording` for the same two lines. Whichever lands second carries both amendments.
+
 ### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
 
 **Asked and answered 2026-12-17 (user decision, in chat), right after Deploy 50034568502 failed.**
@@ -4339,6 +4362,8 @@ saving**, and the saving comes entirely out of overhead rather than out of verif
    two rows in a batch may cite the same non-hub file, and at most one row may touch a hub file.**
    ⚠️ **Amended by `D235` (2026-11-23):** while merges wait for a merge point, rows whose fixes all edit
    the same hub file may share one PR. Rows editing *different* hubs still may not.
+   ⚠️ **Amended again by `D247` (2026-12-20):** while merges wait for a merge point, rows that touch
+   *different* hub files may share one PR too, provided no two rows edit the same file.
 2. **Verification fans out; it does not compress.** Read-only subagents over disjoint rows, and the
    claim carries **`Evidence verified` and `Remedy verdict` once per row, never merged into one
    paragraph.** ⛔ That is the whole point: a row's evidence and its remedy are separately trustworthy —

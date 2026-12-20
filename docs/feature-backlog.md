@@ -16917,3 +16917,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - The remedy: a `npm ci --dry-run --ignore-scripts` step in one Node job of `ci.yml`, for the root and the design system's lock (about a second each). Prove it red on `55c19556`'s lock and green on `M289`'s with a committed mutation through `scripts/mutate.php`.
 
   **Live** — no job runs it today. Filed by `M289`. **Tier: early-testing.**
+
+- **`nit` · `d247-generator-wording` — The line's Next section and the generated hand-off still state `D13`'s original one-hub cap, which `D235` and `D247` have amended.**
+  Found by `M293` (2026-12-20), while recording `D247`.
+  - `scripts/pipeline.php` writes into the line's Next section: *"no two rows may edit the same file, and at most one may touch a hub."*
+  - `scripts/next-section.php` writes the same into the hand-off.
+  - `D235` let rows that edit the same hub share one PR while merges wait for a merge point. `D247` widened that to rows on different hubs, provided no two rows edit the same file.
+  - Held #640 (`M251`) files `d235-generator-wording` for the same two lines. Whichever lands second carries both amendments, and closes both rows.
+
+  **Live** — both generators print the old clause today. Filed by `M293`. **Tier: during-testing.**

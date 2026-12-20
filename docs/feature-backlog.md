@@ -16917,3 +16917,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - The remedy: a `npm ci --dry-run --ignore-scripts` step in one Node job of `ci.yml`, for the root and the design system's lock (about a second each). Prove it red on `55c19556`'s lock and green on `M289`'s with a committed mutation through `scripts/mutate.php`.
 
   **Live** — no job runs it today. Filed by `M289`. **Tier: early-testing.**
+
+- ✅ **CLOSED BY `M295` (2026-12-20) — `minor` · The OCR ink step's memory test needs CI's test process under 448 MB, and the full suite has grown to it.**
+  Found by `M293` (2026-12-20), whose CI went red on it alone (run 50623829005, `Failed asserting that 536870912 is less than 536870912`).
+  - `ReadOcrScanJobTest`'s case *"reads a tick Vision never returned from the ink in its box"* sets a worker-like `memory_limit` at what the process already uses plus 64 MB, and needs that below `OcrScanReader`'s fixed 512 MB ceiling, so the step has something to raise.
+  - Written at `M160` when CI's full suite was "past 350 MB by here"; it had grown to 448 MB. #702 (main plus one E2E spec) passed, so main sits just under the edge, and every held PR re-runs on a main that grows as the batch merges.
+  - Remedy: the ceiling becomes a setting, `ocr.ink.memory` (512 MB by default), and the case sets both limits from the process's own use.
+
+  **Live** — any PR that adds Pest cases can trip it. Filed by `M295`. **Tier: early-testing.** ✅ **CLOSED BY `M295` (2026-12-20):** `OcrScanReader::withInk()` reads `Config::integer('ocr.ink.memory')`, and `config/ocr.php` sets it to 512 MB, so the box's worker is raised exactly as before. The case sets its worker-like limit at the process's use plus 64 MB (floor 256 MB) and the ceiling 128 MB above that, and now reads `memory_limit` inside the step, so it proves the raise as well as the restore. A new case pins the default. Proved: the ceiling hard-coded back to 512 MB turned the case red through `scripts/mutate.php`. Merge order is `D248`.

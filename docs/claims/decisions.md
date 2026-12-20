@@ -24,7 +24,19 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+### D248 — `M295` fixes the OCR test that goes red once the suite's process passes 448 MB. Every held PR re-runs CI on a main that grows as the batch merges, so it trips mid-batch without the fix. When does `M295` merge? **Recommended: A — FIRST at the next merge point.** **Tier: early-testing.**
+
+**Filed 2026-12-20 by `M293`'s session, which found it; asked in the same session (`D102`).** `D246` was the last decided on main; `D247` is recorded on held #701, and `D237`–`D241` and `D243` on other held PRs.
+
+What happened: #701 (`M293`) went red in CI on `ReadOcrScanJobTest` alone, a case nowhere near its diff. The case set a worker-like `memory_limit` at the process's use plus 64 MB and needed it below the ink step's fixed 512 MB; CI's process had reached 448 MB there. #702 (main plus one E2E spec) passed, so main sits just under the edge, and any held PR can cross it once the PRs before it have merged.
+
+The options:
+- **A — `M295` merges FIRST at the next merge point (recommended).** It is test-and-setting only: the step still raises the worker's limit to 512 MB on the box. Merged first, every PR after it re-runs on the fixed case. The `M272` and `M275` precedent.
+- **B — `M295` merges alone now, on your word.** Main is fixed before the merge point. It is a `D137` exception like #674 and #679, and its deploy changes nothing a tester sees.
+- **C — leave it; re-run a red job when it comes.** No new PR to merge, but the case reads the process's memory, so a re-run of the same tree fails the same way.
+
+**What the answer files:** A or B sets `M295`'s place in the merge order; C closes #7xx unmerged and reopens `R-c92dd426`.
+
 
 
 ## ANSWERED

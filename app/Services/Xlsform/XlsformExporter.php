@@ -139,7 +139,7 @@ final class XlsformExporter
         self::assertNamesDistinct($survey);
 
         return [
-            'survey' => ['headers' => $this->surveyHeaders($langs), 'rows' => $survey],
+            'survey' => ['headers' => $this->surveyHeaders($langs, self::anyPlaceholder($survey)), 'rows' => $survey],
             'choices' => ['headers' => [...$this->choicesHeaders($langs, $hasCascade, self::anyShortLabel($choices)), ...(self::anyExclusive($choices) ? ['#meridian'] : [])], 'rows' => $choices],
             'settings' => $this->settingsSheet($form, $version, $locale),
         ];
@@ -458,6 +458,10 @@ final class XlsformExporter
 
         $this->fillText($row, 'label', $this->labelFor($field), $field['label_translations'] ?? null, $langs);
         $this->fillText($row, 'hint', $field['hint'] ?? null, $field['hint_translations'] ?? null, $langs);
+        // M292 (`R-af7bd1e0`): a placeholder, only on a type whose control shows one (`FieldType::takesPlaceholder()`).
+        if (is_string($field['placeholder'] ?? null) && trim($field['placeholder']) !== '' && FieldType::tryFrom((string) ($field['field_type'] ?? ''))?->takesPlaceholder() === true) {
+            $row['placeholder'] = $field['placeholder'];
+        }
 
         [$required, $requiredMessage, $requiredMessageTranslations] = $this->required($field);
         $row['required'] = $required;
@@ -808,7 +812,7 @@ final class XlsformExporter
      * @param  list<string>  $langs
      * @return list<string>
      */
-    private function surveyHeaders(array $langs): array
+    private function surveyHeaders(array $langs, bool $hasPlaceholder = false): array
     {
         $headers = ['type', 'name', 'label'];
         foreach ($langs as $lang) {
@@ -817,6 +821,10 @@ final class XlsformExporter
         $headers[] = 'hint';
         foreach ($langs as $lang) {
             $headers[] = 'hint::'.$lang;
+        }
+        // M292: after the hints, only when some question has a placeholder; ODK and Kobo pass the column over (pyxform 5.0.0).
+        if ($hasPlaceholder) {
+            $headers[] = 'placeholder';
         }
         $headers[] = 'required';
         $headers[] = 'required_message';
@@ -1021,6 +1029,22 @@ final class XlsformExporter
     {
         foreach ($choices as $row) {
             if (($row['#meridian'] ?? null) === XlsformTypeMap::MARKER_EXCLUSIVE) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * M292 (`R-af7bd1e0`): whether any survey row carries a placeholder, which earns the sheet its `placeholder` column.
+     *
+     * @param  list<array<string, scalar|null>>  $survey
+     */
+    private static function anyPlaceholder(array $survey): bool
+    {
+        foreach ($survey as $row) {
+            if (array_key_exists('placeholder', $row)) {
                 return true;
             }
         }

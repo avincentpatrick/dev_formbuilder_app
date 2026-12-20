@@ -96,6 +96,7 @@ it('caps at the real widths of the columns the import writes, read from the data
         ->and($width('form_versions', 'title'))->toBe(XlsformColumnLimits::FORM_TITLE)
         ->and($width('form_fields', 'key'))->toBe(XlsformColumnLimits::KEY)
         ->and($width('form_sections', 'key'))->toBe(XlsformColumnLimits::KEY)
+        ->and($width('form_fields', 'placeholder'))->toBe(XlsformColumnLimits::PLACEHOLDER)
         ->and($width('forms', 'public_slug'))->toBe(FormSlug::MAX_LENGTH)
         ->and($width('forms', 'default_locale'))->toBe(10);
 });

@@ -340,6 +340,7 @@ final class XlsformImportParser
             [$label, $labelTranslations] = $this->plainText($row, 'label', $rowNumber, XlsformColumnLimits::FIELD_LABEL, $warnings, $key);
         }
         [$hint, $hintTranslations] = $this->plainText($row, 'hint', $rowNumber, XlsformColumnLimits::HINT, $warnings, $key);
+        $placeholder = $this->placeholder($row, $type, $rowNumber, $key, $warnings);
 
         [$isRequired, $requiredFormula] = $this->resolveRequired($row, $rowNumber, $warnings);
         [$requiredMessage, $requiredMessageTranslations] = $this->message($row, 'required_message', $rowNumber, $warnings);
@@ -356,6 +357,7 @@ final class XlsformImportParser
             labelTranslations: $labelTranslations ?: null,
             hint: $this->trimToNull($hint),
             hintTranslations: $hintTranslations ?: null,
+            placeholder: $placeholder,
             defaultValue: $defaultValue,
             defaultValueIsExpression: $defaultIsExpression,
             isRequired: $isRequired,
@@ -1101,5 +1103,40 @@ final class XlsformImportParser
         }
 
         return $options;
+    }
+
+    /**
+     * M292 (`R-af7bd1e0`): a question's placeholder, from the survey's `placeholder` column — plain text, measured against
+     * what the builder saves. Only a type whose control shows one keeps it ({@see FieldType::takesPlaceholder()}), and this
+     * app keeps a placeholder in the form's own language only, so a `placeholder::<lang>` column is dropped. Each drop is
+     * named in a warning, and what is dropped is never measured, so it cannot refuse the file.
+     *
+     * @param  array<string, ?string>  $row
+     * @param  list<string>  $warnings
+     */
+    private function placeholder(array $row, FieldType $type, int $rowNumber, string $key, array &$warnings): ?string
+    {
+        [$base, $translations] = $this->languages->text($row, 'placeholder', $warnings);
+        if ($translations !== []) {
+            $warnings[] = "The placeholder of “{$key}” in other languages was not imported: this app shows a placeholder in the form's own language only.";
+        }
+
+        $base = $this->trimToNull($base);
+        if ($base === null) {
+            return null;
+        }
+        if (! $type->takesPlaceholder()) {
+            $warnings[] = "The placeholder of “{$key}” was not imported: a {$type->label()} question shows none.";
+
+            return null;
+        }
+
+        $plain = $this->markdown->plainLabel($base);
+        if ($plain !== $base) {
+            $warnings[] = "Row {$rowNumber}: the placeholder of “{$key}” had formatting, which was removed; it is plain text in this app.";
+        }
+        $this->limits->measure('survey', $rowNumber, 'placeholder', $plain, XlsformColumnLimits::PLACEHOLDER);
+
+        return $plain;
     }
 }

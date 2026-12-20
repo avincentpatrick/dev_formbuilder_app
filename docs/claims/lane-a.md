@@ -16,6 +16,60 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M292`, `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`: Placeholder is offered only on questions that show one, an XLSForm workbook carries a question's placeholder both ways, and both npm locks take their in-range fixes for the dev-only advisories (m292-placeholder-xlsform-dev-locks)
+
+Taken 2026-12-20. Branch `m292-placeholder-xlsform-dev-locks`, cut from origin/main at `23b33a83`, PR into main, **held for the next merge point** (merges last, after #694).
+Rows, all during-testing; the line's early-testing rows (`R-9511b200`, `R-3a3add3c`, `R-57dc6d64`) are all held (`M276`, `M290`, `M277`):
+- `R-bca8925f` `placeholder-shown-for-choice-buttons` — *"The builder offers a Placeholder for radio and tick-box questions, which never show one."*
+- `R-af7bd1e0` `xlsform-placeholder` — *"No question's placeholder is carried by XLSForm, export or import."*
+- `R-ab282ecf` — *"Dev-only packages in both npm locks carry advisories that no gate reads, and two are code injection through the Storybook dev server this PC publishes on port 6006."*
+
+The number: `state.php` on main names M290, but `M290` (#693) and `M291` (#694) are both HELD above; the look-past-held fix is itself in held #683. `D13`: no two rows edit the same file and none edits a hub, so one PR.
+
+### Evidence verified
+- **`R-bca8925f`:**
+  - `ConfigPanel.vue` shows Placeholder under `v-if="!isCalculated"`, so for every type but a calculation — **held**.
+  - `FieldInput.vue` passes `field.placeholder` only to its `text`, `textarea`, `number` and `select` controls; radios, tick boxes, the Likert line and yes/no take none — **held**.
+  - The respondent page (`resources/public-runtime/components/FieldControl.vue`, through `runtime.placeholderFor()`), staff entry and the builder preview all draw through `FieldInput` — **held**.
+- **`R-af7bd1e0`:**
+  - `XlsformExporter::surveyHeaders()` and `commonColumns()` write no placeholder — **held**.
+  - `XlsformImportParser` never passes one to `Dto\FieldSpec`, which has the parameter; `XlsformImporter` already stores `placeholder` — **held**.
+  - `docs/xlsform-interop-spec.md` §4: *"A question's `placeholder` has no XLSForm column for any type (`xlsform-placeholder`)"* — **held**.
+- **`R-ab282ecf`**, re-measured 2026-12-20 with `npm audit --package-lock-only`, both locks byte-identical to main — **held, to the advisory**:
+  - Root: 58 (5 critical, 8 high, 44 moderate, 1 low).
+  - `packages/design-system`: 48 (3 critical, 8 high, 37 moderate).
+  - The criticals are storybook and @storybook/core 8.6.18, concurrently, cross-spawn and shell-quote. Every fix is in range except `style-dictionary` 5.8.1, a major.
+
+### Premise verified
+- **`R-bca8925f`:**
+  - *"A server list as `short_label_types` is"* — **held**: `BuilderPresenter` sends `short_label_types`, `word_limit_types` and `choice_limit_types` from `FieldType`'s own methods, and `AnswerLimitsTest` pins the last two.
+  - **Which types draw one — corrected:** date, time and date-time are `text` controls, but drawn as native `<input type=date|time|datetime-local>`, where the HTML standard says `placeholder` does not apply. They are left out; measured once in the E2E Chromium before the list is written. `hidden` draws a box only with the `url` prefill, on staff entry, and is left out.
+  - **A second reader of the old behaviour — new:** the Help page's right-panel tour (`resources/js/components/help/manual.ts`) and its capture (`tests/e2e/capture/help-pictures.capture.ts`) show a **Single choice** question with Placeholder as part 5. "Clinic Intake" (`E2eSeeder`) has no Dropdown, and adding one would move every spec that reads that draft, so the tour drops its Placeholder part (five parts) and the picture is captured again. The Basics tab's own Placeholder line keeps the setting described.
+  - Three `ENUMS` fixtures exist (`builder-store-fixtures.ts`, `ConfigPanel.test.ts`, `ConflictDialog.test.ts`); `settings-save-matrix.test.ts` types into Placeholder through the shared one.
+- **`R-af7bd1e0`:**
+  - The snapshot carries `placeholder` (`SchemaSnapshotSerializer`), so the export can read it — **held**.
+  - `flattenCellReferences()` rewrites every survey column but type, name, appearance and `#meridian`, so a placeholder's `${grid.row.col}` is flattened with no new code — **held**.
+  - `KeyReferenceRewriter::field()` already rewrites `placeholder`, and held `M282`'s renames go through it — **held**.
+  - `form_fields.placeholder` is `varchar(255)` and `UpdateFieldRequest` allows 255; there are no placeholder translations — **held**.
+  - *"ODK and Kobo pass an unknown column over"* — **not yet measured for a SURVEY column** (`M249` measured the choices sheet's `short_label`). Measured with pyxform 5.0.0 (`xls2xform --skip_validate`, as `M273` ran it) before any test; if it refuses the column, the placeholder rides the `#meridian` marker instead, recorded here.
+- **`R-ab282ecf`:**
+  - No held branch touches either lock (every open `m2xx` branch diffed against main).
+  - The node container's npm is 11.16.0, the box's; the host's is 11.6.1, whose `peer`-flag rewrite caused `M289`.
+  - `happy-dom` is Vitest's DOM, so its bump is judged by the whole Vitest suite.
+  - No row queues the `style-dictionary` 5 upgrade yet.
+- Ownership: Meridian's builder, XLSForm and locks; nothing under `apps/`. Held #694 and #681 change `ConfigPanel.vue`, #681 `types.ts`, #681/#674/#667/#661 `manual.ts`, and #668/#671/#682 the XLSForm exporter, parser and spec — all in other hunks or functions.
+
+### Remedy verdict
+- **`R-bca8925f` — works as prescribed.** `FieldType::takesPlaceholder()` (short_text, email, phone, url, long_text, integer, decimal, dropdown), added at the enum's end; `BuilderPresenter` sends `placeholder_types`; `ConfigPanel.vue` shows the box when the type takes one **or a placeholder is already stored**, so an old one can still be cleared. Nothing stored is dropped; the save rule is unchanged.
+- **`R-af7bd1e0` — works as prescribed, pending the pyxform measurement.** Export: a `placeholder` survey column after the hint columns, written only when a row has one and only for types that take one. Import: read through `plainText()` against a new `XlsformColumnLimits::PLACEHOLDER = 255`; dropped with a warning on a type that takes none, and any `placeholder::<lang>` dropped with one warning. Spec §2 row and §4 sentence.
+- **`R-ab282ecf` — works, done better than prescribed.** `npm audit fix --package-lock-only --ignore-scripts` (never `--force`) run in the node container, whose npm 11.16 writes the lock the box's `npm ci` reads, so the host npm's rewrite never enters; each block read before it is kept. What is left is filed as one row.
+
+Files: `app/Enums/FieldType.php`, `app/Services/Forms/BuilderPresenter.php`, `resources/js/components/builder/{types.ts,ConfigPanel.vue,ConfigPanel.test.ts,builder-store-fixtures.ts}`, `resources/js/components/help/{manual.ts,manual.test.ts}`, `tests/e2e/capture/help-pictures.capture.ts`, `public/images/help/right-panel.png`, `tests/Feature/Forms/AnswerLimitsTest.php`, `app/Services/Xlsform/{XlsformExporter,XlsformImportParser,XlsformColumnLimits}.php`, `docs/xlsform-interop-spec.md`, `tests/Feature/Xlsform/{XlsformExportTest,XlsformImportTest,XlsformImportHardeningTest}.php`, `package-lock.json`, `packages/design-system/package-lock.json`; close-out `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`.
+Shared artefacts taken: `docs/xlsform-interop-spec.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: `manual.ts` with `help-pictures.capture.ts` and `right-panel.png` (badge numbers are the list's item numbers).
+Namespaces spent: nothing from either namespace.
+Prediction: Pest, Vitest, PHPStan and the host gates green after the fixtures gain the list; every mutant caught; the lock's `npm ci --dry-run` clean under npm 11.16 and 11.21.3; the root audit left with `style-dictionary` alone at high or above. **Most likely wrong:** that pyxform passes a bare `placeholder` survey column over without a word; second, that Storybook 8.6.19 leaves the axe job's numbers unchanged.
+
 ## HELD — `M291`, `R-0109d166`: the Field key's warning names a section that holds the key, and the Section key's a question (m291-field-key-section-clash) — BUILT AND HELD: PR #694, CI 50466402239 every job green with real step counts, Boundary 50466400644
 
 **BUILT AND HELD (2026-12-19): PR #694, cut from main at `fc21c52a`, carrying this claim (`5ec66652`). Held for the next merge point (`D137`, on the user's word), merging last, after `M290`'s #693. `VERSION` 0.38.1 with its What's new note; the held queue's older numbers renumber above 0.38.0 at the merge point anyway. Closes `R-0109d166`; files nothing.**

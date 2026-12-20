@@ -760,6 +760,130 @@ it('P7e — does NOT fire when a row awaits a decision that is still open', func
     });
 });
 
+/*
+ * P7f (M296, `R-7d0853f5`) — an open decision that names a row in its heading names one on the line, and is
+ * not less urgent than it: P7d's inverse, which has no `Awaits` token to read.
+ *
+ * ⚠️ TWO FILES MUST DISAGREE, SO THESE CANNOT USE `pipelineLintPerturb()`: the row's id lives in the document
+ * and the naming heading in the decisions file. The base fixture's ids are four digits (`R-0004`), which a
+ * real heading never names, so row 20 takes an eight-hex id first — and the baseline is asserted green with
+ * that id in place, before the heading names it, as the helper below does by hand.
+ */
+function pipelineLintNamedRow(array $rows, string $openHeadings, callable $assert, ?array $perturbedRows = null): void
+{
+    pipelineLintReset();
+    pipelineLintWrite('fixture-document.json', pipelineLintDocument(['rows' => $rows]));
+
+    [$baseline, $baselineOutput] = pipelineLintRun();
+    expect($baseline)->toBe(PIPELINE_LINT_CLEAN, "the baseline was not green before the perturbation:\n".$baselineOutput);
+
+    try {
+        if ($perturbedRows !== null) {
+            pipelineLintWrite('fixture-document.json', pipelineLintDocument(['rows' => $perturbedRows]));
+        }
+
+        pipelineLintWrite('docs/claims/decisions.md', "# Decisions\n\n## OPEN\n\n".$openHeadings
+            ."## ANSWERED\n\n### D1 — A question already answered **Yes.**\n\nAnswered.\n");
+        $assert(...pipelineLintRun());
+    } finally {
+        pipelineLintReset();
+    }
+
+    [$restored, $restoredOutput] = pipelineLintRun();
+    expect($restored)->toBe(PIPELINE_LINT_CLEAN, "the fixture did not return to green after the restore:\n".$restoredOutput);
+}
+
+/** The fixture's rows with row 20 given a real-shaped id and the tier asked for. */
+function pipelineLintNamedRows(string $tier, ?string $awaits = null): array
+{
+    $rows = json_decode(pipelineLintDocument(), true)['rows'];
+    $rows[20]['id'] = 'R-0000abcd';
+    $rows[20]['tier'] = $tier;
+
+    if ($awaits !== null) {
+        $rows[20]['awaits'] = $awaits;
+    }
+
+    return $rows;
+}
+
+it('P7f — reddens when an early-testing row is named by an after-launch open question', function (): void {
+    pipelineLintNamedRow(
+        pipelineLintNamedRows('early-testing'),
+        "### D2 — A question the fixture keeps open **Tier: early-testing.**\n\nStill open.\n\n"
+        ."### D3 — `R-0000abcd`, Which tier? **Tier: after-launch.**\n\nStill open.\n\n",
+        function (int $status, string $output): void {
+            expect($status)->toBe(PIPELINE_LINT_FAILED, $output);
+            expect($output)->toContain('`R-0000abcd` is tiered early-testing, and D3, an open question about it, is tiered after-launch');
+        }
+    );
+});
+
+it('P7f — reddens when an open question names a row id no row on the line carries', function (): void {
+    pipelineLintNamedRow(
+        pipelineLintNamedRows('after-launch'),
+        "### D2 — `R-ffffffff` reads wrong **Tier: early-testing.**\n\nStill open.\n\n"
+        ."### D3 — Another open question **Tier: after-launch.**\n\nStill open.\n\n",
+        function (int $status, string $output): void {
+            expect($status)->toBe(PIPELINE_LINT_FAILED, $output);
+            expect($output)->toContain('D2 is open and its heading names `R-ffffffff`, which is no row on the line');
+        }
+    );
+});
+
+it('P7f — does NOT fire when the row and the question naming it share a tier', function (): void {
+    pipelineLintNamedRow(
+        pipelineLintNamedRows('after-launch'),
+        "### D2 — A question the fixture keeps open **Tier: early-testing.**\n\nStill open.\n\n"
+        ."### D3 — `R-0000abcd`, Which tier? **Tier: after-launch.**\n\nStill open.\n\n",
+        function (int $status, string $output): void {
+            expect($status)->toBe(PIPELINE_LINT_CLEAN, $output);
+            expect($output)->toContain('1 row(s) named by an open decision, each on the line and none more urgent than its question');
+        }
+    );
+});
+
+it('P7f — does NOT fire on the INVERSE, a question more urgent than the row it names', function (): void {
+    pipelineLintNamedRow(
+        pipelineLintNamedRows('after-launch'),
+        "### D2 — `R-0000abcd`, Which tier? **Tier: early-testing.**\n\nStill open.\n\n"
+        ."### D3 — Another open question **Tier: after-launch.**\n\nStill open.\n\n",
+        function (int $status, string $output): void {
+            expect($status)->toBe(PIPELINE_LINT_CLEAN, $output);
+            expect($output)->toContain('1 row(s) named by an open decision');
+        }
+    );
+});
+
+it('P7f — leaves a row that AWAITS the question to P7d, so one defect is reported once', function (): void {
+    // The await goes in with the heading: before it, an early-testing row awaiting the after-launch `D3` is
+    // already P7d's red, and the baseline would measure nothing.
+    pipelineLintNamedRow(
+        pipelineLintNamedRows('early-testing'),
+        "### D2 — A question the fixture keeps open **Tier: early-testing.**\n\nStill open.\n\n"
+        ."### D3 — `R-0000abcd`, Which tier? **Tier: after-launch.**\n\nStill open.\n\n",
+        function (int $status, string $output): void {
+            expect($status)->toBe(PIPELINE_LINT_FAILED, $output);
+            expect($output)->toContain('[FAIL] P7d awaits tier')
+                ->and($output)->not->toContain('[FAIL] P7f named rows');
+        },
+        perturbedRows: pipelineLintNamedRows('early-testing', awaits: 'D3'),
+    );
+});
+
+it('P7f — does NOT read an ANSWERED heading, whose row may rightly be struck', function (): void {
+    pipelineLintReset();
+
+    pipelineLintPerturb('docs/claims/decisions.md', str_replace(
+        '### D1 — A question already answered',
+        '### D1 — `R-ffffffff`, Which tier?',
+        pipelineLintDecisions()
+    ), function (int $status, string $output): void {
+        expect($status)->toBe(PIPELINE_LINT_CLEAN, $output);
+        expect($output)->toContain('0 row(s) named by an open decision');
+    });
+});
+
 it('P1 — reddens when the generator reports the committed line has drifted', function (): void {
     pipelineLintPerturb('fixture-check-code', '1', function (int $status, string $output): void {
         expect($status)->toBe(PIPELINE_LINT_FAILED, $output);

@@ -223,7 +223,7 @@ final class SubmissionAnswerEditService
         // whose files this submission already owns. There is no client-supplied ref left to validate. If
         // media editing is ever built — `docs/feature-backlog.md`, row 'Post-submission MEDIA editing' —
         // it needs its own check against submission-owned attachments, NOT this one.
-        $final = array_merge($semantic->effectiveAnswers, $semantic->computed);
+        $final = $semantic->storedAnswers();
         $checksum = AnswersContentChecksum::of($normalized);
 
         $piiKeys = $this->piiAnswerKeys($fields, $sections);

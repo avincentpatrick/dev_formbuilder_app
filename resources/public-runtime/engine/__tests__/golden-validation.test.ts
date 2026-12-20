@@ -75,6 +75,8 @@ type SemanticVector = {
         effective_answers?: VectorAnswers;
         computed?: Record<string, EngineValue>;
         repeat_relevance?: Record<string, Record<string, boolean>[]>;
+        /** M293 (`R-1c31e7cf`): each repeatable section's calculations, one map per entry. */
+        repeat_computed?: Record<string, Record<string, EngineValue>[]>;
         grid_relevance?: Record<string, unknown>;
     };
 };
@@ -175,6 +177,7 @@ describe('golden semantic-validation vectors (PHP ⇄ TS drift contract)', () =>
             expect(result.effectiveAnswers).toEqual(expected.effective_answers ?? {});
             expect(result.computed).toEqual(expected.computed ?? {});
             expect(result.repeatFieldRelevance).toEqual(expected.repeat_relevance ?? {});
+            expect(result.repeatComputed).toEqual(expected.repeat_computed ?? {});
             // M246: which of each grid's rows, columns and cells are asked — checked wherever a vector states it.
             if (expected.grid_relevance !== undefined) {
                 expect(result.gridRelevance).toEqual(expected.grid_relevance);

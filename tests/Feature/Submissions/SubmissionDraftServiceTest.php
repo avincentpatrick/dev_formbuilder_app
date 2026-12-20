@@ -15,6 +15,7 @@ use App\Exceptions\Submissions\SubmissionException;
 use App\Exceptions\Submissions\SubmissionValidationException;
 use App\Models\Audit;
 use App\Models\Form;
+use App\Models\FormSection;
 use App\Models\FormVersion;
 use App\Models\Submission;
 use App\Models\SubmissionAnswer;
@@ -864,4 +865,33 @@ it('re-runs the grace-window check UNDER the lock, so a form closing in the wind
 
     expect($fired())->toBeTrue()
         ->and(Submission::findOrFail($id)->status)->toBe(SubmissionStatus::Draft);
+});
+
+it('writes each repeat entry\'s own calculation into that entry on promotion (M293)', function (): void {
+    // `R-1c31e7cf`: promotion builds the stored document with SemanticResult::storedAnswers(), as submit() does.
+    $version = draftFormPublish($this->tenant, $this->user, function (FormVersion $draft, User $u): void {
+        $section = FormSection::create([
+            'form_version_id' => $draft->id,
+            'key' => 'lines', 'label' => 'Line', 'sequence' => 1,
+            'is_repeatable' => true, 'min_instances' => 0, 'max_instances' => 5,
+        ]);
+        addFormField($draft, $u, 'qty', FieldType::Integer, 0, ['form_section_id' => $section->id]);
+        addFormField($draft, $u, 'price', FieldType::Integer, 1, ['form_section_id' => $section->id]);
+        addFormField($draft, $u, 'line_total', FieldType::Calculated, 2, [
+            'form_section_id' => $section->id,
+            'config' => ['calculated_formula' => '${qty} * ${price}'],
+        ]);
+    });
+
+    $saved = $this->drafts->saveDraft(new SubmissionPayload(
+        version: $version,
+        answers: ['lines' => [['qty' => '2', 'price' => '3'], ['qty' => '4', 'price' => '5']]],
+        source: SubmissionSource::Guest,
+        clientSubmissionUuid: Str::uuid()->toString(),
+    ));
+    $promoted = $this->drafts->promote($saved->submission);
+
+    $doc = SubmissionAnswer::query()->findOrFail($promoted->submission->id);
+    expect($doc->answers['lines'][0]['line_total'])->toEqual(6)
+        ->and($doc->answers['lines'][1]['line_total'])->toEqual(20);
 });

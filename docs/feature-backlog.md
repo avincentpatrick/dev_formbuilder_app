@@ -12610,12 +12610,22 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   redirect to itself. **Latent.** It needs a published rule the engine cannot evaluate, which the publish gates now
   refuse for new forms. Filed by `M123`. **Tier: during-testing.**
 
-- **`minor` · A calculated question inside a repeatable section is computed by neither engine.** Measured by `M123` at
+- ✅ **CLOSED BY `M293` (2026-12-20) — `minor` · A calculated question inside a repeatable section is computed by neither engine.** Measured by `M123` at
   the code while verifying `R-8c517fb6`. Both engines compute calculated fields only at the top level — the calculation
   pass in `SemanticValidator` and its TypeScript twin skip repeat members — so a per-instance `calculate`, the common ODK
   roster pattern that XLSForm import places inside the repeat, stores nothing. Until `M123` each instance showed an
   "unsupported" box, the only visible hint; that box is gone now, so the gap is silent. **Live.** Filed by `M123`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M293` (2026-12-20), `D247`:** both engines plan each repeatable
+  section's calculations with the same `calculationPlan()` the top level uses, and work them out per entry twice: inside
+  each relevance pass, so a member's condition can read its entry's calculation, and after the top level's, so an entry
+  reads the form's answers and calculations too. A value sent for an entry's calculation is dropped and worked out again,
+  never read as an answer. `SemanticResult::$repeatComputed` holds the values, index-aligned with the entries, and
+  `storedAnswers()` writes them into each stored entry at submit, draft promotion and answer edit, so the inbox, the
+  export and the PDF show them with no change of their own. The form and the manual-entry page show a calculation set to
+  Always in each entry, and a member's label can pipe its entry's value. Seven golden vectors (`repeat_calculated.json`)
+  hold the two engines to one answer; `EncodeFieldAdapterParityTest` no longer exempts `calculation` in `InstanceField`.
+  Responses saved before it keep their entries without the value until they are edited (`R-81965865`), and a form-level
+  expression naming a member still publishes and reads blank (`R-35c154c1`); both filed by `M293`.
 
 - **`minor` · A field save checks its concurrency token before it takes the row lock, so a save racing a type change can
   restore the old type's rules with no 409.** Measured by `M123` at the code while designing `B5b`'s store.
@@ -16926,3 +16936,20 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - Held #640 (`M251`) files `d235-generator-wording` for the same two lines. Whichever lands second carries both amendments, and closes both rows.
 
   **Live** — both generators print the old clause today. Filed by `M293`. **Tier: during-testing.**
+
+- **`minor` · A form-level condition, calculation or rule that names a question inside a repeatable section publishes, then always reads that question as blank.**
+  Found by `M293` (2026-12-20), while working out calculations per entry.
+  - `ExpressionValidationGate::assertExpressionsResolve()` counts every field key in the version as known, repeat members included. So an expression outside a repeatable section may name `${line_total}` from inside one, and the form publishes.
+  - At run time the form-level answers hold a member's answers only under its section's key. Both engines read the name as blank, and the condition, calculation or rule behaves as if the question were never answered, with no message anywhere.
+  - What does read a repeat from outside it: `count(${section})`. Inside an entry, a member may name its own entry's questions and calculations (`M293`).
+  - Remedy: refuse at publish a member key named outside its own section, as `TemplateValidationGate` already does for a piped label (Doc #26 §3.3 rule 2), with a message that says which question and which section.
+
+  **Live** — the gate admits it today. Filed by `M293`. **Tier: during-testing.**
+
+- **`minor` · A response saved before per-entry calculations shipped keeps its repeat entries without their calculated values until it is edited.**
+  Found by `M293` (2026-12-20), and decided there not to fix in it.
+  - `M293` writes an entry's calculation at submit, at draft promotion and at an answer edit. Nothing goes back over responses already stored.
+  - So the inbox, the CSV and Excel export and the PDF show a blank where an older entry's calculation would be, while a newer response, or the same one after any edit, shows it. An export of both mixes filled and blank cells in one column.
+  - Remedy: a one-off command that replays the engine over each stored response of a form with a calculation inside a repeatable section, the clock pinned as the PDF's replay pins it, and writes only the entry values. Additive only: no answer is changed or removed.
+
+  **Live** wherever such a form already has responses. Filed by `M293`. **Tier: during-testing.**

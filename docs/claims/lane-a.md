@@ -16,7 +16,30 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M293`, `R-387dd26e`, `R-1c31e7cf` and `R-6f7cc72f`: a workspace claims, checks and releases its own SSO email domain on `/settings/sso`; a calculation inside a repeatable section is worked out for each entry by both engines and stored; and the first-boot `.env` steps set the log to rotate daily at `info` (m293-sso-domains-repeat-calc-logs)
+## HELD — `M293`, `R-387dd26e`, `R-1c31e7cf` and `R-6f7cc72f`: a workspace claims, checks and releases its own SSO email domain on `/settings/sso`; a calculation inside a repeatable section is worked out for each entry by both engines and stored; and the first-boot `.env` steps set the log to rotate daily at `info` (m293-sso-domains-repeat-calc-logs) — BUILT AND HELD: PR #701, CI 50623829005 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges first), Boundary 50623829182
+
+**BUILT AND HELD (2026-12-20): PR #701, cut from main at `5e32c13c`, carrying this claim (`f1bb1e92`). Held for the next merge point (`D137`, on the user's word), merging last, after `M292`'s #696 — and AFTER `M295`, whose fix this PR's one red needs. `VERSION` 0.39.0 with its What's new note: #696 is 0.38.2. Closes `R-387dd26e` and `R-1c31e7cf`; `R-6f7cc72f` stays open with its box half owed AT the merge point (the user's choice). Files `R-35c154c1` and `R-81965865` (during-testing), `R-a4ea5722` (before-launch) and `d247-generator-wording`.**
+- **CI:** run 50623829005 on `35f6aed3`, 8 jobs with real step counts, 7 green, one red:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50623829182: 5 steps, green.
+  - E2E: 952 passed, 86 skipped.
+  - **Pest: 8,205 passed and ONE failed, `ReadOcrScanJobTest` › *"reads a tick Vision never returned from the ink in its box"*: `Failed asserting that 536870912 is less than 536870912`.** That case sets a worker-like `memory_limit` at what the process already uses plus 64 MB and needs it below the ink step's 512 MB. CI's process was at exactly 448 MB by then (written in `M160` as "past 350 MB"); the suite grew into the guard. Nothing in this diff is near OCR. Filed and fixed as `M295`, which reads the step's ceiling from `config/ocr.php`, and merges FIRST at the merge point: every held PR re-runs on a growing main, so without it this case goes red mid-batch.
+- **Mutants, 6 of 6 caught, each file restored byte for byte:**
+  - Through `scripts/mutate.php`: no per-entry compute in PHP (6 golden vectors and `SubmissionPipelineTest`); no audit write (3 `SsoDomainWebTest` cases); no `domains` prop (`SsoSettingsWebTest`); a signpost that ignores domains (`SsoSettingsCardTest`).
+  - A scratch Vitest harness with that script's rules: no per-entry compute in TypeScript (6 golden vectors); a page that hides the card for a domain-only workspace (`Sso.test.ts`).
+- **Local gates:**
+  - Pest by explicit file path (the bind mount truncates a folder scan): 297 files of `tests/Unit/{Validation,Forms,Submissions,Xlsform,Expressions,Export}` and `tests/Feature/{Submissions,Forms,Xlsform,Expressions,Public,Guest,Docs,Settings,Rbac,Tenancy}`, all 297 in the JUnit log, 4,332 passed, 0 failed. `tests/Feature/{Sso,Audit,Releases}` 385 passed. A folder run first died at 128M (`ClientUuidScopeTest`), the trap's sixth recording; `-d memory_limit=3G` is the form.
+  - Vitest, the whole suite alone in the node container: 312 files, 5,027 tests passed. The SSO cards, the settings layout and the new page test 41.
+  - `npm run type-check`; PHPStan 0 on the host (the container's 59 `property.notFound` phantoms, none in the diff); bare Pint.
+  - E2E on built assets against the scratch `meridian_e2e` database, one-worker `php -S` on 8002: `calculations-and-defaults.spec.ts` (desktop) and `repeat-table.spec.ts` (desktop and mobile, both themes), 5 of 5.
+  - Host: tracker-lint, pipeline-lint, citation liveness at its ceiling of 15, `state.php --check`, `preflight --with-gates --with-pint` OK.
+- **Built:** the claimed files, with these differences:
+  - Added: `resources/js/Pages/Settings/Sso.test.ts`, a page mount test, because no test rendered the page's own `v-if`; `tests/Feature/Audit/AuditSsoSitesTest.php` (the alias registration).
+  - 31 backlog citations into files this diff changed were re-pointed through its hunks, each checked byte-identical (`routes/tenant.php` +15 among them). Only two had landed on blank lines, so the liveness lint saw only those.
+  - The page's missing axe and responsive scan was already a row, `M191`'s (after-launch); not filed again.
+- **How the prediction fared:**
+  - Right: every mutant was caught, the golden vectors and both engines agreed, and the host gates were green.
+  - **Wrong where I named it least likely to be:** the PDF replay needed no change. It reads the stored entries, and stripping the stored member calculations before the relevance pass was already part of the engine change.
+  - **Unforeseen: CI's Pest went red on a test nowhere near the diff**, the OCR memory guard above. And another session claimed `M294` (#702) beside this one, so the OCR fix is `M295`.
 
 Taken 2026-12-20, from the plan the user approved in chat the same day (`~/.claude/plans/m292-is-finished-and-hashed-moore-of-f305880d-f0c8-4f0e-ae09-85ad43f84381.md`).
 Branch `m293-sso-domains-repeat-calc-logs`, cut from origin/main at `5e32c13c`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M292`'s #696.

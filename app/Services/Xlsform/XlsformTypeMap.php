@@ -195,6 +195,25 @@ final class XlsformTypeMap
     }
 
     /**
+     * The appearance an export writes (M296, `R-2133ab3c`): the one the type mapping forces, then the stored one
+     * less any token already written. A forced appearance used to replace the stored value outright, so a
+     * Dropdown's `autocomplete` was lost; a Dropdown imported before M296 stored its whole cell, `minimal`
+     * included, so the forced token is never written twice. With nothing forced, the stored value goes out as is.
+     */
+    public static function appearanceWith(?string $forced, ?string $stored): string
+    {
+        $stored = $stored !== null && trim($stored) !== '' ? $stored : null;
+
+        if ($forced === null) {
+            return $stored ?? '';
+        }
+
+        $rest = $stored !== null ? self::appearanceWithout($stored, $forced) : null;
+
+        return $rest === null ? $forced : $forced.' '.$rest;
+    }
+
+    /**
      * Whether a FieldType can be produced by import. The two object-valued grids have no reliable native
      * XLSForm equivalent, so they are export-only (§3) — a `#meridian` marker claiming one is downgraded to
      * its flattened `select_one` children plus a warning by the parser.

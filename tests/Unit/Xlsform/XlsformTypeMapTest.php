@@ -93,6 +93,18 @@ it('takes the tokens a type consumed out of the appearance it keeps, and nothing
         ->and(XlsformTypeMap::appearanceWithout('minimal autocomplete', null))->toBe('minimal autocomplete');
 });
 
+it('writes the forced appearance first and then the stored tokens it does not already hold (M296)', function (): void {
+    expect(XlsformTypeMap::appearanceWith('minimal', 'autocomplete'))->toBe('minimal autocomplete')
+        // A Dropdown imported before M296 stored its whole cell; the forced token is not written twice.
+        ->and(XlsformTypeMap::appearanceWith('minimal', 'minimal autocomplete'))->toBe('minimal autocomplete')
+        ->and(XlsformTypeMap::appearanceWith('minimal', 'MINIMAL'))->toBe('minimal')
+        ->and(XlsformTypeMap::appearanceWith('minimal', "search('a',  'b')"))->toBe("minimal search('a',  'b')")
+        ->and(XlsformTypeMap::appearanceWith('minimal', null))->toBe('minimal')
+        ->and(XlsformTypeMap::appearanceWith('minimal', ''))->toBe('minimal')
+        ->and(XlsformTypeMap::appearanceWith(null, 'columns'))->toBe('columns')
+        ->and(XlsformTypeMap::appearanceWith(null, null))->toBe('');
+});
+
 it('never auto-infers yes_no from a two-option select_one (§3)', function (): void {
     // A select_one is always SingleSelect on import — a two-option list is not assumed to be yes/no.
     expect(typeMap()->toFieldType('select_one yn'))->toBe(FieldType::SingleSelect);

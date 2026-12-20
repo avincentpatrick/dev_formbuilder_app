@@ -870,13 +870,16 @@ final class XlsformExporter
         }
     }
 
+    /**
+     * M296 (`R-2133ab3c`): a forced appearance goes first and the stored tokens follow it, so a Dropdown that
+     * keeps `autocomplete` writes `minimal autocomplete` ({@see XlsformTypeMap::appearanceWith()}). It used to
+     * replace the stored value outright.
+     */
     private function appearance(mixed $field, ?string $forced): string
     {
-        if ($forced !== null) {
-            return $forced;
-        }
+        $stored = is_array($field) && is_string($field['appearance'] ?? null) ? $field['appearance'] : null;
 
-        return is_array($field) && is_string($field['appearance'] ?? null) ? $field['appearance'] : '';
+        return XlsformTypeMap::appearanceWith($forced, $stored);
     }
 
     /**

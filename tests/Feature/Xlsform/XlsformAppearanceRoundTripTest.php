@@ -161,6 +161,39 @@ it('imports `minimal autocomplete` as a Dropdown that keeps `autocomplete` (M296
         ->and($fields['listed']->appearance)->toBe('columns');
 });
 
+/*
+ * M296 (`R-2133ab3c`), the export half — a type with a forced appearance used to write that one and drop the
+ * stored value outright, so a Dropdown's `autocomplete` was lost on the way out. Import has to read tokens
+ * first (above), or the merged `minimal autocomplete` would come back as a Single choice.
+ */
+it('exports a Dropdown that keeps `autocomplete` as `minimal autocomplete`, and it comes back the same (M296)', function (): void {
+    $tenant = inboxTenant();
+    $owner = User::factory()->create();
+    enterTenant($tenant->id, $owner->id);
+    makeActiveMember($owner, 'owner');
+
+    [$target, $draft] = appearanceRoundTripTarget($owner);
+    test()->withHeaders(builderHeaders($target));
+    app(XlsformImporter::class)->import($target, appearanceRoundTripDropdowns([
+        'district' => 'minimal autocomplete',
+        'visited' => 'minimal',
+    ]), $owner);
+
+    $sheets = app(XlsformExporter::class)->build($target->refresh(), $draft->refresh());
+
+    expect(appearanceRoundTripSurveyRow($sheets, 'district')['appearance'])->toBe('minimal autocomplete')
+        ->and(appearanceRoundTripSurveyRow($sheets, 'visited')['appearance'])->toBe('minimal');
+
+    [$again, $againDraft] = appearanceRoundTripTarget($owner);
+    test()->withHeaders(builderHeaders($again));
+    app(XlsformImporter::class)->import($again, appearanceRoundTripUpload($sheets), $owner);
+
+    $district = FormField::query()->where('form_version_id', $againDraft->id)->where('key', 'district')->sole();
+
+    expect($district->field_type)->toBe(FieldType::Dropdown)
+        ->and($district->appearance)->toBe('autocomplete');
+});
+
 it('keeps an imported appearance outside the vocabulary through a builder save and back out on export', function (): void {
     $tenant = inboxTenant();
     $owner = User::factory()->create();

@@ -29,12 +29,15 @@ export function CardMapView({ map }: { map: CardMap }) {
     };
   }, [files]);
   const ready = loaded?.files === files ? loaded : null;
-  const groups = new Map(map.groups.map((group) => [group.key, group]));
-  const byCode = new Map(map.places.map((place) => [place.code, place]));
-  const color = (code: string) => {
-    const group = groups.get(byCode.get(code)?.group ?? "");
-    return group ? TONE_COLORS[group.tone] : "#ffffff";
-  };
+  const [chosen, setChosen] = useState(map.layers[0].key);
+  const layer = map.layers.find((l) => l.key === chosen) ?? map.layers[0];
+  const groups = new Map(layer.groups.map((group) => [group.key, group]));
+  const places = map.places.flatMap((place) => {
+    const result = layer.results[place.code];
+    const group = result && groups.get(result.group);
+    return group ? [{ ...place, group, text: result.text ?? group.label }] : [];
+  });
+  const byShape = new Map(places.map((place) => [place.shape ?? place.code, place]));
   return (
     <section
       id={CARD_MAP_ANCHOR}
@@ -45,28 +48,50 @@ export function CardMapView({ map }: { map: CardMap }) {
       <h3 id="card-map-title" className="text-lg font-semibold tracking-tight">
         {map.question}
       </h3>
-      <p className="mt-2 text-base font-semibold">{map.takeaway}</p>
+      {map.layers.length > 1 && (
+        <label className="mt-3 block text-sm font-medium">
+          Show on the map
+          <select
+            value={layer.key}
+            onChange={(event) => setChosen(event.target.value)}
+            className="mt-1 block w-full max-w-xl rounded-md border border-border bg-background px-3 py-2"
+          >
+            {map.layers.map((l) => (
+              <option key={l.key} value={l.key}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="mt-2 text-base font-semibold" aria-live="polite">
+        {layer.takeaway}
+      </p>
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div className="min-w-0">
           {ready?.drawing?.height ? (
             <svg
               viewBox={`0 0 ${ready.drawing.width} ${ready.drawing.height}`}
               role="img"
-              aria-label={`${map.question} ${map.takeaway} The list beside the map gives every place.`}
+              aria-label={`${map.question} ${layer.takeaway} The list beside the map gives every place.`}
               className="max-h-[36rem] w-full"
             >
               {ready.drawing.shapes.map((shape, i) => (
                 <path
                   key={`${shape.code}-${i}`}
                   d={shape.d}
-                  fill={color(shape.code)}
+                  fill={
+                    byShape.has(shape.code)
+                      ? TONE_COLORS[byShape.get(shape.code)!.group.tone]
+                      : "#ffffff"
+                  }
                   stroke="#57616a"
                   strokeWidth={0.6}
                   fillRule="evenodd"
                 >
                   <title>
-                    {byCode.has(shape.code)
-                      ? `${byCode.get(shape.code)!.name}: ${byCode.get(shape.code)!.text}`
+                    {byShape.has(shape.code)
+                      ? `${byShape.get(shape.code)!.name}: ${byShape.get(shape.code)!.text}`
                       : "No result is shown for this area"}
                   </title>
                 </path>
@@ -89,8 +114,8 @@ export function CardMapView({ map }: { map: CardMap }) {
         <div className="min-w-0">
           <h4 className="text-sm font-semibold">What the colours mean</h4>
           <ul className="mt-2 space-y-2 text-sm">
-            {map.groups.map((group) => {
-              const n = map.places.filter((place) => place.group === group.key).length;
+            {layer.groups.map((group) => {
+              const n = places.filter((place) => place.group === group).length;
               return (
                 <li key={group.key} className="flex items-start gap-2">
                   <span
@@ -112,7 +137,7 @@ export function CardMapView({ map }: { map: CardMap }) {
               tabIndex={0}
               aria-label="Every place on the map"
             >
-              {map.places.map((place) => (
+              {places.map((place) => (
                 <li key={place.code}>
                   <strong className="font-medium">{place.name}</strong>: {place.text}
                 </li>

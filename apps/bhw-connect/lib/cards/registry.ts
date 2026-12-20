@@ -1,8 +1,9 @@
 import { CATALOG } from "@/lib/catalog/definitions";
+import { LHS_ML } from "./lhs-ml";
 import type { CardDescriptor, CardId } from "./types";
 
 /** Cards built on the standard, in the order they are listed after the first six. */
-export const CARDS: readonly CardDescriptor[] = [];
+export const CARDS: readonly CardDescriptor[] = [LHS_ML];
 
 export function getCard(id: string | null | undefined): CardDescriptor | undefined {
   return CARDS.find((card) => card.id === id);

@@ -25,9 +25,15 @@ const DATASETS = {
 
 type GeoParentChain = { region?: string; province?: string; citymun?: string };
 
+/** What the portal search needs to offer a released card. */
+export type SearchCard = { id: string; title: string; levels: readonly string[] };
+const NO_CARDS: readonly SearchCard[] = [];
+
 type GeoHit = {
   kind: "geo";
   destination?: keyof typeof DATASETS;
+  /** A dataset on the card standard, opened in the catalog at this place. */
+  card?: SearchCard;
   geoCode: string;
   geoLevel: string;
   geoName: string;
@@ -134,6 +140,7 @@ function dataLabel(nTotal: number | null): { text: string; hasData: boolean } {
 export function GeoSearch({
   variant = "hero",
   mode = "place",
+  cards = NO_CARDS,
 }: {
   variant?: "hero" | "compact";
   /** Where a selection navigates. `place` → the geo's place page (default, used
@@ -141,13 +148,17 @@ export function GeoSearch({
    * filter params, so the Explore sidebar search browses in place (E1.6).
    * `profiling` → the geo's page in the 2026 BHW Profiling Status section. */
   mode?: SearchMode;
+  /** Released card-standard datasets, offered by the portal search. */
+  cards?: readonly SearchCard[];
 }) {
   const router = useRouter();
   // D3.3 — a district result always opens its own `/districts/[code]` receipt page, the same
   // destination regardless of `mode`: a district isn't a geo_level to filter/explore into (plan
   // §1), and that page is already the fuller profile (D3.3's other change).
-  const hrefFor = (result: GeoSearchResult) =>
-    recentHref(
+  const hrefFor = (result: GeoSearchResult) => {
+    if (result.kind === "geo" && result.card)
+      return `/catalog?${new URLSearchParams({ mode: "psgc", location: `${result.geoLevel}:${result.geoCode}`, dataset: result.card.id })}`;
+    return recentHref(
       result.kind === "district"
         ? {
             kind: "district",
@@ -158,6 +169,7 @@ export function GeoSearch({
         : { geoCode: result.geoCode, geoLevel: result.geoLevel, geoName: result.geoName },
       result.kind === "geo" ? (result.destination ?? mode) : mode,
     );
+  };
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<GeoSearchResult[]>([]);
   const [status, setStatus] = useState<Status>("idle");
@@ -241,10 +253,15 @@ export function GeoSearch({
           const next: GeoSearchResult[] = hits.flatMap((hit): GeoSearchResult[] => {
             if (mode === "districts") return hit.kind === "district" ? [hit] : [];
             if (mode === "portal" && hit.kind === "geo") {
-              return (Object.keys(DATASETS) as (keyof typeof DATASETS)[]).map((destination) => ({
-                ...hit,
-                destination,
-              }));
+              return [
+                ...(Object.keys(DATASETS) as (keyof typeof DATASETS)[]).map((destination) => ({
+                  ...hit,
+                  destination,
+                })),
+                ...cards
+                  .filter((card) => card.levels.includes(hit.geoLevel))
+                  .map((card) => ({ ...hit, card })),
+              ];
             }
             if (
               ["uuc-phc", "facilities", "health-services"].includes(mode) &&
@@ -271,7 +288,7 @@ export function GeoSearch({
     );
 
     return () => clearTimeout(timeout);
-  }, [trimmed, mode]);
+  }, [trimmed, mode, cards]);
 
   // Close the dropdown on any click outside the widget.
   useEffect(() => {
@@ -410,7 +427,7 @@ export function GeoSearch({
                 const data = resultData(result);
                 return (
                   <li
-                    key={`${result.kind}-${resultCode(result)}-${result.kind === "geo" ? (result.destination ?? mode) : "district"}`}
+                    key={`${result.kind}-${resultCode(result)}-${result.kind === "geo" ? (result.card?.id ?? result.destination ?? mode) : "district"}`}
                     id={optionId(i)}
                     role="option"
                     aria-selected={i === activeIndex}
@@ -434,8 +451,8 @@ export function GeoSearch({
                         <span
                           className={`block text-xs ${data.hasData ? "text-muted" : "text-muted/70"}`}
                         >
-                          {result.kind === "geo" && result.destination
-                            ? DATASETS[result.destination]
+                          {result.kind === "geo" && (result.card || result.destination)
+                            ? (result.card?.title ?? DATASETS[result.destination!])
                             : mode === "uuc-phc" ||
                                 mode === "facilities" ||
                                 mode === "health-services"

@@ -18,6 +18,8 @@ export type CardColumn = {
   unit?: string;
   /** What an absent value means here. A missing value is never printed as zero. */
   empty?: string;
+  /** A raw number for a spreadsheet, when the page already says it in words. */
+  exportOnly?: boolean;
 };
 export type CardCell = string | number | null;
 export type CardRow = {
@@ -44,12 +46,21 @@ export type CardFigure = {
   notes: readonly string[];
 };
 export type CardMapGroup = { key: string; label: string; tone: CardTone };
-export type CardMap = {
-  question: string;
+/** One thing coloured at a time. A map with several layers lets the reader choose which. */
+export type CardMapLayer = {
+  key: string;
+  label: string;
   takeaway: string;
   /** Ordered: the legend reads from the first group to the last. */
   groups: readonly CardMapGroup[];
-  places: readonly { code: string; name: string; group: string; text: string }[];
+  /** By place code: its group, and words that differ from the group's label. */
+  results: Readonly<Record<string, { group: string; text?: string }>>;
+};
+export type CardMap = {
+  question: string;
+  /** `shape` is the boundary to colour when it is not the place's own code. */
+  places: readonly { code: string; name: string; shape?: string }[];
+  layers: readonly CardMapLayer[];
   /** Boundary files under public/geo, without the prefix. */
   shapes: readonly string[];
   notes: readonly string[];
@@ -64,6 +75,8 @@ export type CardReading = {
   headlines: readonly { label: string; value: string; note?: string }[];
   figures: readonly CardFigure[];
   map: CardMap | null;
+  /** True whenever this place has a map, also when only the card was read. */
+  hasMap: boolean;
   measures: { available: number; total: number };
 };
 export type CardSection = { heading: string; body: readonly string[] };
@@ -84,8 +97,8 @@ export type CardDescriptor = {
   methodology: readonly CardSection[];
   /** Same place, other card. */
   related: readonly { id: CardId; prompt: string }[];
-  /** Words a reader may type in the portal search. */
-  keywords: readonly string[];
+  /** Levels at which the portal search offers this card for a place. */
+  searchLevels: readonly GeoLevel[];
 };
 export type CardView = { card: CardDescriptor; reading: CardReading };
 export type CardPlace = Extract<CatalogSelection, { mode: "psgc" }>;

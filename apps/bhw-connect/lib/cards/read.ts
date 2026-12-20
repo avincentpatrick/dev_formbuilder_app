@@ -4,7 +4,7 @@ import { isReleasePublic } from "@/lib/releases/visibility";
 import type { CatalogSelection, DataState, PublicSource } from "@/lib/catalog/types";
 import { CARD_READERS, type CardReaders } from "./readers";
 import { CARDS } from "./registry";
-import type { CardDescriptor, CardReading, CardView } from "./types";
+import type { CardDescriptor, CardId, CardReading, CardView } from "./types";
 
 const none = (
   state: DataState,
@@ -18,6 +18,7 @@ const none = (
   headlines: [],
   figures: [],
   map: null,
+  hasMap: false,
   measures: { available: 0, total: 0 },
 });
 
@@ -34,6 +35,7 @@ const live: Deps = { source: readDatasetBySlug, readers: CARD_READERS };
 export async function readCard(
   card: CardDescriptor,
   selection: CatalogSelection,
+  detail = true,
   deps: Deps = live,
 ): Promise<CardReading | null> {
   if (!isReleasePublic(card.release)) return null;
@@ -56,19 +58,36 @@ export async function readCard(
   const reader = deps.readers[card.id];
   if (!reader) return null;
   try {
-    return { ...(await reader(info.datasetId, selection)), source };
+    return { ...(await reader(info.datasetId, selection, detail)), source };
   } catch {
     return none("failed", "The figures could not be loaded. Please try again.", source);
   }
 }
 
+/** Every released card at one place; only the one being opened is read in full. */
 export async function readCards(
   selection: CatalogSelection,
+  opened: CardId | null = null,
   cards: readonly CardDescriptor[] = CARDS,
   deps: Deps = live,
 ): Promise<CardView[]> {
   const views = await Promise.all(
-    cards.map(async (card) => ({ card, reading: await readCard(card, selection, deps) })),
+    cards.map(async (card) => ({
+      card,
+      reading: await readCard(card, selection, card.id === opened, deps),
+    })),
   );
   return views.flatMap(({ card, reading }) => (reading ? [{ card, reading }] : []));
+}
+
+/** Which cards the public can open today. */
+export async function releasedCards(): Promise<CardDescriptor[]> {
+  const found = await Promise.all(
+    CARDS.map(async (card) =>
+      isReleasePublic(card.release) && (await readDatasetBySlug(card.release)).state === "available"
+        ? [card]
+        : [],
+    ),
+  );
+  return found.flat();
 }

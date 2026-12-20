@@ -93,7 +93,7 @@ export async function CatalogContent({
     ]
       .filter(Boolean)
       .join(" · ");
-    const cards = await readCards(request.selection);
+    const cards = await readCards(request.selection, request.card);
     const catalog = request.card ? null : await getDistrictCatalog(geography);
     const dataset = catalog?.datasets.find((d) => d.id === request.dataset);
     return (
@@ -148,7 +148,7 @@ export async function CatalogContent({
     );
   const [catalog, cards] = await Promise.all([
     request.card ? null : getPublicCatalog(request.selection),
-    request.dataset ? [] : readCards(request.selection),
+    request.dataset ? [] : readCards(request.selection, request.card),
   ]);
   const locationName = geography.current?.name ?? "All locations";
   const povertyProvince =

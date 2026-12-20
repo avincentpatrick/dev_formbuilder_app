@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GeoSearch } from "@/components/home/geo-search";
 import { Suspense } from "react";
+import { releasedCards } from "@/lib/cards/read";
 import { CatalogContent } from "@/components/catalog/catalog-content";
 import CatalogLoading from "./catalog/loading";
 import { meridianPublicUrl } from "@/lib/meridian-url";
@@ -19,6 +20,17 @@ export const metadata: Metadata = {
   description:
     "A repository of open, publicly available health datasets and innovations — no individual-level data.",
 };
+
+/** A dataset is a search destination from the day its release is loaded, and not before. */
+async function PortalSearch() {
+  const cards = await releasedCards();
+  return (
+    <GeoSearch
+      mode="portal"
+      cards={cards.map((card) => ({ id: card.id, title: card.title, levels: card.searchLevels }))}
+    />
+  );
+}
 
 export default function Portal() {
   return (
@@ -48,7 +60,9 @@ export default function Portal() {
           dataset in the results to explore that place. Barangays open the municipality overview in
           UUC and health services. Health facilities keeps the selected geographic scope.
         </p>
-        <GeoSearch mode="portal" />
+        <Suspense fallback={<GeoSearch mode="portal" />}>
+          <PortalSearch />
+        </Suspense>
       </section>
 
       {/* Disclaimer — publicly available data, no PII. */}

@@ -40,7 +40,7 @@ export function CardTile({ view, selection }: { view: CardView; selection: Catal
         <Link prefetch={false} href={href} className={LINK}>
           Open {card.title} →
         </Link>
-        {reading.map && (
+        {reading.hasMap && (
           <Link prefetch={false} href={cardMapHref(selection, card.id)} className={`mt-2 ${LINK}`}>
             Open {card.title} map →
           </Link>

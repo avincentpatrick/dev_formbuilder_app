@@ -76,6 +76,7 @@ const WIDTH = 1000;
 /** The whole figure as one drawing: question, sentence, every row, notes and source. */
 export function cardSvg(input: CardExport): { svg: string; height: number } {
   const { card, figure, place } = input;
+  const columns = figure.columns.filter((column) => !column.exportOnly);
   const parts: string[] = [];
   let y = 24;
   const text = (line: string, x: number, size: number, weight = 400, fill = "#1a1d1e") => {
@@ -101,9 +102,9 @@ export function cardSvg(input: CardExport): { svg: string; height: number } {
       y += 8;
       block(group, 80, 16, 600);
     }
-    const value = figure.columns
+    const value = columns
       .map((column) =>
-        figure.columns.length === 1
+        columns.length === 1
           ? cellText(row.cells[column.key], column)
           : `${column.label}: ${cellText(row.cells[column.key], column)}`,
       )

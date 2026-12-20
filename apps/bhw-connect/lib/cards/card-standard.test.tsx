@@ -27,7 +27,7 @@ const card: CardDescriptor = {
   district: "The source does not report congressional districts.",
   methodology: [{ heading: "Source", body: ["A made-up source."] }],
   related: [{ id: "lhs-ml", prompt: "How mature is the system here?" }],
-  keywords: ["example"],
+  searchLevels: ["region"],
 };
 const figure: CardFigure = {
   id: "shares",
@@ -71,6 +71,7 @@ const reading: CardReading = {
   headlines: [],
   figures: [figure],
   map: null,
+  hasMap: false,
   measures: { available: 1, total: 2 },
 };
 const view: CardView = { card, reading };
@@ -92,23 +93,23 @@ const readers = { liph: async () => reading };
 describe("reading a card", () => {
   it("does not exist for the public until its release is loaded", async () => {
     const missing = async (): Promise<DatasetRead> => ({ state: "unavailable" });
-    expect(await readCard(card, region, { source: missing, readers })).toBeNull();
-    expect(await readCards(region, [card], { source: missing, readers })).toEqual([]);
+    expect(await readCard(card, region, true, { source: missing, readers })).toBeNull();
+    expect(await readCards(region, null, [card], { source: missing, readers })).toEqual([]);
   });
   it("tells a failed read from a place the source does not report", async () => {
     const down = async (): Promise<DatasetRead> => ({ state: "failed" });
-    expect((await readCard(card, region, { source: down, readers }))?.state).toBe("failed");
+    expect((await readCard(card, region, true, { source: down, readers }))?.state).toBe("failed");
     const broken = { liph: () => Promise.reject(new Error("secret detail")) };
-    const failed = await readCard(card, region, { source, readers: broken });
+    const failed = await readCard(card, region, true, { source, readers: broken });
     expect(failed).toMatchObject({ state: "failed", figures: [] });
     expect(JSON.stringify(failed)).not.toContain("secret");
     const town = { mode: "psgc", level: "citymun", code: "0102801" } as const;
-    expect(await readCard(card, town, { source, readers })).toMatchObject({
+    expect(await readCard(card, town, true, { source, readers })).toMatchObject({
       state: "unsupported",
       reason: card.unsupported,
     });
     const district = { mode: "district", districtCode: "x" } as const;
-    expect((await readCard(card, district, { source, readers }))?.reason).toBe(card.district);
+    expect((await readCard(card, district, true, { source, readers }))?.reason).toBe(card.district);
   });
 });
 

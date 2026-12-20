@@ -32,6 +32,7 @@ function Bar({ row }: { row: CardFigure["rows"][number] }) {
 
 /** A real table at every size; the bars repeat what the cells already say. */
 function FigureTable({ figure }: { figure: CardFigure }) {
+  const columns = figure.columns.filter((column) => !column.exportOnly);
   const groups = [...new Set(figure.rows.map((row) => row.group ?? ""))];
   return (
     <div
@@ -49,8 +50,8 @@ function FigureTable({ figure }: { figure: CardFigure }) {
             <th scope="col" className="py-2 pr-4 font-medium">
               <span className="sr-only">Item</span>
             </th>
-            {figure.columns.map((column) => (
-              <th key={column.key} scope="col" className="px-3 py-2 font-medium">
+            {columns.map((column) => (
+              <th key={column.key} scope="col" className="px-2 py-2 font-medium sm:px-3">
                 {column.label}
               </th>
             ))}
@@ -62,7 +63,7 @@ function FigureTable({ figure }: { figure: CardFigure }) {
               <tr>
                 <th
                   scope="colgroup"
-                  colSpan={figure.columns.length + 1}
+                  colSpan={columns.length + 1}
                   className="pt-5 pb-1 text-sm font-semibold"
                 >
                   {group}
@@ -73,15 +74,15 @@ function FigureTable({ figure }: { figure: CardFigure }) {
               .filter((row) => (row.group ?? "") === group)
               .map((row) => (
                 <tr key={row.id} className="border-b border-border align-top">
-                  <th scope="row" className="min-w-48 py-3 pr-4 font-medium">
+                  <th scope="row" className="min-w-32 py-3 pr-2 sm:min-w-48 sm:pr-4 font-medium">
                     {row.label}
                     <Bar row={row} />
                     {row.note && (
                       <span className="mt-1 block text-xs font-normal text-muted">{row.note}</span>
                     )}
                   </th>
-                  {figure.columns.map((column) => (
-                    <td key={column.key} className="px-3 py-3 tabular-nums">
+                  {columns.map((column) => (
+                    <td key={column.key} className="px-2 py-3 tabular-nums sm:px-3">
                       {cellText(row.cells[column.key], column)}
                     </td>
                   ))}
@@ -104,12 +105,13 @@ export function CardFigureView({
   selection: CatalogSelection;
 }) {
   const [mode, setMode] = useState<"inline" | "maximize" | "present">("inline");
+  const table = <FigureTable figure={figure} />;
+  const long = figure.rows.length > 40;
+  const takeaway = <p className="text-base font-semibold">{figure.takeaway}</p>;
   const body = (
     <>
-      <p className="text-base font-semibold">{figure.takeaway}</p>
-      <div className="mt-4">
-        <FigureTable figure={figure} />
-      </div>
+      {takeaway}
+      <div className="mt-4">{table}</div>
     </>
   );
   return (
@@ -122,7 +124,19 @@ export function CardFigureView({
         {figure.question}
       </h3>
       <p className="mb-4 text-xs text-muted">{figure.caption}</p>
-      {body}
+      {long ? (
+        <>
+          {takeaway}
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer font-medium">
+              Show all {figure.rows.length.toLocaleString("en-PH")} rows
+            </summary>
+            <div className="mt-3">{table}</div>
+          </details>
+        </>
+      ) : (
+        body
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" className={BUTTON} onClick={() => setMode("maximize")}>
           Maximize

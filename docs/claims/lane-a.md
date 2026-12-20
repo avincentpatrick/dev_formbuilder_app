@@ -16,7 +16,16 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config)
+## HELD — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) — BUILT AND HELD: PR #703, CI 50633390361 every job green with real step counts, Boundary 50633387831
+
+**BUILT AND HELD (2026-12-20): PR #703, cut from main at `cbf3d2c2`, carrying this claim. Held for the next merge point (`D137`) and merging FIRST there: `D248` A, the user, in chat the same day ("First at next merge point"), recorded on this branch. No `VERSION` bump: nothing a person sees changes. Files and closes `R-c92dd426`. #701 (`M293`) re-runs its Pest on top of it at the merge point.**
+- **CI:** run 50633390361 on `aee9a910`, 8 jobs green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50633387831: 5 steps, green. An earlier run on `c09a4021` (50631089383) was cancelled by that push mid-Pest, so it proves nothing.
+  - Pest: 8,173 passed, 1 skipped, 39,572 assertions; `ReadOcrScanJobTest` green, *"raises the limit for the ink step to 512 MB by default (M295)"* among it.
+  - E2E: 952 passed, 86 skipped.
+- **Mutant, 1 of 1 caught:** the step's ceiling hard-coded back to 512 MB (through `scripts/mutate.php`, committed first, restored byte for byte) turns the case red: the limit read inside the step no longer equals the configured ceiling.
+- **Local gates:** `ReadOcrScanJobTest` 18 passed; the 20 OCR files of `tests/Feature/Ocr` and `tests/Unit/Ocr` 206 passed (container, `-d memory_limit=3G`); PHPStan 0 on the host; bare Pint; tracker-lint, pipeline-lint, `state.php --check`, citation liveness at its ceiling of 15, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the OCR folder green, the mutant caught, PHPStan unmoved: all as predicted. *#701's Pest green once rebased on this* is not yet measured: it is measured when #701 re-runs at the merge point. **Least sure, the 64 MB headroom:** it held on CI at main's process size, which is below the 448 MB #701 reached; at #701's size it is measured by the same re-run. If it fails there, the fix is the headroom figure in the test, not the step.
+
 
 Taken 2026-12-20 by `M293`'s session, after `M293`'s CI went red on this case. Branch `m295-ocr-ink-memory-config`, cut from origin/main at its tip, PR into main, **held for the next merge point** (`D137`, on the user's word), and proposed to merge **FIRST** there (`D248`, asked in this session): every held PR re-runs CI on a main that grows as the batch merges, so without this the case goes red mid-batch.
 Row: `R-c92dd426`, early-testing (it blocks a merge point), new, filed on this branch: *"The OCR ink step's memory test needs CI's test process under 448 MB, and the full suite has grown to it."*

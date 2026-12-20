@@ -172,7 +172,7 @@ final class XlsformTypeMap
 
         $parts = preg_split('/\s+/u', mb_strtolower(trim($appearance)), -1, PREG_SPLIT_NO_EMPTY);
 
-        return is_array($parts) ? array_values($parts) : [];
+        return is_array($parts) ? $parts : [];
     }
 
     /**

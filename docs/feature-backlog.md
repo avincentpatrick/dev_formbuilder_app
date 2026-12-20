@@ -10544,7 +10544,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   INFERRED from the two texts rather than measured. ⚠️ Put `LOG_STACK=daily` and `LOG_LEVEL=info` in §8.2's key
   list and in both copies of the checklist's `.env` step, keeping `LOG_DAILY_DAYS` at its 14-day default; if debug
   output is wanted while testers are on the site, say so there and cap the retention rather than the level.
-  **Live.** Filed by `M98`. **Tier: during-testing.**
+  **Live.** Filed by `M98`. **Tier: during-testing.** ⏳ **Built by `M293` (`D247`) and held for the next merge point; it closes there.** §8.2 step 3 now sets `LOG_STACK=daily` and `LOG_LEVEL=info`, and so does the Testing Server Checklist's `.env` step. The app itself writes no debug line, so `info` loses only the framework's. The row closes once the box is done, at the merge point, chosen by the user on 2026-12-20. First a read-only look at the box's `LOG_` lines and the size of `storage\logs`, which records the premise this row only inferred. Then a backed-up `.env` edit, `php artisan config:cache` and `php artisan queue:restart`. The old `laravel.log` is kept.
 - ~~**`minor` · Unbranded mail links its header logo to the agency's own website, while tenant-branded mail does not.**~~
   Found by `M98` (2026-09-17) while reading where the links in testers' email go.
   `app/Support/Branding/BrandPalette.php`'s `product()` palette sets its `url` to `config('app.url')`,

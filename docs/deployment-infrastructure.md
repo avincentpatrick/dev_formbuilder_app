@@ -334,6 +334,12 @@ refuse to create an account without a console.
      (60) and `GUEST_CHALLENGE_PER_IP` (90). They are requests per minute per client address, and a room of
      testers on one network shares one address. `.env.example` ends with them commented out. A production site
      keeps the defaults.
+   - `LOG_STACK=daily` and `LOG_LEVEL=info`. `.env.example` carries `single` and `debug`, which suit a
+     developer's machine and nothing else: one `laravel.log` that never rotates (Windows has no logrotate and
+     nothing here prunes it), filled with every debug line. `daily` writes one file a day and keeps 14
+     (`LOG_DAILY_DAYS`, left at its default). The app itself writes no debug line, so `info` loses only the
+     framework's. If debug output is ever wanted while testers are on the site, cap the days, not the level
+     (`R-6f7cc72f`).
    - Optional: the Google sign-in and connector client ids (§4.1). Left empty, those features are unreachable,
      which is a supported state.
 

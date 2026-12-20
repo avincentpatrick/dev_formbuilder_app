@@ -35,7 +35,7 @@ The options:
 - **B — `M295` merges alone now, on your word.** Main is fixed before the merge point. It is a `D137` exception like #674 and #679, and its deploy changes nothing a tester sees.
 - **C — leave it; re-run a red job when it comes.** No new PR to merge, but the case reads the process's memory, so a re-run of the same tree fails the same way.
 
-**What the answer files:** A or B sets `M295`'s place in the merge order; C closes #7xx unmerged and reopens `R-c92dd426`.
+**What the answer files:** A or B sets `M295`'s place in the merge order; C closes #703 unmerged and reopens `R-c92dd426`.
 
 
 

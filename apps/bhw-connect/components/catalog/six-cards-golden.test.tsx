@@ -53,7 +53,8 @@ function rowsFor(table: IndicatorSpec["table"]): Row[] {
         row[column] ??= 100 + made(`${table}.${key}.${column}`);
       if (spec.suppression) row[spec.suppression] = false;
     }
-    if (table === "agg_uuc_phc_criteria") Object.assign(row, { n_listed: 9, n_health_evaluable: 7 });
+    if (table === "agg_uuc_phc_criteria")
+      Object.assign(row, { n_listed: 9, n_health_evaluable: 7 });
     const category = group.find((s) => s.categoryColumn)?.categoryColumn;
     if (!category) return [row];
     const labels = table === "agg_cohorts" ? [2019, 2020] : ["First group", "Second group"];
@@ -139,7 +140,10 @@ describe("the six existing catalog cards", () => {
         const html = renderToStaticMarkup(
           <CatalogDetails catalog={full} dataset={dataset} locationName={location} />,
         );
-        return [id, { length: html.length, sha256: createHash("sha256").update(html).digest("hex") }];
+        return [
+          id,
+          { length: html.length, sha256: createHash("sha256").update(html).digest("hex") },
+        ];
       }),
     );
     await expect(JSON.stringify(digest, null, 2) + "\n").toMatchFileSnapshot(

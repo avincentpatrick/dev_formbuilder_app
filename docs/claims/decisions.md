@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D249`, the last filed, was asked and answered on 2026-12-21 (`D237`–`D241`, `D243`, `D247` and `D248` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D249 — An imported XLSForm's translations (say, Filipino) never show in the respondent's language menu, because nothing in the application writes a form's list of languages (`forms.supported_locales`, `R-21e88dd1`). When should the menu offer them? **A — on Publish: publishing works out the languages from the published version's own text, and a form already live picks them up at its next Publish.**
+
+**Asked and answered 2026-12-21 (user decision, in chat), while planning `M296`.**
+
+It was asked because the row names the defect and not the moment the list is written, and each moment shows respondents something different.
+
+- **A — on Publish (chosen, the session's recommendation).** The list is the published version's default language followed by every language its sections, questions, options and grids have text in (`LocaleVariant::languagesIn()`), so the menu never offers a language the live version cannot show. A version published without a language takes it off the menu again.
+- **B — on Publish, and fill the forms already live.** The same, plus one data step in the deploy that sets the list of every live form from its published text, so nobody has to publish again.
+- **C — on import.** The menu changes as soon as the workbook is imported, before Publish, and can offer a language the live version has no text in yet.
+
+**What the answer files:**
+- Nothing new. `R-21e88dd1` is closed by `M296`. No row is filed for the forms already live: waiting for their next Publish is the answer itself.
 
 ### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
 

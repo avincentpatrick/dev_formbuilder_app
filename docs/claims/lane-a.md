@@ -16,6 +16,77 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M293`, `R-387dd26e`, `R-1c31e7cf` and `R-6f7cc72f`: a workspace claims, checks and releases its own SSO email domain on `/settings/sso`; a calculation inside a repeatable section is worked out for each entry by both engines and stored; and the first-boot `.env` steps set the log to rotate daily at `info` (m293-sso-domains-repeat-calc-logs)
+
+Taken 2026-12-20, from the plan the user approved in chat the same day (`~/.claude/plans/m292-is-finished-and-hashed-moore-of-f305880d-f0c8-4f0e-ae09-85ad43f84381.md`).
+Branch `m293-sso-domains-repeat-calc-logs`, cut from origin/main at `5e32c13c`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M292`'s #696.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, 25 Resolved and 6 Confirmed working), so there was nothing to triage.
+Rows, all during-testing, named by the user ("Take the next batch: R-387dd26e + R-6f7cc72f + R-1c31e7cf"):
+- `R-387dd26e` — *"The tenant-facing SSO domains card on `/settings/sso` does not exist, so verification is operator-assisted."*
+- `R-1c31e7cf` — *"A calculated question inside a repeatable section is computed by neither engine."*
+- `R-6f7cc72f` — *"The first-boot steps leave `LOG_LEVEL=debug` and one unrotated log file in place."*
+
+The number: `state.php` on main names M290, but `M290` (#693), `M291` (#694) and `M292` (#696) are all HELD below; the look-past-held fix is itself in held #683.
+
+**`D13`, and `D247`, asked and answered in this session.** No two rows edit the same file, but each edits a DIFFERENT hub (the derived set, `backlog-triage.php --json`, threshold 3): `R-387dd26e` `routes/tenant.php` and `docs/data-dictionary.md`; `R-1c31e7cf` `docs/PRD.md` (its Queued marker); `R-6f7cc72f` `docs/deployment-infrastructure.md`. `D13` as amended by `D235` would put them in three PRs. **The user chose, in chat on 2026-12-20, "One PR, change the rule"**: `D247` A, while merges wait for a merge point, rows that touch different hub files may share one PR, provided no two rows edit the same file. It is recorded in `docs/claims/decisions.md` on this branch's first commit, beside `D13`'s amendment note. Each row lands as its own commits.
+
+**Held branches.** Closures were read from each held branch's own `docs/pipeline.md` (all 35 open Meridian heads, `m251` … `m292`, `#504`/`#508`, `#642`): none closes any of the three rows. Files, from `git diff --name-only origin/main...origin/<branch>`:
+- `routes/tenant.php`: #676 adds an import at line 56 and six lines at 1246; #681 adds three at 652. The SSO block is 371–380, and the new verbs go on `SsoSettingsController`, so no import is added.
+- `resources/public-runtime/composables/useFormRuntime.ts`: #685 changes line 1127, inside `instanceValue()`. The new accessor goes elsewhere in the file.
+- `resources/public-runtime/components/RepeatGroup.vue`: #665 at line 131. Not edited here.
+- `docs/PRD.md`: #668 changes line 284; this edits 285. Adjacent: one doc-line conflict at the merge point.
+- `docs/security-threat-model.md`: #651 changes line 292; residual 32 is 291. Adjacent: one doc-line conflict at the merge point.
+- `docs/data-dictionary.md` (#656, #667, #675, #681, #504) and `docs/audit-compliance-logging-spec.md` (#681, §1.2): other sections.
+- `docs/deployment-infrastructure.md` (#640, #650, #666, #683, #684): none touches §8.2 step 3's key list.
+- #665 adds a tree-wide guard that an unstyled `<ul>` carries `role="list"`; the new card follows it ahead of time.
+
+### Evidence verified
+- **`R-387dd26e`:**
+  - `/settings/sso` — `routes/tenant.php`, the `settings.sso` group, gated `can:tenant.settings.manage`; the writes beside it. `SsoSettingsController::show()` renders `Settings/Sso`, and `Sso.vue` mounts the Status, SP details, IdP metadata, Policy and Failures cards. **No domains card — held.**
+  - `SsoConnectionPresenter::page()` returns `data`, `failures`, `sp`, `roles`, `nameIdFormats`, `attributeKeys`, `can` and `entitled`. **No `domains` key — held.**
+  - `SsoDomainService` holds `claim()` (already takes `?User $actor`), `verify()` (a `null` lookup records `LookupFailed` and never demotes; `[]` records `NotFound`) and `release()`; its docblock says the audit rows wait for an actor. **Held.**
+  - `sso:domains <tenant> [--claim|--verify|--release]` — `SsoDomainCommand`. **Held.**
+  - `SsoFailureRow`'s `reason_label` and `hint` are composed server-side. **Held**; the hint naming the DNS TXT record lives in `app/Enums/SsoFailureReason.php`, not in a lang file.
+- **`R-1c31e7cf`:**
+  - PHP: `SemanticValidator::validate()` builds the calculation plan from `$topLevelFields` alone (`partitionFields()` pulls repeat members out), and `settleInstanceRelevance()` works out relevance only. **Held.**
+  - TypeScript: `resources/public-runtime/engine/semantic-validator.ts`, the same shape. **Held.**
+  - *"stores nothing"*: `StructuralAnswerNormalizer` drops a calculated key inside an instance, and `SubmissionPipeline` merges only the flat `computed` map. **Held.**
+  - *"XLSForm import places [`calculate`] inside the repeat"*: `begin repeat` opens a repeatable section and the row maps to Calculated with its formula in `config.calculated_formula`. **Held.**
+  - *"that box is gone now, so the gap is silent"*: **held, with a nuance** — `RepeatGroup.vue` filters a calculated member out by default; one set to Always still renders as a computed box fed the raw instance value, so it shows a dash for ever. The inbox and the CSV/XLSX column show blanks. `EncodeFieldAdapterParityTest` exempts `InstanceField`'s `calculation` key and cites this row by id.
+- **`R-6f7cc72f`:**
+  - `.env.example`: `LOG_CHANNEL=stack`, `LOG_STACK=single`, `LOG_LEVEL=debug`. **Held.**
+  - `config/logging.php`: `single` writes one `laravel.log`; `daily` is the only rotating channel, 14 days by `LOG_DAILY_DAYS`. **Held.**
+  - `docs/deployment-infrastructure.md` §8.2 step 3's key list names no `LOG_` key. **Held.** Neither `deploy.ps1` nor any script writes one, and nothing prunes `storage\logs`. **Held.**
+
+### Premise verified
+- **`R-387dd26e`:**
+  - SSO is Enterprise-only (`PlanCatalog`); the live workspace's plan is not confirmable from the repository. The card follows the SSO page's own rule: shown to anyone who may manage settings, its writes gated by plan.
+  - **No second domain UI**: the operator console has no SSO surface.
+  - **Who reads the old wording — the row understates itself:** besides the hint, `docs/data-dictionary.md`'s `sso_verified_domains` passage, ADR-0016 (`0016-saml-sso.md`, its domain sections), `docs/security-threat-model.md` residual 32 ("released with one command"), and the docblocks of `SsoDomainService` and `SsoDomainCommand` all describe the domains as operator-run. Each is updated.
+  - **The audit premise needs a choice the row does not make:** the custom-domain precedent (`domain`) audits claim and removal and deliberately not a verify (audit spec, asserted by `AuditDomainSitesTest`). **Taken: a verify is audited only when it changes the domain's status; claim and release always**, under a new `sso_domain` alias keyed on the tenant id (a release deletes the row and a re-claim mints a new id), with the domain in the payload and never the token. Stated in the plan the user approved.
+  - **A downgraded workspace keeps its domains** (they belong to the tenant, not the connection), but `Sso.vue` hides the card stack when the tenant is neither entitled nor configured. The card is shown whenever domains exist, so a release stays reachable, as ADR-0012 §D9's asymmetry requires.
+  - Neighbouring open rows: the re-verification sweep (before-launch) and the operator-command audit. Neither conflicts; auditing only with an actor leaves the sweep's question open.
+- **`R-1c31e7cf`:**
+  - *"Both engines"* is the right framing: only the PHP and TypeScript validators evaluate formulas. The builder preview, the guest form and staff entry all run the TypeScript engine through `useFormRuntime`; OCR excludes calculated fields.
+  - Nothing in the data relies on a member having no value: only the parity exemption, `RepeatGroup.vue`'s comment and the Always dash do.
+  - The old blocker is gone: `M261`'s claim skipped this row because held #597 edited the engines; #597 merged at the NHETE merge point.
+  - **New, filed rather than fixed:** a top-level expression naming a repeat member publishes (the gate knows every field key) and always reads blank.
+- **`R-6f7cc72f`:**
+  - That the box's `.env` still holds the three inherited keys, and how large `laravel.log` has grown, are **INFERRED**: the user chose to measure both at the next merge point, read-only first, before the edit.
+  - `app/` writes no `Log::debug` line, so `info` drops only framework and vendor debug lines.
+  - The Testing Server Checklist (the user's private artifact) carries its own `.env` step, outside the repository, and is updated with the runbook.
+
+### Remedy verdict
+- **`R-387dd26e` — works as prescribed, with the audit narrowed as above.** Template: `/domains` (`DomainController`, `DomainPresenter::row()`, `DnsRecordBlock.vue`). Routes beside `settings.sso`: `POST /settings/sso/domains` and `POST /settings/sso/domains/{domain}/verify` with `can:tenant.settings.manage` + `feature:sso_saml`; `DELETE /settings/sso/domains/{domain}` with `can:` only. No `step-up`: the block's comment reserves it for the metadata import, and a claim grants nothing until DNS proves control. A new `StoreSsoDomainRequest` (not `ClaimableDomain`, which judges custom hosts). `verify()` and `release()` take `?User $actor`. `SsoConnectionPresenter::page()` gains `domains` (domain, status, the TXT record's name and value, when verified, when last checked, the last failure and its hint), independent of a connection; no "we will keep trying" text, because nothing re-checks SSO domains. A new `SsoDomainsCard.vue` mounted before `SsoFailuresCard`, which stays last. The hint names the card.
+- **`R-1c31e7cf` — none offered; measured.** Inside an instance the context is the outside answers, then the group, then the instance, so `${sibling}` reads the same entry and an outer key or top-level calculation the outside layer. One plan per repeat section with the existing `calculationPlan()` / `CalculationOrder`; worked out inside each relevance pass (so a member's condition reads a calculation of its own entry) and again over the final values; added to `checkRepeats()`'s context. A new `SemanticResult::$repeatComputed`, index-aligned with the instances; `effectiveAnswers` unchanged. One helper writes the stored document at the pipeline, the draft save and the answer edit. Golden vectors gain `repeat_computed` in both runners. The runtime shows the value in each entry, and the parity exemption goes. **No top-level result can change:** a top-level `${member}` reads absent, `sum(${roster})` gets an array and is blank, and `count()` reads only the length. **No backfill**: an old submission gains values only when edited (filed).
+- **`R-6f7cc72f` — works as prescribed, on the box at the merge point.** `LOG_STACK=daily` and `LOG_LEVEL=info` join §8.2 step 3's key list (`LOG_DAILY_DAYS` stays 14) and the checklist's `.env` step. At the merge point: a read-only look at the `LOG_` lines and `storage\logs`, then a backed-up `.env` edit, `config:cache` and `queue:restart`. The old `laravel.log` is kept.
+
+Files: `routes/tenant.php`, `app/Http/Controllers/Tenant/Sso/SsoSettingsController.php`, new `app/Http/Requests/Tenant/StoreSsoDomainRequest.php`, `app/Services/Sso/{SsoDomainService.php,SsoConnectionPresenter.php}`, `app/Support/Audit/AuditableTypes.php`, `app/Enums/SsoFailureReason.php`, `app/Console/Commands/SsoDomainCommand.php`, `resources/js/Pages/Settings/Sso.vue`, new `resources/js/components/sso/SsoDomainsCard.vue`, `resources/js/components/sso/{types.ts,cards.test.ts}`, `resources/js/Pages/Settings/settings-layout.test.ts`, `tests/Feature/Sso/*` (new `SsoDomainWebTest.php`), `app/Services/Validation/{SemanticValidator.php,SemanticResult.php}`, `resources/public-runtime/engine/semantic-validator.ts`, `app/Services/Submissions/{SubmissionPipeline.php,SubmissionDraftService.php,SubmissionAnswerEditService.php}`, `resources/public-runtime/composables/useFormRuntime.ts`, `resources/public-runtime/components/InstanceField.vue`, `tests/golden/validation/*`, `tests/Unit/Validation/SemanticGoldenVectorsTest.php`, `resources/public-runtime/engine/__tests__/golden-validation.test.ts`, `tests/Unit/Forms/EncodeFieldAdapterParityTest.php`, `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/deployment-infrastructure.md` (§8.2 step 3), `docs/data-dictionary.md`, `docs/adr/0016-saml-sso.md`, `docs/security-threat-model.md`, `docs/audit-compliance-logging-spec.md`, `docs/PRD.md`, `docs/claims/decisions.md` (`D247`, `D13`'s note), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block). Outside the repository: the Testing Server Checklist artifact.
+Paired files taken: `SemanticValidator.php` with `semantic-validator.ts` and both golden runners; `AuditableTypes.php` with the audit spec §1.
+Namespaces spent: `D247`; nothing from the migration or ADR namespaces.
+Prediction: every gate green after the golden vectors and both engines agree; the mutants caught (no per-instance pass, PHP and TypeScript; no audit write; no `domains` key; the card hidden when not entitled). **Most likely wrong:** the PDF replay — it validates the stored document without normalizing, and stored member calculations must be stripped before the relevance pass, or the replay reads a value as an answer.
+
 ## HELD — `M292`, `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`: Placeholder is offered only on questions that show one, an XLSForm workbook carries a question's placeholder both ways, and both npm locks take their in-range fixes for the dev-only advisories (m292-placeholder-xlsform-dev-locks) — BUILT AND HELD: PR #696, CI 50581812969 every job green with real step counts, Boundary 50581811440
 
 **BUILT AND HELD (2026-12-20): PR #696, cut from main at `23b33a83`, carrying this claim (`4abdedc0`). Held for the next merge point (`D137`, on the user's word), merging last, after `M291`'s #694. `VERSION` 0.38.2 with its What's new note: #694 is 0.38.1. Closes `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`; files `R-691ceb69` (the export's bare language codes) and `R-28ca1dde` (the advisories left after the fix), both during-testing.**

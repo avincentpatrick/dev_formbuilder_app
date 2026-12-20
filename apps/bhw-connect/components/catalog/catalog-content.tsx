@@ -2,6 +2,9 @@ import { NhfrDetails } from "./nhfr-details";
 import { PovertyCoverage } from "./poverty-coverage";
 import { PovertyMunicipalities } from "./poverty-municipalities";
 import Link from "next/link";
+import { CardDetail } from "@/components/cards/card-detail";
+import { readCards } from "@/lib/cards/read";
+import type { CardView } from "@/lib/cards/types";
 import { catalogJourneyHref } from "@/lib/catalog/journey";
 import { getPublicCatalog } from "@/lib/catalog/catalog";
 import { getCatalogGeography } from "@/lib/catalog/geography";
@@ -11,6 +14,36 @@ import { CatalogDetails, CatalogResults } from "@/components/catalog/catalog-res
 import { DistrictControls } from "@/components/catalog/district-controls";
 import { getDistrictGeography } from "@/lib/catalog/district-geography";
 import { getDistrictCatalog } from "@/lib/catalog/district-catalog";
+
+/** One standard card in full, or why it cannot be opened. */
+function CardContent({
+  cards,
+  request,
+  locationName,
+}: {
+  cards: readonly CardView[];
+  request: CatalogRequest;
+  locationName: string;
+}) {
+  const view = cards.find(({ card }) => card.id === request.card);
+  if (!view)
+    return (
+      <p role="status" className="rounded-xl border border-border bg-surface p-6">
+        This dataset has not been released yet.{" "}
+        <Link href={catalogJourneyHref(request.selection)} className="underline">
+          See the datasets for this selection
+        </Link>
+      </p>
+    );
+  return (
+    <CardDetail
+      view={view}
+      others={cards.filter((other) => other !== view)}
+      selection={request.selection}
+      locationName={locationName}
+    />
+  );
+}
 
 export async function CatalogContent({
   request,
@@ -60,15 +93,22 @@ export async function CatalogContent({
     ]
       .filter(Boolean)
       .join(" · ");
-    const catalog = await getDistrictCatalog(geography);
-    const dataset = catalog.datasets.find((d) => d.id === request.dataset);
+    const cards = await readCards(request.selection);
+    const catalog = request.card ? null : await getDistrictCatalog(geography);
+    const dataset = catalog?.datasets.find((d) => d.id === request.dataset);
     return (
       <div className="space-y-6">
-        <DistrictControls geography={geography} dataset={request.dataset} mapState={mapState} />
+        <DistrictControls
+          geography={geography}
+          dataset={request.card ?? request.dataset}
+          mapState={mapState}
+        />
         <h2 className="text-2xl font-semibold" data-testid="catalog-scope">
           {locationName}
         </h2>
-        {dataset ? (
+        {!catalog ? (
+          <CardContent cards={cards} request={request} locationName={locationName} />
+        ) : dataset ? (
           <CatalogDetails
             catalog={catalog}
             dataset={dataset}
@@ -76,7 +116,12 @@ export async function CatalogContent({
             locationName={locationName}
           />
         ) : (
-          <CatalogResults catalog={catalog} locationName={locationName} mapState={mapState} />
+          <CatalogResults
+            catalog={catalog}
+            locationName={locationName}
+            mapState={mapState}
+            cards={cards}
+          />
         )}
       </div>
     );
@@ -101,20 +146,25 @@ export async function CatalogContent({
         </Link>
       </section>
     );
-  const catalog = await getPublicCatalog(request.selection);
+  const [catalog, cards] = await Promise.all([
+    request.card ? null : getPublicCatalog(request.selection),
+    request.dataset ? [] : readCards(request.selection),
+  ]);
   const locationName = geography.current?.name ?? "All locations";
   const povertyProvince =
     request.dataset === "poverty" &&
     (geography.current?.level === "province" || geography.current?.level === "citymun")
       ? [geography.current, ...geography.ancestors].find((place) => place?.level === "province")
       : null;
-  const dataset = request.dataset ? catalog.datasets.find((d) => d.id === request.dataset) : null;
+  const dataset = request.dataset
+    ? catalog?.datasets.find((d) => d.id === request.dataset)
+    : null;
   return (
     <div className="space-y-6">
       <LocationControls
         geography={geography}
         selection={request.selection}
-        dataset={request.dataset}
+        dataset={request.card ?? request.dataset}
         mapState={mapState}
       />
       <div>
@@ -140,7 +190,9 @@ export async function CatalogContent({
           See cities and municipalities in {povertyProvince.name} →
         </a>
       )}
-      {dataset ? (
+      {!catalog ? (
+        <CardContent cards={cards} request={request} locationName={locationName} />
+      ) : dataset ? (
         <CatalogDetails
           catalog={catalog}
           dataset={dataset}
@@ -159,7 +211,12 @@ export async function CatalogContent({
           }
         />
       ) : (
-        <CatalogResults catalog={catalog} locationName={locationName} mapState={mapState} />
+        <CatalogResults
+          catalog={catalog}
+          locationName={locationName}
+          mapState={mapState}
+          cards={cards}
+        />
       )}
       {povertyProvince && (
         <div id="poverty-municipal-list">

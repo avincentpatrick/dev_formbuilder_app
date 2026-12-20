@@ -24,22 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-### D248 — `M295` fixes the OCR test that goes red once the suite's process passes 448 MB. Every held PR re-runs CI on a main that grows as the batch merges, so it trips mid-batch without the fix. When does `M295` merge? **Recommended: A — FIRST at the next merge point.** **Tier: early-testing.**
-
-**Filed 2026-12-20 by `M293`'s session, which found it; asked in the same session (`D102`).** `D246` was the last decided on main; `D247` is recorded on held #701, and `D237`–`D241` and `D243` on other held PRs.
-
-What happened: #701 (`M293`) went red in CI on `ReadOcrScanJobTest` alone, a case nowhere near its diff. The case set a worker-like `memory_limit` at the process's use plus 64 MB and needed it below the ink step's fixed 512 MB; CI's process had reached 448 MB there. #702 (main plus one E2E spec) passed, so main sits just under the edge, and any held PR can cross it once the PRs before it have merged.
-
-The options:
-- **A — `M295` merges FIRST at the next merge point (recommended).** It is test-and-setting only: the step still raises the worker's limit to 512 MB on the box. Merged first, every PR after it re-runs on the fixed case. The `M272` and `M275` precedent.
-- **B — `M295` merges alone now, on your word.** Main is fixed before the merge point. It is a `D137` exception like #674 and #679, and its deploy changes nothing a tester sees.
-- **C — leave it; re-run a red job when it comes.** No new PR to merge, but the case reads the process's memory, so a re-run of the same tree fails the same way.
-
-**What the answer files:** A or B sets `M295`'s place in the merge order; C closes #703 unmerged and reopens `R-c92dd426`.
-
+_None open._ `D248`, the last filed, was asked and answered on 2026-12-20 (`D237`–`D241`, `D243` and `D247` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D248 — `M295` fixes the OCR test that goes red once the suite's process passes 448 MB. Every held PR re-runs CI on a main that grows as the batch merges, so it trips mid-batch without the fix. When does `M295` merge? **A — FIRST at the next merge point.**
+
+**Filed and asked 2026-12-20 by `M293`'s session, which found it; answered the same day (user decision, in chat: "First at next merge point").**
+
+What happened: #701 (`M293`) went red in CI on `ReadOcrScanJobTest` alone, a case nowhere near its diff. The case set a worker-like `memory_limit` at the process's use plus 64 MB and needed it below the ink step's fixed 512 MB; CI's process had reached 448 MB there. #702 (main plus one E2E spec) passed, so main sits just under the edge, and any held PR can cross it once the PRs before it have merged.
+
+- **A — `M295` merges FIRST at the next merge point (chosen, the session's recommendation).** It is test-and-setting only: the step still raises the worker's limit to 512 MB on the box. Merged first, every PR after it re-runs on the fixed case. The `M272` and `M275` precedent.
+- **B — `M295` merges alone now.** A `D137` exception like #674 and #679.
+- **C — leave it; re-run a red job when it comes.** Closes #703 unmerged and reopens `R-c92dd426`.
+
+**What the answer files:**
+- Nothing new. #703 (`M295`) takes the first place in the next merge point's order, ahead of every other held pull request; #701 (`M293`) re-runs green on top of it.
 
 ### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
 

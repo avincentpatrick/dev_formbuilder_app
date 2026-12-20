@@ -61,6 +61,9 @@ PUBLIC_READ_TABLES = [
     "hsc_result",
     "hsc_lgu_summary",
     "hsc_indicator_summary",
+    "liph_plan",
+    "liph_item_count",
+    "liph_area_summary",
 ]
 
 # Known drift, not this increment's to fix: the UUC for PHC tables (fact_uuc_phc_barangay,

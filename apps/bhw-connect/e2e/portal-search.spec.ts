@@ -32,9 +32,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 // Four fixed datasets for each of four places, one district, and the released cards at the levels they
-// offer (lib/cards): local health system maturity at the region and the province, and the LGU Health
-// Scorecard at those two and the municipality.
-const OPTIONS = 4 * 4 + 1 + 2 + 3;
+// offer (lib/cards): local health system maturity and the investment plan at the region and the province,
+// and the LGU Health Scorecard at those two and the municipality.
+const OPTIONS = 4 * 4 + 1 + 2 + 2 + 3;
 
 test("portal searches all dataset destinations and supports keyboard selection", async ({
   page,

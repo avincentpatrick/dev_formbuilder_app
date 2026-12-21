@@ -39,11 +39,12 @@ Held files were read with `git diff --name-only origin/main...origin/<branch>` f
 ### Remedy verdict
 - **Works, measured.** A derived table `response_form` (each form's id, its folder, and its scope node only where the node is reachable) left-joined on `submissions.form_id`: on the dev database, 1,063 countable responses before the join and 1,063 after (one row per response), grouped by area into four groups. Two fields, `area` (lookup `scope_nodes`) and `folder` (lookup `folders`); `ExplorerLabels` names a node by its name and offers the reachable nodes in path order as a filter's choices.
 
-Files: `app/Services/Explorer/Sources/ResponsesSource.php`, `app/Services/Explorer/ExplorerLabels.php`, `app/Support/Explorer/ExplorerField.php` (its docblock's list of lookups), `tests/Feature/Explorer/ExplorerResponseAreaTest.php` (new); `VERSION`, `database/data/releases.json`.
+Files: `app/Services/Explorer/Sources/ResponsesSource.php`, `app/Services/Explorer/ExplorerLabels.php`, `app/Support/Explorer/ExplorerField.php` (its docblock's list of lookups), `tests/Feature/Explorer/ExplorerQueryRunnerTest.php`; `VERSION`, `database/data/releases.json`.
+**Changed before any file was opened for editing (2026-12-21):** the cases go into `ExplorerQueryRunnerTest.php`, not a new file: its `explore()`, `explorerForm()` and `explorerResponse()` helpers are global functions declared in that file, so a second file could neither run alone nor redeclare them.
 Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/adr/0025-data-explorer.md` (a dated note under D5), `PROGRESS.md` (own block).
 Paired files taken: none.
 Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.42.0**: grouping responses by area is a new feature a tester sees.
-Prediction: the new Pest file red on the unfixed source, green after; `ExplorerQueryRunnerTest`, `ExplorerPageTest` and `ExplorerChartWebTest` unmoved; PHPStan run (the source is in `app`) and unmoved; no E2E spec reached except `explore-axe.spec.ts`, which reads the page and not the field list. **Least sure:** whether a test pins the Responses source's exact field list or the lookup directories the page receives, and moves.
+Prediction: the new Pest cases red on the unfixed source, green after; `ExplorerQueryRunnerTest`, `ExplorerPageTest` and `ExplorerChartWebTest` unmoved; PHPStan run (the source is in `app`) and unmoved; no E2E spec reached except `explore-axe.spec.ts`, which reads the page and not the field list. **Least sure:** whether a test pins the Responses source's exact field list or the lookup directories the page receives, and moves.
 
 ---
 

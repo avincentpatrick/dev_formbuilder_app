@@ -853,13 +853,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   closed**: it needs the provider to commit and *then* answer 5xx. Revisit if a tenant ever reports a
   duplicate whose delivery row carries a 5xx rather than a `[transport_error]` excerpt. Filed by `M5`. **Latent** — needs the provider to commit the write and then answer 5xx, which nothing in this tree can produce, judged by `M65`. **Tier: during-testing.**
 
-- **`minor` · `SlackConnector::deliver()` has the same non-idempotent shape and is deliberately not covered.**
+- ✅ **CLOSED BY `M260` (2026-12-03), BY `D237` — ****`minor` · `SlackConnector::deliver()` has the same non-idempotent shape and is deliberately not covered.**
   Filed by **M5 (2026-08-19)**, and named in the adapter's own docblock rather than left to be discovered.
   `chat.postMessage` accepts no idempotency key either, so a lost answer followed by a retry posts the
   message twice. Out of scope **on the merits**: a repeated chat message is noise a human dismisses in the
   channel it arrived in, where a repeated spreadsheet row silently biases every count taken over the tenant's
   dataset. And the fix would not be M5's — asking Slack "did my message land?" means reading channel history,
-  a scope this connector does not request and should not acquire to dedupe its own retries. Filed by `M5`. **Live** — reachable today and declined on the merits rather than absent: a lost answer followed by a retry posts the message twice, judged by `M65`. **Tier: during-testing.**
+  a scope this connector does not request and should not acquire to dedupe its own retries. Filed by `M5`. **Live** — reachable today and declined on the merits rather than absent: a lost answer followed by a retry posts the message twice, judged by `M65`. **Tier: during-testing.** ✅ **CLOSED BY `M260` (2026-12-03), ACCEPTED BY THE USER AS `D237`:** a repeated Slack message stays possible after a lost answer, because preventing it means reading the channel's history, which this connector does not ask for. The remaining work was a disposition rather than a fix, so `M260` asked it, and the user chose to accept it. `SlackConnector::deliver()`'s docblock now names `D237` instead of this row.
 - ✅ **CLOSED BY `M6` (2026-08-19) — `major` · ~~AN IRREVERSIBLE PROVIDER-SIDE TOKEN ROTATION IS COMMITTED
   INSIDE A ROLLBACK-ABLE TRANSACTION~~ AND `major` · ~~`ensureFresh()` TAKES NO LOCK~~.** Taken together
   because they are **one mechanism, not two**: both are answered by making "refresh one grant" a single
@@ -911,7 +911,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   tenant to reconnect a healthy account — `app/Services/Connectors/TabularDestinationDirectory.php:46,68`,
   the one place H16a's guard was not applied. **Live** — re-judged by `M95`: the 7200s sweep lead exceeds a one-hour token, so every sweep rotates every Google and Airtable grant and one missed sweep expires them all. Filed by `M1`. **Tier: before-testing.** ✅ **CLOSED BY `M95` (2026-09-14) — FIXED BY A HAND-OFF, NOT BY THE PRESCRIBED GUARD.** An inline `ensureFresh()` from a web request takes no lock and races the worker, and a double exchange destroys a rotating Airtable grant. So `TabularDestinationDirectory::run()` and `ConnectorChannelDirectory::list()` — the Airtable base picker had the same gap — now queue `RefreshOneConnectionJob` before the call and after a refusal, retry once when the stored token changed underneath the request, and deduplicate with a cache marker; a hand-off that has not taken stops promising. `ensureFresh()` is deleted. Seven mutations, all CAUGHT.
 - ✅ **CLOSED BY `M66` (2026-09-03) — `minor` · ~~`ConnectorRulePausedNotification` is the only tenant-facing
-  connector email with no brand.~~** The send is at `app/Jobs/Connectors/DeliverConnectorMessageJob.php:382-383`
+  connector email with no brand.~~** The send is at `app/Jobs/Connectors/DeliverConnectorMessageJob.php:387-388` (re-pointed by `M260`, whose pre-flight comment moved it down five lines)
   and now carries `->withBrand(BrandPalette::forTenantId($this->tenantId))`, matching its branded sibling 23
   lines above. Filed by `M1`.
   ⛔ **THE ROW'S "ONE ARGUMENT" REMEDY WAS FATAL, NOT MERELY INCOMPLETE.** The class did not use
@@ -7847,7 +7847,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   **Prior: 73% of the judged cohort from these same sweeps was rejected**, so verify before taking. The
   sweep's evidence: `docs/api-specification.md:75` promises the behaviour. ⛔ **`M80` NARROWED TWO
   ABSOLUTES THAT WERE FALSE AS WORDED, AND BOTH MATTER TO WHOEVER TAKES IT.** (a) The only *cache-backed or
-  distributed* locks in `app/` are `app/Jobs/Connectors/RefreshOneConnectionJob.php:77`, a per-connection
+  distributed* locks in `app/` are `app/Jobs/Connectors/RefreshOneConnectionJob.php:98` (re-pointed by `M260`), a per-connection
   OAuth refresh lock, and `app/Jobs/MaintenanceJob.php:105`, the maintenance overlap guard — but row-level
   `lockForUpdate()` appears about twenty times, and one is a pointed counterexample:
   `app/Services/Submissions/FormAcceptanceGuard.php:89` is a per-form lock that already serialises
@@ -9879,7 +9879,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   again and runs twice. The single worker process `M95`'s runbook prescribes is the interim mitigation. ⚠️ It needs
   a choice between a supervisor that enforces a wall clock, deadlines inside the long-running calls themselves, or
   accepting the gap on one worker. **Latent.** — needs a job that hangs on the Windows worker. Filed by `M95`. **Tier: during-testing.**
-- **`minor` · The token refresh re-check cannot stop a redundant rotation.** Found by `M95` (2026-09-14) while
+- ✅ **CLOSED BY `M260` (2026-12-03) — ****`minor` · The token refresh re-check cannot stop a redundant rotation.** Found by `M95` (2026-09-14) while
   verifying the setup-time directory row. `ConnectionTokenRefresher::refreshNow()` re-checks `needsRefresh()`
   against `connectors.refresh_lead_seconds`, which defaults to 7200 seconds, but Google and Airtable issue one-hour
   access tokens, so a grant renewed a moment ago is still inside the lead and is renewed again. The hourly sweep
@@ -9887,7 +9887,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Airtable invalidates the previous refresh token on each renewal, so every extra rotation reopens the short window
   in which a racing request holds a dead token, which is the outcome the method's own docblock says the re-check
   exists to prevent. ⚠️ Options: re-check against `last_refreshed_at`, or use a lead shorter than a token's life
-  inside the job. **Live.** Filed by `M95`. **Tier: during-testing.**
+  inside the job. **Live.** Filed by `M95`. **Tier: during-testing.** ✅ **CLOSED BY `M260` (2026-12-03) — the row's first option, made exact: each queued refresh carries the expiry it was judged on, and stands down when the grant has been renewed since:**
+  - **The row understated itself.** Three paths queue `RefreshOneConnectionJob`, and the delivery pre-flight queues one **per delivery** inside its 120s window with no dedupe. Two deliveries near expiry made two Airtable exchanges, measured red first.
+  - **What changed:** the sweep, `handOff()` and the delivery pre-flight pass the `token_expires_at` they judged due. `refreshNow()` sends nothing when the grant's expiry is now later than that: someone else renewed it. The hourly rotation one-hour tokens need is unchanged.
+  - **Why the expiry and not `last_refreshed_at`:** it is never null on a due grant, it is the field the due-judgement reads, and it also catches a stale read. Both sides are whole seconds (`timestamptz(0)`, and Eloquent writes `Y-m-d H:i:s`, measured), so "later" is exact.
+  - **Rejected:** a lead shorter than a token's life inside the job. A grant renewed just before a sweep would then expire before the next one, and fall to the 120s delivery guard.
+  - **A job queued before the deploy** carries no expiry. It is a plain property with a `null` default, so the old payload unserialises to `null` (measured on PHP 8.4.27), and keeps the lead-only check.
+  - **Proved:** `tests/Feature/Connectors/RefreshStandsDownTest.php`, 6 cases. The 4 that test the change were red first; the 2 guards (a job queued for the current expiry still renews; a revoked grant handed off after a 401 still reaches `invalid_grant`) passed before and after. Five mutants, each caught by its own case: the stand-down removed; the comparison widened to "at least as late"; and the sweep, `handOff()` and the delivery pre-flight each passing `null`. ADR-0009 §D6 records the amendment.
 - **`minor` · A connector test send has no token pre-flight.** Found by `M95` (2026-09-14) while verifying the
   setup-time directory row. `ConnectionRuleController::test()` checks only that the grant is active before calling
   `ConnectorTester::send()`, which passes the stored access token straight to the provider adapter's `deliver()`.

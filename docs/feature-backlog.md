@@ -15419,12 +15419,20 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the pad in a handwriting-style face and saves it the same way, with the response recording that it was typed. Decided not to build in
   `M187`. **Live** on the trunk since `M187` merged at merge point 6 (`4f321bd5`, 2026-10-26). Filed by `M187`. **Tier: during-testing.**
 
-- **`nit` · A photo, video or file answer on the response page is its file name; only a signature is shown as a picture.**
+- ✅ **CLOSED BY `M299` (2026-12-21) — ****`nit` · A photo, video or file answer on the response page is its file name; only a signature is shown as a picture.**
   `M187` draws a signature on the response page (`resources/js/Pages/submissions/Show.vue`) from the attachment route, inline for a
   raster image; every other media answer stays the text `SchemaValueFormatter::formatMedia()` writes (its name, else its type, else
   "Attached file"). A reviewer opens a photo through the response's attachment list instead. The remedy: the same picture for an
   image capture, a still for a video, and a link for any other file. Decided not to widen `M187`. **Live.** Filed by `M187`.
   **Tier: during-testing.**
+  ✅ **CLOSED BY `M299` (2026-12-21), on its branch, held for the merge point.**
+  - `SubmissionInboxPresenter::fieldRows()` gives a File upload, Photo, Audio or Video answer `files`: each file's name, and, once the scan lets the attachment route serve it, its address and kind (`image` for a raster image, `video`, else `file`; an SVG is a link, as the route forces it to download).
+  - `submissions/Show.vue` draws a picture (opening full size), a video starting on its first frame (`preload="metadata"`), a link, or the name alone for a file not yet served.
+
+- **`nit` · An audio answer on the response page is a link to its file, not a player.**
+  Found by `M299` while building `R-ceb7c76e`, which asked for a picture, a still and a link. `SubmissionInboxPresenter::answerFiles()`
+  gives an `audio/*` file the kind `file`, so `submissions/Show.vue` draws a link, though the attachment route already serves audio
+  inline. The remedy: a kind `audio`, drawn as an `<audio controls preload="none">` under its name. **Live.** Filed by `M299`. **Tier: during-testing.**
 
 - **`nit` · An upload that never reaches a response is kept forever.**
   A file is stored when it is picked (`app/Services/Attachments/AttachmentStorageService.php`, `store()`), before the response is sent, and
@@ -16019,13 +16027,17 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Not live** — a comment, not the product. Filed by `M233`. **Tier: during-testing.**
 
-- **`minor` · `integrations-client-failure-sentences` — The integrations client says "check your connection" when the server refused, and throws past its callers when the connection really failed.**
+- ✅ **CLOSED BY `M299` (2026-12-21) — ****`minor` · `integrations-client-failure-sentences` — The integrations client says "check your connection" when the server refused, and throws past its callers when the connection really failed.**
   Found by `M234` (2026-11-10) while closing the row on the workarounds built before `M90`. Read in the code, not yet driven in a browser.
   - **A refusal reads as a dropped connection.** `integrationsClient.ts` turns every `BuilderRequestError` into `null` or `transportFailure()`, whose one sentence is *"We couldn’t reach Meridian just then. Check your connection and try again."* Since `M90` the server's refusal is readable JSON, and it is thrown away: an expired session (419, which `builderClient` already words as signed out), a missing permission (403) and the plan's `feature:native_connectors` gate (402) all tell the tenant to check a connection that is fine. `AirtableRuleFields`' `loadBases()` turns the same `null` into an empty base list with no message at all.
   - **A dropped connection throws instead.** `fetch` rejects with a `TypeError` when the network fails, `builderClient` does not catch it, and the client re-throws anything that is not a `BuilderRequestError`. None of `RuleFormModal`, `AirtableRuleFields` or `SheetsRuleFields` wraps the call in a `finally`, so `busy` or `channelsLoading` stays true: the picker keeps spinning, and in the Sheets editor the re-entry gate keeps Create from working until the modal is reopened.
   - **The remedy fits in `integrationsClient.ts`:** catch the network failure too, and pass the server's own message through when there is one. The consumers already render `error`. It changes what a tester reads, so it ships with a `VERSION` bump and a release note, which is why `M234` (no release note, built while #414 to #497 were held) filed it rather than built it.
 
   **Live** — an idle tab past the session expiry, or a dropped mobile connection, reaches it. Filed by `M234`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M299` (2026-12-21), on its branch, held for the merge point.**
+  - `integrationsClient.ts`'s one `requestFailure()` words every failed request: a refusal is `builderClient`'s own sentence (signed out for a 419, the server's `message` for a 403 or the plan's 402), a `fetch` that rejects with a `TypeError` is the only "check your connection", and anything else is still thrown as a defect.
+  - `fetchChannels()` answers a payload with no channels and that sentence instead of null, so `RuleFormModal` and Airtable's base list both render it; `fetchMappableColumns()` answers null on either failure; the two destination calls answer `{destination: null, error}`. No picker is left spinning.
+  - `integrationsClient.test.ts` drives all four calls through a 419, a 403, a 402 and a dropped connection.
 
 - ✅ **CLOSED BY `M235` (2026-11-13) — ****`minor` · `iconnect-domain-move` — The testing site moves from `staging.pitahc.gov.ph` to `iconnect.com.de`, and four things in the repository name the old host or would name a wrong one.**
   Found by `M235` (2026-11-12), at the user's request in chat: they bought `iconnect.com.de` in Cloudflare, and `D216` records how it replaces the old name.

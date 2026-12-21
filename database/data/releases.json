@@ -1,6 +1,6 @@
 [
     {
-        "version": "0.32.0",
+        "version": "0.40.0",
         "title": "Show only the places this form has no response for yet",
         "items": [
             {
@@ -10,6 +10,324 @@
             {
                 "kind": "new",
                 "text": "Search now finds What's new. Type \"what's new\", \"release\" or \"version\" in the search box."
+            }
+        ]
+    },
+    {
+        "version": "0.39.0",
+        "title": "Type your name to sign, and four fixes",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A signature can now be typed. Under the signature pad, press \"Type your name instead\" and type your full name. It appears in handwriting on the line and is saved as a picture of your signature. It works with the keyboard alone, so someone who cannot draw with a mouse or a finger can still sign. Press \"Draw instead\" to go back to the pad."
+            },
+            {
+                "kind": "new",
+                "text": "When a new version of a form makes a question's limit stricter, such as lowering the most characters an answer may have from 50 to 20, publishing it and comparing the two versions now say so. Answers given under the old limit may not fit the new one."
+            },
+            {
+                "kind": "fixed",
+                "text": "Send test message on an integration now renews the connection's access first when it is about to run out. Before, a test sent just then could fail on a connection that was working. If the renewal is still under way, the result says so: try again in a minute."
+            },
+            {
+                "kind": "fixed",
+                "text": "Asking for a response's PDF twice now makes it once. The second request says the PDF is already being made, and one email brings the link. Before, a double click sent two emails."
+            },
+            {
+                "kind": "fixed",
+                "text": "On the encoding page, you can now continue and save a colleague's draft if your role lets you submit it. The draft stays theirs. Before, every save was refused and saving stopped."
+            }
+        ]
+    },
+    {
+        "version": "0.38.3",
+        "title": "Dragging questions is easier",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "On the Scopes page, the drag handle beside each scope, and on the Move button, is now easy to see. Before, its dots were barely a pixel across."
+            },
+            {
+                "kind": "fixed",
+                "text": "In the form builder's Preview, a question you drag to the top or bottom edge now scrolls the Preview, so you can drop it on a part of the page that was off screen. Before, you had to scroll with the mouse wheel while dragging."
+            },
+            {
+                "kind": "fixed",
+                "text": "In the form builder's Preview, the questions no longer jump down when you start dragging one in a form with more than one page. On a phone-sized screen they can still move; that is still to be fixed."
+            }
+        ]
+    },
+    {
+        "version": "0.38.2",
+        "title": "Saved questions keep their layout, and exports follow the order responses were sent",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A question you save to the question library now keeps its layout. A choice question set to \"Side by side\" or \"In columns\" comes back that way when you add it to a form again. Before, it always came back one choice per line."
+            },
+            {
+                "kind": "fixed",
+                "text": "When you export responses to CSV or Excel, they are now listed in the order they were sent, oldest first. A response someone finished from a saved draft sits where it was sent, not where it was started. Drafts that were never sent come last."
+            }
+        ]
+    },
+    {
+        "version": "0.38.1",
+        "title": "Question names line up in the form builder",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "In the form builder, the question names in the list now all start at the same place, whatever the question type. Before, a long type such as Multiple choice pushed its question name further right than Short text did."
+            },
+            {
+                "kind": "improved",
+                "text": "On a phone, or wherever the list is narrow, the question type now sits on its own small line above the question name, so the name gets the whole row instead of a sliver of it. Both work with the dyslexia-friendly font too."
+            }
+        ]
+    },
+    {
+        "version": "0.38.0",
+        "title": "See how far people agree",
+        "items": [
+            {
+                "kind": "new",
+                "text": "The Data Explorer can list how far a form’s respondents agree. In Explore, choose New chart, then Agreement across questions and the form, and tick the questions to report on. A column of a table puts every row of it on the list."
+            },
+            {
+                "kind": "new",
+                "text": "You choose the answers to leave out, such as “No view or opinion”, the share that puts an item on the short list, and how many people must have given a view. Each item shows the share giving its most common answer, or the answers you count as agreeing, such as Agree and Strongly agree."
+            },
+            {
+                "kind": "new",
+                "text": "The list shows the short list first, then the items to discuss with the most divided first. A saved list can be downloaded as CSV or Excel by anyone who may download the form’s responses."
+            }
+        ]
+    },
+    {
+        "version": "0.37.0",
+        "title": "Chapters on the progress bar, and clearer dropdowns",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A long form can group its pages into named chapters. In the form builder, select the section that begins a chapter and tick Starts a chapter on its Basics tab. People filling in the form see the chapters on the progress bar, and the pages of the chapter they are in."
+            },
+            {
+                "kind": "new",
+                "text": "A section can have a Progress label: a short name shown on the progress bar instead of a long page title."
+            },
+            {
+                "kind": "new",
+                "text": "A dropdown shows its own Placeholder, such as “Choose…”, instead of “Select an option”. A choice can have a Short label, which the closed dropdown shows once that choice is picked; the open list still shows the full text."
+            },
+            {
+                "kind": "fixed",
+                "text": "An answer to a dropdown that is not required can now be cleared by choosing its placeholder again."
+            }
+        ]
+    },
+    {
+        "version": "0.36.0",
+        "title": "Come back to your answers, and change them after you send",
+        "items": [
+            {
+                "kind": "new",
+                "text": "If you close a form before finishing and open its link again on the same phone or computer, the form now asks: Continue where you left off, or Start over. Your answers stay hidden until you choose. On a shared device, choose Start over."
+            },
+            {
+                "kind": "new",
+                "text": "Form settings have a new section, After submitting. Choose what respondents can do once they press Submit: send another response (as before), change their answers until the form closes, or send one response only."
+            },
+            {
+                "kind": "new",
+                "text": "When a form lets respondents change their answers, the thank-you page shows Change my answers and a link to copy or email. Opening the form's link again on the same device also offers Change my answers. Changes stop once the form closes, or once staff start reviewing the response."
+            },
+            {
+                "kind": "new",
+                "text": "A response the respondent changed shows \"Changed by the respondent\" with the date on its page, and the change is listed in the audit log as made by the Respondent."
+            },
+            {
+                "kind": "improved",
+                "text": "Respondents do not sign in, so \"one response\" and \"change my answers\" work on one device. Someone on another phone or browser can still send a new response."
+            }
+        ]
+    },
+    {
+        "version": "0.35.0",
+        "title": "Room for big tables, and grids in your charts",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A section can use the whole width of a big screen, so a wide grid is drawn as a table. In the form builder, select the section and tick Wide page on its Advanced tab. Phones are unchanged."
+            },
+            {
+                "kind": "improved",
+                "text": "In a long grid the row names and the column headings stay in view while you scroll through the table."
+            },
+            {
+                "kind": "new",
+                "text": "Explore can count a grid row by row: choose Rows of a grid, the form and the grid, to see for every row how many chose each answer."
+            }
+        ]
+    },
+    {
+        "version": "0.34.0",
+        "title": "Grids that work like a table of questions",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A grid row can be shown only when an earlier answer calls for it. In the form builder, open the grid's Grid tab and press Row settings under the row."
+            },
+            {
+                "kind": "new",
+                "text": "In each row, a cell can be marked “Not needed”, and a column can be needed or required only when another cell in that row says so — for example, a comment required only where the row’s answer is “Change it”. A column can also be shown only when an earlier answer calls for it. Press Column rules under the column."
+            },
+            {
+                "kind": "new",
+                "text": "Grids can have long-text columns, and a row can carry details under its label, such as a definition."
+            },
+            {
+                "kind": "new",
+                "text": "Conditions, calculations and question text can use one cell of a grid. Pick it as “Grid — Row — Column”."
+            },
+            {
+                "kind": "improved",
+                "text": "Each grid cell now shows its own message, once you leave it or try to move on, instead of one message for the whole grid."
+            },
+            {
+                "kind": "improved",
+                "text": "The paper form marks a grid row or column that is asked only sometimes, and greys out the cells a row marks “Not needed”."
+            }
+        ]
+    },
+    {
+        "version": "0.33.0",
+        "title": "Lists, sections that open, and a glossary for your form",
+        "items": [
+            {
+                "kind": "new",
+                "text": "Lists in a note: on a note's Content tab, add a List and type one item to a line. Choose a bulleted list or a numbered one."
+            },
+            {
+                "kind": "new",
+                "text": "Details in a note: add a Details block, give it a summary line, and put text, lists or pictures inside it. Respondents see the summary and tap it to read the rest."
+            },
+            {
+                "kind": "new",
+                "text": "A glossary for your form: in Form settings, open Glossary and add each term with its meaning. In a note, mark a word as [[word]] (or select it and press Glossary word), and respondents tap it to read its meaning. A Glossary button on every page lists all the terms. Respondents see a change after you publish."
+            },
+            {
+                "kind": "improved",
+                "text": "The printed form and a response's PDF now show what a note says, not just its name: headings, text, lists, and every Details section opened out. Both end with the form's glossary. A scanned paper copy still reads correctly."
+            }
+        ]
+    },
+    {
+        "version": "0.32.0",
+        "title": "Kobo and ODK forms come in whole",
+        "items": [
+            {
+                "kind": "new",
+                "text": "Importing a form from Kobo or ODK (Import XLSForm) now keeps a note's formatting: headings, bold and italic words, and links show as they did in Kobo. A note too long for one box comes in whole."
+            },
+            {
+                "kind": "new",
+                "text": "A question that must be answered only when another answer is given (\"Required when\") now comes in from Kobo, and goes out in this app's own XLSForm export, instead of becoming required every time or never."
+            },
+            {
+                "kind": "improved",
+                "text": "Kobo's \"choose up to\" checks and its text checks (character limits and patterns) now work after import. A formula part this app does not have is named in the import's warnings and again when publishing."
+            },
+            {
+                "kind": "improved",
+                "text": "A Kobo form whose language is written \"English\" or \"English (en)\" now gets the language code en, so screen readers read it correctly, and its questions take their words from the English column."
+            },
+            {
+                "kind": "improved",
+                "text": "A picture, sound or video a Kobo file names is listed in the import's warnings, so you know to upload it in the builder."
+            },
+            {
+                "kind": "fixed",
+                "text": "A Kobo file with a cell too long for this app is now refused with a message naming each cell's sheet, row and column, instead of an error page. Rows are counted as the spreadsheet shows them, even after blank rows."
+            }
+        ]
+    },
+    {
+        "version": "0.31.0",
+        "title": "Word limits, \"choose up to\", and a choice that stands alone",
+        "items": [
+            {
+                "kind": "new",
+                "text": "Word limits: on a Short text or Long text question, open the Validation tab and set Words, at least and at most. People see a count of their words under the box as they type, and an answer that is too long says by how many words."
+            },
+            {
+                "kind": "new",
+                "text": "Choose up to a number: on a Multiple choice question, set Choices on the Validation tab. Once the most are ticked, the other boxes cannot be ticked until one is unticked. You can also set the fewest choices."
+            },
+            {
+                "kind": "new",
+                "text": "A choice that stands alone: on a Multiple choice question's Options tab, tick Only answer beside a choice such as \"None of these\" or \"No view or opinion\". Ticking it clears the other boxes and locks them until it is unticked."
+            },
+            {
+                "kind": "improved",
+                "text": "These settings are kept when a form is exported to an XLSForm file and imported again."
+            }
+        ]
+    },
+    {
+        "version": "0.30.2",
+        "title": "Changing a data name no longer breaks what uses it",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "Changing a question's data name (Field key, on the Advanced tab) now changes it everywhere the form uses it: conditions, calculations, default values, custom rules and answers shown in labels, hints and placeholders. Before, each of those kept the old name and the form would not publish until you fixed them one by one. The same goes for a section's key."
+            },
+            {
+                "kind": "improved",
+                "text": "Under the Field key, the builder now says how many other questions followed the new name, and names any condition or formula it could not read, so you know what to check. Undo puts everything back."
+            },
+            {
+                "kind": "improved",
+                "text": "The thank-you message follows a new data name too, until the form is first published. After that it is shared with the live form, so the builder tells you to change it yourself just before you publish."
+            }
+        ]
+    },
+    {
+        "version": "0.30.1",
+        "title": "New addresses: iConnect Collection, iConnect Analytics and the iConnect portal",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "iConnect Collection has its own address now: collection.iconnect.com.de. Links and QR codes to the old address still work: they take you to the new one."
+            },
+            {
+                "kind": "improved",
+                "text": "iconnect.com.de is now the iConnect portal, and iConnect Analytics (until now BHW Connect) is at analytics.iconnect.com.de."
+            },
+            {
+                "kind": "improved",
+                "text": "Because the address changed, you sign in once more. A form you added to your phone's home screen should be added again from its new link."
+            }
+        ]
+    },
+    {
+        "version": "0.30.0",
+        "title": "Meridian is now iConnect Collection",
+        "items": [
+            {
+                "kind": "improved",
+                "text": "The app has a new name: iConnect Collection. You will see it at the top of every page, on the sign-in page, in emails and on the browser tab. Nothing else changes: your forms, answers and sign-in stay exactly as they are."
+            },
+            {
+                "kind": "improved",
+                "text": "A new icon: \"iC\" replaces the \"M\" on the browser tab and on a phone where a form was added to the home screen."
+            },
+            {
+                "kind": "improved",
+                "text": "On a phone or a tablet, the top bar shows \"iConnect\" so the name fits, and the templates that come with the app are marked \"iConnect\"."
+            },
+            {
+                "kind": "improved",
+                "text": "The link to BHW Connect, in your account menu and at the foot of every page, is now called iConnect Analytics."
             }
         ]
     },

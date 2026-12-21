@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     } else if (format === "xlsx") {
       const { default: ExcelJS } = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
-      workbook.creator = "BHW Connect";
+      workbook.creator = "iconnect";
       const data = workbook.addWorksheet("Headline data");
       data.addRow(["Indicator", "Value", "Unit", "Denominator", "Status"]);
       rows.forEach((r) =>

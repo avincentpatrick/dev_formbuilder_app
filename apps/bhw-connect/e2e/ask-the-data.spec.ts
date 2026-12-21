@@ -11,7 +11,7 @@ test("Ask the Data has no anonymous page or API answering path", async ({
   await link.click();
   await expect(page).toHaveURL(/ask-the-data/);
   await expect(
-    page.getByText("Sign in with your Meridian account", { exact: false }),
+    page.getByText("Sign in with your iConnect Collection account", { exact: false }),
   ).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   for (const endpoint of ["api/ai/chat", "api/ai/assistant", "api/analysis/chat"]) {

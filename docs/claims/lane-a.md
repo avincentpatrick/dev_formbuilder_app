@@ -16,7 +16,16 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M297`, `R-0924ab3b`: the sync manifest lists a version's note images in `media_refs`, each with a signed-in address to fetch it from (m297-sync-manifest-media-refs)
+## HELD — `M297`, `R-0924ab3b`: the sync manifest lists a version's note images in `media_refs`, each with a signed-in address to fetch it from (m297-sync-manifest-media-refs) — BUILT AND HELD: PR #706, CI 50710123151 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges first), Boundary 50710123274
+
+**BUILT AND HELD (2026-12-21): PR #706, cut from main at `c7de1b77`, carrying this claim (`4b615094`, extended `159c34b4`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #705. No version bump: nothing a tester sees changes. Closes `R-0924ab3b`.**
+- **CI:** run 50710123151 on `a29c62e7`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Pest. Boundary 50710123274: 5 steps, green.
+  - Pest: 8,186 passed, 1 skipped, **1 failed**: `ReadOcrScanJobTest`'s ink-memory guard (`536870912 is less than 536870912`), the same red `M293`'s #701 recorded. It is not this diff; `M295` (#703) clears it and merges FIRST.
+  - E2E: green; no spec reaches this diff.
+- **Red first:** 13 of 14 cases of `SyncManifestMediaRefsTest` failed on the unfixed code; the 14th (a draft version's image refused) was added after.
+- **Mutants, 2 caught** through `scripts/mutate.php`: the virus-check filter removed; the ownership filter removed.
+- **Local gates:** container, the API, Guest and Http suites by explicit file list, 389 passed. Host: PHPStan 0, bare Pint, tracker-lint, pipeline-lint, `state.php --check`, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the new cases red then green, the Contract gate green once `openapi.json` was regenerated, `GroupBPolicyGateTest` and `GroupBGateSubjectTest` green with no allowlist entry, no E2E spec reached — all as predicted. Least sure, did not happen: no route-inventory test wanted an entry. Not predicted: the 200 response needed `AppServiceProvider`'s Scramble rewrite to be documented as image bytes (the claim was extended for it before the file was opened), and PHPStan was not unmoved until a draft's snapshot was read untyped (`00d26a77`).
 
 Taken 2026-12-21. Branch `m297-sync-manifest-media-refs`, cut from origin/main at `c7de1b77`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M296`'s #705.
 Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.

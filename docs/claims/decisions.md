@@ -149,7 +149,7 @@ The options:
 **How it amends `D13`:** item 1's second clause now reads *"at most one row may touch a hub file, unless the rows that do all edit the same hub file — while merges wait for a merge point."* Items 2–5 are untouched: verification still fans out per row, and each row keeps its own `Evidence verified`, `Premise verified` and `Remedy verdict`. The exception log records `M251` as "There is no #11".
 
 **What it creates:**
-- One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
+- One row, filed by `M251` on its branch as `R-2732f192`, tier `during-testing`. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
 - `M251` itself, as the answer's first use.
 
 ### D234 — A report of how far respondents agree needs a meaning for "agree" on questions that are not agree/disagree, and a way for its list to leave the app: what does an item's share count, and how does the list leave? **The top answer, or the answers a report marks as agreeing (A). A spreadsheet only (A).**

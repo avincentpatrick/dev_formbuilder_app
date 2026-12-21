@@ -130,6 +130,32 @@ it('imports a default ODK works out as a formula, and every other default as wri
         ->and($read['old'])->toBe(['concat("hi")', true]);
 });
 
+it('reads a formula default in ODK’s spelling and warns on a function this app does not have, as a calculation (M244)', function (): void {
+    // At the merge point M273 took M244 (#580): a dynamic default goes through the parser's formula(), as `calculation` does.
+    $plan = app(XlsformImportParser::class)->parse(new RawWorkbook([
+        'survey' => ['headers' => [], 'rows' => [
+            ['type' => 'select_multiple yn', 'name' => 'picks', 'label' => 'Picks'],
+            ['type' => 'integer', 'name' => 'ticked', 'label' => 'Ticked', 'default' => 'count-selected(${picks})'],
+            ['type' => 'text', 'name' => 'code', 'label' => 'Code', 'default' => "regex(\${picks}, 'y')"],
+        ]],
+        'choices' => ['headers' => [], 'rows' => [
+            ['list_name' => 'yn', 'name' => 'yes', 'label' => 'Yes'],
+            ['list_name' => 'yn', 'name' => 'no', 'label' => 'No'],
+        ]],
+        'settings' => ['headers' => [], 'rows' => []],
+    ]));
+
+    $read = [];
+    foreach ($plan->fields as $field) {
+        $read[$field->key] = [$field->defaultValue, $field->defaultValueIsExpression];
+    }
+
+    expect($read['ticked'])->toBe(['count(${picks})', true])
+        ->and($read['code'])->toBe(["regex(\${picks}, 'y')", true])
+        ->and(implode("\n", $plan->warnings))->toContain('The default of “code” uses “regex”, which this app does not have.')
+        ->and(implode("\n", $plan->warnings))->not->toContain('“ticked”');
+});
+
 it('keeps each default and its kind through export, import and publish', function (): void {
     $tenant = inboxTenant();
     $owner = User::factory()->create();

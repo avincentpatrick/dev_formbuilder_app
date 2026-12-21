@@ -28,7 +28,7 @@ final readonly class ExplorerField
      * @param  literal-string  $expression  SQL the application wrote — see the class docblock
      * @param  string  $group  the heading this field sits under in the picker
      * @param  array<string, string>|null  $options  value → label, for a field with a fixed vocabulary
-     * @param  string|null  $lookup  the directory that names this field's ids: `forms`, `users` or `folders`
+     * @param  string|null  $lookup  the directory that names this field's ids: `forms`, `users`, `folders` or `scope_nodes`
      * @param  bool  $headline  print a raw value such as `form_editor` as "Form Editor"
      * @param  literal-string|null  $listExpression  for a multi-choice field, SQL yielding the jsonb array of choices
      */

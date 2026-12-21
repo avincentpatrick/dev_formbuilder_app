@@ -10,21 +10,26 @@ use App\Enums\SubmissionStatus;
 use App\Exceptions\Explorer\InvalidExplorerQueryException;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\FormFolder;
 use App\Models\FormVersion;
 use App\Models\Submission;
 use App\Models\SubmissionAnswer;
+use App\Models\ScopeNode;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Explorer\ExplorerLabels;
 use App\Services\Explorer\ExplorerPresenter;
 use App\Services\Explorer\ExplorerQueryRunner;
 use App\Services\Explorer\ExplorerResultShaper;
 use App\Services\Forms\FormService;
 use App\Services\Forms\PublishService;
+use App\Services\Scoping\ScopeNodeService;
 use App\Support\Explorer\ExplorerQuery;
 use App\Support\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(RefreshDatabase::class);
@@ -184,6 +189,81 @@ it('names a form by its title, a deleted form included', function (): void {
     $result = explore($this->owner, ['source' => 'responses', 'chart' => 'bar', 'dimensions' => [['field' => 'form']]]);
 
     expect(explorerPairs($result))->toBe(['Gone' => 2, 'Kept' => 1]);
+});
+
+/** Put a form under an area and, optionally, in a folder — straight to the row, as an admin's move would. */
+function explorerPlace(Form $form, ?ScopeNode $node, ?FormFolder $folder = null): void
+{
+    DB::table('forms')->where('id', $form->id)->update(['scope_node_id' => $node?->id, 'folder_id' => $folder?->id]);
+}
+
+it('groups responses by area, with the unassigned ones as their own group (M301, R-ed2858db)', function (): void {
+    $north = explorerForm($this->tenant, $this->owner, 'North intake');
+    $south = explorerForm($this->tenant, $this->owner, 'South intake');
+    $nowhere = explorerForm($this->tenant, $this->owner, 'Unplaced intake');
+    explorerPlace($north, makeScopeNode(name: 'Region I'));
+    explorerPlace($south, makeScopeNode(name: 'Region XII'));
+
+    explorerResponse($north, '2026-03-02 10:00');
+    explorerResponse($north, '2026-03-03 10:00');
+    explorerResponse($north, '2026-03-04 10:00');
+    explorerResponse($south, '2026-03-02 10:00');
+    explorerResponse($nowhere, '2026-03-02 10:00');
+
+    $result = explore($this->owner, ['source' => 'responses', 'chart' => 'bar', 'dimensions' => [['field' => 'area']]]);
+
+    // Every response once: the join to the form's area never doubles a row.
+    expect(explorerPairs($result))->toBe(['Region I' => 3, 'Region XII' => 1, '(empty)' => 1])
+        ->and($result['totals']['rows'])->toBe(5);
+});
+
+it('groups a response on an inactive area, or under an inactive branch, with the unassigned ones, as /analytics does', function (): void {
+    $region = makeScopeNode(name: 'Region I');
+    $province = makeScopeNode($region, 'Ilocos Norte');
+    $live = makeScopeNode(name: 'Region XII');
+
+    $underDead = explorerForm($this->tenant, $this->owner, 'Province intake');
+    $onLive = explorerForm($this->tenant, $this->owner, 'Live intake');
+    explorerPlace($underDead, $province);
+    explorerPlace($onLive, $live);
+
+    explorerResponse($underDead, '2026-03-02 10:00');
+    explorerResponse($underDead, '2026-03-03 10:00');
+    explorerResponse($onLive, '2026-03-02 10:00');
+
+    app(ScopeNodeService::class)->setActive($region, false);
+
+    $result = explore($this->owner, ['source' => 'responses', 'chart' => 'bar', 'dimensions' => [['field' => 'area']]]);
+
+    expect(explorerPairs($result))->toBe(['(empty)' => 2, 'Region XII' => 1])
+        ->and($result['totals']['rows'])->toBe(3)
+        ->and(app(ExplorerLabels::class)->directory('scope_nodes', $this->owner))->toBe([(string) $live->id => 'Region XII']);
+});
+
+it('filters responses by area and groups them by folder', function (): void {
+    $region = makeScopeNode(name: 'Region I');
+    $clinics = FormFolder::factory()->create(['name' => 'Clinics']);
+
+    $inBoth = explorerForm($this->tenant, $this->owner, 'Clinic intake');
+    $areaOnly = explorerForm($this->tenant, $this->owner, 'Field intake');
+    $neither = explorerForm($this->tenant, $this->owner, 'Office intake');
+    explorerPlace($inBoth, $region, $clinics);
+    explorerPlace($areaOnly, $region);
+
+    explorerResponse($inBoth, '2026-03-02 10:00');
+    explorerResponse($inBoth, '2026-03-03 10:00');
+    explorerResponse($areaOnly, '2026-03-02 10:00');
+    explorerResponse($neither, '2026-03-02 10:00');
+
+    $result = explore($this->owner, [
+        'source' => 'responses',
+        'chart' => 'bar',
+        'dimensions' => [['field' => 'folder']],
+        'filters' => [['field' => 'area', 'operator' => 'in', 'values' => [(string) $region->id]]],
+    ]);
+
+    expect(explorerPairs($result))->toBe(['Clinics' => 2, '(empty)' => 1])
+        ->and($result['totals']['rows'])->toBe(3);
 });
 
 it('applies the range as a half-open pair of instants in the declared zone', function (): void {

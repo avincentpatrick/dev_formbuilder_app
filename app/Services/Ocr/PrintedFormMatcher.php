@@ -9,6 +9,8 @@ use App\Enums\PrintAnswerArea;
 use App\Models\Form;
 use App\Models\FormVersion;
 use App\Services\Forms\BlankFormPrintPresenter;
+use App\Support\Forms\Glossary;
+use App\Support\Forms\PrintedContent;
 
 /**
  * Maps what a provider read off a scan back onto the printed form it was printed from (M128 — single-form
@@ -171,6 +173,11 @@ final class PrintedFormMatcher
         $above = [];
         /** @var array<int, list<list<string>>> $below row index => printed after its answer, in printed order */
         $below = [];
+        // M245 (`R-c083b711`): what each note prints, by the question it follows. A note's content lands in that
+        // question's region (or in no region, before the first question or across a page), so it is printed text for
+        // that region alone: a word the paper prints in one note must not blank the same word answered elsewhere.
+        /** @var array<int, list<string>> $trailing */
+        $trailing = [];
         foreach ((array) ($model['blocks'] ?? []) as $block) {
             if (! is_array($block)) {
                 continue;
@@ -193,9 +200,19 @@ final class PrintedFormMatcher
                 }
                 $this->addStatic($static, $row['hint'] ?? null);
                 if (in_array($row['area'] ?? null, self::NOT_A_QUESTION, true)) {
+                    // The label stays known everywhere: a sheet printed before M245 carries it in place of the content.
                     $this->addStatic($static, $row['label'] ?? null);
                     if ($rows !== []) {
-                        $this->addPlaced($below[count($rows) - 1], [$row['label'] ?? null]);
+                        $trailing[count($rows) - 1] ??= [];
+                        /** @var list<array<string, mixed>> $content `PrintedContent::blocks()`, as the presenter wrote it */
+                        $content = array_values(array_filter((array) ($row['content'] ?? []), is_array(...)));
+                        $noteLines = PrintedContent::lines($content);
+                        foreach ($noteLines as $line) {
+                            $this->addStatic($trailing[count($rows) - 1], $line);
+                        }
+                        // Placed (M285): the note is set below the answer of the question it follows, its content in printed
+                        // order; a sheet printed before M245 carries its label there instead, so the label is the alternative.
+                        $this->addPlaced($below[count($rows) - 1], [$noteLines === [] ? null : implode(' ', $noteLines), $row['label'] ?? null]);
                     }
 
                     continue;
@@ -204,6 +221,15 @@ final class PrintedFormMatcher
                 $above[count($rows) - 1] = [];
                 $below[count($rows) - 1] = [];
                 $this->addPlaced($above[count($rows) - 1], [$row['hint'] ?? null]);
+            }
+        }
+        // M245 (`R-d0bbb7bb`): the glossary page, after the footer. It starts a page of its own, which no region reaches,
+        // so this is a second guard rather than the first: should a layout ever run it on, it is the last question's.
+        $glossaryLines = PrintedContent::glossaryLines(Glossary::fromSnapshot(['glossary' => $model['glossary'] ?? null]));
+        if ($rows !== []) {
+            $trailing[count($rows) - 1] ??= [];
+            foreach ($glossaryLines as $line) {
+                $this->addStatic($trailing[count($rows) - 1], $line);
             }
         }
         $this->addStatic($static, '(if applicable)');
@@ -226,6 +252,8 @@ final class PrintedFormMatcher
         if ($rows !== []) {
             $this->addPlaced($below[count($rows) - 1], [$blankCopy]);
             $this->addPlaced($below[count($rows) - 1], $scanning);
+            // M245 glossary, placed (M285): printed after the footer, so it is the last entry below the last answer.
+            $this->addPlaced($below[count($rows) - 1], [$glossaryLines === [] ? null : implode(' ', $glossaryLines)]);
         }
         /** @var list<string> $anywhere printed text with no place in a region: a flag a long label wraps, a note no scan can hold */
         $anywhere = [];
@@ -268,7 +296,7 @@ final class PrintedFormMatcher
             // Where the next question was not found, this region runs on through its label, hint and answer, so where each
             // printed line sits in it is not known: every printed string is dropped wherever it is, as before M285.
             $printed = array_key_exists($i + 1, $rows) && ($anchors[$i + 1] ?? null) === null
-                ? PrintedText::anywhere($static)
+                ? PrintedText::anywhere([...$static, ...$this->trailingFor($trailing, $anchors, $i)])
                 : new PrintedText($above[$i] ?? [], $below[$i] ?? [], $anywhere);
             $read = $this->reader->read($row, $type, $config, $region, $printed);
             $fields[$key] = $this->result($type, $row, $read, $anchor['line']->page, $anchor['by'], $thresholds);
@@ -440,6 +468,24 @@ final class PrintedFormMatcher
         }
 
         return $out;
+    }
+
+    /**
+     * The printed note text that lands in question `$i`'s region (M245): what follows it, and what follows every question
+     * after it that was not found, up to the next question that was — the same lines {@see region()} spans.
+     *
+     * @param  array<int, list<string>>  $trailing
+     * @param  array<int, array{line: OcrLine, top: OcrLine, by: string}|null>  $anchors
+     * @return list<string>
+     */
+    private function trailingFor(array $trailing, array $anchors, int $i): array
+    {
+        $printed = $trailing[$i] ?? [];
+        for ($j = $i + 1; array_key_exists($j, $anchors) && $anchors[$j] === null; $j++) {
+            array_push($printed, ...($trailing[$j] ?? []));
+        }
+
+        return $printed;
     }
 
     /**

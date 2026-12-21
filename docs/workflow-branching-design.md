@@ -403,6 +403,10 @@ Nothing, and that is itself the finding worth recording. H12a's grace window pro
 > `selected()` and its `not()` negation, `count(${section})` against a number literal, and `and`/`or` chains
 > of those at any depth. Arithmetic, `if()`, `int()`, the clock functions and a `not()` over a whole chain are
 > **opaque**, each because its reading would be either wrong or longer than the expression it explains.
+>
+> *M298 (`R-dd2779ab`), 2026-12-21:* `today()` has since left the opaque set. It is an operand of its own, read
+> as "today" and offered as Today beside a date or date-time question, where the publish gate already accepted it.
+> `now()` stays opaque: it carries a time zone the gate refuses beside a date (`D89`).
 > `${key} = ''` reads as "is blank", tested on the AST node rather than on the rendered string.
 >
 > **This is the predicate H21d2 needs, one increment early and in its harmless direction.** The editor must

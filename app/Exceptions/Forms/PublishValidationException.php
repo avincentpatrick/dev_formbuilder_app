@@ -64,9 +64,14 @@ final class PublishValidationException extends RuntimeException
      * An authored `relevant`/`constraint` expression that will not parse or references an unknown field
      * (F3's publish-time expression gate). `$detail` is the wrapped {@see ExpressionException::slug()}.
      */
-    public static function expressionInvalid(?string $fieldKey, string $detail): self
+    public static function expressionInvalid(?string $fieldKey, string $detail, ?string $function = null): self
     {
         $where = $fieldKey !== null ? "on “{$fieldKey}” " : '';
+
+        // M244 (`R-bb470c3a`): a function the grammar does not have is named, so a Kobo author can read the refusal.
+        if ($function !== null) {
+            return self::one($fieldKey, $detail, "The expression {$where}uses “{$function}”, which this app does not have ({$detail}).");
+        }
 
         return self::one($fieldKey, $detail, "The expression {$where}is invalid ({$detail}).");
     }
@@ -631,8 +636,27 @@ final class PublishValidationException extends RuntimeException
         );
     }
 
+    /**
+     * M246 (`grid-question-table`, `R-ffd10da2`): a grid cell — `${grid.row.col}`, `${grid.row}` or this row's `${.col}`
+     * — named where it cannot be: a grid, row or column that is not there, a cell that is not always asked (`D230`), a
+     * cell of the grid's own rules named by its full path, one to the right, or one in a default value.
+     */
+    public static function gridCellReference(string $ownerKey, string $reference, string $reason): self
+    {
+        return self::one($ownerKey, 'grid_cell_reference_invalid', '“'.$ownerKey.'” names the grid cell “${'.$reference.'}”, but '.$reason.'.');
+    }
+
     private static function one(?string $field, string $code, string $message): self
     {
         return new self($message, [['field' => $field, 'code' => $code, 'message' => $message]]);
+    }
+
+    /**
+     * M243 (`R-1da063f4`): a question whose answer limits no answer can meet — a minimum above its maximum, or a
+     * multi-select asking for more choices than it has that can be chosen together. `$detail` names the numbers.
+     */
+    public static function answerLimitsInvalid(string $fieldKey, string $detail): self
+    {
+        return self::one($fieldKey, 'answer_limits_invalid', "The question “{$fieldKey}” has answer limits no answer can meet ({$detail}).");
     }
 }

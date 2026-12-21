@@ -6,7 +6,8 @@ import { withBasePath } from "@/lib/base-path";
 import { catalogJourneyHref } from "@/lib/catalog/journey";
 import { restoredBhwMapHref } from "@/lib/maps/catalog-return";
 import type { CatalogGeography } from "@/lib/catalog/geography";
-import type { CatalogId, CatalogSelection } from "@/lib/catalog/types";
+import type { CatalogSelection } from "@/lib/catalog/types";
+import type { DatasetId } from "@/lib/cards/types";
 
 export function LocationControls({
   geography,
@@ -16,7 +17,7 @@ export function LocationControls({
 }: {
   geography: Extract<CatalogGeography, { state: "available" }>;
   selection: CatalogSelection;
-  dataset?: CatalogId | null;
+  dataset?: DatasetId | null;
   mapState?: string;
 }) {
   const snapshot = (

@@ -24,7 +24,7 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D238`–`D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D239`–`D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
@@ -103,6 +103,26 @@ It was asked because Collection's only log-out was Fortify's `POST /logout`, so 
 
 **What the answer files:**
 - `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
+
+### D238 — Since 2026-12-02, GitHub blocks `pull_request_target` on public repositories by default, so the required "Boundary (from main)" check no longer starts on any pull request. How does Boundary run from now on? **A — a repository Actions policy allows `pull_request_target` for the Boundary workflow only.**
+
+**Asked and answered 2026-12-03 (user decision, in chat), while `M261` was being built.**
+
+It was asked because #653's Boundary runs 47018701032 and 47025127904 (the second after a close and reopen) both ended in `startup_failure`, with no jobs. The run page's annotation: *"GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."*
+- GitHub's *Securely using pull_request_target* page dates the enforcement to 2026-12-02. #652's Boundary was green at 20:41 UTC that day, and #653's failed at 02:18 UTC on the 3rd. Nothing in `.github/workflows/` changed in between.
+- Every held PR takes the trunk and re-runs at the next merge point, so without an answer none of them could merge. Neither could jongsky25's.
+
+The options:
+- **A — allow it, scoped to Boundary (chosen, the session's recommendation).** A repository policy under Settings → Actions → Policies allows `pull_request_target` for `.github/workflows/boundary.yml` and nothing else.
+  - It keeps `M214`'s design: Boundary is judged from main's copy, so a pull request cannot delete or edit the check that judges it (ADR-0024's Consequences).
+  - It is already the pattern GitHub's page calls safe: read-only `GITHUB_TOKEN` permissions, `persist-credentials: false`, and the pull request's commits fetched and read as data by main's own `scripts/boundary-check.php`, never run.
+- **B — move Boundary to `pull_request`.** No setting is needed, but the pull request's own copy of the workflow and script would judge it. That reverses `bhw-boundary-hardening`, and ADR-0024 would need amending.
+- **C — drop Boundary from main's required checks and judge by hand at each merge point** with `scripts/boundary-check.php --events-file`. Nothing stops a merge when the hand step is skipped.
+
+**What the answer files:** no row.
+- The user adds the policy. The steps were given in chat.
+- `M261` adds a consequence to ADR-0024, so the policy is recorded beside the design that needs it, and then re-runs Boundary on #653 to prove the check starts.
+- If the repository ever moves, is re-created or goes private, the policy must be added again (or is moot when private, since the default applies only to public repositories).
 
 ### D237 — When Slack never answers a post, the delivery is retried and the message can appear twice in the channel (`R-1eaa6e8d`). `M5` declined the fix on its merits, because preventing it means reading the channel's history. What happens to the row? **A — close it as accepted.**
 

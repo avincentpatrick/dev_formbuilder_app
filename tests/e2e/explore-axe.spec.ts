@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { forceTheme, settlePaint } from './support/axe';
+import { forceTheme, settleAnimations } from './support/axe';
 
 /*
  * The data explorer (M236, ADR-0025) — the board of saved charts and the chart builder.
@@ -18,8 +18,9 @@ import { forceTheme, settlePaint } from './support/axe';
  * ── STATE ──────────────────────────────────────────────────────────────────────────────────────────────
  * This spec CREATES NOTHING. Every project shares one seeded database and `explorer_charts` has a unique
  * name per owner, so a run that died between a save and a delete would turn the next project's run red
- * for a reason that looks like a page bug. E2eSeeder seeds the owner's three charts — one multi-series, one
- * shared donut, one deliberately unreadable — and the builder is driven without ever pressing Save.
+ * for a reason that looks like a page bug. E2eSeeder seeds the owner's charts — one multi-series, one shared donut,
+ * a grid row by row, an agreement list (M250), one deliberately unreadable — and the builder is driven without ever
+ * pressing Save.
  */
 
 const themes = ['light', 'dark'] as const;
@@ -27,8 +28,8 @@ const themes = ['light', 'dark'] as const;
 async function scanPane(page: Page, selector: string, label: string): Promise<void> {
     await page.mouse.move(0, 0);
 
-    // Wait for the un-hover to PAINT — see `support/axe.ts`'s `assertClean`.
-    await settlePaint(page);
+    // Nothing may be animating when axe samples, the un-hover included — see `support/axe.ts`'s `assertClean`.
+    await settleAnimations(page);
     const results = await new AxeBuilder({ page })
         .include(selector)
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -50,11 +51,26 @@ async function openBoard(page: Page): Promise<void> {
     await expect(page.locator('.explore [aria-busy="true"]')).toHaveCount(0, { timeout: 10_000 });
 }
 
+/**
+ * Wait until the preview has drawn its answer, and `Save chart`, which waits on that answer, is on offer.
+ *
+ * ⛔ A SCAN THAT STARTS BEFORE THIS CAN FAIL ON A BUTTON THAT IS FINE (M294). `Save chart` is disabled until a result
+ * arrives. In the one frame that enables it, its `disabled` attribute is gone while its colours are still the disabled
+ * pair: a CSS transition, even reduced motion's 1ms one, reads as its START value until the next frame. axe skips a
+ * disabled button, so in that frame alone it measured the grey pair as an enabled button's: `#6d7588` on `#2c374c`,
+ * 2.58. No wait on paints or animations closes that, because the answer lands whenever the server sends it.
+ */
+async function previewSettled(page: Page): Promise<void> {
+    await expect(page.locator('.explore-builder .explore-result')).toHaveAttribute('aria-busy', 'false', { timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Save chart' })).toBeEnabled();
+}
+
 /** Open the builder and wait for its first preview to have been drawn. */
 async function openBuilder(page: Page): Promise<void> {
     await page.goto('/explore/new', { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { name: 'Preview' })).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('.explore-builder .mds-bar')).toBeVisible({ timeout: 10_000 });
+    await previewSettled(page);
 }
 
 for (const theme of themes) {
@@ -69,6 +85,11 @@ for (const theme of themes) {
 
         // A refused chart is one tile's problem: the page did not fall over, and the other two drew.
         await expect(page.getByRole('link', { name: 'Legacy chart' })).toBeVisible();
+        // M247 (`D231`): a grid counted row by row has its own tile, and an empty range is a sentence, not a broken chart.
+        await expect(page.getByRole('link', { name: 'Indicators kept, row by row' })).toBeVisible();
+        // M250 (`D234`): an agreement list's tile shows its three counts, never a broken chart.
+        await expect(page.getByRole('link', { name: 'Indicators: agreement' })).toBeVisible();
+        await expect(page.locator('.explore .agreement .mds-stat-tile').first()).toBeVisible();
 
         await scanPane(page, '.explore', `explore board ${theme}`);
     });
@@ -95,6 +116,7 @@ for (const theme of themes) {
         await page.getByLabel('Split by').selectOption('source');
         await expect(page.locator('.explore-builder .mds-col')).toBeVisible();
         await expect(page.locator('.explore-builder .mds-chart-legend')).toBeVisible();
+        await previewSettled(page);
 
         await scanPane(page, '.explore-builder', `explore builder, split columns ${theme}`);
 
@@ -105,6 +127,52 @@ for (const theme of themes) {
         await expect(page.getByRole('button', { name: 'Save chart' })).toBeDisabled();
 
         await scanPane(page, '.explore-builder', `explore builder, empty filter ${theme}`);
+    });
+
+    test(`Explore — a grid counted row by row (${theme})`, async ({ page }) => {
+        await openBuilder(page);
+        await forceTheme(page, theme);
+
+        // M247 (`D231`): "Rows of a grid" asks for the form, then the grid, and groups by the grid's Row.
+        await page.getByLabel('Data source').selectOption('grid_rows');
+        await page.getByLabel('Form', { exact: true }).selectOption({ label: 'Wide Table' });
+        await expect(page.getByLabel('Grid', { exact: true })).toBeVisible();
+        await expect(page.getByText('Choose the grid whose rows to count.')).toBeVisible();
+
+        // The prompt goes when a query STARTS, so it says nothing about the answer. And when the grid's questions are slow
+        // to load, a first query runs without the Row: the one to wait for is the one that groups by it.
+        const answered = page.waitForResponse(
+            (response) => response.url().endsWith('/explore/query') && (response.request().postData() ?? '').includes('"field":"row"'),
+        );
+        await page.getByLabel('Grid', { exact: true }).selectOption('indicators');
+        await expect(page.getByLabel('Group by')).toHaveValue('row');
+        await expect(page.getByText('Choose the grid whose rows to count.')).toBeHidden();
+        await answered;
+        await previewSettled(page);
+
+        await scanPane(page, '.explore-builder', `explore builder, rows of a grid ${theme}`);
+    });
+
+    test(`Explore — an agreement list (${theme})`, async ({ page }) => {
+        await openBuilder(page);
+        await forceTheme(page, theme);
+
+        // M250 (`D234`): "Agreement across questions" asks for the form, then the questions — a table column is one tick for
+        // all its rows — and draws a captioned table with a status per item. Nothing is saved.
+        await page.getByLabel('Data source').selectOption('agreement');
+        await expect(page.getByLabel('Chart type')).toBeHidden();
+        await page.getByLabel('Form', { exact: true }).selectOption({ label: 'Wide Table' });
+        await expect(page.getByText('Choose the questions to report on.')).toBeVisible();
+
+        // Ticked by its label, as a person does: the design system draws its box over the native input.
+        await page.locator('.agreement-controls').getByText('Keep the indicator · Indicators to review · 14 rows', { exact: true }).click();
+        await expect(page.getByRole('checkbox', { name: 'Keep the indicator · Indicators to review · 14 rows' })).toBeChecked();
+        await expect(page.locator('.explore-builder .agreement table')).toBeVisible({ timeout: 10_000 });
+        await expect(page.locator('.explore-builder .agreement caption')).toHaveCount(1);
+        await expect(page.locator('.explore-builder .agreement tbody tr')).toHaveCount(14);
+        await previewSettled(page);
+
+        await scanPane(page, '.explore-builder', `explore builder, agreement list ${theme}`);
     });
 
     test(`Explore — the save dialog (${theme})`, async ({ page }) => {

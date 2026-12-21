@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\TenantApiController;
 use App\Http\Controllers\Api\V1\WebhookDeliveryController;
 use App\Http\Controllers\Api\V1\WebhookEndpointController;
 use App\Http\Controllers\Api\V1\WhoamiController;
+use App\Http\Controllers\Public\GuestAmendController;
 use App\Http\Controllers\Public\GuestAttachmentController;
 use App\Http\Controllers\Public\GuestChallengeController;
 use App\Http\Controllers\Public\GuestContentImageController;
@@ -37,6 +38,7 @@ use App\Http\Middleware\EnforceApiRequestQuota;
 use App\Http\Middleware\EnforceGuestFormRateLimit;
 use App\Http\Middleware\EnforceTenantMaintenance;
 use App\Http\Middleware\EnforceTenantTwoFactor;
+use App\Http\Middleware\EstablishGuestAmendContext;
 use App\Http\Middleware\EstablishGuestDraftContext;
 use App\Http\Middleware\EstablishGuestTenantContext;
 use App\Http\Middleware\EstablishTenantDatabaseContext;
@@ -51,6 +53,7 @@ use App\Models\SavedReportView;
 use App\Models\ScopeNode;
 use App\Models\WebhookEndpoint;
 use App\Support\Api\ApiAbilities;
+use App\Support\Auth\SignInPass;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyBySubdomain;
@@ -120,12 +123,32 @@ Route::prefix('api/v1')
         // otherwise reach the query and 500 on a bad cast instead of a clean 404.
         Route::delete('auth/tokens/{id}', [ApiTokenController::class, 'destroy'])
             ->whereNumber('id')->name('tokens.destroy');
+    });
 
-        // Who is signed in (M207, ADR-0024 §D5) — read by BHW Connect's server, which forwards the browser's
-        // session cookie from /bhw-connect on this same origin. Named `session.*`, not `auth.*`: every
-        // `api.v1.*` name outside `public.` and `tokens.` is read as a Group B route by the route-group tests
-        // (tests/Pest.php groupBRoutes()), and this one carries a session, not a token. Its own limiter is
-        // keyed by the member, because every call arrives from 127.0.0.1 and the `api` limiter keys on IP.
+// ── Who is signed in: Group A's pipeline, with the shared sign-in pass as a second way in ──────────
+// M207 (ADR-0024 §D5): read by BHW Connect's server, which forwards the browser's cookie. M253 (`D236`, §D5 as
+// amended): iConnect Analytics moves to its own host, where Collection's host-only session cookie never arrives,
+// so this route — and ONLY this route — also takes the `iconnect-signin` pass (App\Support\Auth\SignInPass),
+// through a second guard. Everything else in Group A stays session-only, which is why this is its own group
+// rather than a second guard on Group A: a pass must never mint a key.
+//
+// Named `session.*`, not `auth.*`: every `api.v1.*` name outside `public.`, `tokens.` and `session.` is read as a
+// Group B route by the route-group tests (tests/Pest.php groupBRoutes()), and this one carries a session or a
+// pass, never a token. Its own limiter is keyed by the member, because every call arrives from 127.0.0.1 and the
+// `api` limiter keys on IP. `verified` and the workspace's two-factor gate apply to a pass exactly as to a
+// session; a pass is issued only after both, too (IssueSignInPass).
+Route::prefix('api/v1')
+    ->name('api.v1.')
+    ->middleware([
+        'web',
+        InitializeTenancyBySubdomain::class,
+        PreventAccessFromCentralDomains::class,
+        EstablishTenantDatabaseContext::class,
+        'auth:web,'.SignInPass::GUARD,
+        'verified',
+        EnforceTenantTwoFactor::class,
+    ])
+    ->group(function (): void {
         Route::get('auth/whoami', WhoamiController::class)
             ->middleware('throttle:whoami')->name('session.whoami');
     });
@@ -677,4 +700,25 @@ Route::prefix('api/v1/public')
         // "Sync now" — which for a respondent who only ever opened an emailed link is their ONLY cached
         // navigation. That is the real trade, and it is an open decision rather than a settled rationale.
         Route::get('drafts/{resumeToken}', [GuestDraftResumeController::class, 'show'])->name('drafts.resume');
+    });
+
+// ── Group D (amend): a respondent changes the response they SENT — M248 (`D232`). UNAUTHENTICATED; tenant + the target
+//    submissions.id resolved from the signed amend token, verified pre-RLS by EstablishGuestAmendContext. No plan feature:
+//    the form's own "After submitting" setting is the gate, judged live by RespondentAmendService.
+//
+//    ⛔ THE `submissions/amend/` PREFIX KEEPS THIS OUT OF THE SERVICE WORKER'S CACHE, as `drafts/` does for the resume
+//    read above: the GET answers with the respondent's full answers and a fresh share token, and sw.ts caches GETs under
+//    `/api/v1/public/f/` only. `ServiceWorkerCachePrefixRouteTest` and `__tests__/sw.test.ts` hold it.
+Route::prefix('api/v1/public')
+    ->name('api.v1.public.')
+    ->middleware([
+        'throttle:guest',
+        EstablishGuestAmendContext::class,
+        // Same guard, same slot as the groups above (I5 / PRD #10).
+        EnforceTenantMaintenance::class,
+        SubstituteBindings::class,
+    ])
+    ->group(function (): void {
+        Route::get('submissions/amend/{amendToken}', [GuestAmendController::class, 'show'])->name('submissions.amend.show');
+        Route::put('submissions/amend/{amendToken}', [GuestAmendController::class, 'update'])->name('submissions.amend.update');
     });

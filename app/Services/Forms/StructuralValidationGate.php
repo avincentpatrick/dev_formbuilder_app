@@ -12,8 +12,11 @@ use App\Exceptions\Forms\PublishValidationException;
 use App\Models\FormField;
 use App\Models\FormFieldValidation;
 use App\Models\FormVersion;
+use App\Models\FormVersionGlossaryEntry;
 use App\Rules\ContentBlocks;
 use App\Services\Validation\SemanticValidator;
+use App\Support\Forms\Glossary;
+use App\Support\Forms\GridRules;
 use App\Support\Forms\MatrixColumns;
 use Illuminate\Support\Collection;
 
@@ -70,6 +73,8 @@ final class StructuralValidationGate
         // stable). Sections are only looked up, never iterated for a refusal, so their order changes nothing.
         $fields = $version->fields()->orderBy('sequence')->orderBy('id')->get();
         $sections = $version->sections()->get();
+        // M245 (`R-d0bbb7bb`): the version's glossary, by key, read once for every note's marked words. A plain read.
+        $glossaryKeys = array_flip(FormVersionGlossaryEntry::query()->where('form_version_id', $version->id)->pluck('term_key')->all());
         $sectionIds = $sections->pluck('id')->flip();
         $repeatableSectionIds = $sections->where('is_repeatable', true)->pluck('id')->flip();
         $fieldPosition = $fields->pluck('id')->flip();
@@ -159,7 +164,7 @@ final class StructuralValidationGate
                 if ($field->form_section_id !== null && $repeatableSectionIds->has($field->form_section_id)) {
                     $violations[] = PublishValidationException::compositeInRepeatableSection($field->key);
                 }
-                $violations[] = $this->capture(fn () => $this->assertMatrixConfigResolves($field));
+                $violations[] = $this->capture(fn () => $this->assertMatrixConfigResolves($field, $glossaryKeys));
             }
             // Increment G5b1: geo carries no config to validate, but its geometry projection is one row per
             // field per submission (top-level only), so a geo field may not sit in a repeatable section
@@ -179,6 +184,11 @@ final class StructuralValidationGate
                 }
                 $violations[] = $this->capture(fn () => $this->assertMediaConfigResolves($field));
             }
+            // M243 (`R-1da063f4`): answer limits no answer could meet, read through `FormField::answerLimits()` (the engines'
+            // whole-number rule) with no new import — an ADR cites this file's lines, and a `use` line would move them.
+            if ($field->field_type->takesWordLimits() || $field->field_type->takesChoiceLimits()) {
+                $violations[] = $this->capture(fn () => $this->assertAnswerLimitsResolve($field));
+            }
             // Increment H7: a hidden field is the one type the respondent can neither see nor repair, so it
             // must be incapable of producing an error; and neither prefill source can address one instance
             // of a repeat, so it may not sit in a repeatable section.
@@ -192,7 +202,7 @@ final class StructuralValidationGate
             // Increment M125: a note's content blocks, STRICTLY — the save accepted a blank heading mid-edit, and a
             // respondent must never be shown one. A note with no `content` is today's one-line note and passes.
             if ($field->field_type === FieldType::Note) {
-                $violations[] = $this->capture(fn () => $this->assertNoteContentResolves($field, (string) $version->form_id));
+                $violations[] = $this->capture(fn () => $this->assertNoteContentResolves($field, (string) $version->form_id, $glossaryKeys));
             }
         }
 
@@ -557,8 +567,10 @@ final class StructuralValidationGate
      * and the shared `cells` are required only while some choice column draws from them — so a grid of numbers, dates
      * and choice columns with lists of their own publishes with none. `FieldTypeConversion::incomplete()` asks the
      * same question through the same helper.
+     *
+     * @param  array<string, int>  $glossaryKeys  the version's glossary keys, as array keys (for row details)
      */
-    private function assertMatrixConfigResolves(FormField $field): void
+    private function assertMatrixConfigResolves(FormField $field, array $glossaryKeys): void
     {
         // M185 (`D161`): rows or cells from a list or a form were copied in before this gate runs; still empty, the link is
         // unfinished or refused, which `LinkedChoiceGate` names — so "no rows" is not said beside it.
@@ -566,6 +578,7 @@ final class StructuralValidationGate
             $this->assertOptionListResolves($field, 'rows', 'rows');
         }
         $this->assertOptionListResolves($field, 'columns', 'columns');
+        $this->assertGridRowSettingsResolve($field, $glossaryKeys);
 
         if ($field->field_type !== FieldType::Matrix) {
             return;
@@ -625,9 +638,12 @@ final class StructuralValidationGate
     /**
      * A note's `config.content`, when present, must be a block list a respondent can be shown ({@see ContentBlocks}) —
      * and since M129 each image in it must be this form's own ({@see ContentImageOwnership}). The shape is asked first,
-     * so the ownership query only ever sees well-formed uuids.
+     * so the ownership query only ever sees well-formed uuids. Since M245 every marked word must name a term in this
+     * version's glossary.
+     *
+     * @param  array<string, int>  $glossaryKeys  the version's glossary keys, as array keys
      */
-    private function assertNoteContentResolves(FormField $field, string $formId): void
+    private function assertNoteContentResolves(FormField $field, string $formId, array $glossaryKeys): void
     {
         $content = data_get($field->config, 'content');
         if ($content === null) {
@@ -639,15 +655,113 @@ final class StructuralValidationGate
             throw PublishValidationException::noteContentInvalid($field->key, $problem);
         }
 
+        // M245: nested images too, each named by its dotted path ("3.2" inside a details block).
         $images = ContentBlocks::imageIds($content);
-        $foreign = ContentImageOwnership::foreign($formId, array_values($images));
-        foreach ($images as $index => $id) {
+        $foreign = ContentImageOwnership::foreign($formId, array_column($images, 'id'));
+        foreach ($images as ['block' => $block, 'id' => $id]) {
             if (in_array($id, $foreign, true)) {
                 throw PublishValidationException::noteContentInvalid(
                     $field->key,
-                    'block '.($index + 1).'’s image is missing, belongs to another form, or failed its virus check — upload it again',
+                    'block '.$block.'’s image is missing, belongs to another form, or failed its virus check — upload it again',
                 );
             }
+        }
+
+        // M245 (`R-d0bbb7bb`): every marked word must find its term in this version's glossary. Refused here, never at
+        // save, so an author may mark a word before defining it; a renamed or removed term is named, never re-pointed.
+        foreach (ContentBlocks::termMarks($content) as ['block' => $block, 'term' => $term]) {
+            if (! isset($glossaryKeys[Glossary::key($term)])) {
+                throw PublishValidationException::noteContentInvalid(
+                    $field->key,
+                    'block '.$block.'’s glossary word “'.$term.'” is not in this form’s glossary — add it under Form settings → Glossary, or remove its [[ ]]',
+                );
+            }
+        }
+    }
+
+    /**
+     * M246 (`grid-question-table`) — a grid row's own settings at publish: its details are note content with no picture,
+     * strictly as a note's are, within the row-details bounds ({@see GridRules::detailsProblem()}); and on a Grid, every
+     * "Not needed" cell names one of the grid's columns. What a row's or column's condition may name is the expression
+     * gate's. Since M245 (at this branch's merge after it) a glossary word in a row's details must find its term in the
+     * version's glossary, as a note's must.
+     *
+     * @param  array<string, int>  $glossaryKeys  the version's glossary keys, as array keys
+     */
+    private function assertGridRowSettingsResolve(FormField $field, array $glossaryKeys): void
+    {
+        $config = (array) $field->config;
+        $columns = array_flip(array_map(
+            static fn (array $column): string => (string) ($column['value'] ?? ''),
+            MatrixColumns::columns($config),
+        ));
+
+        foreach (array_values((array) ($config['rows'] ?? [])) as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $label = 'row '.($index + 1);
+
+            if (($row[GridRules::DETAILS] ?? null) !== null) {
+                $problem = GridRules::detailsProblem($row[GridRules::DETAILS], strict: true);
+                if ($problem !== null) {
+                    throw PublishValidationException::matrixConfigInvalid($field->key, "{$label}'s details: {$problem}");
+                }
+
+                foreach (ContentBlocks::termMarks($row[GridRules::DETAILS]) as ['block' => $block, 'term' => $term]) {
+                    if (! isset($glossaryKeys[Glossary::key($term)])) {
+                        throw PublishValidationException::matrixConfigInvalid(
+                            $field->key,
+                            "{$label}'s details: block {$block}’s glossary word “{$term}” is not in this form’s glossary — add it under Form settings → Glossary, or remove its [[ ]]",
+                        );
+                    }
+                }
+            }
+
+            $notNeeded = $row[GridRules::NOT_NEEDED] ?? [];
+            if ($notNeeded === []) {
+                continue;
+            }
+            if ($field->field_type !== FieldType::Matrix || ! is_array($notNeeded)) {
+                throw PublishValidationException::matrixConfigInvalid($field->key, "{$label} marks cells “Not needed”, which only a Grid’s columns can be");
+            }
+            foreach ($notNeeded as $column) {
+                if (! is_string($column) || ! isset($columns[$column])) {
+                    throw PublishValidationException::matrixConfigInvalid($field->key, "{$label} marks a column “Not needed” that the grid does not have (".(is_string($column) ? $column : '?').')');
+                }
+            }
+        }
+    }
+
+    /**
+     * M243 (`R-1da063f4`): a question's answer limits must be meetable. A minimum above its maximum, for words or for
+     * choices, refuses every answer; and a multi-select cannot ask for more choices than it has choices that can be
+     * chosen together (its "only answer" choices stand alone, and a single one always meets the minimum). Choices that
+     * come from another form or a list file are counted only when the respondent sees them, so they are not judged here.
+     */
+    private function assertAnswerLimitsResolve(FormField $field): void
+    {
+        $limits = $field->answerLimits();
+        if ($limits === null) {
+            return;
+        }
+
+        foreach (['words' => $limits['words'], 'choices' => $limits['choices']] as $noun => $pair) {
+            if ($pair !== null && $pair['min'] !== null && $pair['max'] !== null && $pair['min'] > $pair['max']) {
+                throw PublishValidationException::answerLimitsInvalid($field->key, "at least {$pair['min']} {$noun} is more than at most {$pair['max']}");
+            }
+        }
+
+        $min = $limits['choices']['min'] ?? null;
+        $config = $field->config;
+        $typed = ($config['options_source'] ?? null) === null && ($config['options_list'] ?? null) === null;
+        if ($min === null || ! $typed || ! is_array($config['options'] ?? null)) {
+            return;
+        }
+
+        $together = count(array_filter($config['options'], static fn (mixed $option): bool => is_array($option) && ($option['exclusive'] ?? null) !== true));
+        if ($min > max(1, $together)) {
+            throw PublishValidationException::answerLimitsInvalid($field->key, "it asks for at least {$min} choices and has {$together} that can be chosen together");
         }
     }
 }

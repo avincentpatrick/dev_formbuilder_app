@@ -242,6 +242,7 @@ export type QueryResult = {
   matchingRows?: number;
   /** Unit per returned column, so a percent is never reported as a count. */
   units: Record<string, string>;
+  measures?: string[];
   filtersApplied: QueryFilter[];
   /** True when the row cap was reached — there may be more matches than are shown. */
   truncated?: boolean;
@@ -251,6 +252,7 @@ export type QueryResult = {
 async function runPlan(
   plan: QueryPlan,
   dataset: RegisteredDataset,
+  includeRowContext: boolean,
 ): Promise<QueryResult | QueryError> {
   // The generated `Database` type pins `.from()` to known table literals — correct for every
   // hand-written query in `lib/db`, and exactly what this tool cannot be. Here the allowlist is the
@@ -258,7 +260,13 @@ async function runPlan(
   // has already been resolved against `dataset_column`. This cast is the one place that trade is
   // made, and it is deliberately confined to this function.
   const supabase = createSupabaseServiceClient() as unknown as SupabaseClient;
-  const projection = plan.columns.join(", ");
+  const contextColumns =
+    includeRowContext && plan.mode === "rows"
+      ? queryableColumns(dataset)
+          .filter((c) => c.role === "key" || c.role === "dimension" || c.name === "is_suppressed")
+          .map((c) => c.name)
+      : [];
+  const projection = [...new Set([...plan.columns, ...contextColumns])].join(", ");
 
   let query =
     plan.mode === "count"
@@ -320,6 +328,11 @@ async function runPlan(
     table: plan.table,
     grain: dataset.grain,
     units,
+    ...(includeRowContext && {
+      measures: dataset.columns
+        .filter((c) => c.role === "measure" && plan.columns.includes(c.name))
+        .map((c) => c.name),
+    }),
     filtersApplied: plan.filters,
     warnings: plan.warnings,
   };
@@ -343,6 +356,7 @@ export async function executeQueryDataset(
   rawArgs: Record<string, unknown>,
   exposure: Exposure,
   datasetSlugs?: readonly string[],
+  includeRowContext = false,
 ): Promise<QueryResult | QueryError> {
   const parsed = queryArgsSchema.safeParse(rawArgs);
   if (!parsed.success) {
@@ -365,7 +379,7 @@ export async function executeQueryDataset(
   if (isError(planned)) return planned;
 
   try {
-    return await runPlan(planned.plan, dataset);
+    return await runPlan(planned.plan, dataset, includeRowContext);
   } catch (cause) {
     const timedOut = cause instanceof Error && cause.name === "TimeoutError";
     return {

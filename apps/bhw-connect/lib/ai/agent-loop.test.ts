@@ -229,3 +229,37 @@ describe("tool-loop cancellation", () => {
     expect(ECHO_TOOLS[0].execute).not.toHaveBeenCalled();
   });
 });
+
+it("exposes row references to the provider and preserves raw payloads for figures and replay", async () => {
+  const { AnswerEvidence } = await import("./answer-evidence");
+  const evidence = new AnswerEvidence();
+  const data = {
+    table: "coverage",
+    measures: ["trained"],
+    units: { trained: "workers" },
+    rows: [{ place: "Cebu", trained: 42 }],
+  };
+  const tool = {
+    definition: { ...ECHO_TOOLS[0].definition, name: "queryDataset" },
+    execute: async () => data,
+  };
+  mocks.completeWithCascade
+    .mockResolvedValueOnce(completion(null, [toolCall("queryDataset")]))
+    .mockImplementationOnce(async (messages: ChatMessage[]) => {
+      const response = JSON.parse(messages.at(-1)!.content!);
+      return completion(
+        "Basilan has 42 trained workers.\n" + response.factTokens["rows.0.trained"],
+        [],
+      );
+    });
+  const result = await runToolLoop(
+    [{ role: "user", content: "Who was trained?" }],
+    undefined,
+    [tool],
+    { evidence },
+  );
+  expect(result.toolPayloads).toEqual([data]);
+  expect(evidence.render(result.finalText!, (line) => line)).toBe(
+    "coverage · place=Cebu — trained: 42 workers.",
+  );
+});

@@ -221,6 +221,20 @@ it('refuses with one enveloped 404 each image the version does not show, after s
     'an id that is not a uuid',
 ]);
 
+it('refuses an image through a draft version, whose snapshot is not written yet, after serving it through the published one', function (): void {
+    $form = app(FormService::class)->create($this->tenant, $this->owner, 'Clinic Intake');
+    $image = mediaRefsImage($form);
+    $version = mediaRefsForm($this->tenant, $this->owner, $form, [$image->id]);
+    $draft = $form->refresh()->draftVersion;
+
+    $this->withToken($this->token)->get(mediaRefsImageUrl($form, $version, $image->id))->assertOk();
+
+    expect($draft)->not->toBeNull();
+    $this->withToken($this->token)->getJson(mediaRefsImageUrl($form, $draft, $image->id))
+        ->assertStatus(404)
+        ->assertJsonPath('error.code', 'image_not_found');
+});
+
 it('refuses another form’s image named by that form’s version, through this form’s version', function (): void {
     $form = app(FormService::class)->create($this->tenant, $this->owner, 'Clinic Intake');
     $version = mediaRefsForm($this->tenant, $this->owner, $form, [mediaRefsImage($form)->id]);

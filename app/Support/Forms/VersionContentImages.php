@@ -78,7 +78,9 @@ final class VersionContentImages
      */
     private static function shownBy(FormVersion $version): array
     {
-        $snapshot = $version->schema_snapshot;
+        // Read untyped, as `FormVersion::schemaWithoutListOptions()` does: a draft's snapshot is not written yet, and the route
+        // can be asked for a draft's image.
+        $snapshot = $version->getAttribute('schema_snapshot');
         $fields = is_array($snapshot) ? ($snapshot['fields'] ?? null) : null;
         if (! is_array($fields)) {
             return [];

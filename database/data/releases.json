@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.41.0",
+        "title": "See photos and videos on a response",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A response’s page now shows a photo answer as the photo, and a video answer as a video you can play, starting on its first frame. Any other file is a link that opens or downloads it. Click a photo to open it full size. A file still being checked shows its name only, until the check passes. Before, every one of these showed only its file name, and only a signature was shown as a picture."
+            },
+            {
+                "kind": "fixed",
+                "text": "On the Integrations page, when Slack channels, Airtable bases or a spreadsheet’s tabs could not be loaded, the message either said nothing about why or blamed your connection, even when the real reason was being signed out or not being allowed. It now says the real reason. If the connection really drops, the list stops spinning and says so, instead of spinning until you close the window."
+            }
+        ]
+    },
+    {
         "version": "0.38.0",
         "title": "See how far people agree",
         "items": [

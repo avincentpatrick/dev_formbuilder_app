@@ -24,7 +24,16 @@ import ScanPages from '@/components/ocr/ScanPages.vue';
 import type { ScanPage } from '@/components/ocr/scan-review';
 
 // M187 (`R-af2d278b`): `image` is a signature's picture, sent only once its file may be served.
-type FieldRow = { key: string; label: string; value: string; removed_in?: number | null; image?: { url: string; alt: string } | null };
+// M299 (`R-ceb7c76e`): `files` are a file, photo, audio or video answer's files — `url` null until the file may be served.
+type AnswerFile = { name: string; url: string | null; kind: 'image' | 'video' | 'file' };
+type FieldRow = {
+    key: string;
+    label: string;
+    value: string;
+    removed_in?: number | null;
+    image?: { url: string; alt: string } | null;
+    files?: AnswerFile[] | null;
+};
 /**
  * `id` is a stable unique key for the block, not a section id — a repeatable section emits one block per
  * stored instance (Increment H6b) carrying `"{sectionId}#{n}"`, so `fields` can legitimately be empty for
@@ -368,6 +377,18 @@ function formatDate(iso: string | null): string {
                                     <MdsBadge v-if="field.removed_in" variant="neutral" :label="`Removed from the form in version ${field.removed_in}`" data-removed-in />
                                 </dt>
                                 <dd v-if="field.image"><img :src="field.image.url" :alt="field.image.alt" class="detail__signature" /></dd>
+                                <dd v-else-if="field.files?.length">
+                                    <ul class="detail__files" role="list">
+                                        <li v-for="(file, f) in field.files" :key="`${field.key}-${f}`" :data-answer-file="file.url ? file.kind : 'file'">
+                                            <a v-if="file.url && file.kind === 'image'" :href="file.url" target="_blank" rel="noopener" class="detail__file-frame">
+                                                <img :src="file.url" :alt="file.name" class="detail__media" loading="lazy" />
+                                            </a>
+                                            <video v-else-if="file.url && file.kind === 'video'" :src="file.url" preload="metadata" controls class="detail__media" :aria-label="file.name" />
+                                            <a v-else-if="file.url" :href="file.url" class="detail__file-link">{{ file.name }}</a>
+                                            <span v-else>{{ file.name }}</span>
+                                        </li>
+                                    </ul>
+                                </dd>
                                 <dd v-else>{{ field.value || '—' }}</dd>
                             </div>
                         </dl>
@@ -579,6 +600,37 @@ function formatDate(iso: string | null): string {
     height: auto;
     border: 1px solid var(--mds-color-border-default);
     border-radius: var(--mds-radius-sm);
+}
+
+/* M299: a file answer's files, one under another — a photo or a video's first frame at the signature's size, any other file as a link. */
+.detail__files {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--mds-space-2);
+}
+
+.detail__file-frame {
+    display: inline-block;
+}
+
+.detail__media {
+    display: block;
+    width: 100%;
+    max-width: 18rem;
+    height: auto;
+    border: 1px solid var(--mds-color-border-default);
+    border-radius: var(--mds-radius-sm);
+}
+
+/* Always underlined, so it reads as a link without colour (the admin console's name links). */
+.detail__file-link {
+    color: var(--mds-color-action-primary-fg);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
 }
 
 .detail__form {

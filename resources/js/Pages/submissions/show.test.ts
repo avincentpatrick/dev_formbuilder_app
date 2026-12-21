@@ -374,3 +374,57 @@ describe('a respondent\'s own change (M248, D232)', () => {
         expect(changed.find('[data-respondent-amended]').text()).toContain('Changed by the respondent');
     });
 });
+
+describe('submissions/Show — a photo, a video and a file answer (M299, R-ceb7c76e)', () => {
+    it('shows a picture, a video’s first frame and a link, and a name alone for a file not yet served', async () => {
+        const wrapper = mountAt('submitted');
+        await wrapper.setProps({
+            blocks: [
+                {
+                    id: null,
+                    label: null,
+                    fields: [
+                        { key: 'photo', label: 'Photo', value: 'door.jpg', removed_in: null, files: [{ name: 'door.jpg', url: '/attachments/a1', kind: 'image' }] },
+                        { key: 'clip', label: 'Clip', value: 'walk.mp4', removed_in: null, files: [{ name: 'walk.mp4', url: '/attachments/a2', kind: 'video' }] },
+                        {
+                            key: 'papers',
+                            label: 'Papers',
+                            value: 'id.pdf; scan.pdf',
+                            removed_in: null,
+                            files: [
+                                { name: 'id.pdf', url: '/attachments/a3', kind: 'file' },
+                                { name: 'scan.pdf', url: null, kind: 'file' },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        });
+
+        const picture = wrapper.get('[data-answer-file="image"] img');
+        expect(picture.attributes('src')).toBe('/attachments/a1');
+        expect(picture.attributes('alt')).toBe('door.jpg');
+
+        const video = wrapper.get('[data-answer-file="video"] video');
+        expect(video.attributes('src')).toBe('/attachments/a2');
+        expect(video.attributes('preload')).toBe('metadata');
+        expect(video.attributes('controls')).toBeDefined();
+
+        const link = wrapper.get('[data-answer-file="file"] a');
+        expect(link.attributes('href')).toBe('/attachments/a3');
+        expect(link.text()).toBe('id.pdf');
+
+        const pending = wrapper.findAll('[data-answer-file="file"]')[1];
+        expect(pending.find('a').exists()).toBe(false);
+        expect(pending.text()).toBe('scan.pdf');
+    });
+
+    it('keeps the text for an answer with no files', async () => {
+        const wrapper = mountAt('submitted');
+        await wrapper.setProps({ blocks: [{ id: null, label: null, fields: [{ key: 'photo', label: 'Photo', value: '', removed_in: null, files: null }] }] });
+
+        expect(wrapper.find('[data-answer-file]').exists()).toBe(false);
+        expect(wrapper.text()).toContain('—');
+    });
+});
+

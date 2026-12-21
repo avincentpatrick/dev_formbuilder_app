@@ -13268,10 +13268,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   formula, and since `M134` editing the box makes it plain text. **Live.** It needs an imported formula default.
   Filed by `M134`. **Tier: during-testing.** **Taken by `M180` (2026-10-20)** with `R-20784770`: the Default value box gains Fixed · Formula, and typing in a formula keeps it a formula. ✅ **CLOSED BY `M180` (2026-10-20):** with `R-20784770` — the Default value box shows a formula as **Formula**, and typing in it keeps it one (`M134`'s "typing makes it plain text" is reversed on purpose). Built and held for merge point 3 (`D137`); live since it, 2026-10-20.
 
-- **`nit` · The condition editor cannot write `today()`.** Found by `M134` while building `R-910d2286`. A condition row
+- ✅ **CLOSED BY `M298` (2026-12-21) — ****`nit` · The condition editor cannot write `today()`.** Found by `M134` while building `R-910d2286`. A condition row
   compares a question with another question or a typed value (`condition-model.ts` `operandOf()`), so "date of birth is
   on or before today" is written only through "Edit as text"; the row editor then shows the condition as text it cannot
   edit. **Live.** Filed by `M134`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M298` (2026-12-21), on its branch, held for the merge point.**
+  - `condition-model.ts`'s `Operand` gains `{ kind: 'today' }`: a zero-argument `today()` reads as it, prints as `today()`, and round-trips; `tests/fixtures/condition-serializer.json` carries three cases PHP's parser cross-parses.
+  - The describer reads it as "today". `now()` stays opaque (the gate refuses it beside a date, `D89`); the two tests that pinned `${tier} = today()` as opaque now pin `now()`.
+  - The row editor offers Today in the "compared with" list beside a date or date-time question, where the publish gate already accepted it (`offersToday()`), and shows a saved one it would not offer, disabled; `today() > ${visit}` loads with Today as its subject.
 
 - **`minor` · A date, time or date-time sent through the API is stored whatever it says.** Found by `M134` while
   auditing `R-b21da9f3`. `StructuralAnswerNormalizer` stores a date, time or date-time answer as any scalar string, and
@@ -15229,12 +15233,16 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   as a notice (never a refusal — imported forms already carry them), and show it in the builder beside the box. **Live.**
   Filed by `M180`. **Tier: during-testing.**
 
-- **`nit` · The Logic rail's loop notice cannot see a loop that runs through a calculation's formula.**
+- ✅ **CLOSED BY `M298` (2026-12-21) — ****`nit` · The Logic rail's loop notice cannot see a loop that runs through a calculation's formula.**
   Found by `M180` while building `R-39dbce5b`. `app/Services/Forms/StepGraphInspector.php` draws its edges from relevance
   expressions, containment and skip rules only, so "show when the total is over 10" on a question that the total itself reads is a
   loop the rail never names; the engines settle it within their bound, and publish refuses only a loop of calculations
   (`calculation_cycle`). The remedy: add each calculation's formula references as edges, worded for a loop through a calculation.
   **Live.** Filed by `M180`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M298` (2026-12-21), on its branch, held for the merge point.**
+  - `StepGraphInspector` adds a fourth edge kind, CALCULATION: a calculated question depends on each key its `calculated_formula` names.
+  - A loop that needs such an edge is reported with the calculation named: "… depend on each other through the formula of “total” …", inside H21a's pinned flash frame. A chain through a calculation stays silent.
+  - A loop of calculations alone is left to publish's `calculation_cycle`, which refuses it by name (pinned by a test).
 
 - **`nit` · The Default value's Fixed · Formula switch has no visible label, and it sits above the box's own "Default value" label.**
   Found by `M180`'s real-browser look. `resources/js/components/builder/ConfigPanel.vue` (the Advanced tab's `config__default` block)

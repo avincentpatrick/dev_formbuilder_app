@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.42.0",
+        "title": "Chart responses by area and folder",
+        "items": [
+            {
+                "kind": "new",
+                "text": "In Explore, a chart of Responses can now be grouped or filtered by Area, the place in your workspace’s areas that a form belongs to, as the Analytics page already does. Responses to a form with no area, or under an area that has been turned off, are shown together as (empty)."
+            },
+            {
+                "kind": "new",
+                "text": "Responses can also be grouped or filtered by the Folder their form is in."
+            }
+        ]
+    },
+    {
         "version": "0.38.0",
         "title": "See how far people agree",
         "items": [

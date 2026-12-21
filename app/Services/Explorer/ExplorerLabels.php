@@ -7,7 +7,9 @@ namespace App\Services\Explorer;
 use App\Enums\ExplorerBucket;
 use App\Models\Form;
 use App\Models\FormFolder;
+use App\Models\ScopeNode;
 use App\Models\User;
+use App\Services\Authorization\ResourceGrantResolver;
 use App\Services\Explorer\Sources\ExplorerFormReach;
 use App\Support\Explorer\ExplorerField;
 use Carbon\CarbonImmutable;
@@ -30,12 +32,16 @@ final class ExplorerLabels
 
     private const array WEEKDAYS = [1 => 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-    public function __construct(private readonly ExplorerFormReach $reach) {}
+    public function __construct(
+        private readonly ExplorerFormReach $reach,
+        private readonly ResourceGrantResolver $grants,
+    ) {}
 
     /**
      * The choices a filter on an id field offers — a reader cannot type a form's id, so the page needs the
      * names. Only what this reader could already see: the forms they can reach, the folders of the
-     * workspace, and the members `users` row-level security shows them.
+     * workspace, the areas a form can still be grouped under (a node that is active and not under an
+     * inactive branch, in the tree's order), and the members `users` row-level security shows them.
      *
      * Built for the page only. A chart's own run never calls this.
      *
@@ -51,6 +57,12 @@ final class ExplorerLabels
                 ->pluck('forms.title', 'forms.id')
                 ->all(),
             'folders' => FormFolder::query()->orderBy('name')->limit(self::DIRECTORY_LIMIT)->pluck('name', 'id')->all(),
+            'scope_nodes' => ScopeNode::query()
+                ->whereIn('scope_nodes.id', $this->grants->reachableNodeIdsQuery())
+                ->orderBy('scope_nodes.path')
+                ->limit(self::DIRECTORY_LIMIT)
+                ->pluck('scope_nodes.name', 'scope_nodes.id')
+                ->all(),
             'users' => User::query()->orderBy('name')->limit(self::DIRECTORY_LIMIT)->pluck('name', 'id')->all(),
             default => [],
         };
@@ -126,6 +138,7 @@ final class ExplorerLabels
             // name the form they belong to.
             'forms' => Form::withTrashed()->whereIn('id', $ids)->pluck('title', 'id')->all(),
             'folders' => FormFolder::query()->whereIn('id', $ids)->pluck('name', 'id')->all(),
+            'scope_nodes' => ScopeNode::query()->whereIn('id', $ids)->pluck('name', 'id')->all(),
             // `users` is readable here for the reader and their active co-members only, which is the audit
             // page's rule too: anyone else is "Unknown user", never a bare id.
             'users' => User::query()->whereIn('id', $ids)->pluck('name', 'id')->all(),
@@ -138,6 +151,7 @@ final class ExplorerLabels
         return match ($directory) {
             'forms' => 'Deleted form',
             'folders' => 'Deleted folder',
+            'scope_nodes' => 'Deleted area',
             default => 'Unknown user',
         };
     }

@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.40.0",
+        "title": "Compare a date with today in a condition",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A condition can now compare a date with today. On a question’s Advanced tab, under “Show this question only when…”, choose a date or date-and-time question and an operator such as “is at most”, then pick Today in the list beside it. For example, “Date of birth is at most today”. Before, this could only be typed by hand with Edit as text, and the rows could not show it."
+            },
+            {
+                "kind": "fixed",
+                "text": "The Logic view’s warning about circular conditions, also shown after publishing, now also notices a loop that runs through a calculated question, such as showing a question only when a total is over 10 while the total adds up that same question. The warning names the calculated question. Publishing is not blocked; it is a warning, as before."
+            }
+        ]
+    },
+    {
         "version": "0.38.0",
         "title": "See how far people agree",
         "items": [

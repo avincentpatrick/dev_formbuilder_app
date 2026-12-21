@@ -16,6 +16,40 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop)
+
+Taken 2026-12-21. Branch `m298-condition-today-calc-loop`, cut from origin/main at `4a2114dd`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M297`'s #706.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. `M297`'s HELD record was pushed first (`4a2114dd`).
+**The number is `M298`:** `state.php` on main names M290, but `M290`–`M297` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705, #706) and no open PR names M298.
+Rows, both during-testing and `ready` on the line, taken from the batch plan (`take-the-next-batch-mellow-kernighan`), which skipped every ready row above them that a held PR closes or whose files a held PR edits:
+- `R-dd2779ab` *"The condition editor cannot write `today()`."*
+- `R-f4e06110` *"The Logic rail's loop notice cannot see a loop that runs through a calculation's formula."*
+
+Held files were re-read with `git diff --name-only origin/main...origin/<branch>` for every open PR. Only #665 edits a file of this batch: `ConditionRows.vue`, one `role="list"` attribute, which this batch does not touch. Every held PR edits `VERSION` and `database/data/releases.json`, the usual merge-point conflict. No held diff names either row id, `StepGraphInspector`, `condition-model.ts`, `condition-describer.ts`, `condition-operands.ts`, `ConditionRow.vue` or `condition-serializer.json`.
+
+### Evidence verified
+- `R-dd2779ab` *"a condition row compares a question with another question or a typed value (`condition-model.ts` `operandOf()`)"* — **held**: `operandOf()` returns a field, a cell, a row cell or a literal, and null for any call, so `${dob} <= today()` classifies to null and the editor shows it as text it cannot edit.
+- `R-f4e06110` *"`StepGraphInspector.php` draws its edges from relevance expressions, containment and skip rules only"* — **held**: `dependencyEdges()` adds those three kinds and its docblock names exactly three; no calculation's formula is read.
+- *"publish refuses only a loop of calculations (`calculation_cycle`)"* — **held**: `ExpressionValidationGate::calculationCycleViolations()` reads `config.calculated_formula` of Calculated fields only.
+
+### Premise verified
+- `R-dd2779ab`: *"`today()` can be written by hand"* — **holds**: both engines register `today` with no arguments, and the publish gate already accepts `today()` against a date or date-time question and refuses it against a time (`ExpressionOperandJudge::againstValue()`, whose own suggestion names `today()`).
+- **A carve-out the row does not mention:** `condition-model.test.ts` and `condition-describer.test.ts` each pin `${tier} = today()` as unrepresentable, under "a clock function", and both docblocks call the clock functions opaque *by decision*. This row reverses that decision for `today()` alone: those two cases move to `now()`, which stays opaque, and the docblocks say why. The describer's other cases stay byte-unchanged.
+- `R-f4e06110`: the notice is a NOTICE, never a refusal, on both callers (the publish flash and the draft canvas), so a new edge blocks nothing. The flash sentence's frame is pinned verbatim by `StepGraphInspectorTest`, so the new wording goes in the fragment, inside that frame.
+- No held branch edits the inspector or its test (checked above).
+
+### Remedy verdict
+- `R-dd2779ab`: **none prescribed beyond "can write"; measured shape.** `Operand` gains `{ kind: 'today' }`: `operandOf()` maps a zero-argument `today` call to it, the printer writes `today()`, and `serialize()`'s round-trip self-check covers it. The describer reads it as "today". The row editor's "compared with" picker offers "Today" under Other where the subject question orders against a date (a date or date-time question; any subject when the catalogue carries no rows, the module's standing rule), and shows a saved one it would not offer disabled with the standing suffix. A reversed `today() >= ${dob}` loads too, with "Today" shown as its subject. `tests/fixtures/condition-serializer.json` gains cases so PHP's `ConditionSerializerParityTest` cross-parses them.
+- `R-f4e06110`: **works as prescribed.** A fourth edge kind, CALCULATION: a Calculated field depends on each key its formula names. A cycle with at least one such edge is reported, its fragment naming the calculation whose formula closes it. A cycle made of calculation edges alone is left to publish's `calculation_cycle` (the plan's recommendation; pinned by a test). A chain through a calculation stays silent.
+
+Files: `resources/js/components/builder/condition-model.ts`, `condition-describer.ts`, `condition-operands.ts`, `ConditionRow.vue`, their tests `condition-model.test.ts`, `condition-describer.test.ts`, `condition-operands.test.ts`, `ConditionEditor.test.ts`; `tests/fixtures/condition-serializer.json`; `app/Services/Forms/StepGraphInspector.php`, `tests/Feature/Forms/StepGraphInspectorTest.php`; `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none (`condition-model.ts` and the serializer fixture are one change; the PHP parser is not edited).
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.40.0**: "Today" in the condition editor is a new feature a tester sees.
+Prediction: the new Vitest cases red on the unfixed model and row, green after; `ConditionSerializerParityTest` green with the new fixtures, unchanged PHP; the new inspector case red first, the existing `StepGraphInspectorTest` cases unmoved; PHPStan unmoved but run, since the inspector is in `app`; no E2E spec reached. **Least sure:** whether some other Vitest file pins `today()` as opaque through the rail (`logic-rail`, `useGraphNotices`) and moves.
+
+---
+
 ## HELD — `M297`, `R-0924ab3b`: the sync manifest lists a version's note images in `media_refs`, each with a signed-in address to fetch it from (m297-sync-manifest-media-refs) — BUILT AND HELD: PR #706, CI 50710123151 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges first), Boundary 50710123274
 
 **BUILT AND HELD (2026-12-21): PR #706, cut from main at `c7de1b77`, carrying this claim (`4b615094`, extended `159c34b4`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #705. No version bump: nothing a tester sees changes. Closes `R-0924ab3b`.**

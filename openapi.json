@@ -2844,6 +2844,64 @@
                 }
             }
         },
+        "/forms/{form}/versions/{version}/content-images/{image}": {
+            "get": {
+                "operationId": "v1.forms.versions.content-images.show",
+                "description": "The image must be named by a note in the version, belong to the form, and have passed its virus check.",
+                "summary": "Read one image a note in this form version shows",
+                "tags": [
+                    "FormVersionContentImage"
+                ],
+                "parameters": [
+                    {
+                        "name": "form",
+                        "in": "path",
+                        "required": true,
+                        "description": "The form ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "required": true,
+                        "description": "The version ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "image",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The image as stored: a PNG, JPEG or WebP the virus check has passed.",
+                        "content": {
+                            "image/*": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary",
+                                    "contentMediaType": "image/*"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/forms/{form}/versions/{version}/xlsform": {
             "get": {
                 "operationId": "v1.forms.versions.xlsform",

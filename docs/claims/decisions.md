@@ -24,10 +24,22 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D237`–`D241`, `D243` and `D247`–`D249` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D250 — Seven advisories published on 2026-12-21 against phpseclib 3.0.59 and laravel/fortify 1.36.2 fail the Composer audit on every Meridian CI run (`R-1053bbd0`). phpseclib's fix is a patch, but every Fortify release that fixes its two (1.44 and 1.45) also installs `laravel/passkeys` and eleven packages with it. How is the fix taken? **A — both in one dependency PR, held, merging FIRST at the next merge point; passkeys stay off.**
+
+**Asked and answered 2026-12-21 (user decision, in chat: "Both, merge first"), after #708's run 50771621151 failed only at the audit.**
+
+It was asked because the Fortify fix adds packages to sign-in, which is more than a patch.
+
+- **A — both, merging first (chosen, the session's recommendation).** phpseclib 3.0.60 and Fortify 1.45.0 in `M300`. The passkey packages are first-party Laravel and free; nothing enables them, runs their migration or registers their routes.
+- **B — phpseclib only for now.** Clears the critical and high advisories; the audit stays red on Fortify until a later decision.
+
+**What the answer files:**
+- `R-1053bbd0` (`early-testing`), filed and closed by `M300`.
 
 ### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
 

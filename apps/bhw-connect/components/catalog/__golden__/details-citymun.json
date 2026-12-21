@@ -1,0 +1,26 @@
+{
+  "bhw": {
+    "length": 115871,
+    "sha256": "e427723dc19fe31052398e2edf1bc8ef49c151249217151244696ffa82ed02d9"
+  },
+  "nhfr": {
+    "length": 13137,
+    "sha256": "72b471375fa14f1ba98226bb5b5777ea546657265a0ff10c14eeb67e7d603fb0"
+  },
+  "uuc-phc": {
+    "length": 5312,
+    "sha256": "d578eb75630f672f3ddc54a455782944ddacdcdfe46f3007d531c4252a622061"
+  },
+  "fhsis": {
+    "length": 20426,
+    "sha256": "281e219e02ae8ff4ea958988d65a37d751c429164ed0d769fbb40cc473290ad5"
+  },
+  "population": {
+    "length": 5256,
+    "sha256": "3f4a44381040f6bd7fcf3fb2939b764de49dbe60c9aa625ebe3797eafa4bda75"
+  },
+  "poverty": {
+    "length": 12181,
+    "sha256": "26301294206ca4ae18cbc258cccf9ee99db5235ca6b0eb37b193dcb70df1d01d"
+  }
+}

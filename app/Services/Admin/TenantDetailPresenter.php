@@ -122,6 +122,16 @@ final class TenantDetailPresenter
                 'intervals' => $this->allIntervals(),
             ],
             'usage' => $this->usage($entitlements),
+            /*
+             * M259 (`R-72af89da`) — what `D33` asked to be watched. Its own prop rather than a `usage` row:
+             * it is not a plan quota, has no limit to show against, and must render when no plan resolves
+             * (`usage.available` false), which a row inside `usage` would not.
+             */
+            'invitations' => [
+                'window_days' => SuperAdminService::INVITATION_WINDOW_DAYS,
+                'recent' => $snapshot['invitations']['recent'],
+                'pending' => $snapshot['invitations']['pending'],
+            ],
             'features' => $this->features($catalog, $currentPlan, $entitlements),
             'domains' => [
                 'rows' => $this->domainList($tenant, $publicHost),

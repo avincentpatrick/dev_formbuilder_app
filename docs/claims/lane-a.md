@@ -16,6 +16,37 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M297`, `R-0924ab3b`: the sync manifest lists a version's note images in `media_refs`, each with a signed-in address to fetch it from (m297-sync-manifest-media-refs)
+
+Taken 2026-12-21. Branch `m297-sync-manifest-media-refs`, cut from origin/main at `c7de1b77`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M296`'s #705.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M297`:** `state.php` on main names M290, but `M290`–`M296` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705) and no open PR names M297.
+Row, the first ready row of the during-testing tier that no held PR closes and whose files no held PR edits:
+- `R-0924ab3b` *"The sync manifest's `media_refs` stays empty although a form can now carry images that must be cached to render offline."*
+
+Skipped ready rows above it: rows 1–42 of the line, each named in an open PR's title or body (#640, #647–#653, #656, #657, #661, #662, #668, #669, #671–#686, #693, #694, #696, #701, #705). Held files were read with `git diff --name-only origin/main...origin/<branch>` for every open PR (765 entries); none edits `SyncManifestResource.php`, `openapi.json`, `routes/api.php`'s version routes or `docs/offline-first-sync-design.md`. The next rows are taken by none but sit on held files (`R-dd2779ab`'s `ConditionRows.vue`, `R-0da15930`'s `blank-form.blade.php`, `R-d4653a0c`'s `OcrAnswerReader.php`, `R-157257e5`'s `ci.yml`).
+
+### Evidence verified
+- *"`SyncManifestResource` emits `media_refs` as an empty list"* — **held**: `mediaRefs()` maps over a literal `[]`; its docblock names this row.
+- *"`docs/offline-first-sync-design.md` defines it as exactly the static media a schema needs offline"* — **held**: §2, shape `{ field_key, url, checksum }`; its M130 note says the manifest still emits it empty.
+- *"Note images are that media"* — **held**: `GuestContentImageController::SHOWN_BY_VERSION` serves a note's image blocks, top level and inside a details block (M245).
+
+### Premise verified
+- *"a client of the sync API still receives nothing"* — **holds, and is worse than the row says**: no authenticated route serves a content image at all. The only read is the guest route, which needs a share token a sync client does not hold, so even a filled list could name no address the client may fetch.
+- The manifest has no reader in this repository (`resources/public-runtime/lib/db.ts` types it `unknown[]`; the design doc says no client reads it yet), so filling it moves no consumer.
+- A version-scoped route under the bound `forms/{form}/versions/{version}` group carries `can:view,form` like its siblings, so `GroupBPolicyGateTest`'s allowlist (whose new entry is a decision) is not touched.
+
+### Remedy verdict
+- **None prescribed beyond "fill it"; measured shape.** `media_refs` lists, in form order, each image a note of the version shows that the version's form owns and whose virus check passed: `field_key`, `url` and `checksum` (the attachment's sha256, null when none was recorded). The `url` is a new `GET /api/v1/forms/{form}/versions/{version}/content-images/{image}` — `ability:read:forms`, `can:view,form`, scope-bound — which serves the image only on the same three conditions and answers one enveloped 404 otherwise. The guest route is not touched.
+
+Files: `app/Http/Resources/Api/V1/SyncManifestResource.php`, a new `app/Support/Forms/VersionContentImages.php`, a new `app/Http/Controllers/Api/V1/FormVersionContentImageController.php`, `routes/api.php`, `resources/public-runtime/lib/db.ts` (its comment), a new `tests/Feature/Api/SyncManifestMediaRefsTest.php`.
+Shared artefacts taken: `openapi.json`, `docs/offline-first-sync-design.md` (§2), `docs/api-specification.md` (the resource inventory), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: `routes/api.php` and `openapi.json` (regenerated together).
+Namespaces spent: nothing from the migration, ADR or decision namespaces. No version bump: nothing a tester sees changes.
+Prediction: the new cases red on the unfixed code (an empty list; a 404 route) and green after; the Contract gate green once `openapi.json` is regenerated; `GroupBPolicyGateTest` and `GroupBGateSubjectTest` green with no allowlist entry; PHPStan unmoved; no E2E spec reached. **Least sure:** whether the route-inventory tests (`RateLimiterBindingTest`, the OpenAPI operation-id checks) want an entry for a new Group-B route.
+
+---
+
 ## HELD — `M296`, `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`: an open decision that names a row is checked against that row; Publish sets a form's languages from the published version's own text; an XLSForm appearance is read as tokens on import and merged on export (m296-retier-link-form-languages-appearance-tokens) — BUILT AND HELD: PR #705, CI 50695019327 every job green with real step counts, Boundary 50695019457
 
 **BUILT AND HELD (2026-12-21): PR #705, cut from main at `28b32527`, carrying this claim (`33a832c1`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #701. 0.39.1. `D249` asked and answered A in chat ("On Publish"), recorded on this branch. Closes `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`.**

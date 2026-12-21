@@ -81,6 +81,14 @@ export default defineConfig({
     ],
     webServer: {
         command: 'php artisan serve --host=0.0.0.0 --port=8000',
+        // ⛔ ONE SERVER PROCESS, AS THIS GATE HAS ALWAYS RUN (`workers: 1` above says why). `.env.example` sets
+        // PHP_CLI_SERVER_WORKERS=4, which `artisan serve` ignored while it reloads on `.env` changes — until
+        // laravel/framework 13.46.0 (#62747), which starts the workers whenever pcntl and posix are loaded, as they
+        // are in CI. Measured in M253 on run 48582066007: with four workers the desktop
+        // `builder-settings-refresh.spec.ts:188` failed twice, and the workers outlived the server, so the job sat
+        // in this step for two hours after its last test. Set here, not in `.env.example`, so a developer's own
+        // `artisan serve` keeps its workers; Laravel's environment never overrides a variable the process already has.
+        env: { PHP_CLI_SERVER_WORKERS: '1' },
         url: `${baseURL}/login`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

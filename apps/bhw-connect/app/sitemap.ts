@@ -5,6 +5,7 @@ import { getUucPhcStaticParams } from "@/lib/db/uuc-phc";
 import { getDistrictIndex } from "@/lib/db/districts";
 import { SITE_URL } from "@/lib/site-url";
 import { isReleasePublic, PROFILING_STATUS_SLUG } from "@/lib/releases/visibility";
+import { releasedCards } from "@/lib/cards/read";
 import { defaultUucEdition } from "@/lib/db/uuc-phc-edition";
 
 const PROFILING_PUBLIC = isReleasePublic(PROFILING_STATUS_SLUG);
@@ -48,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Region + province + citymun is ~1,775 rows — past the platform's hard
   // 1,000-row-per-request cap (BUILD_PLAN.md pitfall P9), so this paginates
   // internally rather than a single query, which would silently truncate.
-  const [geos, profilingGeos, uucPhcGeos, districts] = await Promise.all([
+  const [geos, profilingGeos, uucPhcGeos, districts, cards] = await Promise.all([
     getAllGeosAtLevels(["region", "province", "citymun"]),
     // Only region/province profiling pages that actually have data (city/mun is ISR).
     PROFILING_PUBLIC ? getProfilingStatusStaticParams() : Promise.resolve([]),
@@ -56,6 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     defaultUucEdition().then((e) => getUucPhcStaticParams(e.slug)),
     // 250 legislative districts (D2.1/D2.2) — well under the 1,000-row page cap, one request.
     getDistrictIndex(),
+    releasedCards(),
   ]);
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
@@ -92,8 +94,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  const cardEntries: MetadataRoute.Sitemap = cards.map((card) => ({
+    url: `${BASE_URL}/catalog?dataset=${card.id}`,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
+
   return [
     ...staticEntries,
+    ...cardEntries,
     ...placeEntries,
     ...profilingEntries,
     ...uucPhcEntries,

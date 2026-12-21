@@ -61,22 +61,22 @@ const BHW_TRAILS: Record<string, Crumb[]> = {
   "/feedback": [BHW_CRUMB, { label: "Feedback" }],
 };
 
-/** Admin screens sit under the census section; labels mirror `AdminNav`. */
+/** Admin screens serve the whole site, so they sit under the portal itself; labels mirror `AdminNav`. */
 const ADMIN_TRAILS: Record<string, Crumb[]> = {
-  "/admin": [BHW_CRUMB, { label: "Admin" }],
-  "/admin/login": [BHW_CRUMB, { label: "Admin sign-in" }],
-  "/admin/feedback": [BHW_CRUMB, ADMIN_CRUMB, { label: "Feedback" }],
-  "/admin/usage": [BHW_CRUMB, ADMIN_CRUMB, { label: "Usage" }],
-  "/admin/changelog": [BHW_CRUMB, ADMIN_CRUMB, { label: "Changelog" }],
-  "/admin/documents": [BHW_CRUMB, ADMIN_CRUMB, { label: "Document library" }],
-  "/admin/ingestion": [BHW_CRUMB, ADMIN_CRUMB, { label: "Ingestion history" }],
-  "/admin/ai-quota": [BHW_CRUMB, ADMIN_CRUMB, { label: "AI quota" }],
-  "/admin/answer-bank": [BHW_CRUMB, ADMIN_CRUMB, { label: "Answer bank" }],
-  "/admin/analysis-users": [BHW_CRUMB, ADMIN_CRUMB, { label: "Analysis access" }],
-  "/admin/assistant": [BHW_CRUMB, ADMIN_CRUMB, { label: "Assistant" }],
-  "/admin/kb-review": [BHW_CRUMB, ADMIN_CRUMB, { label: "KB review" }],
-  "/admin/district-corrections": [BHW_CRUMB, ADMIN_CRUMB, { label: "District corrections" }],
-  "/admin/regressions": [BHW_CRUMB, ADMIN_CRUMB, { label: "Regressions" }],
+  "/admin": [ADMIN_CRUMB],
+  "/admin/login": [{ label: "Admin sign-in" }],
+  "/admin/feedback": [ADMIN_CRUMB, { label: "Feedback" }],
+  "/admin/usage": [ADMIN_CRUMB, { label: "Usage" }],
+  "/admin/changelog": [ADMIN_CRUMB, { label: "Changelog" }],
+  "/admin/documents": [ADMIN_CRUMB, { label: "Document library" }],
+  "/admin/ingestion": [ADMIN_CRUMB, { label: "Ingestion history" }],
+  "/admin/ai-quota": [ADMIN_CRUMB, { label: "AI quota" }],
+  "/admin/answer-bank": [ADMIN_CRUMB, { label: "Answer bank" }],
+  "/admin/analysis-users": [ADMIN_CRUMB, { label: "Analysis access" }],
+  "/admin/assistant": [ADMIN_CRUMB, { label: "Assistant" }],
+  "/admin/kb-review": [ADMIN_CRUMB, { label: "KB review" }],
+  "/admin/district-corrections": [ADMIN_CRUMB, { label: "District corrections" }],
+  "/admin/regressions": [ADMIN_CRUMB, { label: "Regressions" }],
 };
 
 const PROFILING_STATUS_TRAILS: Record<string, Crumb[]> = {
@@ -134,7 +134,6 @@ export function trailForPathname(pathname: string): Crumb[] | null {
   if (path.startsWith("/admin/assistant/source/")) {
     return [
       PORTAL_CRUMB,
-      BHW_CRUMB,
       ADMIN_CRUMB,
       { label: "Assistant", href: "/admin/assistant" },
       { label: "Source" },
@@ -144,7 +143,6 @@ export function trailForPathname(pathname: string): Crumb[] | null {
   if (path.startsWith("/admin/documents/"))
     return [
       PORTAL_CRUMB,
-      BHW_CRUMB,
       ADMIN_CRUMB,
       { label: "Document library", href: "/admin/documents" },
       { label: "Document" },

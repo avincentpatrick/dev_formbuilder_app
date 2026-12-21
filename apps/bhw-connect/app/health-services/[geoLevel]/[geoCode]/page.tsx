@@ -18,7 +18,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const geo = await loadGeo(geoLevel, geoCode);
   return { title: geo?.geoName ?? "Area not found" };
 }
-export default async function HealthServicesArea({ params }: { params: Promise<Params> }) {
+export default async function HealthServicesArea({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>;
+  searchParams: Promise<{ indicators?: string; program?: string; compare?: string }>;
+}) {
   const { geoLevel, geoCode } = await params;
   if (geoLevel === "barangay") {
     const barangay = await getGeoByCode(geoCode);
@@ -29,6 +35,7 @@ export default async function HealthServicesArea({ params }: { params: Promise<P
   }
   const geo = await loadGeo(geoLevel, geoCode);
   if (!geo) notFound();
+  const query = await searchParams;
   const ancestors = await getGeoAncestors(geo.geoCode, geo.geoLevel);
   const parents = [ancestors.region, ancestors.province].filter(
     (g) => g && g.geoCode !== geo.geoCode,
@@ -50,7 +57,16 @@ export default async function HealthServicesArea({ params }: { params: Promise<P
       <p className="text-muted">
         {FHSIS_RELEASE_LABEL} · {geo.geoLevel === "citymun" ? "City / municipality" : geo.geoLevel}
       </p>
-      <AreaDashboard geo={geo} />
+      <AreaDashboard
+        geo={geo}
+        parent={ancestors.province ?? ancestors.region}
+        showAll={query.indicators === "all"}
+        program={query.program}
+        compare={query.compare}
+        ancestors={[ancestors.province, ancestors.region].filter(
+          (g): g is NonNullable<typeof g> => !!g,
+        )}
+      />
     </div>
   );
 }

@@ -19,6 +19,7 @@ const view = {
   page: 2,
   listSort: "barangay" as const,
   listPage: 3,
+  compare: ["DOH000001", "DOH000002"],
 };
 describe("snapshot record navigation", () => {
   it("keeps ordinary search URLs compact and retains validated map return context", () => {

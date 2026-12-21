@@ -304,7 +304,7 @@ export function AssistantChat({
     areaName: route?.scope?.geoName ?? "Philippines",
     filterChips: route ? [route.lane, route.output].filter((c) => c !== "answer") : [],
     captionLine: "Grounded in tool results · figures pass the numeric audit · admin-only",
-    brandLabel: "BHW Connect",
+    brandLabel: "iconnect",
   };
 
   return (

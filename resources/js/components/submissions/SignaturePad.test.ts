@@ -12,16 +12,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EncodeField, MediaAttachmentRef } from './FieldInput.vue';
 import SignaturePad from './SignaturePad.vue';
 import { uploadMediaFile } from './media-upload';
-import { SETTLE_MS } from './signature-canvas';
+import { SETTLE_MS, exportTypedPng } from './signature-canvas';
 
 vi.mock('./media-upload', () => ({ uploadMediaFile: vi.fn() }));
 vi.mock('./signature-canvas', async (importOriginal) => {
     const actual = await importOriginal<typeof import('./signature-canvas')>();
 
-    return { ...actual, exportPng: vi.fn(async () => new Blob(['png'], { type: 'image/png' })) };
+    return {
+        ...actual,
+        exportPng: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+        exportTypedPng: vi.fn(async () => new Blob(['typed'], { type: 'image/png' })),
+        loadSignatureFont: vi.fn(async () => true),
+    };
 });
 
 const upload = vi.mocked(uploadMediaFile);
+const exportTyped = vi.mocked(exportTypedPng);
 
 function signatureField(overrides: Partial<EncodeField> = {}): EncodeField {
     return {
@@ -39,8 +45,11 @@ function signatureField(overrides: Partial<EncodeField> = {}): EncodeField {
     };
 }
 
-function mountPad(props: { field?: EncodeField; modelValue?: MediaAttachmentRef[] | null } = {}): VueWrapper {
-    const wrapper = mount(SignaturePad, { props: { field: props.field ?? signatureField(), modelValue: props.modelValue ?? null } });
+function mountPad(props: { field?: EncodeField; modelValue?: MediaAttachmentRef[] | null } = {}, attach = false): VueWrapper {
+    const wrapper = mount(SignaturePad, {
+        props: { field: props.field ?? signatureField(), modelValue: props.modelValue ?? null },
+        ...(attach ? { attachTo: document.body } : {}),
+    });
     stubRect(wrapper);
 
     return wrapper;
@@ -72,9 +81,25 @@ function emitted(wrapper: VueWrapper): unknown[] {
     return (wrapper.emitted('update:modelValue') ?? []).map((args) => args[0]);
 }
 
+function button(wrapper: VueWrapper, text: string) {
+    const found = wrapper.findAll('button').find((b) => b.text() === text);
+    expect(found, `a "${text}" button`).toBeDefined();
+
+    return found!;
+}
+
+/** Switch to typing and type a name — the keyboard path, the only one a screen-reader user has. */
+async function typeName(wrapper: VueWrapper, name: string): Promise<void> {
+    if (!wrapper.find('input').exists()) {
+        await button(wrapper, 'Type your name instead').trigger('click');
+    }
+    await wrapper.find('input').setValue(name);
+}
+
 beforeEach(() => {
     vi.useFakeTimers();
     upload.mockReset();
+    exportTyped.mockClear();
 });
 
 afterEach(() => {
@@ -194,5 +219,96 @@ describe('SignaturePad (M187)', () => {
         await rest();
 
         expect(wrapper.find('[aria-live="polite"]').text()).toBe('Signature saved.');
+    });
+});
+
+describe('SignaturePad — a typed signature (M264, R-82eda4dc)', () => {
+    it('offers a name box instead of the pad, and saves the typed name once typing rests, as signature-typed.png', async () => {
+        upload.mockResolvedValue({ id: 'att-7', mime: 'image/png', name: 'signature-typed.png' });
+        const wrapper = mountPad({}, true);
+
+        await button(wrapper, 'Type your name instead').trigger('click');
+        await flushPromises();
+
+        const input = wrapper.find('input');
+        expect(input.exists()).toBe(true);
+        expect(wrapper.find(`label[for="${input.attributes('id')}"]`).text()).toContain('Your full name');
+        expect(input.attributes('autocomplete')).toBe('name');
+        expect(document.activeElement).toBe(input.element); // the keyboard lands where the name goes
+        expect(wrapper.find('canvas').attributes('aria-label')).toBe('Your typed signature for Signature of the head of household.');
+        expect(wrapper.text()).not.toContain('Sign here');
+
+        await input.setValue('Juan');
+        vi.advanceTimersByTime(SETTLE_MS / 2);
+        await input.setValue('Juan dela Cruz Niño'); // still typing: no save per keystroke
+        expect(upload).not.toHaveBeenCalled();
+        await rest();
+
+        expect(exportTyped).toHaveBeenCalledTimes(1);
+        expect(exportTyped).toHaveBeenCalledWith('Juan dela Cruz Niño');
+        expect(upload).toHaveBeenCalledTimes(1);
+        const [, key, file] = upload.mock.calls[0];
+        expect(key).toBe('signed');
+        // How it was signed, never who: the response keeps this name, and the person's name stays in the picture only.
+        expect(file.name).toBe('signature-typed.png');
+        expect(emitted(wrapper)).toEqual([[{ id: 'att-7', mime: 'image/png', name: 'signature-typed.png' }]]);
+        expect(wrapper.find('p.signature__sr[aria-live="polite"]').text()).toBe('Signature saved.');
+        wrapper.unmount();
+    });
+
+    it('clears the answer when the name is emptied, and Clear empties the name box too', async () => {
+        upload.mockResolvedValue({ id: 'att-1', mime: 'image/png' });
+        const wrapper = mountPad();
+
+        await typeName(wrapper, 'Ana Reyes');
+        await rest();
+        await wrapper.find('input').setValue('   ');
+        expect(emitted(wrapper)).toEqual([[{ id: 'att-1', mime: 'image/png' }], null]);
+
+        await wrapper.find('input').setValue('Ana');
+        await rest();
+        await button(wrapper, 'Clear').trigger('click');
+
+        expect((wrapper.find('input').element as HTMLInputElement).value).toBe('');
+        expect(emitted(wrapper).at(-1)).toBeNull();
+    });
+
+    it('goes back to drawing with Draw instead, starting the signature again', async () => {
+        upload.mockResolvedValue({ id: 'att-1', mime: 'image/png' });
+        const wrapper = mountPad();
+        await typeName(wrapper, 'Ana Reyes');
+        await rest();
+
+        await button(wrapper, 'Draw instead').trigger('click');
+
+        expect(wrapper.find('input').exists()).toBe(false);
+        expect(emitted(wrapper)).toEqual([[{ id: 'att-1', mime: 'image/png' }], null]);
+        expect(wrapper.text()).toContain('Sign here');
+        expect(wrapper.find('p.signature__sr[aria-live="polite"]').text()).toBe('Sign on the pad.');
+
+        await stroke(wrapper, 20, 200);
+        await rest();
+        expect(upload.mock.calls.at(-1)![2].name).toBe('signature.png');
+    });
+
+    it('does not draw on the pad while the name box is in use', async () => {
+        const wrapper = mountPad();
+        await button(wrapper, 'Type your name instead').trigger('click');
+
+        await stroke(wrapper, 20, 200);
+        await rest();
+
+        expect(upload).not.toHaveBeenCalled();
+        expect(exportTyped).not.toHaveBeenCalled();
+    });
+
+    it('sets a typed name in the Preview without saving it, and says so', async () => {
+        const wrapper = mountPad({ field: signatureField({ upload: null }) });
+
+        await typeName(wrapper, 'Ana Reyes');
+        await rest();
+
+        expect(upload).not.toHaveBeenCalled();
+        expect(wrapper.text()).toContain('Not saved in the Preview');
     });
 });

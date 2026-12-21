@@ -31,13 +31,18 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+// Four fixed datasets for each of four places, one district, and the released cards at the levels they
+// offer (lib/cards): local health system maturity and the investment plan at the region and the province,
+// and the LGU Health Scorecard at those two and the municipality.
+const OPTIONS = 4 * 4 + 1 + 2 + 2 + 3;
+
 test("portal searches all dataset destinations and supports keyboard selection", async ({
   page,
 }) => {
   await page.goto("./");
   const input = page.locator("input[role=combobox]");
   await input.fill("Ilocos");
-  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(17);
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(OPTIONS);
   for (const place of places) {
     for (const section of ["place", "uuc-phc", "facilities", "health-services"]) {
       await expect(
@@ -50,7 +55,7 @@ test("portal searches all dataset destinations and supports keyboard selection",
     }
   }
   await input.fill(" Ilocos ");
-  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(17);
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(OPTIONS);
   await input.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);
   await input.focus();

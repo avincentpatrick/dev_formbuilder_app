@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Forms;
 
+use App\Enums\FieldType;
 use App\Enums\GraphNoticeKind;
 use App\Enums\PrefillSource;
 use App\Enums\ValidationRuleType;
@@ -268,7 +269,7 @@ final class StepGraphInspector
      * §3.2 — mutually dependent relevance, reported as a notice and never a refusal.
      *
      * A cycle is a strongly-connected component of the "depends on" graph, found with a three-colour DFS.
-     * The edges are of THREE kinds, and the last two are what make the check honest:
+     * The edges are of FOUR kinds, and the last three are what make the check honest:
      *
      *  - REFERENCE: a node's `relevant_expression` names a key.
      *  - CONTAINMENT: a field depends on its owning section, because the settle loop folds section relevance
@@ -277,6 +278,10 @@ final class StepGraphInspector
      *    gate reads ABSENT forever, and the respondent can never answer the field because it never renders.
      *  - SKIP: a `skip_if` / `skip_with` row's `related_form_field_id`. Those units participate in the settle
      *    too, so omitting them would make the detector silently incomplete.
+     *  - CALCULATION (M298, `R-f4e06110`): a calculated question depends on every key its formula names. "Show Q when
+     *    the total is over 10", where the total reads Q, is a loop only this edge can see. A cycle that needs one is
+     *    worded as running through that calculation's formula; a cycle of calculation edges alone is left to
+     *    publish, which already refuses it by name (`calculation_cycle`) — two messages for one loop would be noise.
      *
      * A CHAIN IS NOT A CYCLE, which is the property Doc #27 §3.2 demands: `gate → a → b` — the shape
      * `chained_fixed_point` in `tests/golden/validation/relevance.json` pins as CORRECT — is a DAG and is
@@ -293,36 +298,69 @@ final class StepGraphInspector
      */
     private function cycles(FormVersion $version, Collection $fields, Collection $sections): array
     {
-        $edges = $this->dependencyEdges($version, $fields, $sections);
+        [$edges, $byCondition] = $this->dependencyEdges($version, $fields, $sections);
 
-        return array_map(
-            static function (array $members): GraphNotice {
-                $described = '“'.implode('” ⇄ “', $members).'”';
+        $notices = [];
+        foreach ($this->findCycles($edges) as $members) {
+            $through = self::calculationsClosing($members, $byCondition);
+            if ($through === null) {
+                continue; // calculations alone: publish's `calculation_cycle` names it
+            }
 
-                // EVERY member is a node, not just the one the DFS happened to enter the cycle from: a cycle
-                // is a property of the set, and an author standing on any member needs to be told.
-                return new GraphNotice(
-                    GraphNoticeKind::Cycle,
-                    $members,
-                    'Circular condition — '.$described.' depend on each other, so the result depends on the order they settle in.',
-                    $described,
-                );
-            },
-            $this->findCycles($edges),
-        );
+            $described = '“'.implode('” ⇄ “', $members).'”';
+            $formula = $through === [] ? '' : ' through the formula'.(count($through) > 1 ? 's' : '').' of “'.implode('” and “', $through).'”';
+
+            // EVERY member is a node, not just the one the DFS happened to enter the cycle from: a cycle
+            // is a property of the set, and an author standing on any member needs to be told.
+            $notices[] = new GraphNotice(
+                GraphNoticeKind::Cycle,
+                $members,
+                'Circular condition — '.$described.' depend on each other'.$formula.', so the result depends on the order they settle in.',
+                $through === [] ? $described : $described.' ('.ltrim($formula).')',
+            );
+        }
+
+        return $notices;
     }
 
     /**
-     * The "X depends on Y" adjacency over section keys ∪ field keys.
+     * The calculations whose formulas a cycle needs — each member whose step to the next is a calculation edge and
+     * nothing else — `[]` when no step needs one, or null when every step does (a loop of calculations alone).
+     *
+     * A walk's cycle is its stack slice, so each member reaches the next by an edge the walk took, and the last
+     * reaches the first by the edge that closed it.
+     *
+     * @param  list<string>  $members
+     * @param  array<string, array<string, true>>  $byCondition  the edges that are NOT calculation edges
+     * @return list<string>|null
+     */
+    private static function calculationsClosing(array $members, array $byCondition): ?array
+    {
+        $through = [];
+        foreach ($members as $i => $from) {
+            $to = $members[($i + 1) % count($members)];
+            if (! isset($byCondition[$from][$to])) {
+                $through[] = $from;
+            }
+        }
+
+        return count($through) === count($members) ? null : $through;
+    }
+
+    /**
+     * The "X depends on Y" adjacency over section keys ∪ field keys, and the same edges without the calculation
+     * ones — the set {@see calculationsClosing()} reads to say whether a cycle needs a calculation's formula.
      *
      * @param  Collection<int, FormField>  $fields
      * @param  Collection<int, FormSection>  $sections
-     * @return array<string, list<string>>
+     * @return array{0: array<string, list<string>>, 1: array<string, array<string, true>>}
      */
     private function dependencyEdges(FormVersion $version, Collection $fields, Collection $sections): array
     {
         /** @var array<string, list<string>> $edges */
         $edges = [];
+        /** @var array<string, array<string, true>> $byCondition */
+        $byCondition = [];
         $known = [];
         foreach ($sections as $section) {
             $known[$section->key] = true;
@@ -331,11 +369,14 @@ final class StepGraphInspector
             $known[$field->key] = true;
         }
 
-        $add = static function (string $from, string $to) use (&$edges, $known): void {
+        $add = static function (string $from, string $to, bool $calculation = false) use (&$edges, &$byCondition, $known): void {
             if (! isset($known[$to])) {
                 return;
             }
             $edges[$from][] = $to;
+            if (! $calculation) {
+                $byCondition[$from][$to] = true;
+            }
         };
 
         $sectionKeyById = [];
@@ -370,7 +411,18 @@ final class StepGraphInspector
             }
         }
 
-        return $edges;
+        // M298 (`R-f4e06110`): a calculated question depends on what its formula reads.
+        foreach ($fields as $field) {
+            $formula = $field->field_type === FieldType::Calculated ? data_get($field->config, 'calculated_formula') : null;
+            if (! is_string($formula)) {
+                continue;
+            }
+            foreach ($this->referencesIn($formula) as $referenced) {
+                $add($field->key, $referenced, true);
+            }
+        }
+
+        return [$edges, $byCondition];
     }
 
     /**

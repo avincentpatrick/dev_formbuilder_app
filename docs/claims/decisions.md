@@ -24,7 +24,7 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D239`–`D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D240`, `D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
@@ -103,6 +103,18 @@ It was asked because Collection's only log-out was Fortify's `POST /logout`, so 
 
 **What the answer files:**
 - `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
+
+### D239 — Global search may offer only the pages the sidebar's item list offers, and What's new lives in the sidebar's foot and the page footer, not in that list, so search cannot find it (`R-b7c64c3e`). How does search find What's new? **A — a search entry only: the catalog gains a What's new row, and the test that keeps search and the sidebar in step names it as its one exception. The sidebar is unchanged.**
+
+**Asked and answered 2026-12-07 (user decision, in chat), in the planning of `M265`.**
+
+It was asked because the row's remedy offers two shapes, and each changes what a person sees differently. `app/Support/Search/DestinationCatalog.php` must carry exactly the sidebar's items: `tests/Unit/Navigation/ShellAbilityParityTest.php` refuses a destination the sidebar lacks.
+
+The options:
+- **A — a search entry only (chosen, the session's recommendation).** Typing "what's new", "release" or "version" finds it. The parity test names the sidebar's foot as its one exception, and every other mismatch still fails.
+- **B — make What's new a sidebar item.** Search would then find it the normal way, but the foot link would repeat the item.
+
+**What the answer files:** no new row. `M265` builds it as `R-b7c64c3e`'s fix.
 
 ### D238 — Since 2026-12-02, GitHub blocks `pull_request_target` on public repositories by default, so the required "Boundary (from main)" check no longer starts on any pull request. How does Boundary run from now on? **A — a repository Actions policy allows `pull_request_target` for the Boundary workflow only.**
 

@@ -46,8 +46,9 @@ final class ChoicePreviewPresenter
 
         return [
             ...$this->payload($this->links->listsForFields($form, $fields), $built['cascades'], $built['flat'], $built['suggestions'], $this->lists->gridsForDraft($draft)),
-            // M186 (`R-ed7f3127`): the sets that narrow its choices, as the guest page is served them beside the schema.
-            'sets' => $this->links->setsForFields($form, $fields),
+            // M186 (`R-ed7f3127`): the sets that narrow its choices, as the guest page is served them beside the schema —
+            // M265 (`R-809a5a95`): with the draft's own questions, which a filter naming this same form reads.
+            'sets' => $this->links->setsForFields($form, $fields, $this->links->ownSnapshot($draft)),
         ];
     }
 

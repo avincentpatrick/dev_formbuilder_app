@@ -16,6 +16,41 @@ Standing Rule 7(b-bis).
 
 ---
 
+## ACTIVE — `M299`, `R-ef0d47d7` `integrations-client-failure-sentences` and `R-ceb7c76e`: the integrations client says what the server said when it refused, and stops spinning when the connection drops; the response page shows a photo as a picture, a video as a still and any other file as a link (m299-integrations-failures-media-answers)
+
+Taken 2026-12-21. Branch `m299-integrations-failures-media-answers`, cut from origin/main at `c66c1861`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging LAST, after `M298`'s #707.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M299`:** `state.php` on main names M290, but `M290`–`M298` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705, #706, #707) and no open or closed PR names M299.
+**Why these rows:** the line's three early-testing rows are built and held (`R-9511b200` #675, `R-3a3add3c` #693, `R-57dc6d64` #676). For every open PR, the line at its merge base was compared with the line on its branch: 73 rows are closed on held branches. Of the ready during-testing rows left, in line order, `M298`'s plan skipped `R-6f7cc72f` (#701 owns it), and `R-157257e5`, `R-8f5d178d`, `R-5bd493cf`, `R-0da15930`, `R-d4653a0c`, `R-6e807a0e`, `R-6ba88492`, `R-5ec49f06` (held files or feature-sized); then `R-80a26ecb` (`ConfigPanel.vue`: #681, #694, #696), `R-ebe4f09c` and `R-92a5855c` (`XlsformExporter.php`: #668, #671, #696, #705), `R-2b8537a5` (`useBuilderStore.ts`: four held PRs), `R-8e4acd2d` (`FieldHistoryPresenter.php`/`FieldHistory.vue`: #681), `R-92cc81d2` and `R-49337f53` (`VersionComparison.php`: #661), `R-ef72bb36` (`technical-architecture.md`: #653). The two taken are the first left.
+- `R-ef0d47d7` *"The integrations client says "check your connection" when the server refused, and throws past its callers when the connection really failed."*
+- `R-ceb7c76e` *"A photo, video or file answer on the response page is its file name; only a signature is shown as a picture."*
+
+Held files were re-read with `git diff --name-only origin/main...origin/<branch>` for every open PR. None edits `integrationsClient.ts`, `RuleFormModal.vue`, `AirtableRuleFields.vue`, `SubmissionInboxPresenter.php` or `submissions/Show.vue`. #665 edits `SheetsRuleFields.vue`, #661 `SubmissionInboxController.php`, #653 `AttachmentController.php`: this batch edits none of the three.
+
+### Evidence verified
+- `R-ef0d47d7` *"`integrationsClient.ts` turns every `BuilderRequestError` into `null` or `transportFailure()`"* — **held**: `fetchChannels()` and `fetchMappableColumns()` answer null, `inspectDestination()` and `createDestination()` answer `transportFailure()`'s one sentence, and each re-throws anything else.
+- *"`AirtableRuleFields`' `loadBases()` turns the same `null` into an empty base list with no message"* — **held**: `problem.value = payload?.error ?? null`.
+- *"`fetch` rejects with a `TypeError` … `builderClient` does not catch it … no `finally`"* — **held**: `request()` awaits `fetch` bare; `RuleFormModal`'s channel load and `AirtableRuleFields`' `loadBases()`/`inspect()` set their loading flag false only after the await.
+- `R-ceb7c76e` *"`M187` draws a signature on the response page from the attachment route … every other media answer stays the text `SchemaValueFormatter::formatMedia()` writes"* — **held**: `SubmissionInboxPresenter::fieldRows()` sets `image` for `FieldType::Signature` only, and `Show.vue` renders `field.image` or `field.value`.
+
+### Premise verified
+- `R-ef0d47d7`: *"since `M90` the server's refusal is readable JSON"* — **holds** on these web routes: `$isApi` keys on the `api/v1` path, so a 403 is Laravel's own `{"message": …}`, the `feature:native_connectors` gate answers through `$webJson` with its message, and `builderClient` already words 419/401 as signed out. So `BuilderRequestError.message` is always a sentence a person can read, and passing it through is enough.
+- *"The consumers already render `error`"* — **holds** for the destination calls and Airtable's bases; `RuleFormModal` writes its own sentence on null. Its manual channel id box shows whenever the list is empty, with its own help, so the fallback sentence's "enter a channel id" is not lost when the error becomes the server's.
+- `SheetsRuleFields.vue` is held by #665: the remedy stays in the client so that file need not change.
+- `R-ceb7c76e`: the attachment route already serves image, audio and video inline (not SVG), behind `AttachmentPolicy`, only once the scan allows it; a browser draws a video's first frame with `preload="metadata"`, so "a still" needs no server-side thumbnail. A `local:` reference names no row.
+
+### Remedy verdict
+- `R-ef0d47d7`: **works as prescribed, in the client.** One `requestFailure(error)`: a `BuilderRequestError` gives its own message, a network failure (`TypeError`) gives the connection sentence, anything else is re-thrown. `fetchChannels()` answers a payload with that `error` and no channels instead of null; `fetchMappableColumns()` answers null on either failure; the two destination calls answer `{destination: null, error}`. `RuleFormModal` reads `payload.error`. A new `integrationsClient.test.ts` pins all four calls against 403, 402, 419 and a rejected `fetch`.
+- `R-ceb7c76e`: **works.** `fieldRows()` gains `files` for File upload, Photo, Audio and Video questions: each file's name, and, once its scan allows it, its address and kind (`image` for a raster image, `video`, else `file`). `Show.vue` draws a picture, a video with its first frame and controls, or a link, and the name as text for a file not yet servable.
+
+Files: `resources/js/components/integrations/integrationsClient.ts`, `integrationsClient.test.ts` (new), `RuleFormModal.vue`, `RuleFormModal.test.ts`, `AirtableRuleFields.test.ts`; `app/Services/Submissions/SubmissionInboxPresenter.php`, `resources/js/Pages/submissions/Show.vue`, `show.test.ts`, `tests/Feature/Submissions/ResponsePageMediaTest.php` (new); `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.41.0**: pictures on the response page are a new feature a tester sees.
+Prediction: the new Vitest cases red on the unfixed client and page, green after; the new Pest file red first, `G6FieldTypesTest`'s signature cases unmoved; PHPStan run (the presenter is in `app`) and unmoved; no E2E spec reached except `signature.spec.ts`, which reads only the signature picture. **Least sure:** whether `AirtableRuleFields.test.ts` or `RuleFormModal.test.ts` pins the null branch and moves.
+
+---
+
 ## HELD — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop) — BUILT AND HELD: PR #707, CI 50728629008 every job green with real step counts, Boundary 50728629037
 
 **BUILT AND HELD (2026-12-21): PR #707, cut from main at `4a2114dd`, carrying this claim (`65023e46`, extended `b4126622`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #706. 0.40.0. Closes `R-dd2779ab` and `R-f4e06110`.**

@@ -4,7 +4,8 @@
 INSERT INTO public.dim_dataset (slug, name, source_name, methodology_md, geo_join_level, as_of_date, version, status)
 SELECT v.* FROM (VALUES
   ('lhs-ml-2025', 'Local Health Systems Maturity Levels, fiscal year 2025', 'MADE-UP DEVELOPMENT DATA in the shape of the DOH LHSMLIS', 'Generated. Describes no real place.', 'province'::public.geo_level_enum, DATE '2026-11-04', 'dev', 'published'),
-  ('lgu-hsc-2024', 'LGU Health Scorecard, 2024', 'MADE-UP DEVELOPMENT DATA in the shape of the DOH LGU Health Scorecard', 'Generated. Describes no real place.', 'citymun'::public.geo_level_enum, DATE '2026-11-03', 'dev', 'published')
+  ('lgu-hsc-2024', 'LGU Health Scorecard, 2024', 'MADE-UP DEVELOPMENT DATA in the shape of the DOH LGU Health Scorecard', 'Generated. Describes no real place.', 'citymun'::public.geo_level_enum, DATE '2026-11-03', 'dev', 'published'),
+  ('liph-2026-2028', 'Local Investment Plans for Health, 2026 to 2028', 'MADE-UP DEVELOPMENT DATA in the shape of the DOH LIPHIS', 'Generated. Describes no real place.', 'province'::public.geo_level_enum, DATE '2026-10-29', 'dev', 'published')
 ) AS v(slug, name, source_name, methodology_md, geo_join_level, as_of_date, version, status)
 WHERE NOT EXISTS (SELECT 1 FROM public.dim_dataset d WHERE d.slug = v.slug);
 
@@ -82,6 +83,33 @@ FROM public.hsc_lgu l
 JOIN public.hsc_indicator i ON i.dataset_id = l.dataset_id AND l.lgu_type = ANY (i.lgu_types)
 CROSS JOIN LATERAL (SELECT pg_temp.pick(l.geo_code || i.indicator_no) AS a, pg_temp.pick(i.indicator_no || 'v' || l.geo_code) AS b) k
 WHERE NOT EXISTS (SELECT 1 FROM public.hsc_result);
+
+-- 01029 has no items and 01033 starts in 2027 on purpose: the two ways a plan can be incomplete.
+INSERT INTO public.liph_plan (dataset_id, source_code, plan_name, geo_code, node_code, region_code, province_code)
+SELECT d.dataset_id, COALESCE(p.node_code, p.geo_code), trim(p.geo_name), p.geo_code, p.node_code, p.region_code, p.province_code
+FROM seed_place p CROSS JOIN public.dim_dataset d
+WHERE d.slug = 'liph-2026-2028' AND p.lgu_type <> 'municipality' AND NOT EXISTS (SELECT 1 FROM public.liph_plan);
+
+-- Each breakdown divides the same total: hundreds of items, in shares that add up to 100.
+INSERT INTO public.liph_item_count (plan_id, plan_year, breakdown, category_no, label, n_items)
+SELECT t.id, t.y, v.breakdown, v.no, v.label, t.hundreds * v.share
+FROM (
+  SELECT l.id, l.geo_code, y, 2 + pg_temp.pick(l.geo_code || y) AS hundreds
+  FROM public.liph_plan l CROSS JOIN generate_series(2026, 2028) y
+  WHERE l.geo_code <> '01029' AND NOT (l.geo_code = '01033' AND y = 2026)
+    AND (l.geo_code LIKE '010%' OR (pg_temp.pick('none' || l.geo_code) >= 15 AND pg_temp.pick('y' || l.geo_code || y) >= 8))
+) t
+JOIN (VALUES
+  ('all', 0, 'All items', 100),
+  ('payer', 1, 'Province or independent city', 30), ('payer', 2, 'Municipality or component city', 38),
+  ('payer', 3, 'DOH Central Office', 10), ('payer', 4, 'DOH regional office or MOH-BARMM', 9),
+  ('payer', 5, 'PhilHealth', 4), ('payer', 6, 'Other sources', 3), ('payer', 7, 'No funding source yet', 6),
+  ('program', 1, 'Local health systems development', 12), ('program', 2, 'Public health programs', 48),
+  ('program', 6, 'Health facility development and regulation', 15), ('program', 7, 'Medicines, supply chain and logistics', 25),
+  ('expense', 1, 'Buildings and equipment (capital outlay)', 11), ('expense', 2, 'Salaries and benefits (personal services)', 9),
+  ('expense', 3, 'Supplies, training and other running costs', 80)
+) AS v(breakdown, no, label, share) ON true
+WHERE NOT EXISTS (SELECT 1 FROM public.liph_item_count);
 
 DROP FUNCTION pg_temp.pick(text);
 DROP TABLE seed_place;

@@ -1,6 +1,7 @@
 import "server-only";
 import { readLguHsc } from "./lgu-hsc-reader";
 import { readLhsMl } from "./lhs-ml-reader";
+import { readLiph } from "./liph-reader";
 import type { CatalogSelection } from "@/lib/catalog/types";
 import type { CardId, CardReading } from "./types";
 
@@ -15,4 +16,8 @@ export type CardReader = (
 ) => Promise<Omit<CardReading, "source">>;
 export type CardReaders = Partial<Record<CardId, CardReader>>;
 
-export const CARD_READERS: CardReaders = { "lhs-ml": readLhsMl, "lgu-hsc": readLguHsc };
+export const CARD_READERS: CardReaders = {
+  "lhs-ml": readLhsMl,
+  "lgu-hsc": readLguHsc,
+  liph: readLiph,
+};

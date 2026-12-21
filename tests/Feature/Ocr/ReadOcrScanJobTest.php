@@ -17,7 +17,6 @@ use App\Services\Forms\PublishService;
 use App\Services\Ocr\OcrAnswerReader;
 use App\Services\Ocr\OcrInkImage;
 use App\Services\Ocr\OcrInkReader;
-use App\Services\Ocr\OcrScanReader;
 use App\Services\Ocr\OcrScanService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,18 +175,23 @@ it('reads a tick Vision never returned from the ink in its box, marked so the re
     $scan = ocrJobScan($this->form, $this->user);
     Http::fake(['vision.googleapis.com/*' => Http::response($answer)]);
     $opened = 0;
+    $during = null;
     $image = ocrJobInkBefore($answer, ['Yes']);
-    app()->instance(OcrInkReader::IMAGES, static function (string $bytes) use (&$opened, $image): OcrInkImage {
+    app()->instance(OcrInkReader::IMAGES, static function (string $bytes) use (&$opened, &$during, $image): OcrInkImage {
         $opened++;
+        // Read while the step decodes a page: the limit it raised for itself.
+        $during = ini_get('memory_limit');
 
         return $image;
     });
     // The worker's limit is below the step's, so the step raises it for itself — and must give it back. The test runner's own
     // limit is above the step's, where nothing would be raised, so the case sets a worker-like one first: just above what this
-    // process already uses (CI's full suite is past 350 MB by here, and PHP refuses a limit below the usage) and below the step's.
-    $step = (int) (new ReflectionClassConstant(OcrScanReader::class, 'INK_MEMORY'))->getValue();
+    // process already uses (PHP refuses a limit below the usage) — and the step's ceiling above that. M295: both are set from
+    // the process's own use, because CI's full suite had grown to 448 MB here (written at M160 as "past 350 MB"), and a
+    // fixed 512 MB ceiling left no room below it.
     $workerLike = max(256 * 1024 * 1024, memory_get_usage(true) + 64 * 1024 * 1024);
-    expect($workerLike)->toBeLessThan($step, 'this process already uses too much memory to sit below the limit of the ink step');
+    $step = $workerLike + 128 * 1024 * 1024;
+    config(['ocr.ink.memory' => $step]);
     $original = (string) ini_get('memory_limit');
     expect(ini_set('memory_limit', (string) $workerLike))->not->toBeFalse();
 
@@ -205,7 +209,13 @@ it('reads a tick Vision never returned from the ink in its box, marked so the re
         ->and($scan->extraction['fields']['patient_name'])->not->toHaveKey('read_by')
         ->and($scan->extraction['counts'])->toMatchArray(['read' => 3, 'blank' => 0])
         ->and($opened)->toBe(1)
+        ->and($during)->toBe((string) $step)
         ->and($limit)->toBe((string) $workerLike);
+});
+
+it('raises the limit for the ink step to 512 MB by default (M295)', function (): void {
+    // The setting replaced a constant so the case above can place it; the worker on the box still gets 512 MB.
+    expect(config('ocr.ink.memory'))->toBe(512 * 1024 * 1024);
 });
 
 it('decodes no page at all when Vision left no tick question blank (M160)', function (): void {

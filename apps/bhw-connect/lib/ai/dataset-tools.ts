@@ -43,6 +43,7 @@ export function createDatasetTools(
   exposure: Exposure,
   datasetSlugs?: readonly string[],
   allowedTables?: readonly string[],
+  includeRowContext = false,
 ): Tool[] {
   return [
     {
@@ -147,7 +148,9 @@ export function createDatasetTools(
           (typeof args.table !== "string" || !allowedTables.includes(args.table))
         )
           return { error: "Table outside the selected dataset scope" };
-        return executeQueryDataset(args, exposure, datasetSlugs);
+        return includeRowContext
+          ? executeQueryDataset(args, exposure, datasetSlugs, true)
+          : executeQueryDataset(args, exposure, datasetSlugs);
       },
     },
   ];
@@ -179,11 +182,13 @@ export function createDatasetTools(
  * users too. `queryDataset` covers everything they do not.
  */
 export function createInternalTools({
+  includeRowContext = false,
   allowLibraryDocuments = false,
   libraryKeys,
   libraryActor,
   policyContext,
 }: {
+  includeRowContext?: boolean;
   allowLibraryDocuments?: boolean;
   libraryKeys?: string[];
   libraryActor?: string;
@@ -197,7 +202,7 @@ export function createInternalTools({
     ];
   return [
     ...TOOLS,
-    ...createDatasetTools("internal"),
+    ...createDatasetTools("internal", undefined, undefined, includeRowContext),
     createTraversalTool(),
     createSearchDocumentsTool({
       allowUploads: allowLibraryDocuments && Boolean(libraryKeys?.length),

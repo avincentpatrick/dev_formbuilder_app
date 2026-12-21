@@ -26,7 +26,8 @@ php scripts/feedback-pull.php --out=<this session's scratchpad>\feedback
 
 `preflight` asserts the branch base, whether your claim is published, whether another suite is
 running, and whether the tracker is safe to splice. It exits non-zero on anything blocking. Run it
-again with `--with-gates --with-pint` before you push.
+again with `--with-gates --with-pint` before you push. It also says when the testing site's quarterly
+restore drill is due, and never blocks on it: put a due drill to the user before the first row.
 
 `state.php` derives the numbers and prints what is stale. Neither is a CI step, and neither belongs
 in `composer run quality` — do not "fix" that by registering them.

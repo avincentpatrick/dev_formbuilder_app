@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GeoSearch } from "@/components/home/geo-search";
 import { Suspense } from "react";
+import { releasedCards } from "@/lib/cards/read";
 import { CatalogContent } from "@/components/catalog/catalog-content";
 import CatalogLoading from "./catalog/loading";
-import { meridianUrl } from "@/lib/meridian-url";
+import { meridianPublicUrl } from "@/lib/meridian-url";
 import { IconnectLogo } from "@/components/branding/iconnect-logo";
 import { InnovationEndorsement } from "@/components/branding/innovation-endorsement";
 
-// The link back to Meridian, which shares this address on the testing box (Meridian's decision D179).
-const MERIDIAN_HOME = meridianUrl("/");
+// The link to Meridian, iConnect Collection, on its own host (Meridian's decision D179, M253).
+const MERIDIAN_HOME = meridianPublicUrl("/");
 
 // Absolute title so the root layout's "%s · BHW Connect" template — which is
 // correct for the BHW dataset pages — doesn't get appended to the portal, which
@@ -19,6 +20,17 @@ export const metadata: Metadata = {
   description:
     "A repository of open, publicly available health datasets and innovations — no individual-level data.",
 };
+
+/** A dataset is a search destination from the day its release is loaded, and not before. */
+async function PortalSearch() {
+  const cards = await releasedCards();
+  return (
+    <GeoSearch
+      mode="portal"
+      cards={cards.map((card) => ({ id: card.id, title: card.title, levels: card.searchLevels }))}
+    />
+  );
+}
 
 export default function Portal() {
   return (
@@ -48,7 +60,9 @@ export default function Portal() {
           dataset in the results to explore that place. Barangays open the municipality overview in
           UUC and health services. Health facilities keeps the selected geographic scope.
         </p>
-        <GeoSearch mode="portal" />
+        <Suspense fallback={<GeoSearch mode="portal" />}>
+          <PortalSearch />
+        </Suspense>
       </section>
 
       {/* Disclaimer — publicly available data, no PII. */}
@@ -86,7 +100,7 @@ export default function Portal() {
         <div className="flex flex-wrap items-center gap-4">
           {MERIDIAN_HOME && (
             <a href={MERIDIAN_HOME} className="underline underline-offset-2 hover:text-accent">
-              Meridian
+              iConnect Collection
             </a>
           )}
           <Link href="/admin/login" className="underline underline-offset-2 hover:text-accent">

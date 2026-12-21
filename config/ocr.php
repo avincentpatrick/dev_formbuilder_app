@@ -89,6 +89,10 @@ return [
         'margin' => 0.03,
         'single_floor' => 0.03,
         'multi_floor' => 0.02,
+        // The `memory_limit` the step raises a lower limit to while it decodes the pages, in bytes, and gives back
+        // after (`OcrScanReader::withInk()`). GD holds a 16-megapixel photo in 72 MB and the worker runs at 128M.
+        // A setting rather than a constant so a test can place it above what its own process already uses (M295).
+        'memory' => 512 * 1024 * 1024,
     ],
 
     /*

@@ -35,6 +35,7 @@ Row (filed by this increment, `early-testing`): `R-1053bbd0` *"phpseclib 3.0.59 
 - **Works.** `composer update phpseclib/phpseclib laravel/fortify` in the app container. Package by package: those two move; eleven runtime packages are added; six move from `packages-dev` to `packages` at the same versions (`doctrine/deprecations`, `phpdocumentor/*`, `phpstan/phpdoc-parser`, `webmozart/assert`); nothing else changes. `composer audit`: no advisories.
 
 Files: `composer.lock`.
+**Extended mid-build (2026-12-21), pushed before either file was edited:** `config/fortify.php` and `app/Http/Middleware/ThrottleFortifyEndpoints.php`. Measured: Fortify 1.45 puts its own `throttle:<fortify.limiters.confirm-password>` (default `6,1`) on `POST /user/confirm-password`, which our map already bounds with `password-confirm` (10/min, per user), so `FortifyRateLimitTest` reds it as throttled twice and the vendor's six would undercut our ten. The fix names our limiter in `fortify.limiters.confirm-password` and takes the route out of the map, so it is bounded once, by alias, at ten.
 Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D250`), `PROGRESS.md` (own block).
 Paired files taken: none.
 Namespaces spent: `D250`. Nothing from the migration or ADR namespaces. **No version bump**: nothing a tester sees changes.

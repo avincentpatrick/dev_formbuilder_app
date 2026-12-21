@@ -11409,7 +11409,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   symbol"*. `ValidationEditor.vue:52` passes `ruleTypes` and `operators` straight through unfiltered; the
   component takes no `field_type` prop at all (`:11-16`), and nothing in `ConfigPanel.vue` narrows them. The labels
   come from `BuilderPresenter::enums()`, which is `ucfirst` over an underscore replacement. ⚠️ **The app already
-  knows how to do both, two tabs away:** `ConditionRow.vue:180-210` ships `has at least`, `is blank`,
+  knows how to do both, two tabs away:** `ConditionRow.vue`'s `COUNT_LABELS` and `operatorOptions` ship `has at least`, `is blank`,
   `does not include`, and filters by context. The validation editor simply never got it. ⛔ **One paired change
   must ship in the same increment or this is a net weakening:** `Encode.vue:1265` has no `novalidate` while
   `PageView.vue:144` and `StepView.vue:203` do, so a bad email is rejected for a staff keyer and accepted from a

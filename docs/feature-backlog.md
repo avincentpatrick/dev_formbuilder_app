@@ -16057,10 +16057,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   **Live.** Filed by `M236`. **Tier: during-testing.**
   *Amended by `M250` (2026-11-23):* the path now exists for one chart type — `GET /explore/charts/{chart}/export` (`ExplorerExportController`, `ExplorerChartPolicy::export`, `AgreementExporter`, metered before the stream) downloads a saved **agreement list**. Every other chart is still refused there (403). What is left: an exporter arm for the grouped result, and the download rule per source (D5 of ADR-0025 says a download follows the source's own page — `submissions.export` for the answer sources; the others need theirs named).
 
-- **`minor` · `explorer-area-and-folder` — The explorer cannot group responses by area (scope node), which `/analytics` offers.**
+- ✅ **CLOSED BY `M301` (2026-12-21) — ****`minor` · `explorer-area-and-folder` — The explorer cannot group responses by area (scope node), which `/analytics` offers.**
   Found by `M236` (2026-11-12). `ResponsesSource` offers form, status, channel, language, reviewer and dates as group-bys. The area a response belongs to is one of `/analytics`' five axes, and the reader who moves to `/explore` loses it. The remedy, when taken: a scope-node field on the responses source, labelled through the scope tree and narrowed by the member's own scope grants, as the analytics axis is.
 
   **Live.** Filed by `M236`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M301` (2026-12-21), on its branch, held for the merge point.**
+  - `ResponsesSource` gains `area` (the form's scope node) and `folder`, both from one derived table, `response_form`, left-joined on the form id, so a response is counted once.
+  - The area keeps `/analytics`' rule, not the member's grants (the row's premise was wrong there): a node that is inactive, or under an inactive branch, does not match `ResourceGrantResolver::reachableNodeIdsQuery()`, so its forms' responses group as `(empty)` with the unassigned ones. `ExplorerLabels` names a node by its name and offers the reachable nodes, in the tree's order, as a filter's choices.
 
 - **`minor` · `explorer-unchartable-questions` — Questions in repeating sections, cascading choices, locations, files and long text cannot be charted in the explorer.**
   Found by `M236` (2026-11-12). `AnswersSource` offers a form's top-level questions of the countable kinds and says on the page how many it left out (ADR `0025-data-explorer.md` §D6). A repeating section's answers are an array per response, a grid's are an object per row, and a cascading choice stores a path, so each needs its own unnesting rule before it can be grouped or counted. Location, file and long-text answers have no category to group by. **Amended by `M247` (2026-11-20):** grids are charted row by row by their own source, "Rows of a grid" (ADR `0025-data-explorer.md` §D9, `D231`), whose unnesting is the pattern for a repeating section; the rest stands.

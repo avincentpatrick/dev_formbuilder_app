@@ -64,6 +64,13 @@ group('a condition it understands', () => {
         expect(prose('${age} > ${tier}')).toBe('Shown when Your age is more than Membership tier.');
     });
 
+    it('reads today() as "today", on either side (M298, R-dd2779ab)', () => {
+        // The one clock function the editor can build, so the one the rail reads; `now()` stays opaque (below).
+        expect(prose('${dob} <= today()')).toBe('Shown when dob is at most today.');
+        expect(prose('today() > ${dob}')).toBe('Shown when today is more than dob.');
+        expect(statusOf('${dob} <= now()')).toBe('opaque');
+    });
+
     it('chains and/or', () => {
         expect(prose("${age} > 18 and ${tier} = 'gold'")).toBe(
             'Shown when Your age is more than 18 and Membership tier is “gold”.',
@@ -110,7 +117,7 @@ group('a condition it refuses to paraphrase', () => {
         ['arithmetic in an operand', '${age} + 1 > 18'],
         ['a function that returns a value, not a condition', 'if(${age} > 18, 1, 0) = 1'],
         ['int()', 'int(${age}) > 18'],
-        ['a clock function', "${tier} = today()"],
+        ['a clock function other than today()', "${tier} = now()"],
         ['not() over a whole chain', "not(${age} > 18 and ${tier} = 'gold')"],
         ['count() on the right-hand side', '0 < count(${roster})'],
         ['count() compared to a field rather than a number', '${age} > count(${roster})'],

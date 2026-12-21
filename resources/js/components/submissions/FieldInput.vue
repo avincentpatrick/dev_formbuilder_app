@@ -29,6 +29,7 @@ import LikertLine from './LikertLine.vue';
 import MatrixGrid from './MatrixGrid.vue';
 import NoteContent from './NoteContent.vue';
 import { choiceLayoutFor } from './choice-layout';
+import { choiceLocked, choiceNote, nextChoices, wordCount, wordCounterText, type AnswerLimitsView } from './answer-limits';
 import { renderableBlocks } from './note-content';
 
 // Geospatial capture (Increment G5b2) is lazy-loaded so its Leaflet dependency + CSS only ship in the chunk a
@@ -56,6 +57,8 @@ export interface CascadeOption {
 export interface MatrixOption {
     value: string;
     label: string;
+    /** M249 (`D233`): what a closed dropdown cell shows while this choice is chosen; absent shows `label`. */
+    shortLabel?: string | null;
 }
 
 // M183 (`R-5033e87e`): a matrix column carries its type, its choices (its own, else the cells) and its required flag;
@@ -71,6 +74,15 @@ export interface MatrixConfig {
     columns: MatrixColumn[];
     cells: MatrixOption[];
     layout?: 'table' | 'stacked';
+    /** M246: a row's details — note content shown under its label — keyed by row value; absent rows have none. */
+    rowDetails?: Record<string, unknown[]>;
+}
+
+/** M246: which of a grid's rows, columns and cells its own rules ask, as the engine reports it (`GridRelevance`). */
+export interface GridRelevanceView {
+    rows: Record<string, boolean>;
+    columns: Record<string, boolean>;
+    cells: Record<string, Record<string, boolean>>;
 }
 
 // A GeoJSON geometry envelope (Increment G5b2): coordinates in [lon, lat(, alt)] order (the frozen G5b1
@@ -132,7 +144,8 @@ export interface EncodeField {
     hint: string | null;
     placeholder: string | null;
     required: boolean;
-    options: { value: string; label: string }[];
+    // M249 (`D233`): `shortLabel` is what a closed dropdown shows while that choice is chosen (resolved for the locale).
+    options: { value: string; label: string; shortLabel?: string | null }[];
     // Cascading-select hierarchy (Increment G4a); labels already resolved to the active locale by the caller.
     // M186 (`R-70c7673a`): `skip_single` — a level with one choice under the one picked above is filled in for the person.
     cascade?: { levels: CascadeLevel[]; options: CascadeOption[]; skip_single?: boolean } | null;
@@ -166,6 +179,10 @@ export interface EncodeField {
     // cascade level it narrows (null for a question's own list), `values` the other form's answers — null when they could
     // not be read (`D163`: every choice is shown, and the question says so). Display only: no engine reads it.
     choice_filter?: ChoiceFilter[] | null;
+    // M243 (`R-1da063f4`) — the answer limits: word limits on a text question (a live count under the box), choice limits and
+    // "only answer" values on a multi-select (a box that cannot take one more; an only answer clears and locks the rest).
+    // Null when the question has none. The engines hold the answer to the same limits on submit.
+    limits?: AnswerLimitsView | null;
     supported: boolean;
 }
 
@@ -216,8 +233,17 @@ const props = defineProps<{
      * applies: the server has to say no too, or it is not a no.
      */
     readOnly?: boolean;
+    /** M246: which of a grid's rows, columns and cells its own rules ask (the engine's), and each cell's own error. */
+    gridRelevance?: GridRelevanceView | null;
+    cellErrors?: Record<string, string>;
+    /**
+     * M248 (`D232`) — who is reading a read-only media question, for the one sentence that tells them what to do: staff
+     * correcting a response are pointed at an administrator; a respondent changing their own sent response is told a
+     * file cannot be changed after sending. Absent means staff, every caller before M248.
+     */
+    readOnlyAudience?: 'staff' | 'respondent';
 }>();
-const emit = defineEmits<{ 'update:modelValue': [value: AnswerValue] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: AnswerValue]; cellTouched: [path: string] }>();
 
 const marker = computed<RequiredMarker>(() => props.requiredMarker ?? (props.field.required ? 'required' : 'none'));
 const showRequiredMarker = computed<boolean>(() => marker.value === 'required');
@@ -377,7 +403,7 @@ function passesNarrowing(filter: NarrowingSet | undefined, option: { value: stri
 
 const flatNarrowing = computed<NarrowingSet | undefined>(() => narrowing.value.find((filter) => filter.level === null));
 /** A choice question's options as shown: the narrowed ones, and whatever the answer already holds. */
-const shownOptions = computed<{ value: string; label: string }[]>(() => {
+const shownOptions = computed<{ value: string; label: string; shortLabel?: string | null }[]>(() => {
     const filter = flatNarrowing.value;
     if (filter === undefined || filter.values === null) return props.field.options;
     const held = new Set([stringValue.value, ...listValue.value]);
@@ -392,11 +418,11 @@ const narrowingNote = computed<string | null>(() => {
     return null;
 });
 /** The hint as shown: the author's, then what narrowing has to say. */
-const shownHint = computed<string | null>(() => [props.field.hint, narrowingNote.value].filter((part): part is string => !!part).join(' ') || null);
+const shownHint = computed<string | null>(() => [props.field.hint, narrowingNote.value, choiceLimitNote.value].filter((part): part is string => !!part).join(' ') || null);
 
 function toggleOption(value: string, checked: boolean): void {
     const current = listValue.value;
-    emit('update:modelValue', checked ? [...current, value] : current.filter((v) => v !== value));
+    emit('update:modelValue', nextChoices(current, value, checked, exclusiveValues.value));
 }
 
 // ── The group controls' wiring (M130) ───────────────────────────────────────────────────────────────
@@ -558,6 +584,28 @@ function setCascadeLevel(index: number, value: string): void {
     next.push(value);
     emit('update:modelValue', withImpliedLevels(next));
 }
+
+// ── M243 (`R-1da063f4`): answer limits ──────────────────────────────────────────────────────────────────────────
+// Read only for the control that shows them, so a stray limit on another type does nothing here, as in the engines.
+const wordLimits = computed(() => (control.value === 'text' || control.value === 'textarea' ? (props.field.limits?.words ?? null) : null));
+const wordsTyped = computed<number>(() => wordCount(stringValue.value));
+const wordsOver = computed<boolean>(() => wordLimits.value?.max != null && wordsTyped.value > wordLimits.value.max);
+/** The line under a text box with a word limit. Tied to the box by `aria-describedby`, not a live region (as `MdsTextarea`'s
+ *  own counter is): announced on every keystroke, it would talk over the person's typing. */
+const wordCounter = computed<string | null>(() => (wordLimits.value === null ? null : wordCounterText(wordsTyped.value, wordLimits.value)));
+const counterId = useId();
+function withCounter(describedby: string | undefined): string | undefined {
+    return [describedby, wordCounter.value !== null ? counterId : null].filter((id): id is string => !!id).join(' ') || undefined;
+}
+
+const choiceLimits = computed(() => (control.value === 'checkboxes' ? (props.field.limits?.choices ?? null) : null));
+const exclusiveValues = computed<ReadonlySet<string>>(() => new Set(control.value === 'checkboxes' ? (props.field.limits?.exclusive ?? []) : []));
+const choiceLimitNote = computed<string | null>(() =>
+    control.value === 'checkboxes'
+        ? choiceNote(listValue.value, choiceLimits.value, exclusiveValues.value, (value) => props.field.options.find((option) => option.value === value)?.label ?? value)
+        : null,
+);
+
 </script>
 
 <template>
@@ -576,7 +624,7 @@ function setCascadeLevel(index: number, value: string): void {
                 :type="textType"
                 :model-value="stringValue"
                 :placeholder="field.placeholder ?? undefined"
-                :describedby="describedby"
+                :describedby="withCounter(describedby)"
                 :invalid="invalid"
                 :list="hasSuggestions ? `${id}-suggestions` : undefined"
                 :autocomplete="hasSuggestions ? 'off' : undefined"
@@ -585,16 +633,23 @@ function setCascadeLevel(index: number, value: string): void {
             <datalist v-if="hasSuggestions" :id="`${id}-suggestions`" data-suggestions>
                 <option v-for="suggestion in shownSuggestions" :key="suggestion" :value="suggestion" />
             </datalist>
+            <p v-if="wordCounter" :id="counterId" class="encode-field__count" :class="{ 'encode-field__count--over': wordsOver }" data-word-count>
+                {{ wordCounter }}
+            </p>
         </template>
-        <MdsTextarea
-            v-else-if="control === 'textarea'"
-            :id="id"
-            :model-value="stringValue"
-            :placeholder="field.placeholder ?? undefined"
-            :describedby="describedby"
-            :invalid="invalid"
-            @update:model-value="emit('update:modelValue', $event)"
-        />
+        <template v-else-if="control === 'textarea'">
+            <MdsTextarea
+                :id="id"
+                :model-value="stringValue"
+                :placeholder="field.placeholder ?? undefined"
+                :describedby="withCounter(describedby)"
+                :invalid="invalid"
+                @update:model-value="emit('update:modelValue', $event)"
+            />
+            <p v-if="wordCounter" :id="counterId" class="encode-field__count" :class="{ 'encode-field__count--over': wordsOver }" data-word-count>
+                {{ wordCounter }}
+            </p>
+        </template>
         <MdsNumberInput
             v-else-if="control === 'number'"
             :id="id"
@@ -610,7 +665,8 @@ function setCascadeLevel(index: number, value: string): void {
             :id="id"
             :model-value="stringValue"
             :options="shownOptions"
-            placeholder="Select an option"
+            :placeholder="field.placeholder || 'Select an option'"
+            :clearable="marker !== 'required'"
             :describedby="describedby"
             :invalid="invalid"
             @update:model-value="emit('update:modelValue', $event)"
@@ -637,6 +693,7 @@ function setCascadeLevel(index: number, value: string): void {
                 :key="opt.value"
                 :label="opt.label"
                 :model-value="listValue.includes(opt.value)"
+                :disabled="choiceLocked(opt.value, listValue, choiceLimits?.max ?? null, exclusiveValues)"
                 :invalid="Boolean(error)"
                 :describedby="error ? errorId : undefined"
                 @update:model-value="toggleOption(opt.value, $event)"
@@ -723,7 +780,10 @@ function setCascadeLevel(index: number, value: string): void {
         :model-value="props.modelValue"
         :error="error"
         :required-marker="marker"
+        :relevance="gridRelevance ?? null"
+        :cell-errors="cellErrors"
         @update:model-value="emit('update:modelValue', $event)"
+        @cell-touched="emit('cellTouched', $event)"
     />
 
     <!-- Geospatial capture (Increment G5b2): geopoint / geotrace / geoshape (lazy Leaflet + a11y baseline) -->
@@ -769,8 +829,12 @@ function setCascadeLevel(index: number, value: string): void {
         <p class="encode-readonly-media__note">
             {{
                 readOnlyFiles.length > 0
-                    ? 'Files cannot be changed here.'
-                    : 'No file was captured. Files cannot be added here.'
+                    ? readOnlyAudience === 'respondent'
+                        ? 'Files you sent cannot be changed.'
+                        : 'Files cannot be changed here.'
+                    : readOnlyAudience === 'respondent'
+                      ? 'No file was sent. Files cannot be added after sending.'
+                      : 'No file was captured. Files cannot be added here.'
             }}
         </p>
         <!-- ⚠️ THE ERROR IS RENDERED HERE OR IT IS RENDERED NOWHERE, and "nowhere" is a dead end rather than
@@ -781,8 +845,12 @@ function setCascadeLevel(index: number, value: string): void {
              With it, the message names the only escape. `aria-live` because the summary jump moves the
              reader here and the block holds no focusable element to announce on arrival. -->
         <p v-if="error" class="encode-readonly-media__error" role="alert" aria-live="polite">
-            {{ error }} Files cannot be added on this screen — undo the change that made this question apply,
-            or ask an administrator.
+            {{ error }}
+            {{
+                readOnlyAudience === 'respondent'
+                    ? 'Files cannot be added after sending — undo the change that made this question apply.'
+                    : 'Files cannot be added on this screen — undo the change that made this question apply, or ask an administrator.'
+            }}
         </p>
     </div>
 
@@ -1065,4 +1133,20 @@ function setCascadeLevel(index: number, value: string): void {
 .encode-choices__clear {
     align-self: flex-start;
 }
+
+/* M243 (`R-1da063f4`): the word count under a text box with a word limit — the design system's counter (`MdsTextarea`),
+   in the danger tone once over, with the overage said in words so the tone is never the only signal. */
+.encode-field__count {
+    margin: var(--mds-space-1) 0 0;
+    font-family: var(--mds-font-family-body);
+    font-size: var(--mds-type-body-sm-font-size);
+    line-height: var(--mds-type-body-sm-line-height);
+    color: var(--mds-color-text-secondary);
+    text-align: end;
+}
+
+.encode-field__count--over {
+    color: var(--mds-color-danger-text);
+}
+
 </style>

@@ -4,13 +4,17 @@ import { policyCall } from "@/lib/policy-analysis/evidence";
 import { policySourcesSchema, type PolicyRecord } from "@/lib/policy-analysis/schema";
 import { listRegisteredDatasets } from "@/lib/db/dataset-registry";
 import { z } from "zod";
+import type { Metadata } from "next";
 import { ProjectWorkspace } from "@/components/analysis/project-workspace";
 import { getAnalysisAuthResult } from "@/lib/db/require-analysis";
 import { getGeoByCode } from "@/lib/db/geo";
 import { isDatasetScopeId } from "@/lib/ai/scope-id";
-import { meridianUrl } from "@/lib/meridian-url";
+import { meridianPublicUrl } from "@/lib/meridian-url";
+import { approveOwnAnalysisAccess } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = { title: { absolute: "Ask the Data · iconnect" } };
 
 export default async function AskTheDataPage({
   searchParams,
@@ -19,21 +23,45 @@ export default async function AskTheDataPage({
 }) {
   const auth = await getAnalysisAuthResult();
   if (auth.status !== "approved") {
-    const signIn = meridianUrl("/login");
+    const signIn = meridianPublicUrl("/login");
+    // Admin status is no analysis approval by itself, but an administrator may give it to themselves
+    // here rather than be told to ask an administrator (see ./actions.ts).
+    const selfApprovingAdmin = auth.status === "unapproved" ? await getStrictAdminUser() : null;
+    const selfApprovalFailed = (await searchParams).selfApproval === "failed";
     return (
       <section className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-12">
         <h1 className="text-xl font-semibold">Ask the Data</h1>
         {auth.status === "signed_out" ? (
           <>
             <p>
-              Sign in with your Meridian account, then return to this page. Ask the Data is
-              available only to approved dashboard users.
+              Sign in with your iConnect Collection account, then return to this page. Ask the Data
+              is available only to approved dashboard users.
             </p>
             {signIn && (
               <a href={signIn} className="underline">
                 Sign in
               </a>
             )}
+          </>
+        ) : selfApprovingAdmin ? (
+          <>
+            <p>
+              Ask the Data is not yet turned on for your account. As an administrator you can turn
+              it on yourself. You can turn it off again under Admin, Analysis access.
+            </p>
+            {selfApprovalFailed && (
+              <p role="alert" className="text-sm">
+                It could not be turned on just now. Try again in a moment.
+              </p>
+            )}
+            <form action={approveOwnAnalysisAccess}>
+              <button
+                type="submit"
+                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-foreground"
+              >
+                Turn on Ask the Data for my account
+              </button>
+            </form>
           </>
         ) : (
           <>

@@ -214,10 +214,10 @@ lives in [PROGRESS_ARCHIVE.md](PROGRESS_ARCHIVE.md) and in git — do **not** re
 
 ## Current Status
 
-- **🅰️ `M300` IS BUILT AND HELD, CUT FROM MAIN, AND MERGES FIRST AT THE NEXT MERGE POINT (`D250` A, the user: "Both, merge first"). `R-1053bbd0`: PHPSECLIB 3.0.60 AND FORTIFY 1.45.0, SO COMPOSER AUDIT PASSES AGAIN ON EVERY PR. NO VERSION BUMP.**
+- **🅰️ `M300` IS MERGED (#709, `699a934f`, 2026-12-21), FIRST AT THE MERGE POINT, WITH `M295` FOLDED IN ON THE USER'S WORD; DEPLOY 50814882106 LIVE. IT WAS BUILT AND HELD, CUT FROM MAIN, TO MERGE FIRST (`D250` A, the user: "Both, merge first"). `R-1053bbd0`: PHPSECLIB 3.0.60 AND FORTIFY 1.45.0, SO COMPOSER AUDIT PASSES AGAIN ON EVERY PR. NO VERSION BUMP.**
   - Seven advisories of 2026-12-21 (one critical, one high on phpseclib) failed every Meridian CI run's audit. Fortify's fix brings `laravel/passkeys` and ten more packages; passkeys stay off.
   - Fortify 1.45 throttles password confirmation itself; our limiter is named for it and the route left our map, so it is bounded once at ten a minute. Auth 191, SSO 230, Security 3, API inventory 23 passed; host PHPStan 0, Pint clean.
-- **🅰️ `M295` IS BUILT AND HELD, CUT FROM MAIN, AND MERGES FIRST AT THE NEXT MERGE POINT (`D248` A, the user, 2026-12-20). THE OCR INK STEP READS ITS MEMORY CEILING FROM `config/ocr.php` (512 MB BY DEFAULT), SO `ReadOcrScanJobTest` SETS BOTH LIMITS FROM WHAT ITS PROCESS ALREADY USES (`R-c92dd426`).**
+- **🅰️ `M295` IS MERGED INSIDE #709 (`699a934f`, 2026-12-21), FOLDED INTO `M300` AT THE MERGE POINT ON THE USER'S WORD; #703 CLOSED UNMERGED; DEPLOY 50814882106 LIVE. IT WAS BUILT AND HELD, CUT FROM MAIN, TO MERGE FIRST (`D248` A, the user, 2026-12-20). THE OCR INK STEP READS ITS MEMORY CEILING FROM `config/ocr.php` (512 MB BY DEFAULT), SO `ReadOcrScanJobTest` SETS BOTH LIMITS FROM WHAT ITS PROCESS ALREADY USES (`R-c92dd426`).**
   - Found by `M293` (#701), whose CI went red on that case alone: CI's suite had grown to 448 MB there, against a fixed 512 MB ceiling. #702 passed, so main sits just under the edge; every held PR re-runs on a main that grows as the batch merges.
   - The case now also reads `memory_limit` inside the step, so it proves the raise as well as the restore. One mutant caught. No version bump: nothing a person sees changes.
   - `M293` (#701, 0.39.0) is held too, merging last after #696; its box half for `R-6f7cc72f` is owed AT the merge point. `M294` (#702) is a side session's.

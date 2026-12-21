@@ -48,7 +48,13 @@ Prediction: the new Pest cases red on the unfixed source, green after; `Explorer
 
 ---
 
-## HELD — `M300`, `R-1053bbd0` `composer-audit-phpseclib-fortify` by `D250` A: phpseclib 3.0.59 → 3.0.60 and laravel/fortify 1.36.2 → 1.45.0, so composer audit passes again; merges FIRST at the next merge point (m300-phpseclib-fortify-audit) — BUILT AND HELD: PR #709, CI 50778884134 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges right after it), Boundary 50778884048
+## RELEASED — `M300`, `R-1053bbd0` `composer-audit-phpseclib-fortify` by `D250` A: phpseclib 3.0.59 → 3.0.60 and laravel/fortify 1.36.2 → 1.45.0, so composer audit passes again; merges FIRST at the next merge point (m300-phpseclib-fortify-audit) (merged as PR #709, `699a934f`, first at the merge point of 2026-12-21, with `M295` folded in; PR CI 50799659574 every job green with real step counts, Boundary 50799693138; trunk CI 50806202043 green; deploy 50814882106 live)
+
+**RELEASED 2026-12-21, FIRST AT THE MERGE POINT (`D250` A), WITH `M295` (#703) FOLDED IN ON THE USER'S WORD.** No version bump; the live notes stay at 0.38.0.
+- **Why folded:** #709's Pest went red twice on `ReadOcrScanJobTest`'s ink-memory guard (538968064, then 536870912, not below 536870912), which #703 fixes, while #703's audit stayed red without #709's lock. Merge commit `f5314a8c` joined them; #703 was closed, pointing here.
+- **PR CI 50799659574 on `f5314a8c`:** Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, every job green (the audit step and the ink guard both). Boundary 50799693138: 5 steps, green.
+- **Trunk CI 50806202043 on `699a934f`:** every job green, BHW Connect 23 steps. **Deploy 50814882106:** backup 1,438,943 bytes; 72 tables, 55,448 rows counted; nothing to migrate; every table holds at least as many rows; releases 35 unchanged (newest 0.38.0); complete at `699a934f`; `/up` 200.
+- **How the prediction fared:** the lock bump cleared the audit as predicted. The prediction that the ink guard was memory noise #703 alone would fix held, but it could not land alone: the fold was the merge point's first unplanned step.
 
 **BUILT AND HELD (2026-12-21): PR #709, cut from main at `1ade377f`, carrying this claim (`93b4a5d3`, extended `4ad27ca8`). Held for the next merge point (`D137`) and merging FIRST there, by `D250` A; #703 (`M295`) merges right after it. No version bump. Closes `R-1053bbd0`.**
 - **CI:** run 50778884134 on `3823042d`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Pest. Boundary 50778884048: 5 steps, green.
@@ -263,7 +269,11 @@ Paired files taken: none.
 Namespaces spent: `D249`; nothing from the migration or ADR namespaces.
 Prediction: each row's new cases red on the unfixed code and green after; the P7f mutants caught; `pipeline-lint` green on the tree, with no open decision naming a row; PHPStan unmoved but for the publish step's typing; no E2E spec reached. **Least sure:** whether writing `supported_locales` at publish moves any existing test that pins a form's column after a publish (a seeded `['en','fil']` form whose version has no `fil` text would narrow to `['en']`).
 
-## HELD — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) — BUILT AND HELD: PR #703, CI 50633390361 every job green with real step counts, Boundary 50633387831
+## RELEASED — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) (merged inside PR #709, `699a934f`, folded into `M300` at the merge point on the user's word; PR #703 closed unmerged, pointing there; trunk CI 50806202043 green; deploy 50814882106 live)
+
+**RELEASED 2026-12-21 INSIDE #709 (`M300`), FOLDED IN AT THE MERGE POINT ON THE USER'S WORD ("Fold #703 into #709").** Its own PR #703 was closed, not merged. `R-c92dd426` closes with it. No version bump.
+- **The proof it works:** #709's Pest, red twice on the ink guard before the fold, went green on `f5314a8c` (run 50799659574, 11 steps), and stayed green on the trunk (run 50806202043).
+- **How the prediction fared:** the setting `ocr.ink.memory` and a case that sets both limits from the process's own use held the guard on every runner, as predicted. The plan to merge it second, after #709, was wrong: neither PR could pass without the other.
 
 **BUILT AND HELD (2026-12-20): PR #703, cut from main at `cbf3d2c2`, carrying this claim. Held for the next merge point (`D137`) and merging FIRST there: `D248` A, the user, in chat the same day ("First at next merge point"), recorded on this branch. No `VERSION` bump: nothing a person sees changes. Files and closes `R-c92dd426`. #701 (`M293`) re-runs its Pest on top of it at the merge point.**
 - **CI:** run 50633390361 on `aee9a910`, 8 jobs green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50633387831: 5 steps, green. An earlier run on `c09a4021` (50631089383) was cancelled by that push mid-Pest, so it proves nothing.

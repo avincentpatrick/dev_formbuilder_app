@@ -86,12 +86,23 @@ export interface RawSection {
      * every section drawn as cards since — is the cards.
      */
     repeat_layout?: 'table' | 'cards' | null;
+    page_width?: 'wide' | null; // M247 (`D231`): `wide` widens the page while the section is on screen; absent is the reading width.
+    /**
+     * M249 (`progress-chapters`, `D233`): the name of the chapter this section STARTS on the progress bar, its names per
+     * language (XLSForm import only), and a short name for its page on the bar. Absent — every snapshot published before
+     * them, and every section since without them — starts no chapter and is listed under its title.
+     */
+    chapter?: string | null;
+    chapter_translations?: Record<string, string> | null;
+    progress_label?: string | null;
     relevant_expression: string | null;
 }
 
 export interface RawSchemaSnapshot {
     sections: RawSection[];
     fields: RawField[];
+    /** M245 (`R-d0bbb7bb`): the version's glossary. Optional: a snapshot without one, or a cached older one, has no key. */
+    glossary?: { term: string; definition: string }[];
 }
 
 /** The live scheduled-form label the runtime branches on (Increment H12a backend; consumed by H12b). */
@@ -144,6 +155,10 @@ export interface SchemaResponse {
         // called fetchSchema(). Optional for the usual reason — the service worker can serve a manifest
         // cached before I8b shipped, and absent must mean "off", which is what every form defaults to.
         bot_challenge?: 'off' | 'proof_of_work';
+        // M248 (`D232`) — what the thank-you page offers next: another response, "Change my answers" until the form
+        // closes, or one response from this device. Optional for the usual reason: a manifest cached before M248 has
+        // none, and absent means `another`, what every form did before.
+        after_submit?: 'another' | 'amend' | 'once';
         // M165 (`R-7173c02c`, `D106`) — whether to offer "Upload a filled paper copy", with the limits the picker
         // checks before sending. A HINT: `POST f/{shareToken}/scans` decides every upload. Optional for the usual
         // reason — a manifest cached before M165 has none, and absent means the upload is not offered.
@@ -236,6 +251,12 @@ export interface RenderOption {
     value: string;
     label: string;
     labelTranslations: Record<string, string> | null;
+    /**
+     * M249 (`dropdown-placeholder`, `D233`): what a CLOSED dropdown shows while this choice is chosen, and its names per
+     * language (XLSForm import only). Present only when the choice has one, so every other option keeps its shape.
+     */
+    shortLabel?: string;
+    shortLabelTranslations?: Record<string, string> | null;
 }
 
 /** One cascading-select level's label (Increment G4a); translations resolved by the render layer. */
@@ -272,6 +293,11 @@ export interface RenderMatrix {
     cells: RenderOption[];
     /** M183 (`R-1c1d7266`): `stacked` draws cards at every width; `table` (the default) a table wherever one fits. */
     layout: 'table' | 'stacked';
+    /**
+     * M246 (`grid-question-table`): a row's details — note content drawn under its label — keyed by row value. Optional
+     * because a manifest cached before M246 has none.
+     */
+    rowDetails?: Record<string, unknown[]>;
 }
 
 /**
@@ -353,6 +379,11 @@ export interface RenderField {
      * field built by hand in a test needs none. Display only: no engine reads it.
      */
     choiceFilter?: RenderChoiceFilter[] | null;
+    /**
+     * M243 (`R-1da063f4`): the answer limits — words on a text question, choices and "only answer" values on a multi-select —
+     * or null. Optional, so a render field built by hand in a test needs none. The engine reads its own projection.
+     */
+    limits?: { words: { min: number | null; max: number | null } | null; choices: { min: number | null; max: number | null } | null; exclusive: string[] } | null;
     /** M177 (`R-f44e9d00`): Show to respondents — `hidden` (Never) or `shown` (Always); null keeps the type's own rule. */
     visibility: 'hidden' | 'shown' | null;
     sequence: number;
@@ -372,6 +403,13 @@ export interface RenderSection {
     maxInstances: number | null;
     /** M185: the section is drawn as a table when it holds only questions a table can hold (`repeat-table.ts`). */
     repeatLayout: 'table' | 'cards';
+    /** M247 (`D231`): `wide` widens the respondent's page while this section is on screen (`page-width.ts`). */
+    pageWidth: 'wide' | 'normal';
+    /** M249 (`D233`): the chapter this section starts (null starts none) and its names per language (`chapters.ts`). */
+    chapter: string | null;
+    chapterTranslations: Record<string, string> | null;
+    /** M249: the page's short name on the progress bar, in place of its title; untranslated (`resolveShort()`). */
+    progressLabel: string | null;
     relevantExpression: string | null;
 }
 
@@ -394,6 +432,9 @@ export interface Bootstrap {
     // Increment H10 — present (non-empty) only when the SPA was opened via the `/f/resume/{token}` web shell.
     // Drives the resume-and-restore flow (App.vue `load()`); empty on a normal `/f/{slug}` entry.
     resumeToken: string;
+    // M248 (`D232`) — present (non-empty) only when the SPA was opened from a respondent's `/f/amend/{token}` link, to
+    // change the response they sent. Read from the address, like the resume token.
+    amendToken: string;
     // Increment H23b — the fingerprint of the tenant brand ramp THIS document was rendered with (`none`
     // when the tenant renders unbranded). Nothing in the UI reads it; it exists so the SPA can notice that
     // OTHER guest shells cached on this device are showing a superseded brand. See lib/brand-cache.ts.
@@ -424,6 +465,10 @@ export type ErrorKind =
     | 'conflict' // 409 submission_conflict — a content conflict; park it for the G8c review flow
     | 'uuid_claimed' // 409 submission_uuid_claimed (M11 cause, own code since M14) — mint a fresh uuid
     | 'finalized' // 409 draft_already_finalized (H9a) — already submitted; stop saving, do not re-read
+    // M248 (`D232`) — a respondent's change to a sent response was refused: 403 amend_not_allowed, 409
+    // response_under_review or response_changed. Its own kind so no 409 here can fall to `refresh`, whose re-mint
+    // would move the page to the form's CURRENT version in the middle of changing an answer to an older one.
+    | 'amend'
     | 'terminal' // 401 invalid / 403 disabled / 404 — unrecoverable
     | 'unknown';
 
@@ -463,6 +508,43 @@ export interface SubmitResult {
      * never move. Optional so a test double that predates it still type-checks; absent reads as null.
      */
     redirect?: SubmitRedirect | null;
+    /**
+     * M248 (`D232`) — the link a respondent keeps to change this response, when the form offers "Change my answers"
+     * and the response was finalized as `submitted`. Optional so a test double that predates it still type-checks.
+     */
+    amend?: AmendLink | null;
+}
+
+/** M248 — a respondent's way back to the response they sent: the token the device remembers, its page, and the close. */
+export interface AmendLink {
+    token: string;
+    url: string;
+    /** When the form stops taking changes (ISO), or null when it has no closing date. */
+    until: string | null;
+}
+
+/** M248 — `GET /api/v1/public/submissions/amend/{token}`: the sent response, to change it. */
+export interface AmendRead {
+    id: string;
+    reference: string;
+    formVersionId: string;
+    answers: AnswerMap;
+    /** The lost-update baseline the change carries back. */
+    contentChecksum: string | null;
+    /** The clock the form's date rules are checked against — the day it was sent, as the server checks it. */
+    submittedAt: string | null;
+    locale: string | null;
+    until: string | null;
+    amendedAt: string | null;
+    shareToken: string;
+}
+
+/** M248 — `PUT /api/v1/public/submissions/amend/{token}`'s answer. */
+export interface AmendResult {
+    id: string;
+    reference: string;
+    contentChecksum: string | null;
+    amendedAt: string | null;
 }
 
 /** A destination after the thank-you screen (M130, `D76`): where, and a name the screen can say it by. */

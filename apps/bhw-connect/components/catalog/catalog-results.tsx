@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { NhfrOverview } from "./nhfr-overview";
 import { PopulationOverview } from "./population-overview";
 import Link from "next/link";
+import { CardTile } from "@/components/cards/card-tile";
+import { datasetCount } from "@/lib/cards/registry";
+import type { CardView } from "@/lib/cards/types";
 import { PovertyOverview } from "./poverty-overview";
 import { measureDefinition, derivationNote } from "@/lib/catalog/measure-notes";
 import type { CatalogDataset, PublicCatalog } from "@/lib/catalog/types";
@@ -43,11 +46,16 @@ export function CatalogResults({
   catalog,
   locationName,
   mapState,
+  cards = [],
 }: {
   catalog: PublicCatalog;
   locationName: string;
   mapState?: string;
+  /** Released datasets built on the card standard, listed after the first six. */
+  cards?: readonly CardView[];
 }) {
+  const shownCards = cards.filter((view) => hasAvailableValue(view.reading.state));
+  const omittedCards = cards.filter((view) => !hasAvailableValue(view.reading.state));
   const visible = catalog.datasets.filter((d) => d.availableIndicators > 0);
   const omitted = catalog.datasets.filter((d) => d.availableIndicators === 0);
   const freshness = catalog.overview.freshness;
@@ -56,13 +64,16 @@ export function CatalogResults({
       <section aria-label="Catalog overview" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Overview
           label="Available datasets"
-          value={String(catalog.overview.availableDatasets)}
-          note="of 6 logical datasets"
+          value={String(catalog.overview.availableDatasets + shownCards.length)}
+          note={`of ${datasetCount(cards.length)} logical datasets`}
         />
         <Overview
           label="Available indicators"
-          value={String(catalog.overview.availableIndicators)}
-          note={`of ${catalog.overview.totalIndicators} cataloged measures`}
+          value={String(
+            catalog.overview.availableIndicators +
+              cards.reduce((n, view) => n + view.reading.measures.available, 0),
+          )}
+          note={`of ${catalog.overview.totalIndicators + cards.reduce((n, view) => n + view.reading.measures.total, 0)} cataloged measures`}
         />
         <Overview
           label="Geographic coverage"
@@ -216,8 +227,11 @@ export function CatalogResults({
             </div>
           </article>
         ))}
+        {shownCards.map((view) => (
+          <CardTile key={view.card.id} view={view} selection={catalog.selection} />
+        ))}
       </section>
-      {visible.length === 0 && (
+      {visible.length === 0 && shownCards.length === 0 && (
         <section role="status" className="rounded-xl border border-border bg-surface p-6">
           <h2 className="text-lg font-semibold">No datasets to display for this selection</h2>
           <p className="mt-2 text-sm text-muted">
@@ -226,7 +240,7 @@ export function CatalogResults({
           </p>
         </section>
       )}
-      {omitted.length > 0 && (
+      {(omitted.length > 0 || omittedCards.length > 0) && (
         <section aria-label="Datasets not shown" className="rounded-xl border border-border p-5">
           <h2 className="font-semibold">Datasets not shown</h2>
           <ul className="mt-3 space-y-3 text-sm">
@@ -242,6 +256,11 @@ export function CatalogResults({
                     Find covered areas and sources →
                   </Link>
                 )}
+              </li>
+            ))}
+            {omittedCards.map(({ card, reading }) => (
+              <li key={card.id}>
+                <strong>{card.title}:</strong> {reading.reason}
               </li>
             ))}
           </ul>

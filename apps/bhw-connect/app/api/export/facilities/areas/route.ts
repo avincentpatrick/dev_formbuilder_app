@@ -129,7 +129,7 @@ export async function GET(request: Request) {
     } else if (format === "xlsx") {
       const { default: ExcelJS } = await import("exceljs");
       const book = new ExcelJS.Workbook();
-      book.creator = "BHW Connect";
+      book.creator = "iconnect";
       const data = book.addWorksheet("Exact area figures");
       data.addRow(headers);
       values.forEach((r) => data.addRow(r));

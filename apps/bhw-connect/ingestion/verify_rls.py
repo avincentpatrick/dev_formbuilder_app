@@ -52,6 +52,18 @@ PUBLIC_READ_TABLES = [
     "fact_nhfr_facility",
     "agg_nhfr_counts",
     "agg_nhfr_by_type",
+    # Card-standard datasets (docs/CARD_STANDARD.md): places and published results, no people.
+    "lhsml_system",
+    "lhsml_characteristic",
+    "lhsml_characteristic_summary",
+    "hsc_indicator",
+    "hsc_lgu",
+    "hsc_result",
+    "hsc_lgu_summary",
+    "hsc_indicator_summary",
+    "liph_plan",
+    "liph_item_count",
+    "liph_area_summary",
 ]
 
 # Known drift, not this increment's to fix: the UUC for PHC tables (fact_uuc_phc_barangay,

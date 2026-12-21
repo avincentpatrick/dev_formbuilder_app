@@ -6,7 +6,7 @@
  *   2. every migration up to `db/baseline/version.txt` recorded as applied without running it, since the
  *      schema already holds it, then every newer migration file run for real — so a pull request's new
  *      migration is applied here exactly as the box's deploy will apply it;
- *   3. `supabase/seed.sql` — the made-up seed (`db/make-seed.mjs`);
+ *   3. `supabase/seed.sql` — the made-up seed (`db/make-seed.mjs`), then `supabase/seed-cards.sql`;
  *   4. PostgREST told to reload its schema cache.
  *
  *     BHW_DEV_DATABASE_URL=postgres://postgres:bhw-local@127.0.0.1:5442/bhw_connect node db/load-dev.mjs
@@ -25,6 +25,8 @@ const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const BASELINE_SCHEMA = join(APP, "db", "baseline", "schema.sql");
 export const BASELINE_VERSION = join(APP, "db", "baseline", "version.txt");
 export const SEED = join(APP, "supabase", "seed.sql");
+/** Hand-written made-up rows for the card-standard datasets; refreshing the dev copy leaves it alone. */
+export const CARD_SEED = join(APP, "supabase", "seed-cards.sql");
 
 export async function loadDev(client, { log = () => {} } = {}) {
   const { rows } = await client.query(
@@ -48,11 +50,13 @@ export async function loadDev(client, { log = () => {} } = {}) {
   log(`migrations: ${baselined.length} recorded as the baseline (to ${version}), ${applied.length} applied after it`);
 
   await client.query(readFileSync(SEED, "utf8"));
+  await client.query("RESET ALL");
+  await client.query(readFileSync(CARD_SEED, "utf8"));
   const { rows: counted } = await client.query(
     `SELECT count(*) FILTER (WHERE n_live_tup > 0)::int AS filled, count(*)::int AS tables
        FROM pg_stat_user_tables WHERE schemaname = 'public'`,
   );
-  log(`seed: supabase/seed.sql loaded`);
+  log(`seed: supabase/seed.sql and seed-cards.sql loaded`);
 
   await client.query("NOTIFY pgrst, 'reload schema'");
   return { version, baselined: baselined.length, applied: applied.length, ...counted[0] };

@@ -16,7 +16,16 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop)
+## HELD — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop) — BUILT AND HELD: PR #707, CI 50728629008 every job green with real step counts, Boundary 50728629037
+
+**BUILT AND HELD (2026-12-21): PR #707, cut from main at `4a2114dd`, carrying this claim (`65023e46`, extended `b4126622`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #706. 0.40.0. Closes `R-dd2779ab` and `R-f4e06110`.**
+- **CI:** run 50728629008 on `0fec00d6`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green. Boundary 50728629037: 5 steps, green.
+  - Pest: 8,178 passed, 1 skipped, 0 failed. `ReadOcrScanJobTest` passed this time, including the ink-memory guard that #701 and #706 recorded red. That guard depends on how much memory the process has used by then, so one pass does not clear it: `M295` (#703) still merges FIRST.
+  - E2E: 952 passed, 86 skipped; no spec reaches this diff.
+- **Red first:** 18 Vitest cases across the four condition test files, and the inspector's new loop case.
+- **Mutants, 3 caught:** `operandOf` without `today` (16 red); through `scripts/mutate.php`, the calculation edge removed and the calculations-only skip removed.
+- **Local gates:** container Vitest (`--pool=forks`), builder, 81 files and 1,187 tests, type-check clean; container Pest, Forms and Expressions 860 passed, the suites that reach the inspector 177, the release notes 5. Host: PHPStan 0, bare Pint, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the new Vitest cases red then green, `ConditionSerializerParityTest` green on the new fixtures with the PHP parser unchanged, the new inspector case red first and the existing ones unmoved, PHPStan run and unmoved, no E2E spec reached — all as predicted. Least sure, did not happen: no rail test (`logic-rail`, `useGraphNotices`) pinned `today()` as opaque. Not predicted: `docs/workflow-branching-design.md`'s H21d1 note still listed the clock functions as opaque (the claim was extended for it before the file was opened), and one backlog citation into `ConditionRow.vue` cited lines this change moved, so it now names symbols (`0fec00d6`).
 
 Taken 2026-12-21. Branch `m298-condition-today-calc-loop`, cut from origin/main at `4a2114dd`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M297`'s #706.
 Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. `M297`'s HELD record was pushed first (`4a2114dd`).

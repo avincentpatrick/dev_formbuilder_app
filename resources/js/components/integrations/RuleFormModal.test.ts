@@ -15,7 +15,7 @@
  * isolating case writes the model DIRECTLY, past the seed, and is marked below.
  */
 
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { reactive } from 'vue';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -70,6 +70,7 @@ vi.mock('./AirtableRuleFields.vue', () => ({
     default: { name: 'AirtableRuleFields', props: ['connectionId', 'formId', 'formTitle', 'rule', 'errors'], template: '<div />' },
 }));
 
+const { fetchChannels } = await import('./integrationsClient');
 const RuleFormModal = (await import('./RuleFormModal.vue')).default;
 
 const EVENT_TYPES: Option[] = [
@@ -213,6 +214,21 @@ describe('RuleFormModal — what is rendered is what is sent', () => {
 
         await wrapper.get('form').trigger('submit');
         expect(sent.payload!.event_types).toEqual(['submission.created', 'form.published']);
+
+        wrapper.unmount();
+    });
+});
+
+describe('RuleFormModal — the channel picker says why it is empty (M299, R-ef0d47d7)', () => {
+    it('shows the sentence a failed request carries, and offers the manual channel id', async () => {
+        vi.mocked(fetchChannels).mockResolvedValueOnce({ channels: [], truncated: false, error: 'This action is unauthorized.' });
+
+        const wrapper = render({ destinationKind: 'channel', provider: 'slack', rule: legacyRule() });
+        await flushPromises();
+
+        expect(wrapper.text()).toContain('This action is unauthorized.');
+        expect(wrapper.text()).toContain('Paste the channel id from Slack');
+        expect(wrapper.text()).not.toContain('Check your connection');
 
         wrapper.unmount();
     });

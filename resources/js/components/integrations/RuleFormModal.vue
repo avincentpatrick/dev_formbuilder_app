@@ -166,10 +166,11 @@ async function loadChannels(force = false): Promise<void> {
 
     const payload = await fetchChannels(props.connectionId);
 
-    channels.value = payload?.channels ?? [];
-    channelsTruncated.value = payload?.truncated ?? false;
-    channelsError.value =
-        payload === null ? 'We couldn’t load channels. Enter a channel id, or try again.' : payload.error;
+    // M299 (`R-ef0d47d7`): never null — a failed request carries its own sentence in `error`, and the manual id box
+    // below shows whenever the list is empty.
+    channels.value = payload.channels;
+    channelsTruncated.value = payload.truncated;
+    channelsError.value = payload.error;
     channelsLoading.value = false;
     channelsLoaded.value = true;
 }

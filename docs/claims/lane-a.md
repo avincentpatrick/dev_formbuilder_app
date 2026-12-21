@@ -16,7 +16,23 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M296`, `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`: an open decision that names a row is checked against that row; Publish sets a form's languages from the published version's own text; an XLSForm appearance is read as tokens on import and merged on export (m296-retier-link-form-languages-appearance-tokens)
+## HELD — `M296`, `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`: an open decision that names a row is checked against that row; Publish sets a form's languages from the published version's own text; an XLSForm appearance is read as tokens on import and merged on export (m296-retier-link-form-languages-appearance-tokens) — BUILT AND HELD: PR #705, CI 50695019327 every job green with real step counts, Boundary 50695019457
+
+**BUILT AND HELD (2026-12-21): PR #705, cut from main at `28b32527`, carrying this claim (`33a832c1`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #701. 0.39.1. `D249` asked and answered A in chat ("On Publish"), recorded on this branch. Closes `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`.**
+- **CI:** run 50695019327 on `26fcb034`, 8 jobs green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50695019457: 5 steps, green.
+  - Pest: 8,188 passed, 1 skipped, 39,647 assertions; `PublishSupportedLocalesTest`, the XLSForm cases and the six `P7f` controls among them.
+  - E2E: 952 passed, 86 skipped.
+- **Mutants, 4 of 4 caught** through `scripts/mutate.php`: the `P7f` comparison made `===`, the comparison made `true`, the resolve check made `false`, the awaits skip made `false`. Each was restored byte for byte.
+- **Local gates:**
+  - Pest in the container: Forms, Guest, Submissions, Analytics and Tenancy 1,427 passed; XLSForm and the release notes 197; Docs 270 plus `SuiteCollectionFloorTest`'s recorded in-container red.
+  - Host: PHPStan 0, bare Pint, tracker-lint, pipeline-lint, `state.php --check` and `preflight --with-gates --with-pint`.
+- **How the prediction fared:**
+  - Held as predicted: each fix proved red first (the publish test 4 of 4; `minimal autocomplete` measured importing as a Single choice); `pipeline-lint` green on the tree with no open decision naming a row; no E2E spec reached.
+  - **Least sure, did not happen:** writing `supported_locales` at publish moved no existing test, locally or in CI.
+  - **Wrong about PHPStan:** it was not unmoved. It found one real error, and in the type map, not the publish step: `array_values()` over `preg_split()`'s list, removed (`0a48f772`). The container run printed 60 errors, the recorded property phantoms; the host run is the gate.
+  - **Changed from the prediction, the mutants:** they ran from the working tree, not committed. `PipelineLintControlsTest` copies the working-tree script into a fixture and runs it, and no git diff is read, so the commit rule for diff-based checks does not apply.
+  - **The row's premise needed a correction:** `scripts/pipeline.php:341` had rotted. Ids come from `state.php`'s `finish_row()`, recorded at the row.
+
 
 Taken 2026-12-21. Branch `m296-retier-link-form-languages-appearance-tokens`, cut from origin/main at `28b32527`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M293`'s #701. One PR by `D247` A: the three rows share no file, and each touches a different hub.
 Rows, all during-testing and `ready` on the line, named by the user for this batch:

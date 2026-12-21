@@ -128,7 +128,11 @@ export interface ServerSection {
     min_instances: number | null;
     max_instances: number | null;
     /** M185 (`R-0a7275ce`): `table` draws a repeatable section as a table; null (or absent, in an older fixture) is the cards. */
-    repeat_layout?: 'table' | 'cards' | null;
+    repeat_layout?: 'table' | 'cards' | null; page_width?: 'wide' | null; // M247 (`D231`): `wide` widens the respondent's page while this section is on screen.
+    /** M249 (`D233`): the name of the chapter this section starts on the progress bar; null (or absent) starts none. */
+    chapter?: string | null;
+    /** M249: a short name for this section's page on the progress bar, in place of its title; null (or absent) is the title. */
+    progress_label?: string | null;
     relevant_expression: string | null;
     sequence: number;
     version: string | null;
@@ -295,6 +299,12 @@ export interface BuilderEnums {
     // M177 (`R-71509975`) — the types whose Options tab offers "Other, please specify" (`OtherSpecify::types()`). Optional so
     // a hand-built enums payload in a test may carry none; absent reads as no type offering it.
     other_specify_types?: string[];
+    // M249 (`D233`) — the types whose Options tab offers a short label per choice (`FieldType::takesShortLabels()`).
+    // Optional: a hand-built enums payload in a test may carry none, which offers it nowhere.
+    short_label_types?: string[];
+    /** M243 (`R-1da063f4`): the types whose Validation tab offers a word limit, and a choice limit with "only answer" choices. */
+    word_limit_types?: string[];
+    choice_limit_types?: string[];
     // M134 (`R-910d2286`) — one row per `OperandKind`, what the condition editor may offer. Optional: a hand-built
     // enum block in a test offers none, and the editor then filters nothing.
     operand_kinds?: OperandKindOption[];
@@ -368,6 +378,8 @@ export interface BuilderPageProps {
         description: string | null;
         status: string;
         save_and_resume: boolean;
+        // M248 (`D232`) — what the thank-you page offers next (`FormSettingsPresenter`).
+        after_submit: 'another' | 'amend' | 'once';
         // Presentation mode (`D35`): true renders every section in one scroll, false one section per step.
         // Read by the Pages settings section and by `PreviewPane`, which feeds it into the projection so
         // the preview renders the mode the author actually chose.
@@ -419,6 +431,8 @@ export interface BuilderPageProps {
     data_sharing?: DataSharingProps | null;
     /** M133 — the forms a choice question may take its choices from. Optional, so a fixture without it offers none. */
     linkable_sources?: LinkableSource[];
+    /** M245 — the draft's glossary, terms and meanings. Optional, so a fixture without it has none. */
+    glossary?: { term: string; definition: string }[];
     /** M186 — the built-in Philippine places, or null before a deploy copied them in. Optional: a fixture offers no preset. */
     psgc?: PsgcSummary | null;
     /**

@@ -155,6 +155,28 @@ it('follows the section through a publish and a restore by its lineage, never by
         ->toBe(['Household', 'Household members']);
 });
 
+it('records a section whose condition a key rename carried, as the renamer’s edit, and the renamed section once (R-31b07b24)', function (): void {
+    // At the merge point M281 took M242's updateSectionCarrying(): KeyRenameCarrier rewrites the other section's condition,
+    // and that section's history now says so; the renamed section's own save holds its whole change in one entry.
+    ['user' => $user, 'form' => $form] = sectionHistorySetup();
+    $roster = sectionHistoryAdd($form, $user);
+    sectionHistorySave($form, $roster, $user, ['key' => 'roster', 'is_repeatable' => true]);
+    $after = sectionHistoryAdd($form, $user);
+    sectionHistorySave($form, $after, $user, ['relevant_expression' => 'count(${roster}) > 0']);
+
+    sectionHistorySave($form, $roster, $user, ['key' => 'members']);
+
+    $carried = sectionHistoryOf($after);
+    $own = sectionHistoryOf($roster);
+    expect($after->refresh()->relevant_expression)->toBe('count(${members}) > 0')
+        ->and($carried)->toHaveCount(2)
+        ->and($carried[1]->kind)->toBe(SectionRevisionKind::Edited)
+        ->and($carried[1]->changes)->toEqual([['setting' => 'relevant_expression', 'before' => 'count(${roster}) > 0', 'after' => 'count(${members}) > 0']])
+        ->and($carried[1]->user_id)->toBe($user->id)
+        ->and($own)->toHaveCount(2)
+        ->and($own[1]->changes)->toEqual([['setting' => 'key', 'before' => 'roster', 'after' => 'members']]);
+});
+
 it('starts a copied section with a history of its own', function (): void {
     ['user' => $user, 'form' => $form] = sectionHistorySetup();
     $section = sectionHistoryAdd($form, $user);

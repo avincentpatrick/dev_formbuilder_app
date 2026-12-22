@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuidv7;
 use App\Models\Concerns\TenantScoped;
+use App\Support\Migrations\BuilderRevisionTriggers;
 use Database\Factories\FormSectionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $chapter
  * @property ?array<string, string> $chapter_translations
  * @property string|null $progress_label
+ * @property int $revision the builder's save token (M276, `R-9511b200`): moved by database triggers on every content
+ *                         write, never mass-assigned ({@see BuilderRevisionTriggers})
  */
 class FormSection extends Model implements TenantScoped
 {
@@ -79,6 +82,7 @@ class FormSection extends Model implements TenantScoped
             'description_translations' => 'array',
             'chapter_translations' => 'array',
             'sequence' => 'integer',
+            'revision' => 'integer',
             'is_repeatable' => 'boolean',
             'min_instances' => 'integer',
             'max_instances' => 'integer',

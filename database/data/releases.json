@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.43.2",
+        "title": "A scanned answer that repeats words printed nearby is now read",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "When a scanned paper form has an answer that repeats words printed near it (for example THIS FORM written just above the footer, or words from the question's hint), the answer is now read. Before, it was taken for the printed words and the question came back blank."
+            },
+            {
+                "kind": "fixed",
+                "text": "The heading of a section that only applies sometimes, printed with (if applicable), is no longer read into the answer of the question above it."
+            }
+        ]
+    },
+    {
         "version": "0.43.1",
         "title": "An imported XLSForm whose names had to change now publishes",
         "items": [

@@ -233,7 +233,8 @@ Until `M245` the paper printed a note's LABEL while every screen showed its cont
 >   - each question is anchored on its key stamp, or else its label, in printed order; a stamp read as a line of its own spans to its label, so the answer begins below the lower of the two and the question before ends above the upper (`M149`);
 >   - a captioned comb is split by where each character sits under DD / MM / YYYY, never by counting;
 >   - a mark before an option's label is that option's mark — since layout 2 several options share a line, each label is found as a span of words in printed order, and the mark credited to it is the run of mark words immediately before that span (`M143`);
->   - an open text box (`line`) is read as free text.
+>   - an open text box (`line`) is read as free text;
+>   - printed text inside a question's region is dropped once, from where the paper set it (`M285`, `R-23f29a9e`): the question's hint walking down from the top, and what follows its answer (notes, the next section's heading with its instance number and "(if applicable)", its description, the footer) walking up from the bottom. Each printed word is taken at most once, and the footer's three scanning sentences are one entry, of which the sheet carries one. So an answer that repeats a run of printed words, such as "THIS FORM" above the footer, is read rather than dropped. Where the next question was not found, the region runs on through it, and every printed string is dropped wherever it is, as before.
 >
 >   Confidence is the lowest character confidence, scaled to 0–100. The 90 / 70 thresholds are `config/ocr.php`; H1d confirmed them (`docs/adr/0010-ocr-provider-cloud-vision.md` §D3). Below 70 the value was withheld and the text kept until `M156`; since `D108` it is filled in with its tier still `manual`. A blank question is `blank`, not a failure (§2.5.1).
 > - ⚠️ **Departures from this document, each deliberate:**

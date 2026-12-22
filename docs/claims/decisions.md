@@ -24,10 +24,47 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D246`, the last filed, was asked and answered on 2026-12-17 (`D237`–`D241` and `D243` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M268` (`D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D251 — An advisory published at 01:50 UTC on 2026-12-22 against league/commonmark below 2.11.1 (medium: about 32 KB of Markdown can exhaust a 128M memory limit) fails the Composer audit on every Meridian CI run, mid-way through the merge point: #665 merged but its trunk run went red, so it did not deploy, and #666's run went red too (`R-e5f0345f`). The fix is lock-only, 2.10.12 → 2.11.1. How does it go in? **A — folded into #666, the next pull request in the order.**
+
+**Asked and answered 2026-12-22 (user decision, in chat: "Fold into #666"), at the merge point, after #666's run 50948744372 and main's run 50948538744 failed only at the audit.**
+
+It was asked because a dependency fix is its own change. `D244` widened #687 at its merge, and `D250` put the fix in its own pull request, merged first.
+
+- **A — fold the lock bump into #666 (chosen, the session's recommendation).** #666's CI goes green, and its merge deploys #665 with it. No extra CI cycle and no new increment number.
+- **B — a separate lock-only pull request, merged first.** A cleaner record, at the cost of one more CI-and-deploy cycle (about 50 minutes) before the batch goes on.
+- **C — pause the merge point.** Main stays red and #665 undeployed until a later decision.
+
+**What the answer files:**
+- `R-e5f0345f` (`early-testing`), filed and closed by `M268` at the merge point.
+
+### D250 — Seven advisories published on 2026-12-21 against phpseclib 3.0.59 and laravel/fortify 1.36.2 fail the Composer audit on every Meridian CI run (`R-1053bbd0`). phpseclib's fix is a patch, but every Fortify release that fixes its two (1.44 and 1.45) also installs `laravel/passkeys` and eleven packages with it. How is the fix taken? **A — both in one dependency PR, held, merging FIRST at the next merge point; passkeys stay off.**
+
+**Asked and answered 2026-12-21 (user decision, in chat: "Both, merge first"), after #708's run 50771621151 failed only at the audit.**
+
+It was asked because the Fortify fix adds packages to sign-in, which is more than a patch.
+
+- **A — both, merging first (chosen, the session's recommendation).** phpseclib 3.0.60 and Fortify 1.45.0 in `M300`. The passkey packages are first-party Laravel and free; nothing enables them, runs their migration or registers their routes.
+- **B — phpseclib only for now.** Clears the critical and high advisories; the audit stays red on Fortify until a later decision.
+
+**What the answer files:**
+- `R-1053bbd0` (`early-testing`), filed and closed by `M300`.
+### D248 — `M295` fixes the OCR test that goes red once the suite's process passes 448 MB. Every held PR re-runs CI on a main that grows as the batch merges, so it trips mid-batch without the fix. When does `M295` merge? **A — FIRST at the next merge point.**
+
+**Filed and asked 2026-12-20 by `M293`'s session, which found it; answered the same day (user decision, in chat: "First at next merge point").**
+
+What happened: #701 (`M293`) went red in CI on `ReadOcrScanJobTest` alone, a case nowhere near its diff. The case set a worker-like `memory_limit` at the process's use plus 64 MB and needed it below the ink step's fixed 512 MB; CI's process had reached 448 MB there. #702 (main plus one E2E spec) passed, so main sits just under the edge, and any held PR can cross it once the PRs before it have merged.
+
+- **A — `M295` merges FIRST at the next merge point (chosen, the session's recommendation).** It is test-and-setting only: the step still raises the worker's limit to 512 MB on the box. Merged first, every PR after it re-runs on the fixed case. The `M272` and `M275` precedent.
+- **B — `M295` merges alone now.** A `D137` exception like #674 and #679.
+- **C — leave it; re-run a red job when it comes.** Closes #703 unmerged and reopens `R-c92dd426`.
+
+**What the answer files:**
+- Nothing new. #703 (`M295`) takes the first place in the next merge point's order, ahead of every other held pull request; #701 (`M293`) re-runs green on top of it.
 
 ### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
 
@@ -79,6 +116,82 @@ It was asked because Collection's only log-out was Fortify's `POST /logout`, so 
 
 **What the answer files:**
 - `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
+
+### D241 — The builder's Undo and Redo never say what they will undo or redo (`R-7b52d58b`). The row's remedy reaches screen readers only (each button's description and a polite "Undone: …" after a press) and keeps the hover title "Undo". Should sighted authors see it too? **A — also on hover: the title reads "Undo: Edit Age", "Redo: Edit Age".**
+
+**Asked and answered 2026-12-10 (user decision, in chat), in the planning of `M271`.** `D237`–`D240` are spent on the held pull requests #652, #653, #662 and #666, which is why this is `D241`.
+
+It was asked because most testers are sighted, and the row's remedy changed nothing they can see. The row kept the title as the visible text because `builder-layout.test.ts` pins every compacted toolbar button's title to it — the title being a mouse user's only word for a bare glyph below the compact threshold.
+
+The options:
+- **A — also on hover (chosen, the session's recommendation).** No new toolbar space. The pin's reason still holds when the title STARTS with the visible text, so the pin becomes that for these two buttons only, and names them.
+- **B — screen readers only,** exactly as the row prescribed. Nothing visible changes.
+- **C — hover, plus a short visible "Undone: Edit Age" beside "All changes saved" after each press.** It crowds a toolbar row that already wraps on phones.
+
+**What the answer files:** nothing beyond `M271` itself — the hover title (`resources/js/components/builder/history-title.ts`) and the amended pin in `builder-layout.test.ts`. No row is retiered.
+
+### D240 — When the testing server's nightly database backup fails, or its copy to the office desktop fails, nobody is told (`R-91237328`). How should a failed or missed night reach the user? **A — an email from the box: a daily check reads the backup's own log and mails one address set in the box's `.env`.**
+
+**Asked and answered 2026-12-09 (user decision, in chat), in the planning of `M268`.** `D239` is spent on #662 (`M265`), which is why this is `D240`.
+
+It was asked because nothing in the application reaches an operator today:
+- there is no operator email setting;
+- every notification goes to a workspace's people;
+- the console has no bell or health card;
+- super admins are a flag on `users`, which row security keeps from a maintenance job, and a demo seed can leave them with fake addresses.
+
+So the route, and whose inbox it lands in, were the user's to choose. The options:
+- **A — an email from the box (chosen, the session's recommendation).** At 09:00 box time a daily job reads `scripts/nightly-backup.ps1`'s log. It mails one address in `MERIDIAN_BACKUP_ALERT_MAIL` when the newest night did not end with a checked copy off the box, when no night finished in 26 hours, or when the log cannot be read. It mails every morning until a good night. One `.env` line on the box at the merge point, proved by `php artisan backup:nightly-status --test-mail`. It uses the mail the testers already receive.
+- **B — a failed GitHub run.** A daily workflow on the box's own runner reads the same log and fails. GitHub's "run failed" email reaches the user only if their notification settings send those, and it adds a scheduled job to the box's runner.
+- **C — both.** Two warnings for each bad night, and more to build and hold.
+
+**What the answer files:** no new row. It is `R-91237328`'s remedy, built by `M268` (PR held for the next merge point). The row closes at the merge point, once the box's `.env` carries the address and a test mail has arrived.
+
+### D239 — Global search may offer only the pages the sidebar's item list offers, and What's new lives in the sidebar's foot and the page footer, not in that list, so search cannot find it (`R-b7c64c3e`). How does search find What's new? **A — a search entry only: the catalog gains a What's new row, and the test that keeps search and the sidebar in step names it as its one exception. The sidebar is unchanged.**
+
+**Asked and answered 2026-12-07 (user decision, in chat), in the planning of `M265`.**
+
+It was asked because the row's remedy offers two shapes, and each changes what a person sees differently. `app/Support/Search/DestinationCatalog.php` must carry exactly the sidebar's items: `tests/Unit/Navigation/ShellAbilityParityTest.php` refuses a destination the sidebar lacks.
+
+The options:
+- **A — a search entry only (chosen, the session's recommendation).** Typing "what's new", "release" or "version" finds it. The parity test names the sidebar's foot as its one exception, and every other mismatch still fails.
+- **B — make What's new a sidebar item.** Search would then find it the normal way, but the foot link would repeat the item.
+
+**What the answer files:** no new row. `M265` builds it as `R-b7c64c3e`'s fix.
+
+### D238 — Since 2026-12-02, GitHub blocks `pull_request_target` on public repositories by default, so the required "Boundary (from main)" check no longer starts on any pull request. How does Boundary run from now on? **A — a repository Actions policy allows `pull_request_target` for the Boundary workflow only.**
+
+**Asked and answered 2026-12-03 (user decision, in chat), while `M261` was being built.**
+
+It was asked because #653's Boundary runs 47018701032 and 47025127904 (the second after a close and reopen) both ended in `startup_failure`, with no jobs. The run page's annotation: *"GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."*
+- GitHub's *Securely using pull_request_target* page dates the enforcement to 2026-12-02. #652's Boundary was green at 20:41 UTC that day, and #653's failed at 02:18 UTC on the 3rd. Nothing in `.github/workflows/` changed in between.
+- Every held PR takes the trunk and re-runs at the next merge point, so without an answer none of them could merge. Neither could jongsky25's.
+
+The options:
+- **A — allow it, scoped to Boundary (chosen, the session's recommendation).** A repository policy under Settings → Actions → Policies allows `pull_request_target` for `.github/workflows/boundary.yml` and nothing else.
+  - It keeps `M214`'s design: Boundary is judged from main's copy, so a pull request cannot delete or edit the check that judges it (ADR-0024's Consequences).
+  - It is already the pattern GitHub's page calls safe: read-only `GITHUB_TOKEN` permissions, `persist-credentials: false`, and the pull request's commits fetched and read as data by main's own `scripts/boundary-check.php`, never run.
+- **B — move Boundary to `pull_request`.** No setting is needed, but the pull request's own copy of the workflow and script would judge it. That reverses `bhw-boundary-hardening`, and ADR-0024 would need amending.
+- **C — drop Boundary from main's required checks and judge by hand at each merge point** with `scripts/boundary-check.php --events-file`. Nothing stops a merge when the hand step is skipped.
+
+**What the answer files:** no row.
+- The user adds the policy. The steps were given in chat.
+- `M261` adds a consequence to ADR-0024, so the policy is recorded beside the design that needs it, and then re-runs Boundary on #653 to prove the check starts.
+- If the repository ever moves, is re-created or goes private, the policy must be added again (or is moot when private, since the default applies only to public repositories).
+
+### D237 — When Slack never answers a post, the delivery is retried and the message can appear twice in the channel (`R-1eaa6e8d`). `M5` declined the fix on its merits, because preventing it means reading the channel's history. What happens to the row? **A — close it as accepted.**
+
+**Asked and answered 2026-12-03 (user decision, in chat), in the planning of `M260`.**
+
+It was asked because the row sat `ready` in the during-testing tier with nothing left to build: `M5` filed it as a residual it had declined, and `SlackConnector::deliver()`'s docblock gives the reasons. Every session walking the line would otherwise pass over it.
+
+The options:
+- **A — close it as accepted (chosen, the session's recommendation).** A repeated chat message is noise a person ignores in the channel it arrived in. It never changes a count the way a repeated spreadsheet row does, and that difference is why `M5` guarded the two tabular writes and not this one. Preventing it would mean asking for a history-reading scope this connector should not hold.
+- **B — never re-send a Slack post whose answer was lost.** No repeats, but a message that really did not arrive stays missing and shows as failed. That would be a row of its own.
+- **C — leave it open.** It stays in the line, and every session keeps skipping it.
+
+**What it creates:** nothing filed. `M260` closes `R-1eaa6e8d` as accepted, and `SlackConnector::deliver()`'s docblock names `D237` instead of the row.
+
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**
@@ -125,7 +238,7 @@ The options:
 **How it amends `D13`:** item 1's second clause now reads *"at most one row may touch a hub file, unless the rows that do all edit the same hub file — while merges wait for a merge point."* Items 2–5 are untouched: verification still fans out per row, and each row keeps its own `Evidence verified`, `Premise verified` and `Remedy verdict`. The exception log records `M251` as "There is no #11".
 
 **What it creates:**
-- One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
+- One row, filed by `M251` on its branch as `R-2732f192`, tier `during-testing`. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
 - `M251` itself, as the answer's first use.
 
 ### D234 — A report of how far respondents agree needs a meaning for "agree" on questions that are not agree/disagree, and a way for its list to leave the app: what does an item's share count, and how does the list leave? **The top answer, or the answers a report marks as agreeing (A). A spreadsheet only (A).**

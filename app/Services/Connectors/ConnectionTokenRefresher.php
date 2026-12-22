@@ -96,7 +96,7 @@ final class ConnectionTokenRefresher
             ->get();
 
         foreach ($due as $connection) {
-            RefreshOneConnectionJob::dispatch((string) $connection->tenant_id, (string) $connection->getKey());
+            RefreshOneConnectionJob::dispatch((string) $connection->tenant_id, (string) $connection->getKey(), $connection->token_expires_at);
             $dispatched++;
         }
 
@@ -107,19 +107,31 @@ final class ConnectionTokenRefresher
      * Refresh ONE grant, now, on the caller's own transaction (M6) — the body
      * {@see RefreshOneConnectionJob} exists to give a transaction of its own.
      *
-     * It re-checks the lead window rather than trusting the sweep's read: a grant queued as due can have been
-     * renewed by the delivery path (or by an earlier duplicate of this job) between the two, and re-rotating
-     * a healthy Airtable grant would burn a perfectly good refresh token for nothing.
+     * A grant queued as due can have been renewed between the dispatcher's read and this run — by the delivery
+     * path, a hand-off, or an earlier duplicate of this job — and re-rotating a healthy Airtable grant burns a
+     * perfectly good refresh token for nothing, reopening the window in which a racing request holds a dead one.
      *
-     * @return bool whether a refresh was performed — `false` covers "not due", "no refresh token" and "the
-     *              refresh was refused"; a refusal also flips `$connection->status` away from Active, which
-     *              is how callers tell the last case from the first two
+     * ⚠️ THE LEAD RE-CHECK BELOW CANNOT CATCH THAT, AND UNTIL M260 IT WAS THE ONLY CHECK (`R-593e29cd`). The lead
+     * is 7200s and a Google or Airtable token lives 3600s, so a grant renewed a moment ago is still "due" and was
+     * rotated again. `$queuedForExpiry` is what does the work: the expiry the dispatcher judged due. A grant
+     * whose expiry is now LATER was renewed since, so there is nothing left for this run to do. Both sides are
+     * whole seconds — the column is `timestamptz(0)` and Eloquent writes `Y-m-d H:i:s` — so "later" is exact,
+     * and a renewal always moves the expiry forward. Null (a caller that saw nothing, or a payload queued
+     * before M260) keeps the lead-only check.
+     *
+     * @return bool whether a refresh was performed — `false` covers "not due", "renewed since it was queued",
+     *              "no refresh token" and "the refresh was refused"; a refusal also flips `$connection->status`
+     *              away from Active, which is how callers tell the last case from the others
      */
-    public function refreshNow(Connection $connection, Carbon $now): bool
+    public function refreshNow(Connection $connection, Carbon $now, ?Carbon $queuedForExpiry = null): bool
     {
         $leadSeconds = (int) config('connectors.refresh_lead_seconds', 7200);
 
         if ($connection->status !== ConnectionStatus::Active || ! $connection->needsRefresh($now, $leadSeconds)) {
+            return false;
+        }
+
+        if ($queuedForExpiry !== null && $connection->token_expires_at?->greaterThan($queuedForExpiry) === true) {
             return false;
         }
 
@@ -196,7 +208,9 @@ final class ConnectionTokenRefresher
             $stalled = Cache::has($attemptedKey);
             Cache::put($attemptedKey, true, self::ATTEMPTED_WINDOW_SECONDS);
 
-            RefreshOneConnectionJob::dispatch((string) $connection->tenant_id, $connectionId);
+            // The expiry this hand-off was judged on travels with it (M260), so a job that runs after the grant was
+            // renewed some other way stands down rather than rotating it again.
+            RefreshOneConnectionJob::dispatch((string) $connection->tenant_id, $connectionId, $connection->token_expires_at);
         } catch (Throwable $e) {
             // Both callers answer every outcome with a sentence rather than an exception (their fetch client
             // shows the sentence; an unexpected throw would reach it only as a generic 500). A hand-off that

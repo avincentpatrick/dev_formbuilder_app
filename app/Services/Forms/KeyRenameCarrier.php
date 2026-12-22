@@ -89,8 +89,11 @@ final class KeyRenameCarrier
 
             $field->isDirty() ? $field->save() : $field->touch();
 
+            // Read after the write: the revision trigger moved the row's token, and the reply hands that token to the
+            // builder, so its next save of the row is not a conflict.
+            $field->refresh();
+
             if ($recorded !== null) {
-                $field->refresh();
                 $recorder->recordEdit($form, $field, $user, $recorded, $recorder->snapshot($field));
             }
 
@@ -110,10 +113,12 @@ final class KeyRenameCarrier
 
             if ($section->isDirty()) {
                 $section->save();
+                // Read after the write, as for a question above: the reply carries the moved token.
+                $section->refresh();
                 $carriedSections[] = $section;
 
                 if ($recorded !== null) {
-                    $sectionRecorder->recordEdit($form, $section, $user, $recorded, $sectionRecorder->snapshot($section->refresh()));
+                    $sectionRecorder->recordEdit($form, $section, $user, $recorded, $sectionRecorder->snapshot($section));
                 }
             }
         }

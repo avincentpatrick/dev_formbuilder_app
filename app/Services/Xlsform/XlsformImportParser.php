@@ -593,7 +593,11 @@ final class XlsformImportParser
             return [$envelope !== null ? (string) json_encode($envelope) : null, false];
         }
 
-        return [$default, false];
+        [$value, $isFormula] = XlsformDynamicDefault::fromImport($default, trim((string) $this->col($row, 'type')));
+
+        // M273 with M244 (#580): a dynamic default is a formula in ODK's spelling, so it is translated and warned on as a
+        // `calculation` is, and measured as an expression.
+        return $isFormula ? [$this->formula($row, 'default', $rowNumber, $key, $warnings), true] : [$value, false];
     }
 
     /**

@@ -87,7 +87,11 @@ function props(overrides: Partial<ConsoleFeedbackPageProps> = {}): ConsoleFeedba
                 { value: 'suggestion', label: 'Suggestion' },
                 { value: 'question', label: 'Question' },
             ],
-            applied: { status: null, tenant_id: null, type: null },
+            sources: [
+                { value: 'button', label: 'Feedback button' },
+                { value: 'relayed', label: 'Testing-round comment' },
+            ],
+            applied: { status: null, tenant_id: null, type: null, source: null },
         },
         empty_reason: null,
         ...overrides,
@@ -359,6 +363,65 @@ describe('feedback console — the thread and a reply in it (M179, D151)', () =>
         expect(post).toHaveBeenCalledTimes(1);
         expect(post.mock.calls[0][0]).toBe('/admin/feedback/0192e2e0-0000-7000-8000-000000000001/comments');
         expect(post.mock.calls[0][1]).toEqual({ body: 'Which browser are you on?' });
+
+        wrapper.unmount();
+    });
+});
+
+describe('feedback console — a relayed report, and where each came from (M265, `R-08513868`)', () => {
+    it('lists a relayed report by its reference and title, never its quoted original', () => {
+        const quoted = '“The label box is far too small for the long names we type every day in the barangay.”';
+        const wrapper = render({
+            data: [
+                row({ source: 'relayed', reference: 'U8', title: 'Larger label box', remarks: quoted, source_label: 'Your items, Oct 16' }),
+                row({ id: '0192e2e0-0000-7000-8000-000000000002' }),
+            ],
+        });
+
+        const cells = wrapper.findAll('tbody tr');
+        const relayed = cells[0].find('[data-console-relayed]');
+        expect(relayed.exists()).toBe(true);
+        expect(relayed.text()).toContain('U8');
+        expect(relayed.text()).toContain('Larger label box');
+        expect(cells[0].text()).not.toContain('The label box is far too small');
+
+        // A Feedback-button report keeps its excerpt.
+        expect(cells[1].find('[data-console-relayed]').exists()).toBe(false);
+        expect(cells[1].text()).toContain('The dashboard totals look wrong after an import.');
+
+        wrapper.unmount();
+    });
+
+    it('still shows the quoted original in full once the report is opened', async () => {
+        const quoted = 'The label box is far too small for the long names we type every day.';
+        const wrapper = render({ data: [row({ source: 'relayed', reference: 'U8', title: 'Larger label box', remarks: quoted })] });
+        await openDetail(wrapper);
+
+        expect(wrapper.find('.admin-fb__body').text()).toBe(quoted);
+
+        wrapper.unmount();
+    });
+
+    it('filters the queue by where a report came from, and clears it with the rest', async () => {
+        const wrapper = render();
+
+        const from = wrapper.find('select#admin-feedback-source');
+        expect(from.findAll('option').map((option) => option.text())).toEqual(['From anywhere', 'Feedback button', 'Testing-round comment']);
+
+        await from.setValue('relayed');
+
+        expect(mocks.get.mock.calls[0][0]).toBe('/admin/feedback');
+        expect(mocks.get.mock.calls[0][1]).toEqual({ source: 'relayed' });
+        expect(mocks.get.mock.calls[0][2]).toMatchObject({ replace: true });
+
+        wrapper.unmount();
+    });
+
+    it('opens on the From the server applied', () => {
+        const base = props();
+        const wrapper = render({ filters: { ...base.filters, applied: { ...base.filters.applied, source: 'relayed' } } });
+
+        expect((wrapper.find('select#admin-feedback-source').element as HTMLSelectElement).value).toBe('relayed');
 
         wrapper.unmount();
     });

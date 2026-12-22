@@ -90,8 +90,17 @@ function buildSemanticInput(array $schema, array $answers, string $locale, ?stri
         // `type`, `options` (as `{value}` objects) and `required`, the shape the builder saves.
         if (isset($field['grid'])) {
             $specs = $field['grid']['column_specs'] ?? [];
+            // M246: a vector's `grid.row_rules` (keyed by row value) → that row object's `relevant` and `not_needed`,
+            // and a column spec's `relevant`, `needed_when` and `required_when` → that column object's own keys.
+            $rowRules = $field['grid']['row_rules'] ?? [];
             $gridConfig = [
-                'rows' => array_map(static fn (string $v): array => ['value' => $v], $field['grid']['rows'] ?? []),
+                'rows' => array_map(static fn (string $v): array => [
+                    'value' => $v,
+                    ...array_filter([
+                        'relevant' => $rowRules[$v]['relevant'] ?? null,
+                        'not_needed' => $rowRules[$v]['not_needed'] ?? null,
+                    ], static fn (mixed $x): bool => $x !== null),
+                ], $field['grid']['rows'] ?? []),
                 'columns' => array_map(static fn (string $v): array => [
                     'value' => $v,
                     ...array_filter([
@@ -100,6 +109,9 @@ function buildSemanticInput(array $schema, array $answers, string $locale, ?stri
                             ? array_map(static fn (string $o): array => ['value' => $o], $specs[$v]['options'])
                             : null,
                         'required' => $specs[$v]['required'] ?? null,
+                        'relevant' => $specs[$v]['relevant'] ?? null,
+                        'needed_when' => $specs[$v]['needed_when'] ?? null,
+                        'required_when' => $specs[$v]['required_when'] ?? null,
                     ], static fn (mixed $x): bool => $x !== null),
                 ], $field['grid']['columns'] ?? []),
             ];
@@ -121,6 +133,21 @@ function buildSemanticInput(array $schema, array $answers, string $locale, ?stri
         // assigned over it, so a vector may pair a visibility with a formula, options or a grid.
         if (isset($field['visibility'])) {
             $attributes['config'] = [...($attributes['config'] ?? []), 'visibility' => $field['visibility']];
+        }
+        // M243 (`R-1da063f4`): answer limits — `words`/`choices` {min, max} → config.min_words/max_words and
+        // min_choices/max_choices, and `exclusive` (a list of option values) → `exclusive: true` on those options. MERGED,
+        // like visibility, so a vector pairs them with `options`. The TS mirror maps the same fragments to SchemaField.
+        if (isset($field['words'])) {
+            $attributes['config'] = [...($attributes['config'] ?? []), 'min_words' => $field['words']['min'] ?? null, 'max_words' => $field['words']['max'] ?? null];
+        }
+        if (isset($field['choices'])) {
+            $attributes['config'] = [...($attributes['config'] ?? []), 'min_choices' => $field['choices']['min'] ?? null, 'max_choices' => $field['choices']['max'] ?? null];
+        }
+        if (isset($field['exclusive'])) {
+            $attributes['config']['options'] = array_map(
+                static fn (array $option): array => in_array($option['value'], $field['exclusive'], true) ? [...$option, 'exclusive' => true] : $option,
+                $attributes['config']['options'] ?? [],
+            );
         }
         $fields[] = makeSchemaField($attributes);
 
@@ -230,6 +257,10 @@ it('matches the golden semantic vector', function (array $case): void {
     expect($result->effectiveAnswers)->toEqual($expected['effective_answers'] ?? []);
     expect($result->computed)->toEqual($expected['computed'] ?? []);
     expect($result->repeatFieldRelevance)->toEqual($expected['repeat_relevance'] ?? []);
+    // M246: which of each grid's rows, columns and cells are asked — checked wherever a vector states it.
+    if (array_key_exists('grid_relevance', $expected)) {
+        expect($result->gridRelevance)->toEqual($expected['grid_relevance']);
+    }
 
     $actual = array_map(
         static fn (SemanticError $error): array => ['field' => $error->path(), 'rule' => $error->rule],

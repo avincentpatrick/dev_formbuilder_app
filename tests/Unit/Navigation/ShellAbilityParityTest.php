@@ -180,16 +180,36 @@ describe('the ability vocabulary', function (): void {
     });
 });
 
+/**
+ * M265 (`R-b7c64c3e`, `D239`): the catalog rows the sidebar offers from its FOOT, outside its item list — What's new, a
+ * search entry the user chose over a sidebar item. Named here, one by one, so every other mismatch still fails; the case
+ * "names the sidebar's foot as its one exception" holds the list to the link the foot really carries.
+ */
+const SIDEBAR_FOOT_DESTINATIONS = ['whats-new'];
+
+/**
+ * The catalog rows the sidebar's item list must match: every row but the foot's.
+ *
+ * @return list<array{key: string, label: string, url: string, keywords: string, ability: ?string, feature: ?string}>
+ */
+function navParityCatalogRows(): array
+{
+    return array_values(array_filter(
+        destinationCatalogRows(),
+        static fn (array $row): bool => ! in_array($row['key'], SIDEBAR_FOOT_DESTINATIONS, true),
+    ));
+}
+
 describe('the destinations', function (): void {
     it('offers the same destinations on both surfaces', function (): void {
-        expect(array_column(destinationCatalogRows(), 'key'))
+        expect(array_column(navParityCatalogRows(), 'key'))
             ->toEqualCanonicalizing(array_column(shellNavItems(), 'key'));
     });
 
     it('catches a destination the sidebar offers and global search cannot reach', function (): void {
         $missing = array_values(array_diff(
             array_column(shellNavItems(), 'key'),
-            array_column(destinationCatalogRows(), 'key'),
+            array_column(navParityCatalogRows(), 'key'),
         ));
 
         expect($missing)->toBe([], 'these sidebar destinations have no DestinationCatalog row, so the command '
@@ -201,7 +221,7 @@ describe('the destinations', function (): void {
         // JSON endpoint with no page behind it. It is a defect when it is unintentional, which is why this
         // fails with the key named rather than silently.
         $extra = array_values(array_diff(
-            array_column(destinationCatalogRows(), 'key'),
+            array_column(navParityCatalogRows(), 'key'),
             array_column(shellNavItems(), 'key'),
         ));
 
@@ -220,7 +240,7 @@ describe('the destinations', function (): void {
         //
         // Separate from the membership cases above so a failure says WHICH way it drifted — a reorder and a
         // missing destination are very different edits to make.
-        expect(array_column(destinationCatalogRows(), 'key'))->toBe(array_column(shellNavItems(), 'key'));
+        expect(array_column(navParityCatalogRows(), 'key'))->toBe(array_column(shellNavItems(), 'key'));
     });
 
     it('gates every destination identically on both surfaces', function (): void {
@@ -233,7 +253,7 @@ describe('the destinations', function (): void {
         }
 
         $catalog = [];
-        foreach (destinationCatalogRows() as $row) {
+        foreach (navParityCatalogRows() as $row) {
             $catalog[$row['key']] = ['ability' => $row['ability'], 'feature' => $row['feature']];
         }
 
@@ -253,7 +273,7 @@ describe('the destinations', function (): void {
         }
 
         $catalog = [];
-        foreach (destinationCatalogRows() as $row) {
+        foreach (navParityCatalogRows() as $row) {
             $catalog[$row['key']] = $row['url'];
         }
 
@@ -276,7 +296,7 @@ describe('the destinations', function (): void {
         }
 
         $catalog = [];
-        foreach (destinationCatalogRows() as $row) {
+        foreach (navParityCatalogRows() as $row) {
             $catalog[$row['key']] = $row['label'];
         }
 
@@ -287,6 +307,28 @@ describe('the destinations', function (): void {
         ksort($catalog);
 
         expect($catalog)->toBe($nav);
+    });
+
+    it("names the sidebar's foot as its one exception, and only the link the foot really carries (M265, D239)", function (): void {
+        // The control on the exception itself: exactly one row is set aside, it is in the catalog, it is in no sidebar
+        // item, and the sidebar's foot links its url. Widening the exception to "any row the sidebar lacks" reddens here.
+        $sidebar = (string) file_get_contents(dirname(__DIR__, 3).'/resources/js/components/shell/Sidebar.vue');
+        expect(preg_match('#<div class="sidebar__foot">(.*?)</nav>#s', $sidebar, $foot))->toBe(1, "could not find the sidebar's foot in Sidebar.vue");
+
+        $catalog = array_column(destinationCatalogRows(), 'url', 'key');
+        $items = array_column(shellNavItems(), 'key');
+
+        expect(count(destinationCatalogRows()) - count(navParityCatalogRows()))->toBe(count(SIDEBAR_FOOT_DESTINATIONS))
+            ->and(SIDEBAR_FOOT_DESTINATIONS)->toBe(['whats-new'])
+            // The rows set aside are the named ones and no others — never "whatever the sidebar happens to lack".
+            ->and(array_column(navParityCatalogRows(), 'key'))
+            ->toBe(array_values(array_diff(array_column(destinationCatalogRows(), 'key'), SIDEBAR_FOOT_DESTINATIONS)));
+
+        foreach (SIDEBAR_FOOT_DESTINATIONS as $key) {
+            expect($catalog)->toHaveKey($key)
+                ->and($items)->not->toContain($key)
+                ->and($foot[1])->toContain('href="'.$catalog[$key].'"');
+        }
     });
 });
 

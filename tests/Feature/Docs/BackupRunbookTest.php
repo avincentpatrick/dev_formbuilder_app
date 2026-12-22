@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\Ops\NightlyBackupLog;
+
 /*
 |--------------------------------------------------------------------------
 | M216 (`R-5f180437`, `R-4bda047a`, `D212`): the runbook can rebuild the nightly backup, and says what it protects.
@@ -80,4 +82,32 @@ it('says what binds the testing site, and that it can lose up to a day of data',
 
 it('no longer ends the PostgreSQL step on a bare instruction to configure archiving', function (): void {
     expect(backupRunbook())->not->toContain('Configure `archive_mode`/`archive_command` (§5).');
+});
+
+/*
+| M268 (`R-91237328`, `D240`): the script writes the log line and `NightlyBackupLog` reads it, so the two are a pair. The
+| script cannot run here, so its two format strings and its default path are pinned as text, and a line built in the
+| same shape must match the reader's pattern. An edit to either half fails here, not on the box at 09:00.
+*/
+
+it('reads the result line exactly as the nightly script writes it', function (): void {
+    $script = nightlyBackupScript();
+    $line = gmdate('Y-m-d\TH:i:s\Z', 1765215014).' result=2 the copy failed';
+
+    expect($script)->toContain("\$line = '{0} {1}' -f (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'), \$Message")
+        ->and($script)->toContain('Write-BackupLog "result=$Code $Message"')
+        ->and(preg_match(NightlyBackupLog::RESULT_LINE, $line))->toBe(1);
+});
+
+it('reads the log where the nightly script writes it by default', function (): void {
+    expect(preg_match('/\[string\]\$LogFile = \'([^\']+)\'/', nightlyBackupScript(), $match))->toBe(1)
+        ->and($match[1])->toBe(NightlyBackupLog::BOX_DEFAULT_PATH);
+});
+
+it('tells the operator how to turn the backup alert on, and how to prove it reaches them', function (): void {
+    $firstBoot = backupRunbookSection('### 8.2 First boot', '### 8.3 ');
+
+    expect($firstBoot)->toContain('MERIDIAN_BACKUP_ALERT_MAIL')
+        ->and($firstBoot)->toContain('php artisan backup:nightly-status --test-mail')
+        ->and($firstBoot)->not->toContain('Nothing alerts anyone (`R-91237328`)');
 });

@@ -12,6 +12,14 @@ namespace App\Exceptions\Expressions;
  */
 final class ExpressionSyntaxException extends ExpressionException
 {
+    /** M244: what the error is about, by the author's name for it — the function an `unknown_function` names. */
+    private ?string $subject = null;
+
+    public function subject(): ?string
+    {
+        return $this->subject;
+    }
+
     public static function emptyExpression(): self
     {
         return new self('The expression is empty.', 'empty_expression');
@@ -44,7 +52,10 @@ final class ExpressionSyntaxException extends ExpressionException
 
     public static function unknownFunction(string $name): self
     {
-        return new self("Unknown function “{$name}”.", 'unknown_function');
+        $exception = new self("Unknown function “{$name}”.", 'unknown_function');
+        $exception->subject = $name;
+
+        return $exception;
     }
 
     public static function arityMismatch(string $name, int $expected, int $got): self
@@ -72,6 +83,13 @@ final class ExpressionSyntaxException extends ExpressionException
     public static function unknownFieldReference(string $key, ?string $fieldKey): self
     {
         return (new self("Expression references an unknown field “{$key}”.", 'unknown_field_reference'))
+            ->withField($fieldKey);
+    }
+
+    /** M246: `${.col}` — this row's cell — outside a grid column's own rules, where there is no row. */
+    public static function rowReferenceOutsideGridColumn(string $column, ?string $fieldKey): self
+    {
+        return (new self('“${.'.$column.'}” reads a cell of the same row, so it can only be used in a grid column’s own rules.', 'row_reference_outside_grid_column'))
             ->withField($fieldKey);
     }
 

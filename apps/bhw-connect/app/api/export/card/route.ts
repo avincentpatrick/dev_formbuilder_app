@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
+import { drawChart, WIDE } from "@/lib/cards/chart-svg";
+import { cardChart, chartNotes } from "@/lib/cards/charts";
 import { cardCsv, cardSvg, cardTable, sourceLines } from "@/lib/cards/export";
 import { CARD_EXPORT_FORMATS, type CardExportFormat } from "@/lib/cards/links";
 import { readCard } from "@/lib/cards/read";
 import { getCard } from "@/lib/cards/registry";
+import { cardVisualsOn } from "@/lib/cards/visuals";
 import { getCatalogGeography } from "@/lib/catalog/geography";
 import { parseCatalogParams } from "@/lib/catalog/navigation";
 import { figureFile } from "@/lib/exports/figure-file";
@@ -66,6 +69,15 @@ export async function GET(request: Request) {
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     );
   }
-  const file = await figureFile(format, cardSvg(input), figure.question, `${card.title}: ${place}`);
+  // A picture shows the view the reader had open. With the switch off, `view` means nothing.
+  const chart =
+    params.get("view") === "chart" && cardVisualsOn()
+      ? cardChart(card.id, figure, reading.figures)
+      : null;
+  const picture = cardSvg(
+    input,
+    chart && { drawn: drawChart(chart, WIDE), about: chart.about, notes: chartNotes(figure) },
+  );
+  const file = await figureFile(format, picture, figure.question, `${card.title}: ${place}`);
   return send(typeof file.body === "string" ? file.body : new Uint8Array(file.body), file.mime);
 }

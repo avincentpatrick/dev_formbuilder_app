@@ -87,21 +87,112 @@ final class SuperAdminService
     ) {}
 
     /**
-     * Every tenant on the platform, display-ready (central, RLS-exempt table — default connection).
+     * The window the console's invitation counts cover (M259, `R-72af89da`). `D33` let a workspace admin
+     * invite any address and asked in return that invitation VOLUME be watched on the testing server, so
+     * the console shows a recent rate rather than an all-time total. A week also happens to be how long an
+     * invitation stays open, though nothing ties the two together.
+     */
+    public const int INVITATION_WINDOW_DAYS = 7;
+
+    /**
+     * Every tenant on the platform, display-ready. The rows are the central, RLS-exempt `tenants` table on
+     * the default connection; `invitations_recent` is the one column that is not (see
+     * {@see recentInvitationsByTenant()}).
      *
-     * @return list<array{id: string, name: string, slug: string, status: ?string}>
+     * @return list<array{id: string, name: string, slug: string, status: ?string, invitations_recent: int}>
      */
     public function listTenants(): array
     {
         /** @var Collection<int, Tenant> $tenants */
         $tenants = Tenant::query()->orderBy('name')->get();
+        $recent = $this->recentInvitationsByTenant($tenants);
 
         return array_values($tenants->map(fn (Tenant $t): array => [
             'id' => (string) $t->getKey(),
             'name' => $t->name,
             'slug' => $t->slug,
             'status' => $t->status,
+            'invitations_recent' => $recent[(string) $t->getKey()] ?? 0,
         ])->all());
+    }
+
+    /**
+     * Each workspace's invitations in the window, for the list (M259) — keyed by tenant id.
+     *
+     * ── ADOPT-CONTEXT, ONE WORKSPACE AT A TIME, IN ONE TRANSACTION ──────────────────────────────────────
+     * `tenant_users` is strict RLS and the console holds no bypass on it (B2c granted SELECT only so the
+     * `users` join policy can be evaluated), so a single cross-tenant GROUP BY would silently return no
+     * rows. The read is {@see tenantSnapshot()}'s instead: adopt the workspace, count, move on. `applyLocal()`
+     * is `SET LOCAL`, which a later `applyLocal()` in the same transaction replaces, so one transaction
+     * serves every workspace — measured on the dev database before this was written: each pass saw exactly
+     * one `tenant_id`, its own, and none outside a context. The saved pair goes back in a `finally`, as in
+     * {@see changeStatus()}; a missed restore would leave the LAST workspace adopted for the rest of the
+     * request, and `InvitationVolumeConsoleTest` asserts it does not.
+     *
+     * ⚠️ One query per workspace. Fine for an operator page over the handful of workspaces `D44` lets only an
+     * operator create; it is the thing to revisit if that ever becomes self-serve.
+     *
+     * @param  Collection<int, Tenant>  $tenants
+     * @return array<string, int>
+     */
+    private function recentInvitationsByTenant(Collection $tenants): array
+    {
+        if ($tenants->isEmpty()) {
+            return [];
+        }
+
+        /** @var array<string, int> $counts */
+        $counts = DB::transaction(function () use ($tenants): array {
+            $savedTenant = TenantContext::currentTenantId();
+            $savedUser = TenantContext::currentUserId();
+            $counts = [];
+
+            try {
+                foreach ($tenants as $tenant) {
+                    $tenantId = (string) $tenant->getKey();
+                    TenantContext::applyLocal($tenantId);
+                    $counts[$tenantId] = $this->invitationCounts()['recent'];
+                }
+            } finally {
+                TenantContext::applyLocal($savedTenant, $savedUser);
+            }
+
+            return $counts;
+        });
+
+        return $counts;
+    }
+
+    /**
+     * The ADOPTED workspace's invitations (M259): `recent` — addresses invited in the last
+     * {@see INVITATION_WINDOW_DAYS} days, whatever became of them — and `pending`, those still open.
+     *
+     * ── WHY `invited_at`, AND WHAT IT CANNOT SEE ────────────────────────────────────────────────────────
+     * `invite()` writes no audit row (see `AuditReplayMap`'s header), so the membership row is the only
+     * record. `invite()` sets `invited_at` on every send and `accept()`/`decline()` keep it, so an accepted or
+     * declined invitation still counts as sent; the self-serve doors leave it null, so a self-registered
+     * member never does. ⚠️ **A re-send to the same address overwrites the date on the same row** —
+     * `(tenant_id, user_id)` is unique — so it counts ONCE, at its latest send. The number is addresses, not
+     * emails, and the page says so.
+     *
+     * ⚠️ Call it only under an adopted context, inside a transaction: outside one, RLS hides every row and
+     * this returns two honest-looking zeros.
+     *
+     * @return array{recent: int, pending: int}
+     */
+    private function invitationCounts(): array
+    {
+        $now = now();
+
+        $row = TenantUser::query()->toBase()
+            ->selectRaw('count(*) filter (where invited_at >= ?) as recent', [$now->copy()->subDays(self::INVITATION_WINDOW_DAYS)])
+            ->selectRaw('count(*) filter (where status = ? and invite_expires_at > ?) as pending', [TenantUserStatus::Invited->value, $now])
+            ->first();
+
+        return [
+            'recent' => (int) ($row->recent ?? 0),
+            'pending' => (int) ($row->pending ?? 0),
+        ];
     }
 
     /** Suspend a tenant (RBAC §9 console scope: `tenants.status`). Central table — a plain update. */
@@ -225,7 +316,8 @@ final class SuperAdminService
 
     /**
      * Everything about ONE tenant that only that tenant's own context can answer (I7b) — its entitlement
-     * snapshot, its governing subscription, and its owner. The read behind `GET /admin/tenants/{tenant}`.
+     * snapshot, its governing subscription, its owner, and since M259 its invitations. The read behind
+     * `GET /admin/tenants/{tenant}`.
      *
      * ── WHY THIS IS ADOPT-CONTEXT AND NOT elevated() ────────────────────────────────────────────────────
      * Every table involved (`subscriptions`, `forms`, `attachments`, `tenant_users`, `webhook_endpoints`,
@@ -261,6 +353,7 @@ final class SuperAdminService
      *     entitlements: array{plan: array{code: string, name: string}, features: array<string, bool>, quotas: array<string, array{limit: int|null, used: int}>}|null,
      *     subscription: array{plan_id: string, plan_code: ?string, plan_name: ?string, name: string, stripe_status: string, billing_interval: string, assigned_at: ?string}|null,
      *     owner: array{name: string, email: string}|null,
+     *     invitations: array{recent: int, pending: int},
      * }
      */
     public function tenantSnapshot(Tenant $tenant): array
@@ -268,7 +361,7 @@ final class SuperAdminService
         $tenantId = (string) $tenant->getKey();
         $entitlements = app(EntitlementService::class);
 
-        /** @var array{entitlements: array{plan: array{code: string, name: string}, features: array<string, bool>, quotas: array<string, array{limit: int|null, used: int}>}|null, subscription: array{plan_id: string, plan_code: ?string, plan_name: ?string, name: string, stripe_status: string, billing_interval: string, assigned_at: ?string}|null, owner: array{name: string, email: string}|null} $result */
+        /** @var array{entitlements: array{plan: array{code: string, name: string}, features: array<string, bool>, quotas: array<string, array{limit: int|null, used: int}>}|null, subscription: array{plan_id: string, plan_code: ?string, plan_name: ?string, name: string, stripe_status: string, billing_interval: string, assigned_at: ?string}|null, owner: array{name: string, email: string}|null, invitations: array{recent: int, pending: int}} $result */
         $result = DB::transaction(function () use ($tenant, $tenantId, $entitlements): array {
             $savedTenant = TenantContext::currentTenantId();
             $savedUser = TenantContext::currentUserId();
@@ -301,6 +394,9 @@ final class SuperAdminService
                         'assigned_at' => $subscription->updated_at?->toIso8601String(),
                     ],
                     'owner' => $owner === null ? null : ['name' => $owner->name, 'email' => $owner->email],
+                    // M259 — inside the closure for the owner's reason: `tenant_users` is strict RLS, so outside
+                    // the adopted context this reads two zeros and nothing throws.
+                    'invitations' => $this->invitationCounts(),
                 ];
             } finally {
                 TenantContext::applyLocal($savedTenant, $savedUser);

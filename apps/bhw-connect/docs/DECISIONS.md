@@ -10052,3 +10052,14 @@ out of `MAP_SUBJECTS`, which is numeric and is bundled for the browser, where a 
 
 Places are not ranked: lists of LGUs, peers and plans keep their table only. Years are not added, and
 nothing is said about cost. No migration, data load, dependency, shared `ops/` or workflow change.
+
+## 2026-12-23 — linkedom's HTML parser is pinned past three high advisories
+
+`npm audit` began failing the BHW Connect job on every run: `domutils` through 4.0.2 can take quadratic time
+or overflow the stack on a deeply nested document, and `htmlparser2` 10 and `linkedom` inherit it. The newest
+`linkedom` still asks for `htmlparser2` 10, so `package.json` overrides both under `linkedom`:
+`htmlparser2` 11 and `domutils` 4.1.2 or later. The parser reads web pages fetched from outside.
+
+Version 11 rather than 12, because 12 changes how HTML is read (textareas, self-closing scripts, nested
+forms and links). With 11, page, DOCX and PPTX extraction and a server-drawn chart gave byte-identical
+output before and after. Remove the override once `linkedom` asks for a fixed parser itself.

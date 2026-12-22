@@ -16,7 +16,1085 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time)
+## ACTIVE — `M301`, `R-ed2858db` `explorer-area-and-folder`: the explorer's Responses source groups and filters by area (the form's scope node) and by folder, as `/analytics` groups by area (m301-explorer-response-area)
+
+Taken 2026-12-21. Branch `m301-explorer-response-area`, cut from origin/main at this claim's commit, PR into main, **held for the next merge point** (`D137`, on the user's word), merging LAST, after `M299`'s #708.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M301`:** `state.php` on main names M290, but `M290`–`M300` are this file's HELD and ACTIVE headings and no open or closed PR names M301.
+**Why this row:** the line's three early-testing rows are built and held (#675, #693, #676). Each open PR's line at its merge base was compared with the line on its branch: 75 rows are closed on held branches (`M299` counted 73; #708 closes two more). `M299` recorded why every ready during-testing row above row 76 was skipped; `R-ed2858db` is the next ready row, and no live held PR edits its files.
+- `R-ed2858db` *"The explorer cannot group responses by area (scope node), which `/analytics` offers."*
+
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for every open PR. Only #504 edits `ResponsesSource.php`, `ExplorerLabels.php` and the other explorer files: it is the November draft of the explorer (titled `M235`, a number since spent on the server move), CONFLICTING, and superseded by the explorer `M236` merged, so it is not a held PR. No other open PR edits a file below.
+
+### Evidence verified
+- *"`ResponsesSource` offers form, status, channel, language, reviewer and dates as group-bys"* — **held**: `fields()` lists form, status, channel, language, reviewed by, submitted, reviewed and completeness; no area, no folder.
+- *"The area a response belongs to is one of `/analytics`' five axes"* — **held**: `AnalyticsAxis::ScopeNode`, resolved through `forms.scope_node_id`.
+
+### Premise verified
+- *"narrowed by the member's own scope grants, as the analytics axis is"* — **false as worded.** The analytics axis is narrowed by node REACHABILITY, not by the member's grants: `AnalyticsMetricsService::grouped()` left-joins `scope_nodes` on `ResourceGrantResolver::reachableNodeIdsQuery()` (active, not under a deactivated branch), so a form on an unreachable node falls into the unassigned bucket. Which responses a member sees is already narrowed by form reach (`ExplorerFormReach`), which this source applies. The remedy follows the analytics rule, called rather than copied.
+- `forms.scope_node_id` is single-valued and NULL until assigned (ADR-0011 §D6): on the dev database 3 forms carry one, so most responses land in the empty group, which the explorer prints as `(empty)`.
+- **A carve-out the row's body omits:** its name says *area-and-folder*. Folder is on the Forms source already (`forms.folder_id`), not on Responses; it comes from the same join, so it is taken here too.
+- `MembersSource` already left-joins in `query()`, so a join in a source is the established shape; `ExplorerField` expressions stay `literal-string`.
+
+### Remedy verdict
+- **Works, measured.** A derived table `response_form` (each form's id, its folder, and its scope node only where the node is reachable) left-joined on `submissions.form_id`: on the dev database, 1,063 countable responses before the join and 1,063 after (one row per response), grouped by area into four groups. Two fields, `area` (lookup `scope_nodes`) and `folder` (lookup `folders`); `ExplorerLabels` names a node by its name and offers the reachable nodes in path order as a filter's choices.
+
+Files: `app/Services/Explorer/Sources/ResponsesSource.php`, `app/Services/Explorer/ExplorerLabels.php`, `app/Support/Explorer/ExplorerField.php` (its docblock's list of lookups), `tests/Feature/Explorer/ExplorerQueryRunnerTest.php`; `VERSION`, `database/data/releases.json`.
+**Changed before any file was opened for editing (2026-12-21):** the cases go into `ExplorerQueryRunnerTest.php`, not a new file: its `explore()`, `explorerForm()` and `explorerResponse()` helpers are global functions declared in that file, so a second file could neither run alone nor redeclare them.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/adr/0025-data-explorer.md` (a dated note under D5), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.42.0**: grouping responses by area is a new feature a tester sees.
+Prediction: the new Pest cases red on the unfixed source, green after; `ExplorerQueryRunnerTest`, `ExplorerPageTest` and `ExplorerChartWebTest` unmoved; PHPStan run (the source is in `app`) and unmoved; no E2E spec reached except `explore-axe.spec.ts`, which reads the page and not the field list. **Least sure:** whether a test pins the Responses source's exact field list or the lookup directories the page receives, and moves.
+
+---
+
+## RELEASED — `M300`, `R-1053bbd0` `composer-audit-phpseclib-fortify` by `D250` A: phpseclib 3.0.59 → 3.0.60 and laravel/fortify 1.36.2 → 1.45.0, so composer audit passes again; merges FIRST at the next merge point (m300-phpseclib-fortify-audit) (merged as PR #709, `699a934f`, first at the merge point of 2026-12-21, with `M295` folded in; PR CI 50799659574 every job green with real step counts, Boundary 50799693138; trunk CI 50806202043 green; deploy 50814882106 live)
+
+**RELEASED 2026-12-21, FIRST AT THE MERGE POINT (`D250` A), WITH `M295` (#703) FOLDED IN ON THE USER'S WORD.** No version bump; the live notes stay at 0.38.0.
+- **Why folded:** #709's Pest went red twice on `ReadOcrScanJobTest`'s ink-memory guard (538968064, then 536870912, not below 536870912), which #703 fixes, while #703's audit stayed red without #709's lock. Merge commit `f5314a8c` joined them; #703 was closed, pointing here.
+- **PR CI 50799659574 on `f5314a8c`:** Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, every job green (the audit step and the ink guard both). Boundary 50799693138: 5 steps, green.
+- **Trunk CI 50806202043 on `699a934f`:** every job green, BHW Connect 23 steps. **Deploy 50814882106:** backup 1,438,943 bytes; 72 tables, 55,448 rows counted; nothing to migrate; every table holds at least as many rows; releases 35 unchanged (newest 0.38.0); complete at `699a934f`; `/up` 200.
+- **How the prediction fared:** the lock bump cleared the audit as predicted. The prediction that the ink guard was memory noise #703 alone would fix held, but it could not land alone: the fold was the merge point's first unplanned step.
+
+**BUILT AND HELD (2026-12-21): PR #709, cut from main at `1ade377f`, carrying this claim (`93b4a5d3`, extended `4ad27ca8`). Held for the next merge point (`D137`) and merging FIRST there, by `D250` A; #703 (`M295`) merges right after it. No version bump. Closes `R-1053bbd0`.**
+- **CI:** run 50778884134 on `3823042d`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Pest. Boundary 50778884048: 5 steps, green.
+  - Static analysis: the audit step is green (no advisories), the step #708's run 50771621151 failed on.
+  - Pest, first attempt and its re-run of the failed job: each 1 failed, the same `ReadOcrScanJobTest` ink-memory guard ("this process already uses too much memory to sit below the limit of the ink step"); the re-run 8,171 passed, 1 skipped. Not this diff: it is the memory-dependent guard `M295` (#703) clears, recorded red on #701 and #706 and green on #707 and #708.
+  - E2E: 952 passed; the console specs that post the confirm-password form are green.
+- **Red first:** `FortifyRateLimitTest`'s "bounds every Fortify write route exactly once" went red on the update alone ("throttled twice").
+- **Local gates:** `composer audit --locked`: no advisories. Container Pest: Auth 191, Sso 230, Security 3, OpenAPI contract and Group B gate 23. Host: PHPStan 0, bare Pint, pipeline-lint, tracker-lint.
+- **How the prediction fared:** the auth, two-factor, SSO and route-inventory suites unmoved, PHPStan unmoved, CI's audit green — as predicted. Least sure, did not happen: no route or OpenAPI inventory noticed anything Fortify 1.45 registers. Not predicted: Fortify 1.45 throttles `POST /user/confirm-password` itself, so the claim was extended to `config/fortify.php` and `ThrottleFortifyEndpoints.php` before either was opened (`4ad27ca8`).
+
+Taken 2026-12-21. Branch `m300-phpseclib-fortify-audit`, cut from origin/main at `1ade377f`, PR into main, **held for the next merge point** (`D137`) and merging **FIRST** there, by `D250` A (the user, 2026-12-21: "Both, merge first").
+**The number is `M300`:** `M290`–`M299` are this file's HELD and ACTIVE headings, and no PR names M300.
+Row (filed by this increment, `early-testing`): `R-1053bbd0` *"phpseclib 3.0.59 and laravel/fortify 1.36.2 carry seven advisories published on 2026-12-21, so composer audit fails every Meridian CI run."* Found on #708's run 50771621151.
+
+### Evidence verified
+- *"composer audit fails"* — **held**: the static job's audit step lists seven advisories in two packages and exits 1; `composer audit --locked` on main's lock reports the same seven.
+- *"phpseclib up to 3.0.59, fixed in 3.0.60; Fortify below 1.45.0"* — **held**: the advisories' affected ranges, and Packagist lists 3.0.60 and v1.45.0.
+
+### Premise verified
+- Both fixes sit inside `composer.json`'s ranges (`laravel/fortify ^1.36`; phpseclib is indirect, `^3.0` / `^3.0.57`), so only the lock changes.
+- Fortify 1.44 and 1.45 both require `laravel/passkeys`: there is no Fortify fix without its eleven packages (the reason `D250` was asked). Passkeys stay OFF: `config/fortify.php` lists no `Features::passkeys()`, the package only offers its migration for publishing (nothing runs on deploy), and no passkey route is registered (`route:list`, measured).
+- The lock must be written by Composer 2.11 (the app container's): this PC's 2.8.12 drops every package's `published-time` and rewrites the whole file.
+
+### Remedy verdict
+- **Works.** `composer update phpseclib/phpseclib laravel/fortify` in the app container. Package by package: those two move; eleven runtime packages are added; six move from `packages-dev` to `packages` at the same versions (`doctrine/deprecations`, `phpdocumentor/*`, `phpstan/phpdoc-parser`, `webmozart/assert`); nothing else changes. `composer audit`: no advisories.
+
+Files: `composer.lock`.
+**Extended mid-build (2026-12-21), pushed before either file was edited:** `config/fortify.php` and `app/Http/Middleware/ThrottleFortifyEndpoints.php`. Measured: Fortify 1.45 puts its own `throttle:<fortify.limiters.confirm-password>` (default `6,1`) on `POST /user/confirm-password`, which our map already bounds with `password-confirm` (10/min, per user), so `FortifyRateLimitTest` reds it as throttled twice and the vendor's six would undercut our ten. The fix names our limiter in `fortify.limiters.confirm-password` and takes the route out of the map, so it is bounded once, by alias, at ten.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D250`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D250`. Nothing from the migration or ADR namespaces. **No version bump**: nothing a tester sees changes.
+Prediction: the auth, two-factor, SSO and route-inventory Pest suites unmoved; PHPStan unmoved; CI's audit green. **Least sure:** whether a route or OpenAPI inventory test notices something Fortify 1.45 registers.
+
+---
+
+## HELD — `M299`, `R-ef0d47d7` `integrations-client-failure-sentences` and `R-ceb7c76e`: the integrations client says what the server said when it refused, and stops spinning when the connection drops; the response page shows a photo as a picture, a video as a still and any other file as a link (m299-integrations-failures-media-answers) — BUILT AND HELD: PR #708, CI 50771621151 every job green with real step counts but the static job's composer audit (cleared by `M300`, which merges first), Boundary 50771621251
+
+**BUILT AND HELD (2026-12-21): PR #708, cut from main at `c66c1861`, carrying this claim (`1ade377f`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #707. 0.41.0. Closes `R-ef0d47d7` and `R-ceb7c76e`; files the audio-player row (`nit`, during-testing).**
+- **CI:** run 50771621151 on `1f94b2f1`, step counts read per job: Static analysis 32 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Static analysis. Boundary 50771621251: 5 steps, green.
+  - Static analysis: PHPStan `[OK] No errors`; the audit step exits 1 on seven advisories published 2026-12-21 (phpseclib ≤ 3.0.59, Fortify 1.36.2). Not this diff: main's lock carries them, `R-1053bbd0` was filed for them, and `M300` (#709) clears them and merges FIRST.
+  - Pest: 8,177 passed, 1 skipped, 0 failed. The OCR ink-memory guard passed this run; it is memory-dependent, so `M295` (#703) still merges FIRST.
+  - E2E: 952 passed; `signature.spec.ts` and the integrations specs reach this diff and are green.
+- **Red first:** 14 new `integrationsClient.test.ts` cases, the `show.test.ts` page case and 5 Pest cases (`ResponsePageMediaTest`). The `RuleFormModal` case was green on the old modal too; it pins how the sentence is shown, not a red-first proof.
+- **Mutants, 2 caught** through `scripts/mutate.php`: an SVG drawn as a picture; an unscanned file given an address.
+- **Local gates:** container Vitest (`--pool=forks --maxWorkers=2`), 312 files and 5,028 tests, type-check clean; container Pest, the new file, `G6FieldTypesTest` and the release notes. Host: PHPStan 0, bare Pint, `preflight --with-gates --with-pint`. E2E not run locally; CI's run covers the specs named above.
+- **How the prediction fared:** the new Vitest cases and the new Pest file red then green, `G6FieldTypesTest`'s signature cases unmoved, PHPStan run and unmoved, `signature.spec.ts` green — all as predicted. Least sure, did not happen: neither `AirtableRuleFields.test.ts` nor `RuleFormModal.test.ts` pinned the null branch; `AirtableRuleFields.test.ts` was not edited, and `RuleFormModal.test.ts` only gained a case. Not predicted: CI's audit went red on advisories published the same day, which became `M300`; an SVG needed its own branch (the route forces it to download), and audio was left a link and filed as its own row.
+
+Taken 2026-12-21. Branch `m299-integrations-failures-media-answers`, cut from origin/main at `c66c1861`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging LAST, after `M298`'s #707.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M299`:** `state.php` on main names M290, but `M290`–`M298` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705, #706, #707) and no open or closed PR names M299.
+**Why these rows:** the line's three early-testing rows are built and held (`R-9511b200` #675, `R-3a3add3c` #693, `R-57dc6d64` #676). For every open PR, the line at its merge base was compared with the line on its branch: 73 rows are closed on held branches. Of the ready during-testing rows left, in line order, `M298`'s plan skipped `R-6f7cc72f` (#701 owns it), and `R-157257e5`, `R-8f5d178d`, `R-5bd493cf`, `R-0da15930`, `R-d4653a0c`, `R-6e807a0e`, `R-6ba88492`, `R-5ec49f06` (held files or feature-sized); then `R-80a26ecb` (`ConfigPanel.vue`: #681, #694, #696), `R-ebe4f09c` and `R-92a5855c` (`XlsformExporter.php`: #668, #671, #696, #705), `R-2b8537a5` (`useBuilderStore.ts`: four held PRs), `R-8e4acd2d` (`FieldHistoryPresenter.php`/`FieldHistory.vue`: #681), `R-92cc81d2` and `R-49337f53` (`VersionComparison.php`: #661), `R-ef72bb36` (`technical-architecture.md`: #653). The two taken are the first left.
+- `R-ef0d47d7` *"The integrations client says "check your connection" when the server refused, and throws past its callers when the connection really failed."*
+- `R-ceb7c76e` *"A photo, video or file answer on the response page is its file name; only a signature is shown as a picture."*
+
+Held files were re-read with `git diff --name-only origin/main...origin/<branch>` for every open PR. None edits `integrationsClient.ts`, `RuleFormModal.vue`, `AirtableRuleFields.vue`, `SubmissionInboxPresenter.php` or `submissions/Show.vue`. #665 edits `SheetsRuleFields.vue`, #661 `SubmissionInboxController.php`, #653 `AttachmentController.php`: this batch edits none of the three.
+
+### Evidence verified
+- `R-ef0d47d7` *"`integrationsClient.ts` turns every `BuilderRequestError` into `null` or `transportFailure()`"* — **held**: `fetchChannels()` and `fetchMappableColumns()` answer null, `inspectDestination()` and `createDestination()` answer `transportFailure()`'s one sentence, and each re-throws anything else.
+- *"`AirtableRuleFields`' `loadBases()` turns the same `null` into an empty base list with no message"* — **held**: `problem.value = payload?.error ?? null`.
+- *"`fetch` rejects with a `TypeError` … `builderClient` does not catch it … no `finally`"* — **held**: `request()` awaits `fetch` bare; `RuleFormModal`'s channel load and `AirtableRuleFields`' `loadBases()`/`inspect()` set their loading flag false only after the await.
+- `R-ceb7c76e` *"`M187` draws a signature on the response page from the attachment route … every other media answer stays the text `SchemaValueFormatter::formatMedia()` writes"* — **held**: `SubmissionInboxPresenter::fieldRows()` sets `image` for `FieldType::Signature` only, and `Show.vue` renders `field.image` or `field.value`.
+
+### Premise verified
+- `R-ef0d47d7`: *"since `M90` the server's refusal is readable JSON"* — **holds** on these web routes: `$isApi` keys on the `api/v1` path, so a 403 is Laravel's own `{"message": …}`, the `feature:native_connectors` gate answers through `$webJson` with its message, and `builderClient` already words 419/401 as signed out. So `BuilderRequestError.message` is always a sentence a person can read, and passing it through is enough.
+- *"The consumers already render `error`"* — **holds** for the destination calls and Airtable's bases; `RuleFormModal` writes its own sentence on null. Its manual channel id box shows whenever the list is empty, with its own help, so the fallback sentence's "enter a channel id" is not lost when the error becomes the server's.
+- `SheetsRuleFields.vue` is held by #665: the remedy stays in the client so that file need not change.
+- `R-ceb7c76e`: the attachment route already serves image, audio and video inline (not SVG), behind `AttachmentPolicy`, only once the scan allows it; a browser draws a video's first frame with `preload="metadata"`, so "a still" needs no server-side thumbnail. A `local:` reference names no row.
+
+### Remedy verdict
+- `R-ef0d47d7`: **works as prescribed, in the client.** One `requestFailure(error)`: a `BuilderRequestError` gives its own message, a network failure (`TypeError`) gives the connection sentence, anything else is re-thrown. `fetchChannels()` answers a payload with that `error` and no channels instead of null; `fetchMappableColumns()` answers null on either failure; the two destination calls answer `{destination: null, error}`. `RuleFormModal` reads `payload.error`. A new `integrationsClient.test.ts` pins all four calls against 403, 402, 419 and a rejected `fetch`.
+- `R-ceb7c76e`: **works.** `fieldRows()` gains `files` for File upload, Photo, Audio and Video questions: each file's name, and, once its scan allows it, its address and kind (`image` for a raster image, `video`, else `file`). `Show.vue` draws a picture, a video with its first frame and controls, or a link, and the name as text for a file not yet servable.
+
+Files: `resources/js/components/integrations/integrationsClient.ts`, `integrationsClient.test.ts` (new), `RuleFormModal.vue`, `RuleFormModal.test.ts`, `AirtableRuleFields.test.ts`; `app/Services/Submissions/SubmissionInboxPresenter.php`, `resources/js/Pages/submissions/Show.vue`, `show.test.ts`, `tests/Feature/Submissions/ResponsePageMediaTest.php` (new); `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.41.0**: pictures on the response page are a new feature a tester sees.
+Prediction: the new Vitest cases red on the unfixed client and page, green after; the new Pest file red first, `G6FieldTypesTest`'s signature cases unmoved; PHPStan run (the presenter is in `app`) and unmoved; no E2E spec reached except `signature.spec.ts`, which reads only the signature picture. **Least sure:** whether `AirtableRuleFields.test.ts` or `RuleFormModal.test.ts` pins the null branch and moves.
+
+---
+
+## HELD — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop) — BUILT AND HELD: PR #707, CI 50728629008 every job green with real step counts, Boundary 50728629037
+
+**BUILT AND HELD (2026-12-21): PR #707, cut from main at `4a2114dd`, carrying this claim (`65023e46`, extended `b4126622`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #706. 0.40.0. Closes `R-dd2779ab` and `R-f4e06110`.**
+- **CI:** run 50728629008 on `0fec00d6`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green. Boundary 50728629037: 5 steps, green.
+  - Pest: 8,178 passed, 1 skipped, 0 failed. `ReadOcrScanJobTest` passed this time, including the ink-memory guard that #701 and #706 recorded red. That guard depends on how much memory the process has used by then, so one pass does not clear it: `M295` (#703) still merges FIRST.
+  - E2E: 952 passed, 86 skipped; no spec reaches this diff.
+- **Red first:** 18 Vitest cases across the four condition test files, and the inspector's new loop case.
+- **Mutants, 3 caught:** `operandOf` without `today` (16 red); through `scripts/mutate.php`, the calculation edge removed and the calculations-only skip removed.
+- **Local gates:** container Vitest (`--pool=forks`), builder, 81 files and 1,187 tests, type-check clean; container Pest, Forms and Expressions 860 passed, the suites that reach the inspector 177, the release notes 5. Host: PHPStan 0, bare Pint, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the new Vitest cases red then green, `ConditionSerializerParityTest` green on the new fixtures with the PHP parser unchanged, the new inspector case red first and the existing ones unmoved, PHPStan run and unmoved, no E2E spec reached — all as predicted. Least sure, did not happen: no rail test (`logic-rail`, `useGraphNotices`) pinned `today()` as opaque. Not predicted: `docs/workflow-branching-design.md`'s H21d1 note still listed the clock functions as opaque (the claim was extended for it before the file was opened), and one backlog citation into `ConditionRow.vue` cited lines this change moved, so it now names symbols (`0fec00d6`).
+
+Taken 2026-12-21. Branch `m298-condition-today-calc-loop`, cut from origin/main at `4a2114dd`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M297`'s #706.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. `M297`'s HELD record was pushed first (`4a2114dd`).
+**The number is `M298`:** `state.php` on main names M290, but `M290`–`M297` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705, #706) and no open PR names M298.
+Rows, both during-testing and `ready` on the line, taken from the batch plan (`take-the-next-batch-mellow-kernighan`), which skipped every ready row above them that a held PR closes or whose files a held PR edits:
+- `R-dd2779ab` *"The condition editor cannot write `today()`."*
+- `R-f4e06110` *"The Logic rail's loop notice cannot see a loop that runs through a calculation's formula."*
+
+Held files were re-read with `git diff --name-only origin/main...origin/<branch>` for every open PR. Only #665 edits a file of this batch: `ConditionRows.vue`, one `role="list"` attribute, which this batch does not touch. Every held PR edits `VERSION` and `database/data/releases.json`, the usual merge-point conflict. No held diff names either row id, `StepGraphInspector`, `condition-model.ts`, `condition-describer.ts`, `condition-operands.ts`, `ConditionRow.vue` or `condition-serializer.json`.
+
+### Evidence verified
+- `R-dd2779ab` *"a condition row compares a question with another question or a typed value (`condition-model.ts` `operandOf()`)"* — **held**: `operandOf()` returns a field, a cell, a row cell or a literal, and null for any call, so `${dob} <= today()` classifies to null and the editor shows it as text it cannot edit.
+- `R-f4e06110` *"`StepGraphInspector.php` draws its edges from relevance expressions, containment and skip rules only"* — **held**: `dependencyEdges()` adds those three kinds and its docblock names exactly three; no calculation's formula is read.
+- *"publish refuses only a loop of calculations (`calculation_cycle`)"* — **held**: `ExpressionValidationGate::calculationCycleViolations()` reads `config.calculated_formula` of Calculated fields only.
+
+### Premise verified
+- `R-dd2779ab`: *"`today()` can be written by hand"* — **holds**: both engines register `today` with no arguments, and the publish gate already accepts `today()` against a date or date-time question and refuses it against a time (`ExpressionOperandJudge::againstValue()`, whose own suggestion names `today()`).
+- **A carve-out the row does not mention:** `condition-model.test.ts` and `condition-describer.test.ts` each pin `${tier} = today()` as unrepresentable, under "a clock function", and both docblocks call the clock functions opaque *by decision*. This row reverses that decision for `today()` alone: those two cases move to `now()`, which stays opaque, and the docblocks say why. The describer's other cases stay byte-unchanged.
+- `R-f4e06110`: the notice is a NOTICE, never a refusal, on both callers (the publish flash and the draft canvas), so a new edge blocks nothing. The flash sentence's frame is pinned verbatim by `StepGraphInspectorTest`, so the new wording goes in the fragment, inside that frame.
+- No held branch edits the inspector or its test (checked above).
+
+### Remedy verdict
+- `R-dd2779ab`: **none prescribed beyond "can write"; measured shape.** `Operand` gains `{ kind: 'today' }`: `operandOf()` maps a zero-argument `today` call to it, the printer writes `today()`, and `serialize()`'s round-trip self-check covers it. The describer reads it as "today". The row editor's "compared with" picker offers "Today" under Other where the subject question orders against a date (a date or date-time question; any subject when the catalogue carries no rows, the module's standing rule), and shows a saved one it would not offer disabled with the standing suffix. A reversed `today() >= ${dob}` loads too, with "Today" shown as its subject. `tests/fixtures/condition-serializer.json` gains cases so PHP's `ConditionSerializerParityTest` cross-parses them.
+- `R-f4e06110`: **works as prescribed.** A fourth edge kind, CALCULATION: a Calculated field depends on each key its formula names. A cycle with at least one such edge is reported, its fragment naming the calculation whose formula closes it. A cycle made of calculation edges alone is left to publish's `calculation_cycle` (the plan's recommendation; pinned by a test). A chain through a calculation stays silent.
+
+Files: `resources/js/components/builder/condition-model.ts`, `condition-describer.ts`, `condition-operands.ts`, `ConditionRow.vue`, their tests `condition-model.test.ts`, `condition-describer.test.ts`, `condition-operands.test.ts`, `ConditionEditor.test.ts`; `tests/fixtures/condition-serializer.json`; `app/Services/Forms/StepGraphInspector.php`, `tests/Feature/Forms/StepGraphInspectorTest.php`; `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none (`condition-model.ts` and the serializer fixture are one change; the PHP parser is not edited).
+**Extended mid-build (2026-12-21), pushed before the file was opened:** `docs/workflow-branching-design.md` (its H21d1 note, which lists "the clock functions" as opaque; `today()` no longer is). The premise behind offering "Today" was re-measured first: every engine is given a clock (`toSemanticInput()`'s `now`, the guest runtime, staff entry and the builder preview's `PreviewRuntime.vue`), so the doc's older note about `today()` reading blank in the browser is history.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.40.0**: "Today" in the condition editor is a new feature a tester sees.
+Prediction: the new Vitest cases red on the unfixed model and row, green after; `ConditionSerializerParityTest` green with the new fixtures, unchanged PHP; the new inspector case red first, the existing `StepGraphInspectorTest` cases unmoved; PHPStan unmoved but run, since the inspector is in `app`; no E2E spec reached. **Least sure:** whether some other Vitest file pins `today()` as opaque through the rail (`logic-rail`, `useGraphNotices`) and moves.
+
+---
+
+## HELD — `M297`, `R-0924ab3b`: the sync manifest lists a version's note images in `media_refs`, each with a signed-in address to fetch it from (m297-sync-manifest-media-refs) — BUILT AND HELD: PR #706, CI 50710123151 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges first), Boundary 50710123274
+
+**BUILT AND HELD (2026-12-21): PR #706, cut from main at `c7de1b77`, carrying this claim (`4b615094`, extended `159c34b4`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #705. No version bump: nothing a tester sees changes. Closes `R-0924ab3b`.**
+- **CI:** run 50710123151 on `a29c62e7`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Pest. Boundary 50710123274: 5 steps, green.
+  - Pest: 8,186 passed, 1 skipped, **1 failed**: `ReadOcrScanJobTest`'s ink-memory guard (`536870912 is less than 536870912`), the same red `M293`'s #701 recorded. It is not this diff; `M295` (#703) clears it and merges FIRST.
+  - E2E: green; no spec reaches this diff.
+- **Red first:** 13 of 14 cases of `SyncManifestMediaRefsTest` failed on the unfixed code; the 14th (a draft version's image refused) was added after.
+- **Mutants, 2 caught** through `scripts/mutate.php`: the virus-check filter removed; the ownership filter removed.
+- **Local gates:** container, the API, Guest and Http suites by explicit file list, 389 passed. Host: PHPStan 0, bare Pint, tracker-lint, pipeline-lint, `state.php --check`, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the new cases red then green, the Contract gate green once `openapi.json` was regenerated, `GroupBPolicyGateTest` and `GroupBGateSubjectTest` green with no allowlist entry, no E2E spec reached — all as predicted. Least sure, did not happen: no route-inventory test wanted an entry. Not predicted: the 200 response needed `AppServiceProvider`'s Scramble rewrite to be documented as image bytes (the claim was extended for it before the file was opened), and PHPStan was not unmoved until a draft's snapshot was read untyped (`00d26a77`).
+
+Taken 2026-12-21. Branch `m297-sync-manifest-media-refs`, cut from origin/main at `c7de1b77`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M296`'s #705.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M297`:** `state.php` on main names M290, but `M290`–`M296` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705) and no open PR names M297.
+Row, the first ready row of the during-testing tier that no held PR closes and whose files no held PR edits:
+- `R-0924ab3b` *"The sync manifest's `media_refs` stays empty although a form can now carry images that must be cached to render offline."*
+
+Skipped ready rows above it: rows 1–42 of the line, each named in an open PR's title or body (#640, #647–#653, #656, #657, #661, #662, #668, #669, #671–#686, #693, #694, #696, #701, #705). Held files were read with `git diff --name-only origin/main...origin/<branch>` for every open PR (765 entries); none edits `SyncManifestResource.php`, `openapi.json`, `routes/api.php`'s version routes or `docs/offline-first-sync-design.md`. The next rows are taken by none but sit on held files (`R-dd2779ab`'s `ConditionRows.vue`, `R-0da15930`'s `blank-form.blade.php`, `R-d4653a0c`'s `OcrAnswerReader.php`, `R-157257e5`'s `ci.yml`).
+
+### Evidence verified
+- *"`SyncManifestResource` emits `media_refs` as an empty list"* — **held**: `mediaRefs()` maps over a literal `[]`; its docblock names this row.
+- *"`docs/offline-first-sync-design.md` defines it as exactly the static media a schema needs offline"* — **held**: §2, shape `{ field_key, url, checksum }`; its M130 note says the manifest still emits it empty.
+- *"Note images are that media"* — **held**: `GuestContentImageController::SHOWN_BY_VERSION` serves a note's image blocks, top level and inside a details block (M245).
+
+### Premise verified
+- *"a client of the sync API still receives nothing"* — **holds, and is worse than the row says**: no authenticated route serves a content image at all. The only read is the guest route, which needs a share token a sync client does not hold, so even a filled list could name no address the client may fetch.
+- The manifest has no reader in this repository (`resources/public-runtime/lib/db.ts` types it `unknown[]`; the design doc says no client reads it yet), so filling it moves no consumer.
+- A version-scoped route under the bound `forms/{form}/versions/{version}` group carries `can:view,form` like its siblings, so `GroupBPolicyGateTest`'s allowlist (whose new entry is a decision) is not touched.
+
+### Remedy verdict
+- **None prescribed beyond "fill it"; measured shape.** `media_refs` lists, in form order, each image a note of the version shows that the version's form owns and whose virus check passed: `field_key`, `url` and `checksum` (the attachment's sha256, null when none was recorded). The `url` is a new `GET /api/v1/forms/{form}/versions/{version}/content-images/{image}` — `ability:read:forms`, `can:view,form`, scope-bound — which serves the image only on the same three conditions and answers one enveloped 404 otherwise. The guest route is not touched.
+
+Files: `app/Http/Resources/Api/V1/SyncManifestResource.php`, a new `app/Support/Forms/VersionContentImages.php`, a new `app/Http/Controllers/Api/V1/FormVersionContentImageController.php`, `routes/api.php`, `resources/public-runtime/lib/db.ts` (its comment), a new `tests/Feature/Api/SyncManifestMediaRefsTest.php`.
+Shared artefacts taken: `openapi.json`, `docs/offline-first-sync-design.md` (§2), `docs/api-specification.md` (the resource inventory), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: `routes/api.php` and `openapi.json` (regenerated together).
+**Extended mid-build (2026-12-21), pushed before either file was opened:** `app/Providers/AppServiceProvider.php` (its Scramble rewrite, so the new route's 200 is documented as image bytes like the guest read's, not the JSON object Scramble infers from a stream) and `tests/Feature/Api/OpenApiContractTest.php` (the pin). Only the stale #504 edits the provider, in another hunk.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. No version bump: nothing a tester sees changes.
+Prediction: the new cases red on the unfixed code (an empty list; a 404 route) and green after; the Contract gate green once `openapi.json` is regenerated; `GroupBPolicyGateTest` and `GroupBGateSubjectTest` green with no allowlist entry; PHPStan unmoved; no E2E spec reached. **Least sure:** whether the route-inventory tests (`RateLimiterBindingTest`, the OpenAPI operation-id checks) want an entry for a new Group-B route.
+
+---
+
+## HELD — `M296`, `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`: an open decision that names a row is checked against that row; Publish sets a form's languages from the published version's own text; an XLSForm appearance is read as tokens on import and merged on export (m296-retier-link-form-languages-appearance-tokens) — BUILT AND HELD: PR #705, CI 50695019327 every job green with real step counts, Boundary 50695019457
+
+**BUILT AND HELD (2026-12-21): PR #705, cut from main at `28b32527`, carrying this claim (`33a832c1`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #701. 0.39.1. `D249` asked and answered A in chat ("On Publish"), recorded on this branch. Closes `R-7d0853f5`, `R-21e88dd1` and `R-2133ab3c`.**
+- **CI:** run 50695019327 on `26fcb034`, 8 jobs green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50695019457: 5 steps, green.
+  - Pest: 8,188 passed, 1 skipped, 39,647 assertions; `PublishSupportedLocalesTest`, the XLSForm cases and the six `P7f` controls among them.
+  - E2E: 952 passed, 86 skipped.
+- **Mutants, 4 of 4 caught** through `scripts/mutate.php`: the `P7f` comparison made `===`, the comparison made `true`, the resolve check made `false`, the awaits skip made `false`. Each was restored byte for byte.
+- **Local gates:**
+  - Pest in the container: Forms, Guest, Submissions, Analytics and Tenancy 1,427 passed; XLSForm and the release notes 197; Docs 270 plus `SuiteCollectionFloorTest`'s recorded in-container red.
+  - Host: PHPStan 0, bare Pint, tracker-lint, pipeline-lint, `state.php --check` and `preflight --with-gates --with-pint`.
+- **How the prediction fared:**
+  - Held as predicted: each fix proved red first (the publish test 4 of 4; `minimal autocomplete` measured importing as a Single choice); `pipeline-lint` green on the tree with no open decision naming a row; no E2E spec reached.
+  - **Least sure, did not happen:** writing `supported_locales` at publish moved no existing test, locally or in CI.
+  - **Wrong about PHPStan:** it was not unmoved. It found one real error, and in the type map, not the publish step: `array_values()` over `preg_split()`'s list, removed (`0a48f772`). The container run printed 60 errors, the recorded property phantoms; the host run is the gate.
+  - **Changed from the prediction, the mutants:** they ran from the working tree, not committed. `PipelineLintControlsTest` copies the working-tree script into a fixture and runs it, and no git diff is read, so the commit rule for diff-based checks does not apply.
+  - **The row's premise needed a correction:** `scripts/pipeline.php:341` had rotted. Ids come from `state.php`'s `finish_row()`, recorded at the row.
+
+
+Taken 2026-12-21. Branch `m296-retier-link-form-languages-appearance-tokens`, cut from origin/main at `28b32527`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M293`'s #701. One PR by `D247` A: the three rows share no file, and each touches a different hub.
+Rows, all during-testing and `ready` on the line, named by the user for this batch:
+- `R-7d0853f5` *"Nothing relates a decision that RE-TIERS a row to the row it re-tiers, and `P7d` deliberately does not close that half."*
+- `R-21e88dd1` *"No part of the application writes `forms.supported_locales`, so no form can become multilingual through the product."*
+- `R-2133ab3c` *"An XLSForm appearance is matched as one whole string on import, so `minimal autocomplete` makes a Single choice rather than a Dropdown."*
+
+The number: `state.php` on main names M290, but `M290`–`M295` are held (#693, #694, #696, #701, #702, #703); nothing names M296. `D249` is next past every held branch's `decisions.md` (they stop at `D248`). Version 0.39.1, over #701's 0.39.0.
+
+**Still open on every held branch** (main's line cannot see what a held branch closes): each row's whole paragraph hashed on `origin/main` and on all 47 open PR heads — identical on every Meridian branch, so none closes or annotates any of the three. No held diff touches `XlsformTypeMap.php`, any appearance code, `supported_locales`, `PublishService.php`, `LocaleVariant.php` or `scripts/pipeline-lint.php`. No branch, main included, has an open decision.
+
+### Evidence verified
+- `R-7d0853f5`: P7d (`p7d_awaits_tier()` in `scripts/pipeline-lint.php`) still compares only a DECLARED `Awaits` token's decision tier. **Held.** The row's `scripts/pipeline.php:341` citation is **false now**: that line prints the tree's sha in the generator's summary. Row ids are made by `state.php`'s `finish_row()`, `'R-'.substr(sha1(rtrim($title)), 0, 8)` over the token-stripped headline: still content-derived, eight hex, so the mechanism the row describes **holds**.
+- `R-21e88dd1`: nothing under `app/` writes `forms.supported_locales` (readers only: `PublicFormPresenter`, `FormSettingsPresenter`, `AnalyticsPresenter`; `EncodeFormPresenter` and `FormVersionViewController` hand out the default alone). `FormMetadataRequest` takes `title` and `description` only. `XlsformImporter::applySettings()` writes `default_locale` and leaves the list. **All held.** `LocaleVariant::languagesIn()`'s comment (`M229`) cites this row as the reason print reads the version's own text.
+- `R-2133ab3c`: `XlsformTypeMap::toFieldType()` matches the trimmed, lower-cased cell whole. **Held, run on the host:** `minimal autocomplete` → `single_select`, `MINIMAL  search('x')` → `single_select`, `multiline thousands-sep` → `short_text`, `signature new` → `image_capture`. `XlsformExporter::appearance()` returns the forced appearance outright when the type has one, so a Dropdown's stored extra tokens are dropped on export. **Held.** `docs/xlsform-interop-spec.md`'s `appearance` row documents the whole-cell match.
+
+### Premise verified
+- `R-7d0853f5`: *"it would be vacuous today"* **holds**: zero open decisions exist, on main or any held branch. So, like P7d, the new rule is green on arrival, and its proof is the controls in `PipelineLintControlsTest.php` plus a committed mutant, not the tree. The ANSWERED half already has a reader (`scripts/retier-payload.php`, `M231`); this claim builds the OPEN half only. `pipeline-lint.php` and its controls are touched by no held branch except two fixture lines of the controls in #647.
+- `R-21e88dd1`: the builder has no per-question translation editor, so an XLSForm import is the only way translations enter a form. The data dictionary already describes the column as *"Locales this specific form has translations for"*. The tenant's own `supported_locales` is unwritten too, so filtering by it would keep the defect.
+- `R-2133ab3c`: no held branch touches the type map or the appearance code; #668, #671 and #696 edit other hunks of `XlsformExporter.php`, and #671, #682 and #696 other hunks of `XlsformImportParser.php`. The tests assert single-token cells only, so none pins the defect.
+
+### Remedy verdict
+- `R-7d0853f5`: **none prescribed beyond "a heading-to-row citation rule"; measured shape.** A new **P7f** reads every backticked `R-xxxxxxxx` in an OPEN decision heading: it must resolve to a row on the line (otherwise the row was reworded or closed under the question, so re-cite it or answer the question), and that row must not be more urgent than the decision (P7d's direction). A row that itself awaits the decision is left to P7d, and a heading with no tier to P7a/P7c, so no defect is reported twice.
+- `R-21e88dd1`: **none prescribed; `D249` A, the user, 2026-12-21 ("On Publish").** `PublishService::publish()` step 8 writes `supported_locales` beside `capability_flags`, from the same frozen snapshot: the default plus `LocaleVariant::languagesIn()`. A form already live picks its languages up at its next Publish (no fill, by the answer).
+- `R-2133ab3c`: **the row's ordering is the remedy, measured:** token matching on import first, then the export merges the forced tokens with the stored ones. `resolveAppearance()` keeps the author's tokens less those the type consumed, so `select_multiple` + `minimal` still keeps `minimal`.
+
+Files: `scripts/pipeline-lint.php`, `tests/Feature/Docs/PipelineLintControlsTest.php`, `CLAUDE.md` (its pipeline-lint bullet); `app/Services/Forms/PublishService.php`, `app/Support/Forms/LocaleVariant.php` (its comment), a new `tests/Feature/Forms/PublishSupportedLocalesTest.php`; `app/Services/Xlsform/XlsformTypeMap.php`, `app/Services/Xlsform/XlsformImportParser.php` (`resolveAppearance()` only), `app/Services/Xlsform/XlsformExporter.php` (`appearance()` only), `tests/Unit/Xlsform/XlsformTypeMapTest.php`, `tests/Feature/Xlsform/XlsformAppearanceRoundTripTest.php`; `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/xlsform-interop-spec.md` (the `appearance` row), `docs/data-dictionary.md` (the `forms.supported_locales` line), `docs/form-versioning-schema-migration.md` (§3.2 step 8), `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D249`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D249`; nothing from the migration or ADR namespaces.
+Prediction: each row's new cases red on the unfixed code and green after; the P7f mutants caught; `pipeline-lint` green on the tree, with no open decision naming a row; PHPStan unmoved but for the publish step's typing; no E2E spec reached. **Least sure:** whether writing `supported_locales` at publish moves any existing test that pins a form's column after a publish (a seeded `['en','fil']` form whose version has no `fil` text would narrow to `['en']`).
+
+## RELEASED — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) (merged inside PR #709, `699a934f`, folded into `M300` at the merge point on the user's word; PR #703 closed unmerged, pointing there; trunk CI 50806202043 green; deploy 50814882106 live)
+
+**RELEASED 2026-12-21 INSIDE #709 (`M300`), FOLDED IN AT THE MERGE POINT ON THE USER'S WORD ("Fold #703 into #709").** Its own PR #703 was closed, not merged. `R-c92dd426` closes with it. No version bump.
+- **The proof it works:** #709's Pest, red twice on the ink guard before the fold, went green on `f5314a8c` (run 50799659574, 11 steps), and stayed green on the trunk (run 50806202043).
+- **How the prediction fared:** the setting `ocr.ink.memory` and a case that sets both limits from the process's own use held the guard on every runner, as predicted. The plan to merge it second, after #709, was wrong: neither PR could pass without the other.
+
+**BUILT AND HELD (2026-12-20): PR #703, cut from main at `cbf3d2c2`, carrying this claim. Held for the next merge point (`D137`) and merging FIRST there: `D248` A, the user, in chat the same day ("First at next merge point"), recorded on this branch. No `VERSION` bump: nothing a person sees changes. Files and closes `R-c92dd426`. #701 (`M293`) re-runs its Pest on top of it at the merge point.**
+- **CI:** run 50633390361 on `aee9a910`, 8 jobs green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50633387831: 5 steps, green. An earlier run on `c09a4021` (50631089383) was cancelled by that push mid-Pest, so it proves nothing.
+  - Pest: 8,173 passed, 1 skipped, 39,572 assertions; `ReadOcrScanJobTest` green, *"raises the limit for the ink step to 512 MB by default (M295)"* among it.
+  - E2E: 952 passed, 86 skipped.
+- **Mutant, 1 of 1 caught:** the step's ceiling hard-coded back to 512 MB (through `scripts/mutate.php`, committed first, restored byte for byte) turns the case red: the limit read inside the step no longer equals the configured ceiling.
+- **Local gates:** `ReadOcrScanJobTest` 18 passed; the 20 OCR files of `tests/Feature/Ocr` and `tests/Unit/Ocr` 206 passed (container, `-d memory_limit=3G`); PHPStan 0 on the host; bare Pint; tracker-lint, pipeline-lint, `state.php --check`, citation liveness at its ceiling of 15, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the OCR folder green, the mutant caught, PHPStan unmoved: all as predicted. *#701's Pest green once rebased on this* is not yet measured: it is measured when #701 re-runs at the merge point. **Least sure, the 64 MB headroom:** it held on CI at main's process size, which is below the 448 MB #701 reached; at #701's size it is measured by the same re-run. If it fails there, the fix is the headroom figure in the test, not the step.
+
+
+Taken 2026-12-20 by `M293`'s session, after `M293`'s CI went red on this case. Branch `m295-ocr-ink-memory-config`, cut from origin/main at its tip, PR into main, **held for the next merge point** (`D137`, on the user's word), and proposed to merge **FIRST** there (`D248`, asked in this session): every held PR re-runs CI on a main that grows as the batch merges, so without this the case goes red mid-batch.
+Row: `R-c92dd426`, early-testing (it blocks a merge point), new, filed on this branch: *"The OCR ink step's memory test needs CI's test process under 448 MB, and the full suite has grown to it."*
+The number: `state.php` on main names M290; `M290`–`M294` are held above and below (`M294` is a side session's, #702).
+
+**No collision.** No open PR touches `app/Services/Ocr/OcrScanReader.php`, `config/ocr.php` or `tests/Feature/Ocr/ReadOcrScanJobTest.php` (`git diff --name-only origin/main...origin/<branch>` over every open `m2xx` head). Both this branch and the others append to `docs/feature-backlog.md` and regenerate `docs/pipeline.md`, as every held branch does.
+
+### Evidence verified
+- CI run 50623829005 (#701, `35f6aed3`), job 156207303175: `ReadOcrScanJobTest` › *"reads a tick Vision never returned from the ink in its box"*, `Failed asserting that 536870912 is less than 536870912`, at `$workerLike = max(256 MB, memory_get_usage(true) + 64 MB)` against `OcrScanReader::INK_MEMORY` (512 MB). **Held, read from the job's log:** the process was at exactly 448 MB there.
+- The case's own comment, from `M160` (2026-10-12): *"CI's full suite is past 350 MB by here"*. **Held:** about 100 MB of growth in two months.
+
+### Premise verified
+- **Main alone is just under the edge, not over it:** #702's CI (run 50626441225, main plus one E2E spec, no Pest change) passed Pest. #701 adds about thirty Pest cases and tipped it. So any held PR can trip it once the batch's earlier PRs have merged under it.
+- `INK_MEMORY` has one reader besides the step: this test, by reflection. No document names the 512 MB figure but the claim file's `M160` record; `docs/deployment-infrastructure.md` names the worker's 128M, which is unchanged.
+- The behaviour stays: the step raises the limit only when it is below the ceiling and never when it is `-1`, and gives it back.
+
+### Remedy verdict
+- **None offered; measured.** The ceiling becomes `config('ocr.ink.memory')`, 512 MB by default, read with `Config::integer()`. The case sets its worker-like limit at what the process uses plus 64 MB (floor 256 MB) and the configured ceiling 128 MB above that, so the gap holds at any suite size. It also reads `memory_limit` INSIDE the step (in its image opener), which proves the step raised the limit to the configured ceiling; until now the case proved only the restore. A second case pins the default at 512 MB.
+- Prove it red: the step's ceiling hard-coded back to 512 MB must turn the case red where the configured ceiling differs.
+
+Files: `app/Services/Ocr/OcrScanReader.php`, `config/ocr.php`, `tests/Feature/Ocr/ReadOcrScanJobTest.php`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D248`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D248`; nothing from the migration or ADR namespaces.
+Prediction: Pest's OCR folder green, the mutant caught, PHPStan unmoved (`Config::integer()` types the read), and #701's Pest green once rebased on this. No version bump: nothing a person sees changes. **Least sure:** whether a worker-like limit only 64 MB above the process's use leaves room for the scan's work before the step raises it, once that use is high.
+
+## HELD — `M293`, `R-387dd26e`, `R-1c31e7cf` and `R-6f7cc72f`: a workspace claims, checks and releases its own SSO email domain on `/settings/sso`; a calculation inside a repeatable section is worked out for each entry by both engines and stored; and the first-boot `.env` steps set the log to rotate daily at `info` (m293-sso-domains-repeat-calc-logs) — BUILT AND HELD: PR #701, CI 50623829005 every job green with real step counts but Pest's one OCR memory guard (cleared by `M295`, which merges first), Boundary 50623829182
+
+**BUILT AND HELD (2026-12-20): PR #701, cut from main at `5e32c13c`, carrying this claim (`f1bb1e92`). Held for the next merge point (`D137`, on the user's word), merging last, after `M292`'s #696 — and AFTER `M295`, whose fix this PR's one red needs. `VERSION` 0.39.0 with its What's new note: #696 is 0.38.2. Closes `R-387dd26e` and `R-1c31e7cf`; `R-6f7cc72f` stays open with its box half owed AT the merge point (the user's choice). Files `R-35c154c1` and `R-81965865` (during-testing), `R-a4ea5722` (before-launch) and `d247-generator-wording`.**
+- **CI:** run 50623829005 on `35f6aed3`, 8 jobs with real step counts, 7 green, one red:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50623829182: 5 steps, green.
+  - E2E: 952 passed, 86 skipped.
+  - **Pest: 8,205 passed and ONE failed, `ReadOcrScanJobTest` › *"reads a tick Vision never returned from the ink in its box"*: `Failed asserting that 536870912 is less than 536870912`.** That case sets a worker-like `memory_limit` at what the process already uses plus 64 MB and needs it below the ink step's 512 MB. CI's process was at exactly 448 MB by then (written in `M160` as "past 350 MB"); the suite grew into the guard. Nothing in this diff is near OCR. Filed and fixed as `M295`, which reads the step's ceiling from `config/ocr.php`, and merges FIRST at the merge point: every held PR re-runs on a growing main, so without it this case goes red mid-batch.
+- **Mutants, 6 of 6 caught, each file restored byte for byte:**
+  - Through `scripts/mutate.php`: no per-entry compute in PHP (6 golden vectors and `SubmissionPipelineTest`); no audit write (3 `SsoDomainWebTest` cases); no `domains` prop (`SsoSettingsWebTest`); a signpost that ignores domains (`SsoSettingsCardTest`).
+  - A scratch Vitest harness with that script's rules: no per-entry compute in TypeScript (6 golden vectors); a page that hides the card for a domain-only workspace (`Sso.test.ts`).
+- **Local gates:**
+  - Pest by explicit file path (the bind mount truncates a folder scan): 297 files of `tests/Unit/{Validation,Forms,Submissions,Xlsform,Expressions,Export}` and `tests/Feature/{Submissions,Forms,Xlsform,Expressions,Public,Guest,Docs,Settings,Rbac,Tenancy}`, all 297 in the JUnit log, 4,332 passed, 0 failed. `tests/Feature/{Sso,Audit,Releases}` 385 passed. A folder run first died at 128M (`ClientUuidScopeTest`), the trap's sixth recording; `-d memory_limit=3G` is the form.
+  - Vitest, the whole suite alone in the node container: 312 files, 5,027 tests passed. The SSO cards, the settings layout and the new page test 41.
+  - `npm run type-check`; PHPStan 0 on the host (the container's 59 `property.notFound` phantoms, none in the diff); bare Pint.
+  - E2E on built assets against the scratch `meridian_e2e` database, one-worker `php -S` on 8002: `calculations-and-defaults.spec.ts` (desktop) and `repeat-table.spec.ts` (desktop and mobile, both themes), 5 of 5.
+  - Host: tracker-lint, pipeline-lint, citation liveness at its ceiling of 15, `state.php --check`, `preflight --with-gates --with-pint` OK.
+- **Built:** the claimed files, with these differences:
+  - Added: `resources/js/Pages/Settings/Sso.test.ts`, a page mount test, because no test rendered the page's own `v-if`; `tests/Feature/Audit/AuditSsoSitesTest.php` (the alias registration).
+  - 31 backlog citations into files this diff changed were re-pointed through its hunks, each checked byte-identical (`routes/tenant.php` +15 among them). Only two had landed on blank lines, so the liveness lint saw only those.
+  - The page's missing axe and responsive scan was already a row, `M191`'s (after-launch); not filed again.
+- **How the prediction fared:**
+  - Right: every mutant was caught, the golden vectors and both engines agreed, and the host gates were green.
+  - **Wrong where I named it least likely to be:** the PDF replay needed no change. It reads the stored entries, and stripping the stored member calculations before the relevance pass was already part of the engine change.
+  - **Unforeseen: CI's Pest went red on a test nowhere near the diff**, the OCR memory guard above. And another session claimed `M294` (#702) beside this one, so the OCR fix is `M295`.
+
+Taken 2026-12-20, from the plan the user approved in chat the same day (`~/.claude/plans/m292-is-finished-and-hashed-moore-of-f305880d-f0c8-4f0e-ae09-85ad43f84381.md`).
+Branch `m293-sso-domains-repeat-calc-logs`, cut from origin/main at `5e32c13c`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M292`'s #696.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed, 25 Resolved and 6 Confirmed working), so there was nothing to triage.
+Rows, all during-testing, named by the user ("Take the next batch: R-387dd26e + R-6f7cc72f + R-1c31e7cf"):
+- `R-387dd26e` — *"The tenant-facing SSO domains card on `/settings/sso` does not exist, so verification is operator-assisted."*
+- `R-1c31e7cf` — *"A calculated question inside a repeatable section is computed by neither engine."*
+- `R-6f7cc72f` — *"The first-boot steps leave `LOG_LEVEL=debug` and one unrotated log file in place."*
+
+The number: `state.php` on main names M290, but `M290` (#693), `M291` (#694) and `M292` (#696) are all HELD below; the look-past-held fix is itself in held #683.
+
+**`D13`, and `D247`, asked and answered in this session.** No two rows edit the same file, but each edits a DIFFERENT hub (the derived set, `backlog-triage.php --json`, threshold 3): `R-387dd26e` `routes/tenant.php` and `docs/data-dictionary.md`; `R-1c31e7cf` `docs/PRD.md` (its Queued marker); `R-6f7cc72f` `docs/deployment-infrastructure.md`. `D13` as amended by `D235` would put them in three PRs. **The user chose, in chat on 2026-12-20, "One PR, change the rule"**: `D247` A, while merges wait for a merge point, rows that touch different hub files may share one PR, provided no two rows edit the same file. It is recorded in `docs/claims/decisions.md` on this branch's first commit, beside `D13`'s amendment note. Each row lands as its own commits.
+
+**Held branches.** Closures were read from each held branch's own `docs/pipeline.md` (all 35 open Meridian heads, `m251` … `m292`, `#504`/`#508`, `#642`): none closes any of the three rows. Files, from `git diff --name-only origin/main...origin/<branch>`:
+- `routes/tenant.php`: #676 adds an import at line 56 and six lines at 1246; #681 adds three at 652. The SSO block is 371–380, and the new verbs go on `SsoSettingsController`, so no import is added.
+- `resources/public-runtime/composables/useFormRuntime.ts`: #685 changes line 1127, inside `instanceValue()`. The new accessor goes elsewhere in the file.
+- `resources/public-runtime/components/RepeatGroup.vue`: #665 at line 131. Not edited here.
+- `docs/PRD.md`: #668 changes line 284; this edits 285. Adjacent: one doc-line conflict at the merge point.
+- `docs/security-threat-model.md`: #651 changes line 292; residual 32 is 291. Adjacent: one doc-line conflict at the merge point.
+- `docs/data-dictionary.md` (#656, #667, #675, #681, #504) and `docs/audit-compliance-logging-spec.md` (#681, §1.2): other sections.
+- `docs/deployment-infrastructure.md` (#640, #650, #666, #683, #684): none touches §8.2 step 3's key list.
+- #665 adds a tree-wide guard that an unstyled `<ul>` carries `role="list"`; the new card follows it ahead of time.
+
+### Evidence verified
+- **`R-387dd26e`:**
+  - `/settings/sso` — `routes/tenant.php`, the `settings.sso` group, gated `can:tenant.settings.manage`; the writes beside it. `SsoSettingsController::show()` renders `Settings/Sso`, and `Sso.vue` mounts the Status, SP details, IdP metadata, Policy and Failures cards. **No domains card — held.**
+  - `SsoConnectionPresenter::page()` returns `data`, `failures`, `sp`, `roles`, `nameIdFormats`, `attributeKeys`, `can` and `entitled`. **No `domains` key — held.**
+  - `SsoDomainService` holds `claim()` (already takes `?User $actor`), `verify()` (a `null` lookup records `LookupFailed` and never demotes; `[]` records `NotFound`) and `release()`; its docblock says the audit rows wait for an actor. **Held.**
+  - `sso:domains <tenant> [--claim|--verify|--release]` — `SsoDomainCommand`. **Held.**
+  - `SsoFailureRow`'s `reason_label` and `hint` are composed server-side. **Held**; the hint naming the DNS TXT record lives in `app/Enums/SsoFailureReason.php`, not in a lang file.
+- **`R-1c31e7cf`:**
+  - PHP: `SemanticValidator::validate()` builds the calculation plan from `$topLevelFields` alone (`partitionFields()` pulls repeat members out), and `settleInstanceRelevance()` works out relevance only. **Held.**
+  - TypeScript: `resources/public-runtime/engine/semantic-validator.ts`, the same shape. **Held.**
+  - *"stores nothing"*: `StructuralAnswerNormalizer` drops a calculated key inside an instance, and `SubmissionPipeline` merges only the flat `computed` map. **Held.**
+  - *"XLSForm import places [`calculate`] inside the repeat"*: `begin repeat` opens a repeatable section and the row maps to Calculated with its formula in `config.calculated_formula`. **Held.**
+  - *"that box is gone now, so the gap is silent"*: **held, with a nuance** — `RepeatGroup.vue` filters a calculated member out by default; one set to Always still renders as a computed box fed the raw instance value, so it shows a dash for ever. The inbox and the CSV/XLSX column show blanks. `EncodeFieldAdapterParityTest` exempts `InstanceField`'s `calculation` key and cites this row by id.
+- **`R-6f7cc72f`:**
+  - `.env.example`: `LOG_CHANNEL=stack`, `LOG_STACK=single`, `LOG_LEVEL=debug`. **Held.**
+  - `config/logging.php`: `single` writes one `laravel.log`; `daily` is the only rotating channel, 14 days by `LOG_DAILY_DAYS`. **Held.**
+  - `docs/deployment-infrastructure.md` §8.2 step 3's key list names no `LOG_` key. **Held.** Neither `deploy.ps1` nor any script writes one, and nothing prunes `storage\logs`. **Held.**
+
+### Premise verified
+- **`R-387dd26e`:**
+  - SSO is Enterprise-only (`PlanCatalog`); the live workspace's plan is not confirmable from the repository. The card follows the SSO page's own rule: shown to anyone who may manage settings, its writes gated by plan.
+  - **No second domain UI**: the operator console has no SSO surface.
+  - **Who reads the old wording — the row understates itself:** besides the hint, `docs/data-dictionary.md`'s `sso_verified_domains` passage, ADR-0016 (`0016-saml-sso.md`, its domain sections), `docs/security-threat-model.md` residual 32 ("released with one command"), and the docblocks of `SsoDomainService` and `SsoDomainCommand` all describe the domains as operator-run. Each is updated.
+  - **The audit premise needs a choice the row does not make:** the custom-domain precedent (`domain`) audits claim and removal and deliberately not a verify (audit spec, asserted by `AuditDomainSitesTest`). **Taken: a verify is audited only when it changes the domain's status; claim and release always**, under a new `sso_domain` alias keyed on the tenant id (a release deletes the row and a re-claim mints a new id), with the domain in the payload and never the token. Stated in the plan the user approved.
+  - **A downgraded workspace keeps its domains** (they belong to the tenant, not the connection), but `Sso.vue` hides the card stack when the tenant is neither entitled nor configured. The card is shown whenever domains exist, so a release stays reachable, as ADR-0012 §D9's asymmetry requires.
+  - Neighbouring open rows: the re-verification sweep (before-launch) and the operator-command audit. Neither conflicts; auditing only with an actor leaves the sweep's question open.
+- **`R-1c31e7cf`:**
+  - *"Both engines"* is the right framing: only the PHP and TypeScript validators evaluate formulas. The builder preview, the guest form and staff entry all run the TypeScript engine through `useFormRuntime`; OCR excludes calculated fields.
+  - Nothing in the data relies on a member having no value: only the parity exemption, `RepeatGroup.vue`'s comment and the Always dash do.
+  - The old blocker is gone: `M261`'s claim skipped this row because held #597 edited the engines; #597 merged at the NHETE merge point.
+  - **New, filed rather than fixed:** a top-level expression naming a repeat member publishes (the gate knows every field key) and always reads blank.
+- **`R-6f7cc72f`:**
+  - That the box's `.env` still holds the three inherited keys, and how large `laravel.log` has grown, are **INFERRED**: the user chose to measure both at the next merge point, read-only first, before the edit.
+  - `app/` writes no `Log::debug` line, so `info` drops only framework and vendor debug lines.
+  - The Testing Server Checklist (the user's private artifact) carries its own `.env` step, outside the repository, and is updated with the runbook.
+
+### Remedy verdict
+- **`R-387dd26e` — works as prescribed, with the audit narrowed as above.** Template: `/domains` (`DomainController`, `DomainPresenter::row()`, `DnsRecordBlock.vue`). Routes beside `settings.sso`: `POST /settings/sso/domains` and `POST /settings/sso/domains/{domain}/verify` with `can:tenant.settings.manage` + `feature:sso_saml`; `DELETE /settings/sso/domains/{domain}` with `can:` only. No `step-up`: the block's comment reserves it for the metadata import, and a claim grants nothing until DNS proves control. A new `StoreSsoDomainRequest` (not `ClaimableDomain`, which judges custom hosts). `verify()` and `release()` take `?User $actor`. `SsoConnectionPresenter::page()` gains `domains` (domain, status, the TXT record's name and value, when verified, when last checked, the last failure and its hint), independent of a connection; no "we will keep trying" text, because nothing re-checks SSO domains. A new `SsoDomainsCard.vue` mounted before `SsoFailuresCard`, which stays last. The hint names the card.
+- **`R-1c31e7cf` — none offered; measured.** Inside an instance the context is the outside answers, then the group, then the instance, so `${sibling}` reads the same entry and an outer key or top-level calculation the outside layer. One plan per repeat section with the existing `calculationPlan()` / `CalculationOrder`; worked out inside each relevance pass (so a member's condition reads a calculation of its own entry) and again over the final values; added to `checkRepeats()`'s context. A new `SemanticResult::$repeatComputed`, index-aligned with the instances; `effectiveAnswers` unchanged. One helper writes the stored document at the pipeline, the draft save and the answer edit. Golden vectors gain `repeat_computed` in both runners. The runtime shows the value in each entry, and the parity exemption goes. **No top-level result can change:** a top-level `${member}` reads absent, `sum(${roster})` gets an array and is blank, and `count()` reads only the length. **No backfill**: an old submission gains values only when edited (filed).
+- **`R-6f7cc72f` — works as prescribed, on the box at the merge point.** `LOG_STACK=daily` and `LOG_LEVEL=info` join §8.2 step 3's key list (`LOG_DAILY_DAYS` stays 14) and the checklist's `.env` step. At the merge point: a read-only look at the `LOG_` lines and `storage\logs`, then a backed-up `.env` edit, `config:cache` and `queue:restart`. The old `laravel.log` is kept.
+
+Files: `routes/tenant.php`, `app/Http/Controllers/Tenant/Sso/SsoSettingsController.php`, new `app/Http/Requests/Tenant/StoreSsoDomainRequest.php`, `app/Services/Sso/{SsoDomainService.php,SsoConnectionPresenter.php}`, `app/Support/Audit/AuditableTypes.php`, `app/Enums/SsoFailureReason.php`, `app/Console/Commands/SsoDomainCommand.php`, `resources/js/Pages/Settings/Sso.vue`, new `resources/js/components/sso/SsoDomainsCard.vue`, `resources/js/components/sso/{types.ts,cards.test.ts}`, `resources/js/Pages/Settings/settings-layout.test.ts`, `tests/Feature/Sso/*` (new `SsoDomainWebTest.php`), `app/Services/Validation/{SemanticValidator.php,SemanticResult.php}`, `resources/public-runtime/engine/semantic-validator.ts`, `app/Services/Submissions/{SubmissionPipeline.php,SubmissionDraftService.php,SubmissionAnswerEditService.php}`, `resources/public-runtime/composables/useFormRuntime.ts`, `resources/public-runtime/components/InstanceField.vue`, `tests/golden/validation/*`, `tests/Unit/Validation/SemanticGoldenVectorsTest.php`, `resources/public-runtime/engine/__tests__/golden-validation.test.ts`, `tests/Unit/Forms/EncodeFieldAdapterParityTest.php`, `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/deployment-infrastructure.md` (§8.2 step 3), `docs/data-dictionary.md`, `docs/adr/0016-saml-sso.md`, `docs/security-threat-model.md`, `docs/audit-compliance-logging-spec.md`, `docs/PRD.md`, `docs/claims/decisions.md` (`D247`, `D13`'s note), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block). Outside the repository: the Testing Server Checklist artifact.
+Paired files taken: `SemanticValidator.php` with `semantic-validator.ts` and both golden runners; `AuditableTypes.php` with the audit spec §1.
+Namespaces spent: `D247`; nothing from the migration or ADR namespaces.
+Prediction: every gate green after the golden vectors and both engines agree; the mutants caught (no per-instance pass, PHP and TypeScript; no audit write; no `domains` key; the card hidden when not entitled). **Most likely wrong:** the PDF replay — it validates the stored document without normalizing, and stored member calculations must be stripped before the relevance pass, or the replay reads a value as an answer.
+
+## HELD — `M292`, `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`: Placeholder is offered only on questions that show one, an XLSForm workbook carries a question's placeholder both ways, and both npm locks take their in-range fixes for the dev-only advisories (m292-placeholder-xlsform-dev-locks) — BUILT AND HELD: PR #696, CI 50581812969 every job green with real step counts, Boundary 50581811440
+
+**BUILT AND HELD (2026-12-20): PR #696, cut from main at `23b33a83`, carrying this claim (`4abdedc0`). Held for the next merge point (`D137`, on the user's word), merging last, after `M291`'s #694. `VERSION` 0.38.2 with its What's new note: #694 is 0.38.1. Closes `R-bca8925f`, `R-af7bd1e0` and `R-ab282ecf`; files `R-691ceb69` (the export's bare language codes) and `R-28ca1dde` (the advisories left after the fix), both during-testing.**
+- **CI:** run 50581812969 on `4ecf833a`, 8 jobs with real step counts, all green:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Pest: 8,177 passed (39,600 assertions), with the 3 warnings and 1 skip main carries. Main read 8,172: the five more are `AnswerLimitsTest`'s new case and `XlsformPlaceholderTest`'s four.
+  - Vitest: 311 files, 5,010 tests, on vitest 4.1.12 and happy-dom 20.14.6. E2E: 952 passed, 86 skipped, `builder-settings-refresh.spec.ts` green at mobile and desktop. Storybook axe on 8.6.20: 47 suites, 357 tests.
+  - Boundary 50581811440: 5 steps, green. GitHub reads the PR as CLEAN. One earlier run, on `d5567a81`, was cancelled by the status push, which the final run covers.
+- **Measured before the code:**
+  - pyxform 5.0.0 (`xls2xform --skip_validate --json`, in a scratchpad venv) passes a bare `placeholder` survey column over: on a probe workbook and on this app's own export, no warning about it and no placeholder in the XForm. Its one warning is about the label language `fil`, filed as `R-691ceb69`.
+  - Chromium 149 in the e2e container: `:placeholder-shown` true for text, email, tel, url and number; false for date, time and datetime-local. So the list is eight types.
+- **Mutants, 5 of 5 caught, each file restored byte for byte:**
+  - Through `scripts/mutate.php`: Dropdown dropped from `takesPlaceholder()` (`AnswerLimitsTest` and two `XlsformPlaceholderTest` cases); the export's placeholder cell removed (the round trip); the import's `placeholder: null` (three cases); `PLACEHOLDER = 256` (the over-limit case, which pins the literal `256 of 255`, and the hardening width check).
+  - A scratch Vitest harness with that script's rules: `ConfigPanel`'s condition back to `!isCalculated` turned 2 of the 4 new cases red, the two that say where Placeholder is not offered.
+- **Local gates:**
+  - Container: the whole Vitest suite, 299 files and 4,820 tests (the container collects fewer than CI). Four tree-scanning files timed out beside the type-check and PHPStan and passed alone, 12 of 12. Also `npm run type-check`, `npm run build`, the design system's Storybook build, Pest `tests/Feature/Xlsform` (63), `AnswerLimitsTest`, and `tests/Feature/Docs` with `ReleaseNotesFileTest` (269 passed). The one red is `SuiteCollectionFloorTest`, the bind-mount truncation.
+  - PHPStan: 0 on the host with `vendor/` matching the lock. The container showed 59 `property.notFound` phantoms, none in the diff.
+  - E2E on built assets: the Help capture (`playwright.capture.config.ts`) passed. `builder-settings-refresh.spec.ts` failed locally at desktop and mobile with *"This item changed elsewhere"*: the local `artisan serve` runs 4 workers (`.env`), the condition this spec is known to fail under. A one-worker server on port 8001 failed earlier, at the first save, for a reason not established. CI's one-worker run, green, is the result.
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint, pipeline-lint, citation liveness at its ceiling of 15, `state.php --check`.
+- **Built:** the claimed files, with these differences:
+  - Not changed: `XlsformExportTest` and `XlsformImportTest`; their cases went into a new `tests/Feature/Xlsform/XlsformPlaceholderTest.php`. `manual.test.ts`, which passed as it is. `ConflictDialog.test.ts`'s fixture, since the list is optional.
+  - Added: `public/images/help/left-panel.png`, since the capture re-shoots both pictures. The left one had shown Yes / No and Duration since `M177` retired them, so `LEFT_PICTURE` is 290×741. Also `.gitignore`: Storybook 8.6.20 writes `.storybook/storybook.lock` on its first run, a one-machine record nothing here reads.
+  - Six backlog citations moved through the diff's hunks (`8fad1647`).
+  - The locks: root 73 versions moved and 1 block added, the design system's 50 moved and 2 removed, with no `peer`-flag noise. The root's `brace-expansion` 1.x, which neither `audit fix` nor `npm update` would move, was spliced as one block, 1.1.16 → 1.1.22; `npm install --package-lock-only` then changed nothing. No critical is left: root 58 → 40 (2 high), design system 48 → 35 (1 high). `npm ci --dry-run` passes under npm 11.16.0 and 11.21.3, and the production audit is JUDGED CLEAN.
+- **Merge:** `git merge-tree` against all 45 other open PR heads. Against main this branch has no conflict, and it changes the conflict set of only #694 (`PROGRESS.md`, `VERSION`, `releases.json`, the backlog, the line) and #693 (`PROGRESS.md`, the line). Those are the tracker files and the version pair, resolved at every merge point. No code file conflicts.
+- **How the prediction fared:**
+  - Right: pyxform passed the column over without a word, the outcome I named most likely to be wrong. Every mutant was caught, `npm ci --dry-run` was clean under both npms, and the host gates were green.
+  - **Wrong: the audit was not left with `style-dictionary` alone at high.** `happy-dom` 20.14.6 is high too (two advisories, both needing untrusted HTML), and its fix is 21, a major. Both are queued in `R-28ca1dde`.
+  - Wrong in the detail: Storybook went to 8.6.20, not 8.6.19, and axe stayed green. Unforeseen: the brace-expansion splice; the stale left Help picture; Storybook's lock file; and `0.38.2`, not the `0.38.1` the first close-out draft carried, because #694 holds 0.38.1.
+  - Unforeseen and unexplained: the one-worker local run of `builder-settings-refresh.spec.ts`. CI settled the spec, not that run.
+
+Taken 2026-12-20. Branch `m292-placeholder-xlsform-dev-locks`, cut from origin/main at `23b33a83`, PR into main, **held for the next merge point** (merges last, after #694).
+Rows, all during-testing; the line's early-testing rows (`R-9511b200`, `R-3a3add3c`, `R-57dc6d64`) are all held (`M276`, `M290`, `M277`):
+- `R-bca8925f` `placeholder-shown-for-choice-buttons` — *"The builder offers a Placeholder for radio and tick-box questions, which never show one."*
+- `R-af7bd1e0` `xlsform-placeholder` — *"No question's placeholder is carried by XLSForm, export or import."*
+- `R-ab282ecf` — *"Dev-only packages in both npm locks carry advisories that no gate reads, and two are code injection through the Storybook dev server this PC publishes on port 6006."*
+
+The number: `state.php` on main names M290, but `M290` (#693) and `M291` (#694) are both HELD above; the look-past-held fix is itself in held #683. `D13`: no two rows edit the same file and none edits a hub, so one PR.
+
+### Evidence verified
+- **`R-bca8925f`:**
+  - `ConfigPanel.vue` shows Placeholder under `v-if="!isCalculated"`, so for every type but a calculation — **held**.
+  - `FieldInput.vue` passes `field.placeholder` only to its `text`, `textarea`, `number` and `select` controls; radios, tick boxes, the Likert line and yes/no take none — **held**.
+  - The respondent page (`resources/public-runtime/components/FieldControl.vue`, through `runtime.placeholderFor()`), staff entry and the builder preview all draw through `FieldInput` — **held**.
+- **`R-af7bd1e0`:**
+  - `XlsformExporter::surveyHeaders()` and `commonColumns()` write no placeholder — **held**.
+  - `XlsformImportParser` never passes one to `Dto\FieldSpec`, which has the parameter; `XlsformImporter` already stores `placeholder` — **held**.
+  - `docs/xlsform-interop-spec.md` §4: *"A question's `placeholder` has no XLSForm column for any type (`xlsform-placeholder`)"* — **held**.
+- **`R-ab282ecf`**, re-measured 2026-12-20 with `npm audit --package-lock-only`, both locks byte-identical to main — **held, to the advisory**:
+  - Root: 58 (5 critical, 8 high, 44 moderate, 1 low).
+  - `packages/design-system`: 48 (3 critical, 8 high, 37 moderate).
+  - The criticals are storybook and @storybook/core 8.6.18, concurrently, cross-spawn and shell-quote. Every fix is in range except `style-dictionary` 5.8.1, a major.
+
+### Premise verified
+- **`R-bca8925f`:**
+  - *"A server list as `short_label_types` is"* — **held**: `BuilderPresenter` sends `short_label_types`, `word_limit_types` and `choice_limit_types` from `FieldType`'s own methods, and `AnswerLimitsTest` pins the last two.
+  - **Which types draw one — corrected:** date, time and date-time are `text` controls, but drawn as native `<input type=date|time|datetime-local>`, where the HTML standard says `placeholder` does not apply. They are left out; measured once in the E2E Chromium before the list is written. `hidden` draws a box only with the `url` prefill, on staff entry, and is left out.
+  - **A second reader of the old behaviour — new:** the Help page's right-panel tour (`resources/js/components/help/manual.ts`) and its capture (`tests/e2e/capture/help-pictures.capture.ts`) show a **Single choice** question with Placeholder as part 5. "Clinic Intake" (`E2eSeeder`) has no Dropdown, and adding one would move every spec that reads that draft, so the tour drops its Placeholder part (five parts) and the picture is captured again. The Basics tab's own Placeholder line keeps the setting described.
+  - Three `ENUMS` fixtures exist (`builder-store-fixtures.ts`, `ConfigPanel.test.ts`, `ConflictDialog.test.ts`); `settings-save-matrix.test.ts` types into Placeholder through the shared one.
+- **`R-af7bd1e0`:**
+  - The snapshot carries `placeholder` (`SchemaSnapshotSerializer`), so the export can read it — **held**.
+  - `flattenCellReferences()` rewrites every survey column but type, name, appearance and `#meridian`, so a placeholder's `${grid.row.col}` is flattened with no new code — **held**.
+  - `KeyReferenceRewriter::field()` already rewrites `placeholder`, and held `M282`'s renames go through it — **held**.
+  - `form_fields.placeholder` is `varchar(255)` and `UpdateFieldRequest` allows 255; there are no placeholder translations — **held**.
+  - *"ODK and Kobo pass an unknown column over"* — **not yet measured for a SURVEY column** (`M249` measured the choices sheet's `short_label`). Measured with pyxform 5.0.0 (`xls2xform --skip_validate`, as `M273` ran it) before any test; if it refuses the column, the placeholder rides the `#meridian` marker instead, recorded here.
+- **`R-ab282ecf`:**
+  - No held branch touches either lock (every open `m2xx` branch diffed against main).
+  - The node container's npm is 11.16.0, the box's; the host's is 11.6.1, whose `peer`-flag rewrite caused `M289`.
+  - `happy-dom` is Vitest's DOM, so its bump is judged by the whole Vitest suite.
+  - No row queues the `style-dictionary` 5 upgrade yet.
+- Ownership: Meridian's builder, XLSForm and locks; nothing under `apps/`. Held #694 and #681 change `ConfigPanel.vue`, #681 `types.ts`, #681/#674/#667/#661 `manual.ts`, and #668/#671/#682 the XLSForm exporter, parser and spec — all in other hunks or functions.
+
+### Remedy verdict
+- **`R-bca8925f` — works as prescribed.** `FieldType::takesPlaceholder()` (short_text, email, phone, url, long_text, integer, decimal, dropdown), added at the enum's end; `BuilderPresenter` sends `placeholder_types`; `ConfigPanel.vue` shows the box when the type takes one **or a placeholder is already stored**, so an old one can still be cleared. Nothing stored is dropped; the save rule is unchanged.
+- **`R-af7bd1e0` — works as prescribed, pending the pyxform measurement.** Export: a `placeholder` survey column after the hint columns, written only when a row has one and only for types that take one. Import: read through `plainText()` against a new `XlsformColumnLimits::PLACEHOLDER = 255`; dropped with a warning on a type that takes none, and any `placeholder::<lang>` dropped with one warning. Spec §2 row and §4 sentence.
+- **`R-ab282ecf` — works, done better than prescribed.** `npm audit fix --package-lock-only --ignore-scripts` (never `--force`) run in the node container, whose npm 11.16 writes the lock the box's `npm ci` reads, so the host npm's rewrite never enters; each block read before it is kept. What is left is filed as one row.
+
+Files: `app/Enums/FieldType.php`, `app/Services/Forms/BuilderPresenter.php`, `resources/js/components/builder/{types.ts,ConfigPanel.vue,ConfigPanel.test.ts,builder-store-fixtures.ts}`, `resources/js/components/help/{manual.ts,manual.test.ts}`, `tests/e2e/capture/help-pictures.capture.ts`, `public/images/help/right-panel.png`, `tests/Feature/Forms/AnswerLimitsTest.php`, `app/Services/Xlsform/{XlsformExporter,XlsformImportParser,XlsformColumnLimits}.php`, `docs/xlsform-interop-spec.md`, `tests/Feature/Xlsform/{XlsformExportTest,XlsformImportTest,XlsformImportHardeningTest}.php`, `package-lock.json`, `packages/design-system/package-lock.json`; close-out `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`.
+Shared artefacts taken: `docs/xlsform-interop-spec.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: `manual.ts` with `help-pictures.capture.ts` and `right-panel.png` (badge numbers are the list's item numbers).
+Namespaces spent: nothing from either namespace.
+Prediction: Pest, Vitest, PHPStan and the host gates green after the fixtures gain the list; every mutant caught; the lock's `npm ci --dry-run` clean under npm 11.16 and 11.21.3; the root audit left with `style-dictionary` alone at high or above. **Most likely wrong:** that pyxform passes a bare `placeholder` survey column over without a word; second, that Storybook 8.6.19 leaves the axe job's numbers unchanged.
+
+## HELD — `M294`, `R-737df1c7`: the explore scans wait for the chart they came to scan, so `Save chart` is never read in the frame that enables it (m294-explore-scan-settles) — BUILT AND HELD: PR #702, CI 50626441225 still running when this was written
+
+**Built 2026-12-20.** The prediction held: the failure reproduces with the same two hexes, in the one frame that enables the button, and nothing but the spec moved. The old file fails under forced timing in both themes; the new one passes, and 25 of 25 unforced repeats on mobile dark. Wrong in one part: no chart is scanned for the first time, because the seeded grid has no answered rows in the default range, so the settled preview is the "Nothing in this range" sentence. `PROGRESS.md` is not touched: its block belongs to `M293`'s session.
+
+Taken 2026-12-20 by a side session, in its own worktree, while `M293` above stays the lane's active claim and is not edited here. Branch `m294-explore-scan-settles`, cut from origin/main at `f1bb1e92`, PR into main, **held for the next merge point** (`D137`).
+Row: `R-737df1c7`, early-testing, new, filed on this branch: *"An explore scan starts while the preview is still loading, so axe can read `Save chart` in the frame that enables it and fail its contrast."*
+The number: `state.php` on main names M290; `M290`–`M292` are held below and `M293` is active above.
+
+**No collision with `M293`.** None of its files is taken. Both branches regenerate `docs/pipeline.md` and append to `docs/feature-backlog.md`, as every held branch does. Of the open PRs, only #504 carries `explore-axe.spec.ts`: the paused first draft of the explorer, which `M236` replaced on main.
+
+### Evidence verified
+- Attempt 1 of CI run 50591905012 (`480d2439`, docs only): `[mobile] explore-axe.spec.ts` *"a grid counted row by row (dark)"*, `color-contrast` 2.58, `#6d7588` on `#2c374c`, on `.mds-button--primary`. **Held, read from the job's log.** The node's own HTML in that report carries **no `disabled`**.
+- The two colours are the dark theme's `--mds-neutral-400` and `--mds-neutral-200` exactly. **They are the disabled pair at the start of the change, not a blend part-way through it.**
+
+### Premise verified
+- *"The enabled or disabled colours may themselves fail"*: the disabled pair is below 4.5 by design and exempt under WCAG 1.4.3; axe skips a button that is `disabled`. To be confirmed against the enabled pair on the running page.
+- **The row understates itself.** `Save chart` is `:disabled="result === null"` (`Explore/Chart.vue`), and the test's last wait, the prompt hiding, is satisfied when the query STARTS. So the scan ran while the preview was loading: it usually measured a skeleton and never the chart the test is named for.
+
+### Remedy verdict
+- **None offered. To be measured before the fix is written**: hold `/explore/query` open so the answer lands between the paint wait and axe's read. Expected remedy: wait for the settled preview (the chart drawn, `aria-busy` false, `Save chart` enabled), then for every animation, through `settleAnimations`. No axe rule weakened, no element excluded, `failOnFlakyTests` untouched.
+
+Files: `tests/e2e/explore-axe.spec.ts`.
+Shared artefacts taken: `tests/e2e/explore-axe.spec.ts`, `docs/feature-backlog.md`, `docs/pipeline.md`.
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Prediction: the failure reproduces with the same two hexes once the response is timed; only the E2E job can move, and its test count does not. No version bump: nothing a person sees changes. Least sure: scanning the drawn grid chart for the first time may find a real contrast fault.
+
+## HELD — `M291`, `R-0109d166`: the Field key's warning names a section that holds the key, and the Section key's a question (m291-field-key-section-clash) — BUILT AND HELD: PR #694, CI 50466402239 every job green with real step counts, Boundary 50466400644
+
+**BUILT AND HELD (2026-12-19): PR #694, cut from main at `fc21c52a`, carrying this claim (`5ec66652`). Held for the next merge point (`D137`, on the user's word), merging last, after `M290`'s #693. `VERSION` 0.38.1 with its What's new note; the held queue's older numbers renumber above 0.38.0 at the merge point anyway. Closes `R-0109d166`; files nothing.**
+- **CI:** run 50466402239 on `ee0997b4`, 8 jobs with real step counts, all green:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Pest: 8,173 passed (39,582 assertions), with the 3 warnings and 1 skip main's run 50397507777 carries. Main read 8,172 and 39,571: the one more test is the new section case; 6 of the 11 more assertions are its own, and the other 5 were not traced.
+  - Vitest: 311 files, 5,011 tests; no new file, the cases went into `key-clash.test.ts`. E2E: 952 passed, 86 skipped.
+  - Boundary 50466400644: 5 steps, green. GitHub reads the PR as CLEAN. Two earlier runs on the branch were cancelled by the close-out pushes, which the final run covers.
+- **Red before the fix:** of the 5 new Vitest cases, the 4 that describe the defect failed (no warning, or `age_2` where the save keeps `age_3`); the fifth, a shared key not warned of, passed before and after, as it should.
+- **Mutants, 3 of 3 caught, each by the case meant for it, each file restored byte for byte:**
+  - `baselines` as a plain `Map`: the in-flight case (*"follows the saved key…"*). A scratch harness, because `scripts/mutate.php` runs Pest only; it kept that script's rules (token from files, exactly once, the sha must move, restore from a byte copy, sha verified).
+  - `counted = other` (the saved key ignored): the shared-key case and the in-flight case.
+  - `freeKey()` applying both kinds to questions only (`&& $row instanceof FormField`), through `scripts/mutate.php`: the new section case, 1 failed, 10 passed.
+- **Local gates:**
+  - Container: the builder's Vitest folder (81 files, 1,172 tests), `npm run type-check` exit 0, and Pest `ReleaseNotesFileTest`, `BuilderKeyRenameTest`, `BuilderRoutesTest`, `BuilderCopyTest` (35 passed).
+  - E2E on built assets: `builder-key-rename.spec.ts` and `nhete-builder-block.spec.ts` at three widths, 7 passed and 2 skipped (the key-rename spec is desktop only).
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+4 lines), pipeline-lint, citation liveness at its ceiling of 15, `state.php --check`.
+  - PHPStan cannot move: no `app/`, `database/` or `routes/` change.
+- **Built:** every claimed file, plus 17 backlog citations into the two files this moved (see below). No `app/` change: the server's rule was already right.
+- **Merge:** `git merge-tree` against every open PR head. This branch adds no conflict to any of them; each conflicts on the same files against it as against main (the tracker files, and #681's `useBuilderStore.ts`, already in conflict with main).
+- **How the prediction fared:**
+  - Right: red before, green after; the rest of the builder suite and `BuilderKeyRenameTest` unchanged; vue-tsc clean. The `shallowReactive` map's type, the risk I named, was no trouble, and no builder test leaned on the map being plain.
+  - **Wrong, and not foreseen: the citations.** Moving lines in `useBuilderStore.ts` (+2) and `ConfigPanel.vue` (−2, −5) put 3 backlog citations on blank lines, which took the liveness ledger from 15 to 18 and blocked preflight, and put 14 more on other code, which the lint cannot see. All 17 were repointed, each mapped through the diff's hunks and checked byte-identical at its new line.
+  - Wrong in my test, not the app: the first Section key case looked on the Advanced tab; a section's key is on Basics.
+  - A known trap repeated: the first local e2e run used `docker compose run` without `--no-deps` and recreated `app` and `postgres`; the run that counted followed the recipe (node stopped, `npm run build`, `--no-deps`).
+
+
+Taken 2026-12-19. Branch `m291-field-key-section-clash`, cut from origin/main at `fc21c52a`, PR into main, **held for the next merge point** (merges last, after #693).
+Row: `R-0109d166` — *"The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number."* Tier during-testing; the first row of the line not already built in a held pull request (every row above it is closed on a held branch, measured by diffing each open PR's `docs/pipeline.md` against main's).
+
+### Evidence verified
+- `ConfigPanel.vue`'s `keyClash` looks only at `props.store.fields` and `sectionKeyClash` only at `props.store.sections` — **held**.
+- `FormBuilderService::freeKey()` (now under `app/Services/Forms/`) adds the other table's keys whenever `$wanted !== $row->key` — **held**; both update paths call it (the section update and the field update), so the rule is symmetric.
+- The kept-key notice under Field key (`keyNotices`, `data-key-notice`) is the first word the author gets — **held**.
+
+### Premise verified
+- *"Folding the other table in needs the row's saved key"* — **held, and the store has it but does not share it**: `useBuilderStore`'s `baselines` map is the last-persisted copy of every row (its key included), is a plain `Map` (not reactive), and is not returned. The panel needs it exposed (`savedKey(uid)`) and the map made shallow-reactive, so the warning follows a save that moves the saved key without a keystroke. No computed or watcher in the store reads `baselines`, and `clone()` is a JSON round trip, so a shallow-reactive map changes nothing else.
+- *"A question that already shares a section's key keeps it when saved unchanged"* — **held for questions, unpinned for sections**: `BuilderKeyRenameTest`'s *"keeps a renamed key out of the section keys, but never renames a key that already shares one on an unrelated edit"* covers a question only. A section renamed to a question's key runs the same `freeKey()`, untested; this increment adds that case, so both halves the warning forecasts are pinned.
+- Ownership and overlap: Meridian's builder, nothing under `apps/`. Held #669 (`M271`), #675 (`M276`) and #681 (`M281`) change `useBuilderStore.ts`, and #681 `ConfigPanel.vue` — every hunk elsewhere (the vue import line here and #675's edit-journal import have one unchanged line between them); checked with `git merge-tree` before the PR.
+
+### Remedy verdict
+The row's fix — fold the other table into the warning, except when the typed key is the row's saved key — **works**: it is exactly `freeKey()`'s rule (other table counted only on a change), the saved key is in `baselines`, and `freeKeyFor()` already computes the kept key from any list of taken keys. The warning names the holder's kind when it is the other table ("Used by the section “Household”."), since the plain quote would read as a question.
+
+Files: `resources/js/components/builder/ConfigPanel.vue`, `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/field-save-errors.ts`, `resources/js/components/builder/key-clash.test.ts`, `tests/Feature/Forms/BuilderKeyRenameTest.php`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: `VERSION` and `database/data/releases.json` (`ReleaseNotesFileTest`).
+Namespaces spent: nothing from either namespace. `VERSION` 0.38.0 → 0.38.1 against main; the held queue's older numbers are renumbered at the merge point anyway.
+Prediction: the new Vitest cases red before the fix, green after; the rest of the builder's Vitest files and `BuilderKeyRenameTest` unchanged; PHPStan cannot move (no `app/`, `database/` or `routes/` change); vue-tsc clean. Most likely to be wrong: the `shallowReactive` map's type (`ShallowReactive<Map<…>>`) under vue-tsc, or a builder test that leans on `baselines` not being reactive.
+
+## HELD — `M290`, `R-3a3add3c`: CI installs the root lock with `npm ci`, the command the box's deploy runs, so a lock the box refuses cannot merge green (m290-npm-ci-lock-gate) — BUILT AND HELD: PR #693, CI 50412713051 every job green with real step counts, Boundary 50412709818
+
+**BUILT AND HELD (2026-12-19): PR #693, cut from main at `e704e2cf`, carrying this claim (`ce54c521`). Held for the next merge point (`D137`, on the user's word), merging last, after `M286`'s #686. No version bump. Closes `R-3a3add3c`; files `R-e30c4083`.**
+- **CI:** run 50412713051 on `626c6ccf`, 8 jobs with real step counts, all green:
+  - Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 13 (12 before, plus the new step) · Pest 11 · axe 11 · Scope 5. The run took 40 minutes.
+  - Pest: 8,175 passed (39,588 assertions), with the 3 warnings and 1 skip main's run 50397507777 carries. Main read 8,172 and 39,571, so the difference is this test's 3 cases and 17 assertions.
+  - E2E: 952 passed, 86 skipped.
+  - The new step printed *"node v24.24.0, npm 11.21.3"* and *"added 1058 packages in 976ms"*.
+  - Boundary 50412709818: 5 steps, green. GitHub reads the PR as CLEAN.
+- **The step proved red on CI, by a committed mutation.** `4ed219fe` put back `55c19556`'s lock, and `10715f7e` reverted it. Run 50411936685 on the mutation:
+  - Frontend failed at step 4, the new step, with `EUSAGE`, *"Missing: @emnapi/core@1.11.3 from lock file"* and the runtime line. Every later step was skipped.
+  - Static analysis (33), design-system axe (11), Contract (16), BHW (22) and Scope (5) were green. Static analysis and axe each ran `npm install` on the broken lock, which repaired it.
+  - E2E's own install and build passed on that lock before my next push cancelled the job, along with Pest. Neither finished, so their verdicts on the mutation are **unmeasured**.
+  - Boundary 50411937474 was green.
+- **`scripts/mutate.php`, 4 of 4 caught**, each by the arm meant for it, and each sha restored:
+  - the step moved after `npm install`: the order arm;
+  - `npm ci` changed to `npm install`: the command arm;
+  - `continue-on-error: true` added: the command arm;
+  - `deploy.ps1`'s `@('ci')` changed to `@('install')`: the deploy arm.
+  - The harness refused `ci.yml` while it was uncommitted, so the work was committed first (`475d23d1`).
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+5 lines), pipeline-lint, citation liveness, `state.php --check`.
+  - Container: the new test with `BoundaryWorkflowTest`, `NpmAuditJudgeTest`, `DocumentedCommandDriftTest`, `GateBaselinesTest`, `SecretScanDepthTest` and `DeploySkipAllowlistTest`: 47 passed. `BacklogProvenanceTest` passed with the new row.
+  - PHPStan does not scan `tests/` or `.github/`, so this diff cannot move it.
+- **Built:** every claimed file and no other. No `deploy.ps1` or `package.json` edit.
+- **Filed:** `R-e30c4083`, a `nit`, latent, before-launch. CI's npm floats with the newest Node 24 (11.21.3 on 2026-12-19). The box's npm has never been measured; `M289` inferred 11.16. Nothing ties the gate's npm to the deploy's.
+- **Merge:** `git merge-tree` against all 42 other open PR heads. Neither `ci.yml` nor the new test conflicts with any of them, #675's `e2e` hunk and #684's `scope` hunk included. Each held branch conflicts only in the usual tracker files, or in code it already conflicts with main over since the NHETE merges.
+- **How the prediction fared:**
+  - Right: the arm was green and caught every mutant. The mutated lock reddened only Frontend, at the new step, with the two "Missing" lines. The revert brought every job back to green.
+  - Right about CI's npm wording or notices not mattering: it worded the failure as 11.16 does, adding only the versions.
+  - **Wrong in a way I had not foreseen:** CI's npm is not 11.16 but 11.21.3, newer than the box's assumed version. The claim's premise that *"CI's npm is no older than the box's"* held, but only by luck, and nothing pins it. That is `R-e30c4083`.
+  - Not measured: Pest and E2E on the mutation, which were cancelled.
+
+Taken 2026-12-19. Branch `m290-npm-ci-lock-gate`, cut from origin/main at `e704e2cf`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M286`'s #686.
+Session start:
+- `preflight --lane=a`'s one block was this claim.
+- The feedback count read 0 New, 0 reopened and 0 comments. No decision was open.
+- The user looked at the real NHETE form on the site (Forms → "NHETE pre-work module" → Preview) and confirmed it: *"Looks right"*.
+
+Row: *No CI job installs with `npm ci`, the command the box's deploy runs, so a lock that `npm ci` refuses merges green and fails only at the deploy.* **Tier: early-testing.**
+- **Why this row:** the line's other two Next rows are built and held. `R-9511b200` is #675 (`M276`), and `R-57dc6d64` is #676 (`M277`).
+- This row was filed by `M289` on 2026-12-17, after the last held branch was built (#686, 2026-12-16), so no held branch can close it.
+
+### Evidence verified
+- **`.github/workflows/ci.yml` installs the root with `npm install --no-audit --no-fund` in four jobs, all held:** `static-analysis`, `frontend`, `design-system-a11y` and `e2e`.
+  - The only `npm ci` in the file is the `bhw-connect` job's, in `apps/bhw-connect`.
+  - `static-analysis`'s comment gives the reason: *"the lockfile is generated on Windows and npm can omit Linux-only transitive optional deps (e.g. @emnapi); install reconciles them"*.
+- **`deploy.ps1` runs `Invoke-Native npm @('ci')` at the root.** It is followed by `ds:install`, `ds:tokens` and `build`. Held.
+- **Deploy 50034568502 on `55c19556`:** `npm ci` exited `EUSAGE` after trunk CI 50028906733 had passed 8/8. Held, as `M289`'s claim recorded it.
+
+### Premise verified
+- **One correction: the row says to check "the root and the design system's lock", and the deploy runs `npm ci` at the root only.**
+  - The design system is installed with `npm run ds:install`, which `package.json` defines as `npm --prefix packages/design-system install`.
+  - `npm install` tolerates a lock out of step, so a design-system lock can never fail the deploy at `npm ci`.
+  - A gate on it would redden a pull request over something the deploy accepts. **The gate covers the root lock only.** The test pins both deploy commands, so the gate's scope must move if either command changes.
+- **CI's npm is no older than the box's.**
+  - CI's Frontend job (run 50397507777) runs Node v24.24.0.
+  - The node container runs v24.18.0 with npm 11.16.0, which is the version that refused `55c19556`'s lock.
+  - `M289` recorded the box as Node 24 with npm 11.16.
+  - No step prints CI's npm version today, so the new step prints it.
+- **This PC's npm 11.6.1 is the one that omits the entries** (`M192`, `M289`). It never runs the gate.
+- **`.github/` is ours.** `.github/CODEOWNERS` assigns it to avincentpatrick.
+- **Two held PRs change `ci.yml`, and neither touches the `frontend` job:**
+  - #675 changes the `e2e` job;
+  - #684 changes the `scope` job.
+  - #678 changes `deploy.ps1`, which this increment does not edit.
+
+### Remedy verdict
+**Works, and needs no registry. Measured before the claim** in the node container (`node:24-alpine`, npm 11.16.0), on scratch copies outside the repository: main's `package.json`, once with main's lock and once with `55c19556`'s. The two locks differ by exactly `M289`'s 26 lines.
+- The command: `npm ci --dry-run --ignore-scripts --no-audit --no-fund --offline`.
+- **Main's lock:** exit 0, *"added 1058 packages in 1s"*.
+- **`55c19556`'s lock:** exit 1, `EUSAGE`, with *"Missing: @emnapi/core@ from lock file"* and *"Missing: @emnapi/runtime@ from lock file"*.
+- **The same results with an empty cache (`--cache` pointed at a new folder),** so the check reads only the two files. A registry outage cannot redden it, and it cannot hide a defect behind one.
+- **The gate must run before the job's `npm install`.** That command reconciles the lock in the workspace, so a check placed after it would read a repaired file.
+
+Files: `.github/workflows/ci.yml` (one step in `frontend`, one comment line in `static-analysis`), `tests/Feature/Docs/NpmCiLockGateTest.php` (new), `docs/feature-backlog.md` (this row closed), `docs/pipeline.md`, `PROGRESS.md` (own block, at the close-out).
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a tester sees changes.
+Prediction:
+- The new test is green, and three mutants are caught: the step moved after `npm install`, `npm ci` turned into `npm install`, and `deploy.ps1`'s `@('ci')` turned into `@('install')`.
+- A committed copy of `55c19556`'s lock reddens only the Frontend job, at the new step, with the two "Missing" lines. Every other job stays green, because each repairs the lock with `npm install`.
+- The revert brings every job back to green.
+- Most likely to be wrong: CI's npm, on Node 24.24.0, words the failure differently or prints a version notice on stderr. Neither changes the exit code.
+
+## HELD — `M286`, `R-0e83f0e3` and `R-db5a14dd` by `D243` A: a scanned number written with thousands commas is read as written, and a number in which a letter was read as a digit says what the scan saw (m286-ocr-number-separators) — BUILT AND HELD: PR #686, CI 49700576922 every job green with real step counts but Composer audit (phpdotenv), Boundary 49700576927
+
+**BUILT AND HELD (2026-12-16): PR #686, cut from main at `400edc82` before this claim (`1ef48e96`), which it carries. Held for the next merge point (`D137`, on the user's word) and merged last, after `M285`'s #685. 0.35.3. Closes `R-0e83f0e3` and `R-db5a14dd`; records `D243` A on the branch; files nothing.**
+- **CI:** run 49700576922 on the branch's close-out commit, 8 jobs with real step counts:
+  - BHW Connect 22 (it skipped itself) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, all green. Static analysis ran 32 steps and failed one: Composer audit.
+  - Pest 7682 passed, with the two warnings and one skip main carries. E2E 924 passed, 84 skipped. The run took 41 minutes.
+  - Boundary 49700576927: 5 steps, green.
+  - **The audit failure is not this diff's:** four advisories against `vlucas/phpdotenv` (locked v5.6.3; fixed in 5.8.1, released 2026-11-23). They reached the audit database between main's nightly 49667682798 (22:51 UTC, green) and this run (02:22 UTC). They redden every Meridian run from now, main's nightly included. Their fix is its own increment, merged ahead of the held queue; this PR re-runs after it.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+614 bytes), pipeline-lint, `state.php --check`.
+  - Container: the OCR directories 208 passed; `ReleaseNotesFileTest` 5; `tests/Feature/Docs` 271 passed and 5 skipped, with `SuiteCollectionFloorTest` red on the bind-mount truncation its own header documents; PHPStan's 54 phantom `undefined property` errors, none in this diff's files.
+- **Built:** every claimed file and no other.
+- **Red first, on main's code:** all four new cases (`1,234` read as 1, a decimal `1,234` as 1.234, `1,234 PERSONS` as 1, `I34` not marked).
+- **Mutants**, six through `scripts/mutate.php`, each caught and its sha restored:
+  - the grouping dropped;
+  - the groups loosened to two digits;
+  - the decimal cap removed;
+  - the cap's exception for a grouped decimal with a point removed;
+  - the fallback's grouped alternative removed (survived until the worded case wrote `15,000.50`);
+  - the `repaired` mark on a letter-for-digit swap removed.
+- **Merge:** `git merge-tree` against all 37 held branches. Each conflicts only in the usual tracker and version files; `OcrAnswerReader.php` and `docs/ocr-pipeline-design.md` merge clean beside #672 and #685.
+- **How the prediction fared:**
+  - Right: every predicted case was red on main's code, and `36,5` and `1,23` read the same on both (measured by calling `number()` on main). The rest of the OCR suite passed unchanged, the "letter O" case included.
+  - The one I most expected to be wrong, a test elsewhere pinning a letter-swapped number as not repaired, did not happen: no other test pins it.
+  - Not predicted: the fallback's grouped alternative was invisible to a lone `1,234` beside a word, because the value step recognised the groups anyway. Only a number with a decimal part or a third group needs it.
+  - Not predicted either: the phpdotenv advisories, published during the build.
+
+Taken 2026-12-16. Branch `m286-ocr-number-separators`, cut from origin/main at `400edc82`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M285`'s #685.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. No decision was open. The trunk's `state.php` reads the next increment as `M281`; `M281` to `M285` are HELD, so this is `M286`.
+Rows, and why these:
+- **The line's order.** The line's Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676). Each held branch's own `docs/pipeline.md` was diffed against its merge base, and each held branch's `docs/feature-backlog.md` was read for CLOSED BY. That leaves `R-0e83f0e3` and `R-db5a14dd` as the first ready rows no held branch closes, as `M285` found.
+- **Why they are taken now, after eight sessions skipped them for want of bake-off samples:** the premise below. `M167` changed what the first row's defect does, and `D243` (asked and answered in this session's plan) chose the second row's rule.
+- **`R-0e83f0e3`** — *An integer written with a thousands separator in its open box (`1,234`) is `unreadable`, and a decimal written `1,234.5` becomes `1.234.5` and is unreadable too.*
+- **`R-db5a14dd`** — *An open box's left wall read as the letter `I` or `l` becomes a leading `1` in a number — flagged for review at 89, but shown as a plausible value.*
+- Both remedies edit `app/Services/Ocr/OcrAnswerReader.php`, a hub (citation degree 4 in `docs/backlog-triage.md`), so they share one PR under `D235`, and no other file is edited for both.
+- **Not taken:** `R-0257b869` (a phone read with a letter for a digit keeps the letter). It would be the natural sibling, but the line shows it blocked as latent.
+
+### Evidence verified
+- `R-0e83f0e3`, *"`OcrAnswerReader::number()` strips spaces, maps the letter lookalikes and, for a decimal only, turns a comma into a point, then requires a plain digit string"*: **held, then outgrown.** `M167` added the `D117` fallback after it: the first number found by `-?\d+(?:[.,]\d+)?`, with a comma read as a point, and a whole number's part before it. Measured on `400edc82` by calling `number()` directly:
+  - `1,234` in a whole-number box is **read as `1`**, marked repaired, at 89; `12,345,678` as `12`; `1,234 PESOS` as `1`.
+  - In a decimal box, `1,234` is read as `1.234` (not repaired, 89) and `1,234.5` as `1.234` (repaired).
+  - `36,5` in a decimal box is `36.5`, as the row expects.
+- `R-db5a14dd`, *"`ruled()` now drops a wall read as a bar (`OcrText::BORDER_ARTEFACTS`), but `DIGIT_LOOKALIKES` turns `I` and `l` into `1`"*: **held.** `I34` and `l34` are read as `134`, and `3O` as `30`, at 89, found and not repaired. So the review note says "Check this answer: it was read at 89% confidence" and never quotes the `I` (`scan-review.ts`'s `readNote()` quotes what was seen only for a repaired value).
+- **Next to the citations:** `number()` has one caller, `parsed()`. Nothing in `app/Services/Ocr/Bakeoff/` reads `repaired`, so the bake-off's scoring cannot move.
+
+### Premise verified
+- `R-0e83f0e3`: **changed since filing.** The row waits on the bake-off to choose between *"drop a comma followed by exactly three digits, or refuse as now"*. `D117` (the user, 2026-10-13: every box filled with the nearest value, never refused) took away "refuse", and `M167`'s fallback now fills `1,234` in as `1`, a wrong number shown as a correction. The rule left needs no samples: if nobody writes a comma, it costs nothing.
+- `R-db5a14dd`: **the choice was the user's, and is made.** `D117` rules out refusing; keeping or dropping the leading `1` without samples is a guess either way. `D243`, asked in this session's plan on 2026-12-16, answered **A**: keep the value, and mark it so the note quotes what was seen.
+- **Who else edits the file:** held #672 (`M274`) and #685 (`M285`) edit `OcrAnswerReader.php`, and neither touches `number()` or `parsed()`. Held #589 and #685 edit `PrintedFormMatcherTest.php`, so the new cases go in a file of their own.
+- **No samples are coming:** the bake-off's Round 1 reads were made on the laptop and are not on this PC, and no Round 2 is planned.
+
+### Remedy verdict
+- `R-0e83f0e3`: **the row's first remedy, made exact.**
+  - A string that, after spaces are dropped and letters mapped, reads as thousands groups (`-?\d{1,3}(,\d{3})+(\.\d+)?`) loses its commas before a decimal's comma becomes a point.
+  - A whole-number box reads `1,234` as written, at its own confidence.
+  - A decimal box reads `1,234.5` as `1234.5` and `1,234` as `1234`, the comma that groups thousands in the Philippines. The latter is capped at 89, because a comma can be a decimal mark.
+  - Any other comma in a decimal stays a point (`36,5` → 36.5).
+  - The `D117` fallback tries a grouped number first, so `1,234 PESOS` is `1234`, marked.
+- `R-db5a14dd`: **`D243` A.** A number in which a letter was read as a digit is filled in exactly as today, and marked `repaired`, so the note quotes it: "This may be wrong: the scan saw I34 and filled in the nearest answer". No geometry rule, and nothing is filed for one: `D243` chose not to guess.
+- To be measured red on main's code before the change.
+
+Files: `app/Services/Ocr/OcrAnswerReader.php`, `tests/Feature/Ocr/OcrOpenBoxNumberTest.php` (new), `docs/ocr-pipeline-design.md`, `docs/claims/decisions.md`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md`.
+Shared artefacts taken: `docs/ocr-pipeline-design.md`, `docs/claims/decisions.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. `D243` is recorded on the branch, as `D241` was.
+Version: 0.35.3, on top of `M285`'s 0.35.2 (a fix a tester can see: a number written with commas reads, and a letter read as a digit is quoted).
+At the merge point (it merges last, after #685, and takes the trunk first):
+- `OcrAnswerReader.php` should merge clean beside #672's and #685's hunks; `git merge-tree` will say.
+- `docs/ocr-pipeline-design.md` may sit next to #685's §3 hunks. The usual tracker files conflict; `decisions.md` keeps `D243` above `D242`; 0.35.3 stays on top.
+Prediction:
+- The new cases for `1,234`, `12,345,678`, decimal `1,234.5` and `1,234`, `1,234 PESOS`, `I34` and `3O` are red on main's code. `36,5` and `1,23` are green on both.
+- The rest of the OCR suite passes unchanged, the "letter O" case in `PrintedFormMatcherTest` included (`toMatchArray` ignores the new key).
+- The one I most expect to be wrong: a test elsewhere that pins a letter-swapped number as not repaired, or a review-page case whose note changes wording with it.
+
+## HELD — `M285`, `R-23f29a9e` `ocr-printed-run-answer`, `R-7f042923` and `R-f38988ee`: a scan drops a region's printed text once, from where it was printed, so an answer that repeats printed words is read; `useFormRuntime.ts` is text again; and the two Packagist ignores come out (m285-ocr-printed-place) — BUILT AND HELD: PR #685, CI 49555980777 every job green with real step counts, Boundary 49555976669
+
+**BUILT AND HELD (2026-12-15): PR #685, cut from main at `28cde45d` before this claim (`e02cbcac`), which it carries; main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M284`'s #684. 0.35.2. Closes `R-23f29a9e`, `R-7f042923` and `R-f38988ee`; files `ocr-wrapped-label` (during-testing) and one row found and closed here.**
+- **CI:** run 49555980777 on `b1621b36`, every job with real step counts:
+  - Static analysis 33 (Composer audit and gitleaks included) · BHW Connect 22 (it skipped itself: the PR leaves the folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Pest 7684 passed, with the two warnings and one skip main carries. E2E 924 passed. The run took 35 minutes.
+  - Boundary 49555976669: 5 steps.
+  - **The first run, 49547460522 on `259fc3e8`, failed the secret scan alone.** gitleaks' `generic-api-key` read the backlog sentence *"read from its API on 2026-12-15:"* followed by a Packagist advisory id as a key. That was a false positive; every other job was green. The sentence was reworded inside its own commit (`b3e3528d` became `3c0df640`) and the unmerged branch was force-pushed with a lease. A squash merge never lands the old string, so `.gitleaksignore` is unchanged. A local gitleaks v8.21.2 scan over the branch's commits finds nothing.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint (+640 bytes), pipeline-lint, `state.php --check`, and PHPStan 0 with `vendor/` matching the lock.
+  - Container: the OCR directories 210 passed (1,878 assertions); `PrintAnswerAreaTest` 7; `ReleaseNotesFileTest` 5; `tests/Feature/Docs` 264 passed and 5 skipped, with `SuiteCollectionFloorTest` red on the bind-mount truncation its own header documents. Container PHPStan reported its 54 phantom `undefined property` errors, none in this diff's files.
+  - Vitest over `resources/public-runtime`, `--pool=forks`: 57 files, 1,467 tests. `composer audit --locked` exits 0 with no ignore; `composer validate` finds the lock fresh.
+- **Built:** every claimed file and no other. The typesetter was needed: it now prints a section's heading (with its number and "(if applicable)") and its description as the paper does.
+- **Red first, on main's code:** the four placed cases read blank ("THIS FORM" above the footer, "KEYED IN", an answer repeating its own hint, one repeating the note after it), and the section-heading case read "JUAN DELA CRUZ Pregnancy (if applicable)".
+- **Mutants**, five through `scripts/mutate.php`, each caught and its sha restored:
+  - the whole printed string reused on every line (3 red);
+  - the footer's sentences as separate entries (2 red);
+  - the bottom walked top-down (3 red);
+  - the not-found fallback removed (1 red);
+  - the heading without "(if applicable)" (1 red).
+  - The exact run tried before the fuzzy match was shown by `M228`'s wrapped-hint case, red in the first build.
+- **Merge:** `git merge-tree` against all 36 held branches. The conflicts this branch adds:
+  - #589 (`M245`): `PrintedFormMatcher.php` and `PrintedFormMatcherTest.php`, resolved as the claim below says. Its typesetter additions merge clean.
+  - #675 (`M276`): adjacent rows in `docs/feature-backlog.md`. Keep both.
+  - #675 to #684: the usual tracker files.
+  - #672 (`M274`) merges clean. `useFormRuntime.ts` merges clean over the NHETE stack (#597 to #631), and the merged file holds no NUL byte.
+- **How the prediction fared:**
+  - Right: the four placed cases were red on main's code; `M228`'s three cases and the rest of the OCR suite pass unchanged.
+  - Wrong: the not-found fallback case was red on main's code too. The cause was not the rule: the omitted question's printed "2." stayed in the region above, which is the not-found case itself. The fixture now leaves numbers off.
+  - The one I most expected to be wrong, a wrapped piece read before the piece above it, did not happen. Instead the fuzzy whole-string match took a wrapped hint whole on its first line and left the second line as an answer ("carefully JUAN DELA CRUZ"), so the exact run is now tried first.
+  - Not predicted: the section heading, found and closed here, and the wrapped label, filed.
+
+Taken 2026-12-15. Branch `m285-ocr-printed-place`, cut from origin/main at `28cde45d`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M284`'s #684.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. No decision is open. The trunk's `state.php` reads the next increment as `M281`; `M281` to `M284` are HELD, and #683's `state.php` would read past them, so this is `M285`.
+Rows, and why these:
+- **The line's order.** Diffing each of the 36 held branches' own `docs/pipeline.md` against its merge base, and grepping each held branch's `docs/feature-backlog.md` for a CLOSED BY on these three, shows every ready row above `R-23f29a9e` closed by a held branch, except `R-0e83f0e3` and `R-db5a14dd`. No held branch closes any of the three taken here.
+- **`R-23f29a9e`** `ocr-printed-run-answer` — *A written answer of two or more words that repeats a run of whole printed words in its region (for example "THIS FORM" above the footer) is still dropped as printed text.*
+- **`R-7f042923`** — *`useFormRuntime.ts` contains a NUL byte, so ripgrep classifies it as binary and silently drops it from every sweep run without `--text`.*
+- **`R-f38988ee`** — *Packagist mis-records two Laravel advisories' ranges, so `composer.json` ignores them by id until it is corrected.*
+- **Not taken:** `R-0e83f0e3` (a thousands separator in an open number box) and `R-db5a14dd` (a box wall read as a leading `1`). Each row says the bake-off's samples should choose its rule, and no new samples exist. `M283` skipped them for the same reason. A defect row's readiness is its liveness marker alone, so the line shows them ready; that is the grammar, not drift.
+Three rows of one tier, no shared non-hub file (`D13`).
+
+### Evidence verified
+- `R-23f29a9e`, *"the reader has no printed positions today, only the strings"*: **held.** `PrintedFormMatcher::match()` builds one flat `list<string>` per scan: every block's label and description, every row's hint, every note's label, `(if applicable)`, the not-collected note and all four footer sentences. `OcrAnswerReader::isStatic()` drops any line of four letters or more that is a whole-word run of ANY of them (`wrappedPiece()`), or similar at 0.85 to one. "this form" is a run of "scans of this form can be read automatically", so an answer "THIS FORM" written above that footer reads blank.
+- `R-7f042923`, *"`useFormRuntime.ts` contains a NUL byte"*: **held, two of them**, both on `instanceTouchKey()`'s line. A scan of all 3,141 tracked text files outside `apps/` finds no other file with one.
+- `R-f38988ee`, *"`composer.json`'s `config.audit.ignore` names those two ids and nothing else"*: **held.** `PKSA-4hy6-m98j-dz9f` and `PKSA-8qx3-n5y5-vvnd`, each with its reason.
+
+### Premise verified
+- `R-23f29a9e`:
+  - **Who builds the strings:** `PrintedFormMatcher.php`, which held #589 (`M245`) edits. That branch already narrows a note's printed content to the region of the question it follows (`trailingFor()`), the same seam this row needs. Held #672 (`M274`) edits `OcrAnswerReader.php`: `choices()` takes the config, and a long list adds an `answerLines($lines, $static, [])` call.
+  - **What "place" can mean:** a phone photo carries no printed coordinates, so place is where the text sits against the answer. `resources/views/pdf/blank-form.blade.php` prints a question's hint directly under its label, above the answer area. A note, the next section's heading and description, and the footer come after the answer. `tests/Feature/Ocr/Support/PrintedPageTypesetter.php` sets the page the same way.
+  - **The footer's three scanning sentences are alternatives.** A sheet carries one, but the matcher must know all three, because paper outlives the form's scanning setting (`R-6bbf9d73`).
+  - **One caller.** Only `PrintedFormMatcher::match()` calls `OcrAnswerReader::read()`, so a change to its last argument stays inside the two classes.
+  - **The real scans cannot measure it here.** Round 1's cached reads are not on this PC (that run was on the laptop), so the typeset pages are the measure.
+- `R-7f042923`: **wrong in part.** The row calls the byte *"almost certainly an accident of an earlier edit"*. It is a deliberate separator: `` `${sectionKey}<NUL>${uid}<NUL>${fieldKey}` ``, so a field key or a section key holding any printable character cannot collide. Stripping it would change the key. The row's line numbers have moved. Held #597, #610, #626 and #631 edit the file, none of them that line.
+- `R-f38988ee`: **the trigger has happened.** Packagist's API today reads `>=12.45.0,<12.68.0|>=13.0.0,<13.27.0` and `<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1`: commas where they belong. The lock has `laravel/framework` v13.46.0, outside both. Held #580 edits only `require` in `composer.json`. `config.audit` is not part of the lock's content-hash.
+
+### Remedy verdict
+- `R-23f29a9e`: **the remedy, given its shape.** The matcher hands the reader each question's printed text by place: what sits above the answer (its own hint), what follows it in printed order (notes, the next section's heading and description, the footer, the three scanning sentences as one entry of alternatives), and what has no known place (`(if applicable)`, the not-collected note). The reader walks down from the top taking the hint, and up from the bottom taking what follows, and each printed word is taken at most once; one alternative taken retires the others. Where the next question was not found, its label, hint and answer lie inside this region, so the old rule stands there unchanged. No walk stops at the first line it cannot take: a wrapped label's second line, or one noise line, would otherwise keep the hint as an answer. To be measured red on the trunk's code before the change.
+- `R-7f042923`: **the row's smaller remedy, adjusted.** Write the separator as `\u0000`: the string is identical at run time, and the file is text.
+- `R-f38988ee`: **the row's remedy.** Delete the `audit` block, and prove `composer audit --locked` passes without it and the lock is still fresh.
+
+Files: `app/Services/Ocr/PrintedText.php` (new), `app/Services/Ocr/PrintedFormMatcher.php`, `app/Services/Ocr/OcrAnswerReader.php`, `tests/Feature/Ocr/PrintedFormMatcherTest.php`, `tests/Feature/Ocr/Support/PrintedPageTypesetter.php` (only if a case needs a section description printed), `docs/ocr-pipeline-design.md`, `resources/public-runtime/composables/useFormRuntime.ts`, `composer.json`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md`.
+Shared artefacts taken: `docs/ocr-pipeline-design.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Version: 0.35.2, on top of `M282`'s 0.35.1 (a fix a tester can see: a scanned answer that repeats nearby printed words now reads).
+At the merge point (it merges last, after #684, and takes the trunk first):
+- **#589, in `PrintedFormMatcher::match()`:** its note content lines become the `below` entry of the question the note follows, with the note's label kept as an alternative for paper printed before `M245`; its glossary lines a `below` entry of the last question; `trailingFor()` gives way to the not-found fallback. Its test and typesetter additions are additive.
+- **#672, in `OcrAnswerReader.php`:** its `answerLines($lines, $static, [])` call stays valid, because the private methods keep the name `$static` for the region's printed lines.
+- **`docs/ocr-pipeline-design.md`:** adjacent hunks in §3. The usual tracker files; 0.35.2 stays on top.
+Prediction:
+- The new matcher cases ("THIS FORM" above the footer, "KEYED IN" above a sheet that printed another sentence, an answer repeating its own hint, an answer repeating the note after it) are red on the trunk's code; the not-found fallback case is green on both.
+- `M228`'s three cases and the rest of the OCR suite pass unchanged.
+- The one I most expect to be wrong: a case where the typesetter wraps the hint or the footer so that a piece starts mid-sentence, read before the walk has taken the piece above it.
+
+## HELD — `M284`, `R-f0663272` `trunk-suite-holds-deploys`: a push to `main` that changes only BHW Connect skips Meridian's jobs when every other path matches a commit a green CI run on `main` already judged (m284-bhw-push-fast-path) — BUILT AND HELD: PR #684, CI 49484795563 every job green with real step counts, Boundary 49484795644
+
+**BUILT AND HELD (2026-12-15): PR #684, cut from main at `d2cf97e7` before this claim (`0289f11f`), which it carries; main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M283`'s #683. No version bump. Closes `R-f0663272`.**
+- **CI:** run 49484795563 on `b98b1331`, every job with real step counts:
+  - Static analysis 33 (Composer audit included) · BHW Connect 22 (it skipped itself: the PR leaves the folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 6 (the push-only listing step skipped, as it must on a pull request).
+  - Pest 7683 passed, with the two warnings and one skip main carries. E2E 924 passed. The run took 35 minutes.
+  - Boundary 49484795644: 5 steps.
+  - Scope read `bhw_only=false`, as it must for a pull request that changes Meridian.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK, tracker-lint, pipeline-lint, `state.php --check`, `pipeline.php --check`, `boundary-check-controls.php` 47 of 47, `pre-push-guard-controls.php` 6, `backlog-triage-controls.php` 10.
+  - Pest in the container over `tests/Feature/Docs`, `tests/Feature/Deploy` and `QueuedMailContractTest`: 385 passed, 5 skipped, and `SuiteCollectionFloorTest` failed on the bind-mount truncation its own header documents; CI is the authority there.
+  - PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff touches none.
+- **Built:** every claimed file and no other. `docs/deployment-infrastructure.md` was edited: its trigger line said every push to `main` runs the suite before a deploy. `scripts/pre-push-guard.php` keeps its own `paths-ignore` line scan; filed as the after-launch nit `paths-ignore-second-parser` rather than edited beside #683.
+- **`state.php` after the parser moved:** `--json` and the text report byte-identical to before.
+- **Replay:** the built `ci-scope.php`, given each of the 123 BHW-only pushes in main's last 200 runs and the green runs as they stood at that push, answered `true` for 121 and `false` for 2 (`4aa8f524`, `5a09275e`), the split measured before any code.
+- **Red first:**
+  - `boundary-check-controls.php` against the trunk's `ci-scope.php`: 10 of 47 red — P1, P2, P3, P4, P6 three times, P12, P13 and P16 — then 47 of 47 green against this one.
+  - `BoundaryWorkflowTest` red against the trunk's `ci.yml` at its permissions assertion.
+  - `GateBaselinesTest` against the trunk's `gate-baselines.php`: 3 red (the default passes over a BHW-only run; every green run BHW-only; `--run=` names a BHW-only run), the outage partner green.
+- **Mutants**, every one committed and its sha restored:
+  - `ci-scope.php` on the host, six, each landing a named case red: no ancestor check (P7); a diff against the push's parent instead of the green commit (P3, P12); an empty list answers `true` (P9); a `/**` pattern loses its slash boundary (P6 `docs/claimsX/`); `ops/` no longer shared (S3, S4, P5); an exact file pattern matched as a prefix (P6 `PROGRESS.md.bak`).
+  - `ci.yml` through `scripts/mutate.php`, four, all caught: `actions: read` dropped; the list step on `schedule` instead of `push`; `${{ github.repository }}` in the run line; an unreadable list that fails the job. The third **survived** at first: Pest's `not->toContain($needle, $message)` reads the message as a second needle, so it asserted nothing. The scan now asserts with `str_contains()` (`dbec5bc9`), and the mutant is caught.
+  - `gate-baselines.php` through `scripts/mutate.php`, three, all caught: the default path takes a BHW-only run; `--run=` reads a BHW-only run as an outage; a cancelled zero-step job reads as skipped.
+- **Merge:** `git merge-tree` against all 35 held branches. The one conflict this branch adds is `docs/pipeline.md` against m281, m282 and m283, regenerated at the merge. Every other conflict (`PROGRESS.md`, `VERSION`, `database/data/releases.json`, `docs/feature-backlog.md`, `docs/claims/decisions.md`, `docs/pipeline.md`) already exists between each held branch and main. #683 merges clean beside this branch's `state.php` and `CLAUDE.md` edits.
+- **The hand-off on this branch reads `next=M281`:** the branch has main's `state.php`, without #683's held-aware fix. The true next is `M285`, ADR `0027`, migration `2026_08_17_000158`, as #683 derives; it reads so once #683 merges.
+- **Owed at the merge point, by the merging session:** the first BHW-only push after it should read `bhw_only=true` against a named green commit. Record its run minutes and merge-to-live against the 10 to 15 minute prediction in this claim's RELEASED record.
+- **How the prediction fared:**
+  - Right: `state.php --json` byte-identical; the pull request's own Scope read `bhw_only=false`; the `gh` stub's `run list` arm, the one I most expected to be wrong, did answer a single run and had to learn a list.
+  - Wrong: the controls' red-first set was wider than predicted. P3, P6 (three) and P13 run in full on the trunk too, but each also asserts the offending path in its reason, which the trunk never names; P16 failed because the trunk answers a push with no `--head` as `false`, exit 0. `GateBaselinesTest` turned 3 red, not 2: a third case was added (every green run BHW-only).
+  - Not predicted at all: the `toContain` mutant that survived.
+
+Taken 2026-12-15. Branch `m284-bhw-push-fast-path`, cut from origin/main at `d2cf97e7`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M283`'s #683.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. The trunk's `state.php` reads the next increment as `M281`; `M281`, `M282` and `M283` are HELD, and #683's `state.php` reads `M284`, so this is `M284`.
+Row: `R-f0663272` `trunk-suite-holds-deploys` — *A merge that changes only BHW Connect takes 30 to 60 minutes to go live, because a push to `main` runs Meridian's whole suite first.*
+
+### Evidence verified
+- *"`deploy.yml` runs on CI's `workflow_run`, so a deploy waits for every job on the trunk"*: **held.** `on: workflow_run: workflows: ["CI"], types: [completed], branches: [main]`, and the job's `if:` reads `workflow_run.conclusion == 'success'`.
+- *"`M214`'s fast path shortens the pull request only. A push to `main` runs in full on purpose"*: **held.** `scripts/ci-scope.php` answers `bhw_only=false` for any event but `pull_request`, and `ci.yml`'s scope comment says *"On a push, a schedule or a dispatch the answer is always no"*.
+- *"His page tells him to expect this"*: **held, and in four places.** `docs/working-agreement.md` §3 and §4 say 30–60 minutes, and so do jongsky25's own `apps/bhw-connect/AGENTS.md`, `apps/bhw-connect/CLAUDE.md` and `apps/bhw-connect/docs/HANDOVER.md`.
+- *"E2E is most of it"*: **held in kind.** The trunk runs of BHW-only pushes since 2026-11-10 took 28 to 84 minutes. The same changes as pull requests, with Meridian's jobs skipped, took 7 to 9 minutes (runs 48720653897, 48013147449, 47517076486, 47497780011).
+
+### Premise verified
+- **The hole the row's remedy opens, which this claim's last session named:** `deploy.ps1` ships `origin/main`'s tip. A BHW-only push judged only against its own diff could go green on top of an earlier Meridian commit whose own run failed or is still running, and deploy it. So the skip is judged against the newest **green** CI run on `main` that is an ancestor of the push, never against the push's own diff: every path changed since that commit must be BHW's own (`apps/bhw-connect/`, `ops/` excepted) or in `ci.yml`'s `paths-ignore`. This is the same rule `deploy.ps1` step 2b states for its own skip (*"against the recorded deployed-sha, never against the push's own diff"*).
+- **Who reads a Meridian file under `apps/bhw-connect/`:** re-measured, still only `tests/Feature/Deploy/DeployWorkflowTest.php`, which reads `ops/write-settings.ps1`. Every other mention in `app/`, `config/`, `tests/` and `scripts/` is a comment or a fixture string. The whole-tree walkers (`pipeline.php`, `pipeline-lint.php`, `citation-liveness-lint.php`, `backlog-triage.php`) are rooted outside `apps/` or skip it.
+- **Who reads a trunk run:** `scripts/gate-baselines.php` alone. Its default takes the newest green run on `main` and refuses one whose jobs ran zero steps, reading that as an outage. A BHW-only push run's skipped jobs run zero steps, so after this change the default would refuse, with the wrong reason, every time jongsky25 merged after us. It is taken here.
+- **Runs on `main` are serialised.** `ci.yml`'s concurrency group is `ci-<ref>` and cancels in progress only on a pull request, so on `main` a push waits while another runs and a newer push replaces a pending one; the cancelled entries in the run list are those. The scope job therefore reads the green list when it starts, after the run before it has finished.
+- **Not taken:** the `M98` row *"The deploy workflow ships `origin/main`, not the commit whose CI run triggered it"* (before-launch). It is unchanged in kind: any run that ends while a newer commit is waiting deploys that commit, full or fast. Seen again in the run list: the schedule run on `a14c4820` ended at 12:18 on 2026-12-05 and its Deploy shipped `d850087a`, whose own run ended at 13:02.
+- **Owned by whom:** `ci.yml`, `deploy.yml` and `docs/working-agreement.md` are avincentpatrick's (`D211`); `apps/bhw-connect/` is jongsky25's and is never edited here (`D210`).
+
+### Remedy verdict
+**Works, measured before any test.** Replayed over main's last 200 CI runs (2026-11-10 to 2026-12-15) by an inline script that applied the rule above to each historical push:
+- 123 pushes changed only BHW's own files.
+- 97 would have skipped by BHW's paths alone.
+- 24 more would have skipped with `paths-ignore` allowed too (a claim or PROGRESS push sat between them and the green run).
+- 2 correctly ran in full, because a Meridian change sat under them unverified (`4aa8f524` on 2026-11-15 and `5a09275e` on 2026-12-11).
+
+The green-run list the guard needs is `GET actions/workflows/ci.yml/runs?branch=main&status=success`: it answers push and schedule runs with `head_sha`, and pull-request runs are filtered out by event. The repository's default token permission is `read`. A BHW-only deploy takes about 2 minutes (deploys 48020926616, 47518972407, 47501635195). Prediction for merge to live: about 10 to 15 minutes, measured on the first BHW-only push after the merge point.
+
+Files: `scripts/ci-scope.php`, `scripts/ci-paths-ignore.php` (new), `scripts/state.php`, `scripts/boundary-check-controls.php`, `scripts/gate-baselines.php`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `tests/Feature/Docs/BoundaryWorkflowTest.php`, `tests/Feature/Docs/GateBaselinesTest.php`, `tests/fixtures/gate-baselines/` (the stub and new scenarios), `docs/working-agreement.md`, `docs/adr/0024-second-application-under-one-host.md`, `CLAUDE.md`, `docs/deployment-infrastructure.md` (only if §3 says every push runs every gate), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md`, this file.
+Shared artefacts taken: `docs/working-agreement.md`, `docs/adr/0024-second-application-under-one-host.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace.
+Prediction:
+- The controls' new push cases fail against the trunk's `ci-scope.php` (it answers `false` for every push), all but the "runs in full" ones.
+- `GateBaselinesTest`'s two new cases fail against the trunk's `gate-baselines.php`.
+- `state.php --json` is byte-identical before and after the parser moves.
+- The PR's own CI reads `bhw_only=false`, because it changes Meridian.
+- The one I most expect to be wrong: the `gh` stub's `run list` arm, because the default path's loop asks it for more than one run and the stub was written to answer one.
+
+## HELD — `M283`, `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`: `state.php` names the next number past every held increment, ADR and migration; a push to `main` carries paths-ignored files only and the line regenerates on the pull request; the nightly headers judge reads the portal and iConnect Analytics too; and the OCR key's project gets a budget alert (m283-held-numbers-three-hosts) — BUILT AND HELD: PR #683, CI 49458272226 every job green with real step counts, Boundary 49458266761
+
+**BUILT AND HELD (2026-12-15): PR #683, cut from main at `7158748d` after this claim (`54f0e57b`, extended `e14b8417`); main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M282`'s #682. No version bump. Closes `R-75b15e4a`, `R-27ec4043`, `R-93e358f2` and `R-5413902d`.**
+- **CI:** run 49458272226 on `c880c029`, every job with real step counts:
+  - Static analysis 33 (Composer audit included) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 49458266761: 5 steps. GitHub reads it CLEAN.
+  - Pest 7695 passed, with the two warnings and one skip main carries. E2E 924 passed. The earlier run 49452659857 on `bdfefa97` was green too; the budget closure moved the head.
+- **Local gates:**
+  - Host: bare Pint, `preflight --with-gates --with-pint` OK (the lint gates, pipeline-lint, citation liveness), tracker-lint, `state.php --check`, `pipeline.php --check`.
+  - Pest in the container over `tests/Feature/Docs`: 281 passed, 5 skipped, and `SuiteCollectionFloorTest` failed on the bind-mount truncation its own header documents; CI is the authority there. `HeldClaimsTest` (10) and `StagingHeadersJudgeTest` (21) also ran by file, all green.
+  - PHPStan cannot move: it scans `app`, `database` and `routes`, and this diff touches none.
+- **Built:** every claimed file plus the pushed extension, and no other. `docs/security-threat-model.md` was not edited: it never said the judge reads one host.
+- **Red first:** `HeldClaimsTest`'s wiring case failed before `state.php` was wired. The 7 new `StagingHeadersJudgeTest` cases failed against main's judge (7 failed, 14 passed), which was then restored by sha.
+- **Mutants** (`scripts/mutate.php`, committed, sha restored), all five caught: the held heading never matches; the active heading never matches; the portal's robots probe dropped; HSTS dropped from the other hosts' judged headers; Analytics' redirect identity made `false`.
+- **Measured:** `state.php` reads `next=M284`, ADR `0027` (held `0026` on m248), migration `2026_08_17_000158` (held `000157` on m281), held branches read 34 of 34. The judge on real captures of 2026-12-15 exits 0 over 6 + 4 + 4 probes.
+- **`R-5413902d`:** the user set it the same day, guided in chat, and sent a screenshot of the console page Google now calls *Budgets & caps*: `OCR Vision monthly`, monthly, a specified amount, alerting at 50%, 90% and 100%. Email only; no spend cap, so it never pauses scanning.
+- **How the prediction fared:**
+  - Right: `next=M284` while this claim was active; a held heading above the released maximum and an active heading each red on the old code; the merge-tree against every held branch conflicts only in tracker files, and those conflicts already exist between each branch and main.
+  - Right where I expected wrong: `next.php`'s push sentence merges clean beside `#647`'s hunks.
+  - Wrong: the held branches are 34, not 35; I had miscounted. The held ADR and migration halves are proved by the source-reading wiring case and by the live run, not by a case that reads a held branch's tree, as predicted. The mutants were five, not four: the fourth emptied the judged-header list's HSTS entry rather than a forbid list, and a fifth broke the redirect identity.
+
+Taken 2026-12-15. Branch `m283-held-numbers-three-hosts`, cut from origin/main at `7158748d`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M282`'s #682.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. `state.php` reads the next increment as `M281`, though `M281` and `M282` are HELD; that is `R-75b15e4a`, taken here, so this is `M283`.
+Rows, and why these:
+- **The line's order.** Its two Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676). Diffing each of the 35 held branches' `docs/pipeline.md` against its merge base shows every ready row up to `R-c260bb0b` closed by a held branch, but `R-0e83f0e3` and `R-db5a14dd`, which wait on bake-off samples. The first rows no held branch closes are `R-5413902d`, `R-27ec4043`, `R-f0663272`, `R-23f29a9e`, `R-93e358f2` and `R-75b15e4a`.
+- **`R-5413902d`** — *The OCR key's Google Cloud project has billing on and no budget alert.* The remedy is the user's, in the console, step by step in chat. The user chose "Do it this session" (2026-12-15). It closes only once they confirm the alert is set; if they do not, it stays open.
+- **`R-27ec4043`** — *`CLAUDE.md` says a push that records a decision regenerates `docs/pipeline.md` in the same push, and that path is outside `ci.yml`'s `paths-ignore`.*
+- **`R-93e358f2`** — *The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.*
+- **`R-75b15e4a`** `next-increment-ignores-held` — *`scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone.*
+- **Not taken:**
+  - `R-f0663272`: `deploy.ps1` ships `main`'s tip, so a BHW-only push that skipped Meridian's jobs could deploy an earlier Meridian commit whose own run failed. Its remedy has to design and measure that guard first; its own increment, next.
+  - `R-23f29a9e`: a nit that needs printed positions carried into `OcrAnswerReader`.
+
+### Evidence verified
+- `R-75b15e4a`, *"`derive_increment()` reads only `## RELEASED` headings and merged pull-request titles"*: **held.** It matches `^## RELEASED — `?M(\d{1,3})` in each claim file's live part, and `remote_highest()` reads `M<n>:` titles of merged pull requests. *"the hand-off prints `next=` as derived"*: **held**, `scripts/next.php` renders `[state next=M… adr=… migration=…]` from it, and `preflight` prints the same number.
+- `R-27ec4043`, *"`CLAUDE.md` requires it regenerated in the same push"*: **held**, the "Taking a row" bullet beginning *"A push that changes `PROGRESS.md`, `docs/claims/decisions.md`, or any row's tier, awaits or liveness regenerates `docs/pipeline.md` in the same push"*, and `scripts/next.php` prints the same sentence into the hand-off. *"that path is outside `paths-ignore`"*: **held**, `ci.yml`'s list is `PROGRESS.md`, `PROGRESS_ARCHIVE.md`, `docs/claims/**`, `docs/gate-baselines.md`, `docs/backlog-triage.md`.
+- `R-93e358f2`, *"`scripts/staging-headers-judge.php` probes six paths on `STAGING_HOST`, `collection.iconnect.com.de`"*: **held**, and the CI fetch step reads its URLs from `--probes`, so `ci.yml` carries no host.
+- `R-5413902d`, *"`docs/deployment-infrastructure.md:62` records the alert as owed"*: **held**, *"(a budget alert is still owed)"* in the Environment secrets bullet.
+
+### Premise verified
+- **`R-75b15e4a` reaches two more namespaces, measured.** The held branches already add migrations `2026_08_17_000150` to `000157` (#589, #610, #625, #626, #656, #675, #681) and `docs/adr/0026-respondent-changes-own-response.md` (#625), while `state.php` and the hand-off name `000150` and `0026` as free. The next increment needing a migration would collide. Same defect, same function family, same file, so it is taken here as part of this row rather than filed apart. The held branches' trees are read from their remote-tracking refs; the branch is the one each `## HELD` heading names.
+- **Where state.php runs.** `backlog-triage.php` runs `state.php --json --no-rows --offline`, and CI runs `pipeline-lint` and the triage controls, where no held branch's ref exists. So a held branch that cannot be read is reported, never a refusal, and nothing the generated line prints depends on it: only the hand-off (`next.php`, host only) and the human report read these numbers.
+- **`R-27ec4043`.** `scripts/pre-push-guard.php`'s `PROTOCOL_PATHS` already allows `docs/pipeline.md` and `docs/feature-backlog.md` on a direct trunk push and requires neither beside `decisions.md`, so remedy (b) needs no guard change. Since `M195` every claim push has carried paths-ignored files only and left the line to the pull request; this makes the rule say so. Remedy (a), the line in `paths-ignore`, would stop CI's `pipeline-lint` seeing the line on a trunk push, which the guard's comment on `PROTOCOL_PATHS` says it must. A retier or an Awaits edit is in `docs/feature-backlog.md`, which is not paths-ignored either, so those ride the pull request too.
+- **`R-93e358f2`, measured read-only 2026-12-15.** Both hosts send `X-Robots-Tag: noindex, nofollow, noarchive` and `Strict-Transport-Security: max-age=300` on `/`, `/robots.txt` and a 404. The identity anchor must not read `apps/` (BHW's tree): the portal's `/sw.js` is byte-identical to the tracked `public/sw-retire.js` (`M253`, runbook §8.5), and iConnect Analytics' `/` answers 302 to exactly `https://iconnect.com.de/`, the runbook's own `RewriteRule "^/$" "https://iconnect.com.de/" [R=302,L]`. `X-Content-Type-Options` stays judged on Collection's two static files only.
+- **`R-5413902d`.** The project's name is in no file; the user names it. Budget alerts are free.
+- **Held branches:** `scripts/state.php` and `scripts/next.php` carry `#647`'s Decision Board hunks, away from `derive_increment()`, `derive_adr()`, `derive_migration()` and the push sentence. `CLAUDE.md` carries `#650`'s hunk in "Start every session". `docs/deployment-infrastructure.md` carries `#640`, `#650` and `#666` hunks, none on the Environment secrets bullet or §8.5's *Owed after the switch*. `ci.yml` is not edited.
+- **Who owns the files:** all Meridian's; nothing under `apps/`.
+
+### Remedy verdict
+- `R-75b15e4a`, *"count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both"*: **works**, both halves. A pure `scripts/held-claims.php` reads the headings and their branches, so a test can call it; `state.php` takes `next_free` past released, held and active, and the ADR and migration maxima past what the held branches add. The merged-title cross-check and `D5`'s window keep comparing released numbers only.
+- `R-27ec4043`, remedy (b), *"a claim push records the decision, and the line is regenerated on the next pull request"*: **works as written**; (a) is refuted above.
+- `R-93e358f2`, *"give the judge a probe on each of the two hosts, judged for `X-Robots-Tag` and HSTS"*: **works**, with an identity anchor per host as above and a floor per host. The probes print after Collection's six, so the CI fetch step is unchanged.
+- `R-5413902d`: the user's, in chat.
+
+Files (expected; any other is an extension pushed first): `scripts/held-claims.php` (new), `scripts/state.php`, `scripts/preflight.php` (the increment line), `scripts/next.php` (the push sentence), `CLAUDE.md` (the "Taking a row" bullet), `scripts/staging-headers-judge.php`, `tests/Feature/Docs/HeldClaimsTest.php` (new), `tests/Feature/Docs/StagingHeadersJudgeTest.php`, `tests/fixtures/staging-headers/**` (captures for the two hosts, and scenarios for them).
+Extension, pushed before either file was opened: `scripts/pre-push-guard.php` and `scripts/pre-push-guard-controls.php`, comments only. Each says a push recording a decision MUST carry the regenerated line, which `R-27ec4043`'s rule now asks of a branch push only; the guard's behaviour is unchanged (it admits those paths, and requires neither).
+Shared artefacts taken: `docs/deployment-infrastructure.md` (the Environment secrets bullet, and §8.5's *Owed after the switch* headers half), `docs/security-threat-model.md` (only if it says the judge reads one host), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No migration, no ADR, no `VERSION` bump: nothing here is visible to a tester.
+Prediction: a held heading above the released maximum, an active heading, and a held branch's migration and ADR each turn a new case red on today's code and green after; four mutants (held headings ignored, the active heading ignored, a new host's probe dropped, its HSTS forbid list emptied) each redden. `state.php` then reads `next=M284` while this claim is active. `git merge-tree` against the 35 held branches conflicts only in the tracker files. Most likely wrong: that `next.php`'s push sentence merges clean beside `#647`'s hunks in the same function.
+
+---
+
+## HELD — `M282`, `R-c260bb0b`: an XLSForm import carries each renamed key into every reference, so a form whose names had to change publishes without hand fixes (m282-xlsform-import-carries-renames) — BUILT AND HELD: PR #682, CI 49307294632 every job green with real step counts, Boundary 49307294747
+
+**BUILT AND HELD (2026-12-14): PR #682, cut from main at `794963aa` after this claim (`df730b5c`); main unmoved since. Held for the next merge point (`D137`, on the user's word) and merged last, after `M281`'s #681. 0.35.1. Closes `R-c260bb0b`.**
+- **CI:** run 49307294632 on `98ecfe52`, every job with real step counts:
+  - Static analysis 33 (Composer audit included) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
+  - Boundary 49307294747: 5 steps. GitHub reads it CLEAN.
+  - Pest 7687 passed, with the two warnings and one skip main carries. E2E 924 passed and 84 skipped.
+- **Local gates:**
+  - Host: bare Pint, PHPStan 0 errors, and `preflight --with-gates --with-pint` OK (the lint gates, pipeline-lint, citation liveness). Also tracker-lint and `state.php --check`.
+  - Pest in the container, 307 passed: `tests/Unit/Xlsform`, `tests/Feature/Xlsform`, `NheteXlsformImportTest`, the three publish gates' tests and `tests/Feature/Releases`.
+  - No front-end change, so Vitest, E2E and axe had nothing to read locally.
+- **Built:** every claimed file and no other. `XlsformImportParser.php` changed only inside `sanitizeKeys()`.
+- **Red first:**
+  - 6 of the 7 parser cases failed on the unchanged parser. The seventh, a name used twice, passes on `main` by design: it guards the once-only rule.
+  - The import-then-publish case failed on `main` too. Measured with a throwaway probe: `main` refused the publish with `PublishValidationException … (unknown_field_reference)`, and with the fix it published.
+- **Mutants: 4, all caught,** through `scripts/mutate.php`, with the bytes restored and checked equal each time:
+  - a field's condition not carried (8 red, the parity case among them);
+  - the quote rule removed (1 red);
+  - the once-only rule removed (1 red);
+  - the validation row never rebuilt (3 red).
+- **Found while building:** the validation rewrites were rewritten but not counted. An arrow function inside `array_map` counted into a copy of the counter. The import-then-publish case's warning caught it (5 references against 6), and it is a plain loop now.
+- **`git merge-tree` against all 33 held branches:**
+  - No code file conflicts.
+  - The usual files conflict: `VERSION` and `releases.json` (keep 0.35.1 on top), `PROGRESS.md`, `docs/pipeline.md`, and `docs/feature-backlog.md` with #545, #568, #648, #649, #653, #661, #662, #664, #672 and #676. `docs/claims/decisions.md` conflicts with #652, #653, #662, #666 and #669, but it conflicts with `main` already, before this branch.
+- **Trial merges** (a throwaway branch, `git merge --no-commit`, tracker files taken as ours, then aborted): the two new test files pass 9 of 9 merged beside #545, #568, #580, #631 (with #597, #610 and #626 under it) and #671. They found two breaks `merge-tree` cannot see, both in the tests, fixed before the PR:
+  - #580 keys a translation by its language code (`fil`), so the unit case reads the translations' text, not their keys;
+  - #597 has `KeyReferenceRewriter` read a grid's rules by the question's type, so the parity case's row carries the spec's type. An import never makes a grid; a matrix imports as separate questions.
+- **At the merge point:** re-run both new test files after #580, #545 and #631 land. The parity case then checks `KeyReferenceRewriter`'s list again.
+- **How the prediction fared:**
+  - **Right:** the red set, the four mutants, and a `merge-tree` list of only the version and tracker files. The thing named most likely wrong, `sanitizeKeys()` beside #580's hunk two lines below, merged clean.
+  - **What it missed:** the counter bug; and that `merge-tree` alone proves only the text merges. The trial merges were not in the plan, and both breaks they found were real.
+
+Taken 2026-12-14. Branch `m282-xlsform-import-carries-renames`, cut from origin/main at `794963aa`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M281`'s #681.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open. `state.php` reads the next increment as `M281` because it counts RELEASED headings only and `M281` is HELD (`R-75b15e4a`); this is `M282`.
+Row: `R-c260bb0b` — *An XLSForm question renamed on import keeps every `${old}` reference pointing at the old name, so the form will not publish until each is fixed by hand.*
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, each edit placed where no held hunk is and proved by `git merge-tree`):
+  - The line's two Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676).
+  - Every ready row ahead of it is closed by a held branch's own backlog (read from all 33 held branches, 2026-12-14), but `R-0e83f0e3` and `R-db5a14dd`, which wait on bake-off samples, as earlier claims record.
+  - No held branch closes `R-c260bb0b`.
+
+### Evidence verified
+- *"`XlsformImportParser::sanitizeKeys()` lowercases and slugs each `name` (`Age` becomes `age`) and warns"*: **held**, through `sanitizeKey()`; a clash gets `_2`.
+- *"nothing rewrites the `${…}` references in `relevant`, `constraint`, `calculation`, labels or hints"*: **held.** Nothing in `app/Services/Xlsform/` rewrites a reference, and `XlsformImporter::repopulate()` writes each spec as parsed.
+- *"`R-ade0b598` is the builder-side sibling and does not reach import"*: **held.** #545's `KeyRenameCarrier` runs on a builder save only.
+
+### Premise verified
+- **The publish refusal is real:** `ExpressionValidationGate` refuses an unknown key and `TemplateValidationGate` an unknown hole, so a dangling `${Age}` stops the publish.
+- **The existing rewriters cannot be reused as they are.** `ExpressionKeyRewriter` and `TemplateParser::rewriteKeys()` read a key as `[A-Za-z_][A-Za-z0-9_]*`. ODK names may hold `-` and `.`, which is exactly why they are renamed, so `${q1-a}` does not lex and would be skipped whole. The import needs its own reading of `${name}`, with the same quote rule (expressions) and escape rule (templates).
+- **The row does not name three cases:**
+  - **A name that occurs twice** (a `_2` rename by clash, not by invalid characters) must not be carried, or every `${name}` would point at the copy. Only names that occur once are carried.
+  - **Sections are referenced too** (`count(${roster})`), and share the key namespace.
+  - **One pass:** `Age → age` beside `age → age_2` must not chain.
+- **Already safe:** `or_other` pairs are relinked after the keys are final (`relinkOtherPairs()`); #580's "Required when" rules hold their question as an object (its `ValidationSpec` docblock says so); `choiceFilter` is never stored; cascade `levels[].key` is internal to the field.
+- **Held branches:** #580 (`M244`) rewrites `parse()`, the constructor and `ValidationSpec` (six new properties), but leaves `sanitizeKeys()`'s body alone; its nearest hunk is in `sanitizeKey()`'s docblock. #568, #626/#631 and #671 edit other methods. A rebuilt validation row must copy every property, so it is rebuilt only when its expression changes, from `get_object_vars()`.
+- **Who owns the files:** all Meridian's; nothing under `apps/`.
+
+### Remedy verdict
+*"Carry the rename map into the parse and rewrite every reference before the draft is written, warning once per renamed key"*: **works as written**, with the three cases above. A new pure `XlsformKeyRenames` rewrites the sites `KeyReferenceRewriter` covers for stored models (a section's and a field's condition, an expression default, `calculated_formula`, a validation expression, labels, hints, placeholder, description and their translations); `sanitizeKeys()` builds the map and keeps one warning per renamed key, saying how many references moved. A parity test pins the import's sites to `KeyReferenceRewriter`'s, so a site a held branch adds to one reddens rather than drifts.
+
+Files (expected; any other is an extension pushed first): `app/Services/Xlsform/XlsformKeyRenames.php` (new), `app/Services/Xlsform/XlsformImportParser.php` (`sanitizeKeys()` only), `tests/Unit/Xlsform/XlsformImportKeyRenameTest.php` (new), `tests/Feature/Xlsform/XlsformImportRenamedKeyPublishTest.php` (new), `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/xlsform-interop-spec.md` (the Key sanitization bullet), `docs/piping-output-encoding-design.md` (the line queued on this row), `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No migration, no ADR. `VERSION` 0.35.1 (a fix on top of `M281`'s 0.35.0).
+Prediction: the new parser cases and the import-then-publish case are red on `main` and green after; four mutants (an expression site dropped, the quote skip removed, the once-only rule removed, the validation rebuild skipped) each redden. `git merge-tree` against the 33 held branches conflicts only in `VERSION`, `releases.json`, `PROGRESS.md`, `docs/pipeline.md`, `docs/feature-backlog.md` and `lane-a.md`. Most likely wrong: that `sanitizeKeys()` merges clean beside #580, whose `sanitizeKey()` hunk starts two lines below it.
+
+---
+
+## HELD — `M281`, `R-ed3b1699`: a section keeps a history — who changed its title, description, key, condition or repeat settings, when, from what to what — in a History tab like a question's, with Put back (m281-section-history) — BUILT AND HELD: PR #681, CI 49290074742 every job green with real step counts, Boundary 49290074712
+
+**BUILT AND HELD (2026-12-14): PR #681, cut from main at `8843ddad` and rebased onto this claim's extension (`40c6eac5`). Held for the next merge point (`D137`, on the user's word) and merged last, after `M278`'s #678. 0.35.0. Closes `R-ed3b1699`; files `R-2ad457fa`, `R-6c581f51` and `R-31b07b24` (during-testing).**
+- **CI:** run 49290074742 on `d5d13d66`, every job with real step counts: Static analysis 33 (Composer audit included) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 49290074712: 5 steps.
+  - Pest: 7694 passed, 36852 assertions, with the two warnings and one skip main carries. E2E: 925 passed and 86 skipped (32.0 min).
+- **Built:**
+  - Migrations `000156` (`form_sections.lineage_id`, `gen_random_uuid()`) and `000157` (append-only `form_section_revisions`, no foreign key to `forms` or `form_versions`).
+  - `SectionRevisionRecorder`, called in `updateSection()` after its lock, diffs every key `BuilderPresenter::section()` presents but `id`, `sequence` and `version`. A Put back is honoured only for the section's own entry.
+  - `SectionHistoryPresenter` at `GET /forms/{form}/sections/{section}/history`. The burst merge, names and put-back times moved from `FieldHistoryPresenter` into `HistoryMerge`, shared by both presenters.
+  - `DraftCopier::copySection()` leaves the lineage behind.
+  - In the builder: `FieldHistory.vue` takes a `section`, the section's panel has a History tab, and the store gains `sectionHistoryFor()` and `putBackSection()`.
+  - Data dictionary §45 (and its two prose counts of database-side defaults), one sentence each in the audit spec and the manual, and the 0.35.0 notes.
+- **Proved locally:**
+  - **Pest**, in the container, with files named one by one: a directory run there saw 251 of the Forms folder's 983 tests.
+    - `tests/Feature/Forms`, all 106 files: 473 + 331 + 427 passed. The last batch included `BuilderRoutesTest`, for its `builderTenant()` helper.
+    - `tests/Feature/Tenancy`: 387 passed.
+    - Migrations, Releases and the doc-drift files: 98 passed.
+    - `tests/Feature/Docs`: 264 passed and 5 skipped. `SuiteCollectionFloorTest` is red on this PC's bind mount (79 files unseen), as at `M278`.
+  - **Seven `scripts/mutate.php` mutants, each CAUGHT and restored by sha:**
+    - the section save records nothing — main's behaviour, so this is also the red-first proof;
+    - a Put back of any lineage is honoured;
+    - unchanged settings are recorded;
+    - an empty entry is written;
+    - a copy keeps its lineage;
+    - no burst merge;
+    - no 404 for another form's section.
+  - **Vitest:** the whole suite passed, 292 files and 4660 tests, and a store mutant (Put back blind to a refused save) was caught.
+    - The first `putBackSection()` also checked `fieldErrors`. A mutant dropping that clause survived, which showed that a section's PATCH names no owner in `guard()`, so its refusal lands in `unsaved` only. The dead clause was removed.
+  - **E2E**, local, on built assets:
+    - `builder-history.spec.ts`, both cases at desktop, the new one being rename a section, History, Put back, reload.
+    - `builder-axe.spec.ts:133`, which scans every section tab and now History too, at mobile, tablet and desktop, light and dark.
+    - `builder-structure.spec.ts`, 3 of 3 at desktop.
+    - A whole-file run of the two axe/structure specs was stopped after 19 of 87 had passed, as too long for its timeout.
+  - **Host:** bare Pint; PHPStan 0 (the container's 54 are the known bind-mount phantoms); `type-check`; `tracker-lint`; `pipeline-lint`; `state.php --check`; `citation-liveness-lint` (15, ceiling 16); `preflight --with-gates --with-pint` OK.
+- **At the merge point** (`git merge-tree` against every held branch, counting only the conflicts this branch adds beyond main's own):
+  - **#545 (`M242`):** `FormBuilderService`, the controller and `persistSection`'s PATCH line. Keep #545's `updateSectionCarrying(…, ?User $user)` and record inside its transaction with that `$user`, and send `body` (with `put_back_of`) in place of `sent`. Then add the section recording to `KeyRenameCarrier::carry()`, which closes `R-31b07b24`.
+  - **#675, #610, #626 and #631:** `TenantExtractColumnDriftTest`'s `form_sections` line. Keep both sides, plus `lineage_id`.
+  - **#589:** `data-dictionary.md`. Its §44, then this §45.
+  - **#675, #676 and #678:** `VERSION` and `releases.json`. 0.35.0 on top.
+  - `PROGRESS.md` and `docs/pipeline.md`: regenerate.
+  - One dead citation is left to the merge: the backlog's `routes/tenant.php:790`, now `:793`, because #625 rewrites that line.
+  - **Live proof:** open a section's History on the testing server, change its title, and see the entry; Put back restores it.
+- **How the prediction fared:**
+  - **Right:** the recorder case is red on main (mutant 1); the copy mutant reddens; and the M188 tests stay green through the move into `HistoryMerge` (`FieldRevisionRecorderTest` 9, `FieldHistoryEndpointTest` 4, `FormFieldRevisionRlsTest` 3).
+  - **The merge-tree was wrong in the good direction.** #626 does not conflict: its `fill`/`save` block merges clean. The thing named most likely wrong did not happen either: `ConfigPanel.vue`, `manual.ts` and `useBuilderStore.ts` conflict only with #545.
+  - **What it missed:**
+    - the census line conflicts with four branches;
+    - the data dictionary conflicts with #589;
+    - five backlog citations were moved by this increment's insertions;
+    - three files were edited before the claim named them, and the extension was pushed late.
+
+
+Taken 2026-12-14. Branch `m281-section-history`, cut from origin/main at `8843ddad`, PR into main. Held for the next merge point (`D137`, on the user's word), merging last, after `M278`'s #678.
+Session start: preflight's feedback check and the pull found 0 New, nothing reopened and no new comments, so there was nothing to triage. No decision is open.
+Row: `R-ed3b1699` — *A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.*
+- **Why this row.** By the rule the user chose at `M270` (the first row in the line's order whose only obstacle is a held file, each edit placed where no held hunk is and proved by `git merge-tree`):
+  - The line's two Next rows, `R-9511b200` and `R-57dc6d64`, are built and held (#675, #676); the line reads `main` only.
+  - Rows 3–10 and 13–16 are closed by held PRs (#640, #678, #647, #580, #648, #668, #669, #671, #649, #672). `R-0e83f0e3` and `R-db5a14dd` wait on bake-off samples.
+  - This is row 17. None of the 32 held branches' own `docs/pipeline.md` drops it (all read 2026-12-14).
+
+### Evidence verified
+- *"`M188` gave every question a history (`form_field_revisions`) and the right panel a History tab"*: **held.** `FieldRevisionRecorder` writes inside `FormBuilderService`'s transactions; `FieldHistoryPresenter` reads it at `GET /forms/{form}/fields/{field}/history`; `FieldHistory.vue` is the tab.
+- *"`FormBuilderService::updateSection()` records nothing"*: **held.** It locks the row, checks the token, fills and saves; no recorder is called, and it is not handed the user.
+- *"a section's panel has only Basics and Advanced (`ConfigPanel.vue`, the `tabs` computed)"*: **held**, and the computed says so in a comment (*"every question keeps a history; a section does not (a row is filed for that)"*).
+
+### Premise verified
+- **One writer of a section's settings on `main`:** `updateSection()`. Every other writer creates a row (`addSection`, `DraftCopier::copySection`, `SchemaBlueprintMaterializer`, `XlsformImporter`, `SchemaTreeCloner` for publish and restore) or moves only `sequence` (`reorder()`, a raw `toBase()` update). True today.
+- **A second writer is held, not on `main`:** #545 (`M242`)'s `KeyRenameCarrier` rewrites other sections' conditions when a key is renamed, and #545 also turns `updateSection()` into `updateSectionCarrying(…, ?User $user)` and rewrites the controller's `updateSection()`. Section history built from `main` cannot see the carrier; that gap is filed as a latent row, and the signature overlap is a planned merge-point conflict (below).
+- **Held branches add section settings:** #610 `page_width`, #626 `chapter` / `progress_label` (and `chapter_translations`), each presented by `BuilderPresenter::section()` on its branch. A recorder that diffs a fixed column list would miss them at the merge; this one diffs the presented shape.
+- **Lineage through publish and restore:** `SchemaTreeCloner::clone()` copies each section with `replicate()`, so a new column with a database default rides through both, as `form_fields.lineage_id` does. **But `DraftCopier::copySection()` also uses a bare `replicate()`**, so a copied section would share its source's history unless the copy leaves the lineage behind, as `copyField` already does (`replicate([..., 'lineage_id'])`). The row does not say so.
+- **The migration prefix:** `main`'s next is `000150`, but the held branches hold `000150`–`000155` (#589, #610, #625, #626, #656, #675), read from every open branch's added migrations. This increment takes `000156` and `000157`.
+- **Who owns the files:** all Meridian's; nothing under `apps/`.
+
+### Remedy verdict
+The row prescribes *"the same recorder over a section's settings, keyed by a section lineage, and the same tab"*. **Right in kind, not literally:** `FieldRevisionRecorder` and `form_field_revisions` are question-shaped (`field_key` and `field_type` NOT NULL, a fixed `COLUMNS` list, type-change and move kinds), and `FieldHistory.vue` reads `config.*` and refuses by question type. What works:
+- `form_sections.lineage_id` (`gen_random_uuid()` default, as `000147`), and an append-only `form_section_revisions` with no foreign key to `forms` or `form_versions` (`000148`'s lock-order reason);
+- a `SectionRevisionRecorder` diffing every key of `BuilderPresenter::section()` but `id`, `sequence` and `version`, called inside `updateSection()` after its lock, with Put back honoured only for this section's own entry;
+- the history presenter's merging moved into one helper both presenters use, rather than a second copy;
+- `FieldHistory.vue` taught a section, rather than a second component, and a History tab on a section's panel;
+- `DraftCopier::copySection()` leaves the lineage behind.
+
+Files (expected; any other is an extension pushed first): `database/migrations/2026_08_17_000156_add_lineage_id_to_form_sections_table.php` (new), `database/migrations/2026_08_17_000157_create_form_section_revisions_table.php` (new), `app/Enums/SectionRevisionKind.php` (new), `app/Models/FormSectionRevision.php` (new), `app/Models/FormSection.php`, `app/Services/Forms/SectionRevisionRecorder.php` (new), `app/Services/Forms/SectionHistoryPresenter.php` (new), `app/Services/Forms/HistoryMerge.php` (new), `app/Services/Forms/FieldHistoryPresenter.php`, `app/Services/Forms/FormBuilderService.php`, `app/Services/Forms/DraftCopier.php`, `app/Http/Controllers/Tenant/FormBuilderController.php`, `app/Http/Requests/Forms/UpdateSectionRequest.php`, `routes/tenant.php`, `app/Support/Tenancy/TenantScopedTables.php`, `resources/js/components/builder/types.ts`, `resources/js/components/builder/useBuilderStore.ts`, `resources/js/components/builder/FieldHistory.vue`, `resources/js/components/builder/ConfigPanel.vue`, `resources/js/components/help/manual.ts`, tests (`tests/Feature/Forms/SectionRevisionRecorderTest.php`, `SectionHistoryEndpointTest.php`, `FormSectionRevisionRlsTest.php` (new), `BuilderLockOrderTest.php`, `tests/Feature/Tenancy/TenantExtractColumnDriftTest.php`, `resources/js/components/builder/FieldHistory.test.ts`, `tests/e2e/builder-history.spec.ts`), `docs/data-dictionary.md`, `docs/feature-backlog.md`, `docs/pipeline.md` (generated), `VERSION`, `database/data/releases.json`. **Extensions (2026-12-14), pushed late — after the edits, when the list was re-read:** `docs/audit-compliance-logging-spec.md` (one sentence: a section's history is no part of the ledger, as a question's is not), `resources/js/components/builder/ConfigPanel.test.ts` (a section's History tab) and `resources/js/components/builder/put-back-store.test.ts` (a section's Put back through the real store). No held branch touches the last two; the spec's sentence sits where none does.
+Shared artefacts taken: `docs/data-dictionary.md`, `docs/feature-backlog.md`, `docs/pipeline.md`, `tests/e2e/builder-history.spec.ts`, `docs/audit-compliance-logging-spec.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: migration prefixes `2026_08_17_000156` and `000157`. No ADR. `VERSION` 0.35.0 (a feature; the held branches end at `M278`'s 0.34.1).
+Prediction: the new recorder case is red on `main` (a section save writes nothing) and green after; the copy case reddens under a mutant that drops `copySection()`'s lineage exclusion; the existing M188 history tests stay green through the move into the shared helper. `git merge-tree` against the held branches conflicts in code only with #545 (`updateSection()` and the controller's `updateSection()`) and #626 (the `fill`/`save` block), besides the usual files. Most likely wrong: that the merge-tree list is that short, because `ConfigPanel.vue`, `useBuilderStore.ts` and `manual.ts` are edited by many held branches.
+
+---
+
+## HELD — `M278`, `R-4b57090b`, with `R-39367d38` closed as already done: a page left open through an update keeps the files it loads later for seven days counted from the update, not from the build (m278-retain-from-orphan-time) — BUILT AND HELD: PR #678, CI 48810924924 every job green but Composer audit (commonmark, #674)
+
+**BUILT AND HELD (2026-12-11): PR #678, cut from main and rebased onto `5a09275e` (#677, BHW only); this claim. Held for the next merge point (`D137`) and merged last, after `M277`'s #676. 0.34.1. Closes `R-4b57090b` and `R-39367d38`.**
+- **CI:** run 48810924924 on `bde7f3fe`: every job with real step counts: Static analysis 32 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Static analysis fails only at Composer audit (the three `league/commonmark` advisories #674 clears, merging first); its later steps are skipped until then. Boundary 48810924863: 5 steps.
+  - Pest: 7679 passed, 36730 assertions, with the two warnings and one skip main carries; `SuiteCollectionFloorTest`, red on this PC's bind mount (547 of 626 files seen), is green there. E2E: 924 passed and 84 skipped (40.4 min).
+- **Built:** `Copy-RetainedBuildAssets` reads the previous build's `manifest.json` (never copies it). A file it names as `"assets/<name>"` is that release's own, orphaned at this swap, carried and stamped with the swap's time (`SetLastWriteTime`); any other file keeps the stamp an earlier swap gave it and ages out as before; with no previous manifest the old rule applies and the log says so. The `retain:` line now says how many carried files were the release's own. `$BuildRetentionDays` stays 7.
+- **Proved locally:** `scripts/build-retention-harness.ps1` (new, committed; takes the shipped function out of `deploy.ps1` by its syntax tree): 9 of 9 on the fix, 6 of 9 on main's function (the regression, the missing-manifest log line, and exact own-file matching fail), and four harness defects each caught by the case meant for it. `BuildRetentionTest`: 4 passed, 26 assertions; four `scripts/mutate.php` mutants (stamp removed, `$ToBuild`'s manifest read, age by build time, orphan time = build time) each CAUGHT, restored by sha. Pest, container, `tests/Feature/Deploy` + `tests/Feature/Docs` + `ReleaseNotesFileTest`: 322 passed, 5 skipped, the one mount failure above. Host: Pint, `tracker-lint`, `pipeline-lint`, `state.php --check`, `preflight --with-gates --with-pint` all pass. PHPStan not run: nothing under `app`, `database` or `routes` changes. E2E reached by nothing.
+- **The box read (2026-12-11 22:59 box time, read-only, the whole `meridian-access.log`, 297,417 lines, 2026-09-17 to 2026-12-11):** after the 2026-12-04 swap that removed all 1548 old files, no request asked for one; across the log, 3 requests asked for a once-served file that was gone, all within 3 days of its last 200. So the window stays 7, and no decision was filed. 470 doubled `/build/assets/assets/` 404s (2–3 clients a month, last 18:51) are a client resolving the `__vite__mapDeps` strings as relative URLs; the code prefixes them with `/build/`, so no browser can produce the path. Not a defect; recorded on `R-4b57090b`, no row. `public\build\assets`: 331 files, 4.9 MB; C: 13.9 GB free. `.env`: `MAIL_EHLO_DOMAIN=iconnect.com.de`.
+- **At the merge point:** `git merge-tree` against #676, #675 and #674: no code file conflicts. The conflicts are `VERSION` and `releases.json` (0.34.1 on top), `PROGRESS.md` and `docs/pipeline.md` (regenerate). **Live proof:** the deploy log's `retain:` line shows the previous release's own files carried and stamped, not aged out.
+- **How the prediction fared:** right on both counts: the regression case failed on main's function and passed after, and the stamp mutant reddened the Pest case. The thing named most likely wrong did not happen: no tab asked for an old file even 3 days after an update, let alone a week. What it missed: main's function also failed two other cases, both because it has no notion of a release's own files (it prints no line when the manifest is missing, and it ages out an old `x.js` that the manifest names), and `ReleaseNotesFileTest` lives under `tests/Feature/Releases/`, not `tests/Feature/`.
 
 Taken 2026-12-11. Branch `m278-retain-from-orphan-time`, cut from origin/main at `ec46f8f0`, PR into main. Held for the next merge point, merging last, after `M277`'s #676.
 Row: `R-4b57090b` — *A tab open longer than the build-retention window still asks for a chunk that no longer exists.* And `R-39367d38` (`box-mail-ehlo-old-host`) — *The testing server's `MAIL_EHLO_DOMAIN` still names the old `pitahc.gov.ph` host after `D216`.*
@@ -140,39 +1218,6 @@ Shared artefacts taken: `docs/feature-backlog.md`, `tests/e2e/builder-settings-r
 Paired files taken: none yet.
 Namespaces spent: nothing yet. If `R-4b2ff279` is taken, migration prefix `2026_08_17_000155` (the held pull requests took `000150`–`000154`; `state.php` reads `000150` because it cannot see them).
 Prediction: four workers reproduce a loss within five repeats; the trace shows a 409 "changed elsewhere" dialog over the tab's own earlier write (H1) and/or a silent server revert visible only after a later reload (H2). Most likely wrong: that it reproduces at all on this PC inside five repeats.
-
----
-
-## HELD — `M275`: `league/commonmark` 2.10.3 carries three advisories that fail every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories) — BUILT AND HELD: PR #674, CI 48734445354 every job green with real step counts, Boundary 48734445455
-
-**BUILT AND HELD (2026-12-11): PR #674, cut from main at `f7ee1f02`, this claim. Held for the next merge point (`D137`) and merged FIRST there (the user, 2026-12-11), as #670 was. No `VERSION` bump.**
-- **CI:** run 48734445354 on `fbc2b980`, every job green with real step counts: Static analysis 33 (Composer audit passes) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 48734445455 green, 5 steps.
-  - Pest: 7678 passed, 36715 assertions, with the two warnings and one skip main carries. E2E: 924 passed and 84 skipped, the trunk's own count.
-- **Built:** `composer update league/commonmark`, 2.10.3 → 2.10.12, lock only. Only that package's block moved (version, source and dist references, time, and a `published-time` field Composer now writes); `composer.json` and the lock's `content-hash` are unchanged. The row is filed and closed in the PR, in the shape of `M272`'s Carbon row.
-- **Proved locally:** `composer audit --locked` exit 0 (the two ignored Laravel ids stay ignored). The markdown-mail and NHETE tests: 96 passed.
-- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. `git merge-tree` against every open branch: `composer.lock` conflicts with none. The tracker and version files it meets are the trunk's own changes since those branches were cut, which every held branch meets when it takes the trunk.
-- **How the prediction fared:** right throughout. Only the commonmark block moved; no new dependency entered the lock, the thing I named most likely to be wrong.
-
-
-Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).
-Row: filed and closed in this PR, in the shape of `M272`'s Carbon row — *`league/commonmark` 2.10.3 carries three advisories, so composer audit fails every Meridian CI run*.
-
-### Evidence verified
-- `main`'s close-out `b44235b9`: CI 48721326764, every job green with real step counts but *Static analysis, style & security* (32 steps), which failed at *Composer audit (SCA)*: `PKSA-2bmm-q557-5vc9` (medium, `<=2.10.8`, inefficient regular expressions), `PKSA-r8hh-2rbv-9n38` (medium, `>=2.0.0,<2.10.8`, backtracking in AttributesExtension), `PKSA-m1cp-gj4q-vmzp` (low, `>=2.6.0,<2.10.8`, `max_delimiters_per_line`). So its docs-only deploy 48726820169 was skipped; nothing live changed. #645's run 48624801426 passed the same step on 2026-12-10.
-- `composer.lock` on main locks `league/commonmark` 2.10.3; Packagist's newest is 2.10.12 (2026-12-10).
-
-### Premise verified
-- Only `laravel/framework` v13.46.0 requires it (`^2.8.1`, `composer why`), so the fix is lock-only. App code on main does not call CommonMark; Laravel's markdown mail does (`AppServiceProvider`'s note on `htmlspecialchars` before CommonMark).
-- Of the held pull requests only #580 (`M244`) touches the Composer files: it adds `league/commonmark` to `composer.json` (for `XlsformMarkdown`) and changes the lock's `content-hash` only. When #580 takes the trunk after this merges, its lock keeps this version and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests re-run on 2.10.12.
-
-### Remedy verdict
-`composer update league/commonmark`, nothing else: measured below before the PR.
-
-Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed).
-Shared artefacts taken: `docs/feature-backlog.md`, `PROGRESS.md` (own block only).
-Paired files taken: none.
-Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
-Prediction: only the `league/commonmark` block moves in the lock (version, source/dist references, time); `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; the static job then passes. Most likely wrong: a new dependency of 2.10.12 enters the lock.
 
 ---
 
@@ -677,6 +1722,8 @@ Prediction:
 ## HELD — `M268`, `R-91237328` `nightly-backup-silent-failure` by `D240`: the nightly backup tells someone when it fails — a daily check reads the backup's own log and emails one address set on the box when the last night did not end with a checked copy off the box, when no night has finished in 26 hours, or when the log cannot be read (m268-nightly-backup-alert) — BUILT AND HELD: PR #666, CI 48246746549 every job green with real step counts, Boundary 48246746577
 
 **BUILT AND HELD (2026-12-09): PR #666, cut from main at `ef1b9a34` and fast-forwarded to this claim, `2a64e596`; main unmoved since. Held for the next merge point and merged last, after #665. The row stays open until the box half below is done.**
+
+**Extended at the merge point (2026-12-22), by `D251` A, pushed before the change was committed:** `composer.lock` (`league/commonmark` 2.10.12 → 2.11.1, lock only, nothing else moves), `docs/claims/decisions.md` (`D251`) and `docs/feature-backlog.md` (`R-e5f0345f`, filed and closed here). Measured: advisory PKSA-pfdn-kcbw-n4m7 (GHSA-3jp3-hwvj-8g9p, medium: `max_autocompleted_cells` and `max_placeholder_entries` can be sidestepped, so about 32 KB of Markdown exhausts a 128M `memory_limit`; affects >=2.6.0,<2.11.1) was reported at 01:50:11 UTC. It failed the Composer audit on main's own trunk run for #665 (50948538744, so #665 merged but did not deploy) and on #666's run 50948744372. `composer update league/commonmark --no-install` in the app container (Composer 2.11.1; this PC's 2.8 rewrites every entry) moves that one package; `composer audit --locked` then finds no advisory. `app/Services/Xlsform/XlsformMarkdown.php` is the one direct user in `app/`. #666's merge deploys #665 with it.
 - **CI:** run 48246746549 on `b242b668`, every job green with real step counts:
   - Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
   - Boundary 48246746577 green, 5 steps.
@@ -2212,7 +3259,12 @@ Prediction:
   - The checklist got an amber chip as well as the banner.
   - The `D235` row is `R-2732f192`, a ledger row, because `docs/claims/` carries no pipeline markers.
 
-## HELD — `M250`, `R-d39d73e4` (`agreement-report`): the Data Explorer lists how far respondents agree — per question, or per row of a question table, the share giving the same answer (or the answers a report counts as agreeing) out of those who gave a view, with chosen answers such as "No view or opinion" left out, a threshold and a minimum number of views, the short list first and the rest most-disagreed first, downloadable as CSV or Excel (m250-agreement-report) — BUILT AND HELD: PR #631, CI 45147143459 every job green with real step counts
+## RELEASED — `M250`, `R-d39d73e4` (`agreement-report`): the Data Explorer lists how far respondents agree — per question, or per row of a question table, the share giving the same answer (or the answers a report counts as agreeing) out of those who gave a view, with chosen answers such as "No view or opinion" left out, a threshold and a minimum number of views, the short list first and the rest most-disagreed first, downloadable as CSV or Excel (m250-agreement-report) (merged as PR #631, `c127e87c`, ninth of nine at the NHETE merge point of 2026-12-18, after #626; every required check green with real step counts on its run 50389727524 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50389725590 green (5); the trunk's run 50397507777 on `c127e87c` 8/8, with BHW Connect at 23; LIVE with deploy 50404793637)
+
+**RELEASED NINTH OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.38.0 (it was 0.29.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50404793637 backed up 1,202,076 B, counted 72 tables / 54,834 rows, had nothing to migrate and held, retain carried 522 chunks forward, and `/up` answered 200.
+- **The merge point's census.** The user's census before, 2026-12-18 15:33:20 UTC, read 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74 (tenants · users · forms · form_versions · submissions · attachments · feedback_reports · notifications); the census after, 2026-12-18 23:01:30 UTC, once #631's deploy 50404793637 was live, read the same, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74: every count equal to before, and no row removed.
+
+**How the prediction fared.** It held: tracker files only at the merge, no migration, and the agreement tally test passed on the merged tree. It closes the NHETE programme. The real module goes onto the testing site next, built from the review copy outside the repository (Part 2 of the plan of 2026-12-18); nothing of its wording enters the tree.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #631's merge `a4d6577e` holds main at `89d6efca`; CI 47352588583 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47352581017 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2281,7 +3333,11 @@ Prediction:
 - **Changed from the plan, said here:** a pick that has gone is refused whole, as §D8 already does, rather than read tolerantly; no statement timeout (as planned); the Vitest cases went into a new `agreement.test.ts` beside the existing files; the spreadsheet carries Column and Responses as well.
 
 
-## HELD — `M249`, `R-ee5e000c` (`progress-chapters`) and `R-359ddb99` (`dropdown-placeholder`): pages grouped into named chapters on the progress bar with a short progress label per page, a dropdown's own placeholder that an optional answer can be cleared back to, and a short label a closed dropdown shows (m249-chapters-dropdown-labels) — BUILT AND HELD: PR #626, CI 45097921825 every job green with real step counts
+## RELEASED — `M249`, `R-ee5e000c` (`progress-chapters`) and `R-359ddb99` (`dropdown-placeholder`): pages grouped into named chapters on the progress bar with a short progress label per page, a dropdown's own placeholder that an optional answer can be cleared back to, and a short label a closed dropdown shows (m249-chapters-dropdown-labels) (merged as PR #626, `0bbec7bd`, eighth of nine at the NHETE merge point of 2026-12-18, after #625; every required check green with real step counts on its run 50380716543 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50380709656 green (5); the trunk's run 50389666638 on `0bbec7bd` 8/8, with BHW Connect at 23; LIVE with deploy 50396168071)
+
+**RELEASED EIGHTH OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.37.0 (it was 0.28.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50396168071 backed up 1,201,595 B, counted 72 tables / 54,832 rows, ran migration `2026_08_17_000153_add_chapter_and_progress_label_to_form_sections_table` and held, retain carried 513 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** It held: migration `000153` stood, and once #580 was in, the Kobo-dialect NHETE imports as 10 chapters, asserted at the merge as planned. One test expectation was wrong against #580 (`fil`, not `Filipino (fil)`; see `M244`), fixed in `9e1a2e02`.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #626's merge `41178b37` holds main at `89d6efca`; CI 47352117064 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47352106293 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2353,7 +3409,11 @@ Prediction:
 - *Most likely wrong — the overlay under axe:* **wrong guess.** Storybook's and the walk's axe scans passed first time. What actually broke: `PreviewPane.test.ts`'s runtime double has no `locale` (42 Vitest failures, one cause); `truncation-title` requires an ellipsis-cut span to bind `:title`; two guest specs counted the now-enabled placeholder of an optional dropdown; four ledger citations went blank under the insertions; and NHETE has **48** progress labels, not the 44 planned — the plan builds a heading for its four parts screens too.
 - **Changed from the plan, said here:** no new `public-runtime-axe` case — the walk's axe pages (welcome, the first indicator page with the drawn label, in both themes at three widths) cover the chapter bar and the short label without a second seeded form moving `E2eSeederIdempotencyTest`'s count; the Kobo dialect's ten chapters are asserted on the workbook, since the whole module imports only after #580; `short_label::<lang>` is not exported (`xlsform-short-label-translations`).
 
-## HELD — `M248`, `R-8881210a`, `R-d37a38f9`, `R-e07273d1` (`respondent-edit-after-submit`) and `R-aec84b42`: reopening a form's link on the same device offers "Continue where you left off" or "Start over"; a form's "After submitting" setting offers another response, "Change my answers" until the form closes, or one response only (m248-respondent-keeps-answers) — BUILT AND HELD: PR #625, CI 44922909203 every job green with real step counts
+## RELEASED — `M248`, `R-8881210a`, `R-d37a38f9`, `R-e07273d1` (`respondent-edit-after-submit`) and `R-aec84b42`: reopening a form's link on the same device offers "Continue where you left off" or "Start over"; a form's "After submitting" setting offers another response, "Change my answers" until the form closes, or one response only (m248-respondent-keeps-answers) (merged as PR #625, `34241275`, seventh of nine at the NHETE merge point of 2026-12-18, after #610; every required check green with real step counts on its run 50372959230 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50372954663 green (5); the trunk's run 50380656304 on `34241275` 8/8, with BHW Connect at 23; LIVE with deploy 50387787564)
+
+**RELEASED SEVENTH OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.36.0 (it was 0.27.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50387787564 backed up 1,200,657 B, counted 72 tables / 54,829 rows, ran migration `2026_08_17_000152_add_after_submit_to_forms_and_respondent_amended_at_to_submissions` and held, retain carried 420 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** It held: migration `000152` stood, the re-exported `openapi.json` had no diff, and the service worker's `f/` cache list needed no change. Unforeseen: this branch's routes moved `routes/api.php`'s webhook-delivery lines, so the backlog's `routes/api.php:328` read BLANK and the ledger reached 17 over its ceiling; both of that row's route citations were rewritten by route name (`5fdddc28`).
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #625's merge `52c3475f` holds main at `89d6efca`; CI 47351507157 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47351499891 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2499,7 +3559,11 @@ Prediction:
   - **Interception:** `page.route()` cannot see a request a service worker makes, so the amend axe case blocks workers.
   - **Insertions moved citations:** the branch's insertions moved six ledger citations past the citation lint's ceiling of 16, and they were re-pointed.
 
-## HELD — `M247`, `grid-wide-sticky-explorer` and the grid half of `explorer-unchartable-questions`: a section can make its page wide, a long grid keeps its header row and first column in view, and the Data Explorer charts a grid by row (m247-grid-wide-sticky-explorer) — BUILT AND HELD: PR #610, CI 44669259929 every job green with real step counts
+## RELEASED — `M247`, `grid-wide-sticky-explorer` and the grid half of `explorer-unchartable-questions`: a section can make its page wide, a long grid keeps its header row and first column in view, and the Data Explorer charts a grid by row (m247-grid-wide-sticky-explorer) (merged as PR #610, `af5f1231`, sixth of nine at the NHETE merge point of 2026-12-18, after #597; every required check green with real step counts on its run 50365160356 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50365155351 green (5); the trunk's run 50372899121 on `af5f1231` 8/8, with BHW Connect at 23; LIVE with deploy 50379257915)
+
+**RELEASED SIXTH OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.35.0 (it was 0.26.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50379257915 backed up 1,200,264 B, counted 72 tables / 54,827 rows, ran migration `2026_08_17_000151_add_page_width_to_form_sections_table` and held, retain carried 402 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** It held: migration `000151` was still the next prefix after #589's `000150` and ran in 22 ms; the sticky header and the explorer-by-row needed no change at the merge. The local explicit-file Pest run on this branch is what found the `tor` collision (see `M242`) and the bind-mount truncation (see `M246`).
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #610's merge `d6f63b55` holds main at `89d6efca`; CI 47350918630 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47350910488 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2571,7 +3635,11 @@ Prediction:
   - the builder spec's new steps needed the Structure pane for "Add section", and the label rather than the hidden native input to tick the design-system checkbox;
   - the first positive-control run failed for an unrelated reason — a compose run launched from Python recreated the app container, and Playwright fell back to a web server its image lacks — and was rerun once the app answered.
 
-## HELD — `M246`, `grid-question-table` and `R-ffd10da2`: a grid becomes a real question table — a row shown only when an answer calls for it, a cell "Not needed" or required only when its row says so, a column shown only when an answer calls for it, a long-text column, details under a row's label — and conditions, calculations and piped text can read a grid's cell (m246-grid-question-table) — BUILT AND HELD: PR #597, CI 44355204759 every job green with real step counts
+## RELEASED — `M246`, `grid-question-table` and `R-ffd10da2`: a grid becomes a real question table — a row shown only when an answer calls for it, a cell "Not needed" or required only when its row says so, a column shown only when an answer calls for it, a long-text column, details under a row's label — and conditions, calculations and piped text can read a grid's cell (m246-grid-question-table) (merged as PR #597, `ddb530ef`, fifth of nine at the NHETE merge point of 2026-12-18, after #589; every required check green with real step counts on its run 50355911713 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50355904678 green (5); the trunk's run 50364929183 on `ddb530ef` 8/8, with BHW Connect at 23; LIVE with deploy 50371357671)
+
+**RELEASED FIFTH OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.34.0 (it was 0.25.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50371357671 backed up 1,199,558 B, counted 72 tables / 54,823 rows, had nothing to migrate and held, retain carried 381 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** All three listed merge steps were needed and done: #545's carrier reads a grid's own rule sites (`gridRuleSites()`, with a test), #580's translator and this branch's cell flattener both stay in `XlsformExporter`, and #589's glossary check walks row details (with a test). One was not listed: `M242`'s one key space renamed the table layout's `tor` grid (see `M242`), fixed by `4927da89` before this PR's own run. A process slip, said plainly: the merge commit was amended after #610's branch had already merged it, and the history was rebuilt with `commit-tree` (`681ed076`, `b979c283`) so no branch carried two versions of it. ⛔ The first local Pest count here (2,052) missed most of `tests/Feature/Forms`: the container's bind mount truncates a directory argument (24 of 106 files collected), so every later branch ran explicit file lists built on the host.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #597's merge `299066a1` holds main at `89d6efca`; CI 47350408065 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47350399187 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2648,7 +3716,11 @@ Prediction:
   - the plan's `ExpressionSites` became `GridRules::sites()` / `FormField::gridRuleSites()` (a grid's own rules are the only new sites); `NheteLayoutEquivalenceTest` became `NheteTableRouteTest`; `OperandKind`/`ExpressionOperandJudge` were not made cell-aware (`grid-cell-operand-judge` filed); `PipingEligibility`/`TemplateScopeResolver` stayed, `TemplateValidationGate::cellSources()` admits cells; `ContentBlocks` stayed, `GridRules::detailsProblem()` walks any nesting; `calculation-presets.ts` fails safe unchanged (its recogniser matches only `field` nodes);
   - `E2eSeeder` keeps an existing form by title, so the local scan first ran against the old showcase; retitled and re-seeded, it passed (CI seeds fresh).
 
-## HELD — `M245`, `note-details-block`, `form-glossary`, the lists half of the rich-text table item, and `R-c083b711`: a note gains bullet and numbered lists, a "details" section collapsed by default, and glossary words that open their meaning; a form gains a glossary; paper and PDF print a note's content and end with the glossary (m245-note-lists-details-glossary) — BUILT AND HELD: PR #589, CI 44236514591 every job green with real step counts
+## RELEASED — `M245`, `note-details-block`, `form-glossary`, the lists half of the rich-text table item, and `R-c083b711`: a note gains bullet and numbered lists, a "details" section collapsed by default, and glossary words that open their meaning; a form gains a glossary; paper and PDF print a note's content and end with the glossary (m245-note-lists-details-glossary) (merged as PR #589, `8bba0e63`, fourth of nine at the NHETE merge point of 2026-12-18, after #580; every required check green with real step counts on its run 50347294453 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50347286087 green (5); the trunk's run 50355835516 on `8bba0e63` 8/8, with BHW Connect at 23; LIVE with deploy 50363842721)
+
+**RELEASED FOURTH OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.33.0 (it was 0.24.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50363842721 backed up 1,192,936 B, counted 71 tables / 54,821 rows, ran migration `2026_08_17_000150_create_form_version_glossary_entries_table` and held, retain carried 360 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** It held for the build, and the one most likely wrong was right in kind: the real review copy marks two words in a form other than their term (`[[underserved]]`, `[[red flag]]`), which the plan shows as bare words (`glossary-shown-form`), so `[[shown|term]]` is still the fix. Unforeseen: the trunk's backlog had drifted to 16 dead ledger citations, and this branch's merge took it to 17 over its ceiling of 16 (CI 50334751692, Static analysis); two citations were rewritten by name (`c9ed1f4c`). `XlsformMarkdown` learned lists and details at the merge as the PR body said.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #589's merge `97eef42d` holds main at `89d6efca`; CI 47349820387 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47349816210 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2727,7 +3799,11 @@ Prediction:
   - Docker Desktop stopped mid-build and took the containers with it; they were started again, and the first full Vitest result was lost and re-run;
   - the route test's own printed-form check first counted 0 of 35 summaries, because its `</p>` sat inside the `e()` call — the test, not the paper.
 
-## HELD — `M244`, `xlsform-import-long-label` and seven more: a Kobo or ODK workbook imports its long and formatted notes, its formulas, "required when", its language and its pictures' names, and our own export keeps note content and "Required when…" (m244-kobo-import-hardening) — BUILT AND HELD: PR #580, CI 44039244826 every job green with real step counts
+## RELEASED — `M244`, `xlsform-import-long-label` and seven more: a Kobo or ODK workbook imports its long and formatted notes, its formulas, "required when", its language and its pictures' names, and our own export keeps note content and "Required when…" (m244-kobo-import-hardening) (merged as PR #580, `42bdf8b5`, third of nine at the NHETE merge point of 2026-12-18, after #568; every required check green with real step counts on its run 50339928078 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50339924403 green (5); the trunk's run 50347155327 on `42bdf8b5` 8/8, with BHW Connect at 23; LIVE with deploy 50354158144)
+
+**RELEASED THIRD OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.32.0 (it was 0.23.0 when held; the trunk had moved to 0.30.1). After the previous squash GitHub read the PR as CONFLICTING, and no `pull_request` run starts on a conflicting PR, so main was recorded with `git merge -s ours` once its tree equalled this branch's tested tree; the tree did not change. Deploy 50354158144 backed up 1,192,442 B, counted 71 tables / 54,820 rows, had nothing to migrate and held, retain carried 268 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** The import half held, but one premise was missed: `LanguageColumns` keys an imported language by its CODE (`fil`), and `M249`'s `XlsformChaptersTest`, written before this merged, expected the header's own name (`Filipino (fil)`). Found by the local suite on #626's branch and fixed there (`9e1a2e02`), as the import keys every other translation. Composer took main's lock plus `league/commonmark ^2.10` with a hash-only update, and the audit stayed clean. After #568's squash GitHub read the PR as CONFLICTING and no `pull_request` run starts on a conflicting PR, so main was recorded with `-s ours` once its tree equalled the tested head's (`50add92e`), the method every later PR here used.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #580's merge `afdd8b83` holds main at `89d6efca`; CI 47349278705 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47349275347 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2841,7 +3917,11 @@ The one most likely wrong: the whole Kobo module's import and publish fit the ex
 
 **What the claim did not cover, said rather than smoothed.** The three files the extension above names were edited before it was pushed, and the trunk records the extension in that order.
 
-## HELD — `M243`, `R-1da063f4`: word limits with a live count, "choose at most N" that stops a further tick, and an "only answer" choice that clears and locks the rest (m243-answer-rules-words-choices) — BUILT AND HELD: PR #568, CI 43902209107 every job green with real step counts
+## RELEASED — `M243`, `R-1da063f4`: word limits with a live count, "choose at most N" that stops a further tick, and an "only answer" choice that clears and locks the rest (m243-answer-rules-words-choices) (merged as PR #568, `f5f47d9b`, second of nine at the NHETE merge point of 2026-12-18, after #545; every required check green with real step counts on its run 50329910120 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50329905826 green (5); the trunk's run 50337797144 on `f5f47d9b` 8/8, with BHW Connect at 23; LIVE with deploy 50344541334)
+
+**RELEASED SECOND OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.31.0 (it was 0.22.0 when held; the trunk had moved to 0.30.1). The trunk was merged into the branch, its tracker files resolved and its version renumbered on top of main's. Deploy 50344541334 backed up 1,192,095 B, counted 71 tables / 54,819 rows, had nothing to migrate and held, retain carried 265 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** It held: no merge-time code change beyond the renumbering (0.22.0 → 0.31.0), and the PR run on the trunk-taken branch was green on its first attempt. The squash body says `D225` where it means this row's own decision; the body cannot be changed and nothing reads it.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #568's merge `14b187e4` holds main at `89d6efca`; CI 47348751284 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47348747517 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2923,7 +4003,11 @@ The one most likely wrong: `nhete-walk.spec.ts` ticks each multi-select's first 
 
 **What the claim did not cover, said rather than smoothed.** The Files list named a new `app/Support/Forms/WordCount.php`; the word count lives in a new `AnswerLimits.php` beside the bound reader instead. And these were edited **without a claim extension pushed first**, which Standing Rule 7 requires: `app/Models/FormField.php` (`answerLimits()`, the one reader the gate, the encode presenter and the tests share), `resources/js/components/builder/field-conversion.ts` (the dialog's sentences), `resources/js/components/submissions/answer-limits.ts` (new), and `resources/public-runtime/engine/index.ts` (the exports). Each sits beside a file the claim named, and no other claim existed to collide with; the breach is the order, not the scope.
 
-## HELD — `M242`, `R-ade0b598`: a renamed key carries every condition, formula and piped answer that names it (m242-key-rename-carries-references) — BUILT AND HELD: PR #545, CI 43778856251 every job green with real step counts
+## RELEASED — `M242`, `R-ade0b598`: a renamed key carries every condition, formula and piped answer that names it (m242-key-rename-carries-references) (merged as PR #545, `5e5a8bab`, first of nine at the NHETE merge point of 2026-12-18; every required check green with real step counts on its run 50321031092 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50321027955 green (5); the trunk's run 50328386625 on `5e5a8bab` 8/8, with BHW Connect at 23; LIVE with deploy 50336592849)
+
+**RELEASED FIRST OF NINE AT THE NHETE MERGE POINT OF 2026-12-18** (the user's *"Merge the 9 NHETE PRs"*, `D137`). `VERSION` 0.30.2 (it was 0.21.1 when held; the trunk had moved to 0.30.1). The trunk was merged into the branch, its tracker files resolved and its version renumbered on top of main's. Deploy 50336592849 backed up 1,191,755 B, counted 71 tables / 54,818 rows, had nothing to migrate and held, retain carried 250 chunks forward, and `/up` answered 200.
+
+**How the prediction fared.** It held where it was measured: the rename carry, the NHETE copy build and the store's merge all stood through eight later branches taking the trunk. What it did not foresee is its own premise meeting `M246`: `freeKey()`'s one key space (a key that CHANGES is free only when no section holds it) made the builder save `M246`'s table-layout `tor` grid as `tor_2` beside its `tor` screen, so `NheteTableRouteTest`'s responses were refused (`Unknown field: tor`). Found by the local suite on #610's branch before #597's CI ran, and fixed in the test plan (`4927da89`: a screen whose key one of its own questions uses is keyed `{key}_page`), not in the rule.
 
 **Took the trunk 2026-12-04, after `M254` (#646) cleared the Composer audit: PR #545's merge `0d4c0000` holds main at `89d6efca`; CI 47348101877 green, every job with real step counts (Static analysis 33, the audit passing), Boundary 47348101825 green; GitHub reads it CLEAN. Only tracker files conflicted (`PROGRESS.md`, the line, and the backlog or `decisions.md` where both sides had added).**
 
@@ -2998,6 +4082,207 @@ The one most likely wrong: the store adopting a carried row that has an unsent e
   - The settings modal seeds the thank-you message from the page's `form` prop, so a carried message needs that prop reloaded. A later save from the stale copy would put the old key back.
   - Its sibling store case, the renamed row's own text, had a mutant survive until the case checked a no-change touch.
   - `mutate.php` aborts on a dirty target (seven of seven, until I committed); the Vitest harness died on the Windows console's encoding; local e2e needed a pending trunk migration on the dev database first.
+
+---
+
+## RELEASED — `M289`, the root lock carries `@emnapi/core` and `@emnapi/runtime` 1.11.3 again, so the box's `npm ci` accepts it and main deploys (m289-npm-ci-emnapi) (merged as PR #692, `03fd23d2`, alone on the user's word, 2026-12-17; every required check green with real step counts on its run 50108241112 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50108240706 green (5); the trunk's run 50115833080 on `03fd23d2` 8/8, with BHW Connect at 23; LIVE with deploy 50123460547, which put `M288` live too)
+
+**MERGED ALONE on 2026-12-17 at 17:36 UTC by `D246` A. Its deploy put `M288` and `M289` live together.** The user chose it (*"Build now, merge alone"*).
+- **Before the merge:** both audits were re-run clean at 17:36 UTC. Composer found no advisories, and the npm judge read 0 production advisories in either lock. Main was idle at `181d8be7`.
+- **Deploy 50123460547**, complete at 18:15 UTC:
+  - `npm ci` added 1,055 packages, and the design system's was up to date at 745. The container's dry run had counted 1,058 on Linux; the platform's optional binaries differ.
+  - vite 8.1.7 built.
+  - The backup `deploy-20261217-181531.dump` came to 1,189,677 bytes, with 71 tables and 54,791 rows counted before.
+  - Nothing to migrate, and every table holds at least as many rows as before.
+  - `retain:` carried 323 chunks forward and aged out 88. Releases: 26 unchanged, newest 0.30.1.
+  - The BHW half was skipped, with 0 paths changed. `/up` and Analytics answer 200.
+- **Census after:** 2026-12-17 18:25:49 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, equal to the census before (08:46:27 UTC). Feedback statuses: confirmed, resolved.
+- **Built:** lock-only, from npm 11.16's `npm install --package-lock-only`, taken verbatim (+26 lines).
+  - Two rows were filed: this one, closed, and the CI `npm ci` check, `early-testing`, open.
+  - `D246` is recorded, and `M288`'s status bullet went into `PROGRESS.md`.
+- **How the prediction fared:**
+  - *"CI 8/8 green"* held.
+  - *"The deploy passes `npm ci` and the build, has nothing to migrate, and carries `M288`'s vite, rolldown and guzzle"* held. The build log shows vite 8.1.7.
+  - *"Most likely wrong: the box's npm is a different 11.x"* was not wrong: the box accepted npm 11.16's lock as written.
+  - *"The census after equals the census before"*: held, exactly.
+- **Not predicted:** before the push, tracker-lint R9 and `state.php --check` both failed locally. Releasing `M288` in the claim commit owed `PROGRESS.md` its bullet and the hand-off its next number at the same moment, and neither file was in that commit. Both rode this PR.
+
+---
+
+## RELEASED — `M288`, `vite` 8.1.3 → 8.1.7 (the design system's 6.4.4 / 6.4.3 → 6.4.6) and `guzzlehttp/guzzle` 7.17.5 → 7.19.1, clearing the critical and high advisories that failed every Meridian CI run on 2026-12-16/17 (m288-vite-advisory) (merged as PR #691, `55c19556`, alone on the user's word, 2026-12-17; every required check green with real step counts on its run 50021409888 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 50021444264 green (5); the trunk's run 50028906733 on `55c19556` 8/8, with BHW Connect at 23; NOT LIVE when released: its deploy 50034568502 failed at `npm ci`, fixed by `M289`)
+
+**MERGED ALONE on 2026-12-17 at 10:13 UTC by `D245` A, the fifth lone audit merge and the second widened before the merge. Its own deploy failed before the maintenance window. It went LIVE with `M289`'s deploy 50123460547 (2026-12-17, 18:15 UTC).** The user chose it (*"Build now, merge alone"*).
+- **Session start.** jongsky25's message offered to prepare the seven-package Composer update that `M287` had already shipped. With the user's OK he was told so on #690 (comment 7798117165).
+- **The red.** Main's run 49941831604 on `04047b68` (`M287`'s close-out push) failed at the npm audit: GHSA-p4f5-76q4-ffq7, critical, vite dev-server remote code execution, published 2026-12-16 at 17:26 UTC.
+- **Widened before the merge.** #691's second run 50011558976 then failed at the Composer audit: `guzzlehttp/guzzle` `PKSA-m2sm-vwsc-j9wy`, high, reported 2026-12-17 at 00:48 UTC. Claim `da9e7ca4` added guzzle 7.19.1 and psr7 2.13.8 to the same PR.
+- **Census before:** 2026-12-17 08:46:27 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74. **Census after**, taken after `M289`'s deploy at 18:25:49 UTC: the same.
+- **Not deployed.** Deploy 50034568502 ran `composer install` in `.deploy-stage`, then `npm ci` refused the lock: *"Missing: @emnapi/core@1.11.3 from lock file"*, and the same for `@emnapi/runtime`. The live tree stayed at `76d97555`: no window was taken, no backup ran and nothing was touched. `/up` and Analytics answered 200.
+- **Built:** lock-only.
+  - The root `package-lock.json`: 24 blocks, vite 8.1.7, rolldown 1.1.8 and the design system's node 6.4.6.
+  - `packages/design-system/package-lock.json`: one block, vite 6.4.6.
+  - `composer.lock`: guzzle 7.19.1 and psr7 2.13.8.
+  - Four rows were filed (two closed). `R-48d60b35` was closed. `D245` is recorded, with its widening.
+- **How the prediction fared:**
+  - *"Only the spliced blocks move; both `package.json` files unchanged; the judge reads clean; every job green"* **held, and was wrong in kind.** Two of the 24 root blocks were the removal of `@emnapi/core` and `@emnapi/runtime`. That was this host's npm 11.6.1, not the resolve: npm 11.16, which Node 24 ships (the box and CI), requires them for `npm ci`.
+  - The node container's `npm install` had added exactly those 26 lines back. I reverted that as noise.
+  - My consistency check ran `npm install --package-lock-only` with the same npm that had dropped them, so it proved nothing. CI installs with `npm install`, which repairs a lock silently, so no gate ran the box's command. The trap had been recorded at `M192` (*"npm 11 rewrites an npm-10 lockfile (drops @emnapi entries)"*) and I did not apply it.
+  - **The one I most expected to be wrong was not.** rolldown 1.1.8 built cleanly in the container and in CI (E2E 20 steps, Frontend 12). Its only new output is a deprecation warning from `vite-plugin-pwa`, filed `after-launch`.
+  - Storybook's axe passed under vite 6.4.6.
+- **Not predicted:**
+  - The guzzle advisory.
+  - `pipeline-lint` P1 red on the first run. My new row cited `public/build/sw.js`, a file only my container build had written, so the line ranked differently in CI (fixed in `5948d31f`, trap recorded).
+  - The claim's *"a Storybook major upgrade"* was wrong: 8.6.19, inside `^8.6.0`, clears Storybook's two. The dev-only row says so.
+
+---
+
+## RELEASED — `M287`, `vlucas/phpdotenv` 5.6.3 → 5.8.1 and six Symfony packages → 8.1.15, clearing the 30 advisories that failed every Meridian CI run at Composer audit on 2026-12-16, so a merge to main deploys again (m287-phpdotenv-advisories) (merged as PR #687, `76d97555`, alone on the user's word, 2026-12-16; every required check green with real step counts on its run 49842381382 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 49842390398 green (5); the trunk's run 49852063888 on `76d97555` 8/8, with BHW Connect at 23 and Pest at 7,678 passed)
+
+**RELEASED ALONE on 2026-12-16 by `D244` A, the fourth lone merge after #674, #679 and #680, and the first widened at the merge.** The user chose it (*"Alone, once green"*).
+- **Widened before the merge.** The audit re-run that comes before every merge failed on #687's own lock.
+  - 26 advisories against six Symfony packages, reported 08:12–08:32 UTC, after the PR's first run (49716109083) had passed the audit.
+  - The six went to v8.1.15 in the same PR (claim `7d1c84ef`). Either fix alone leaves main red, and a red main deploys nothing.
+  - The census before and the box check were taken before the widening, and they stood.
+- **The stall it ended.** Main's run 49818451183 (14:21 UTC) was red at the audit. So jongsky25's #688, #689 and #690 had merged but were not deployed until this one.
+- **Meridian's half (Deploy 49861434763):**
+  - backup `deploy-20261216-174204.dump` (1,189,354 B);
+  - 71 tables and 54,778 rows counted, nothing to migrate, every table held;
+  - `retain:` carried 325 chunks forward and aged out 0;
+  - `composer install --no-dev` upgraded the nine packages. The stage's own older `vendor` also moved `masterminds/html5` 2.10.1 → 2.13.0, as at #680;
+  - `config:cache` succeeded under phpdotenv 5.8.1.
+- **BHW's half:** 32 served paths changed (jongsky25's three merges). The release was assembled with nothing to migrate and swapped, and the log reads *BHW Connect 76d97555 is live*.
+- **From outside:**
+  - `collection.iconnect.com.de/up` and `/login` answer 200, still at 0.30.1.
+  - `analytics.iconnect.com.de/health-services` answers 200.
+  - Analytics' root now redirects (302) to the portal, `iconnect.com.de`, which answers 200.
+- **The census:**
+  - before, 2026-12-16 15:29:06 UTC: 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74;
+  - after, 2026-12-17 00:25:30 UTC: the same, equal to before;
+  - the box `.env` check: 238 lines, 0 flagged.
+- **Built:** lock-only, nine blocks.
+  - `vlucas/phpdotenv` v5.6.3 → v5.8.1, `graham-campbell/result-type` v1.1.4 → v1.2.0 and `phpoption/phpoption` 1.9.5 → 1.10.0.
+  - `symfony/error-handler`, `http-foundation`, `http-kernel`, `mailer`, `mime` and `routing` → v8.1.15, each constrained to `~8.1.15`. A plain update took three of them to 8.2.2 and locked a new polyfill.
+  - `composer.json` and `content-hash` are unchanged. The container's Composer kept every other block's `published-time`, so no splice was needed.
+  - Two rows were filed and closed. `D244` is recorded, with its widening.
+- **How the prediction fared:**
+  - *"Only the three packages' blocks move; `content-hash` unchanged"* **held**, and held again for the six Symfony blocks.
+  - *"`composer audit --locked` exit 0, every job green"* **held at the PR's first run, then went stale within hours.** The re-run before the merge is what caught the Symfony batch.
+  - **The two I most expected to be wrong were not.** No test pinned Dotenv's old dropping behaviour, and none pinned a header or a redirect's query string. In the container, 3,246 passed over the HTTP, auth, mail, security, SSO, public, guest, API, deploy, releases, notifications, webhooks and unit folders; CI's suite passed in full.
+- **Not predicted:**
+  - The Symfony batch itself.
+  - I repeated the container's 128 MB Pest trap, the fifth time it is recorded: a 13-folder run died early in `tests/Feature/Http`, and `-d memory_limit=3G` completed it.
+  - The first CI watcher exited on a dropped connection with nothing failed; a status loop replaced it.
+  - The Composer update took over five minutes over the bind mount.
+  - jongsky25 merged three BHW PRs while this was built, so the branch was rebased onto `7d1c84ef` before its second run (no conflict).
+
+---
+
+## RELEASED — `M280`, `masterminds/html5` 2.10.1 → 2.13.0, clearing the two advisories that failed main's nightly run at Composer audit, so a merge to main deploys again (m280-html5-advisory) (merged as PR #680, `b37df618`, alone on the user's word, 2026-12-14; every required check green with real step counts on its run 49243939883 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 49243940066 green (5); the trunk's run 49256076872 on `b37df618` 8/8, with BHW Connect at 23)
+
+**RELEASED ALONE, 2026-12-14: the third lone merge after #674 and #679.** The user chose it (*"Merge alone"*), on jongsky25's message of 2026-12-14. He had asked for the Pint bump that `M279` had already merged; the failure he was seeing was this one. He was told on #680, at the user's request: #677 was live, then #680 was live.
+- **Meridian's half (Deploy 49262362644):**
+  - backup `deploy-20261214-101528.dump` (1,187,714 B);
+  - 71 tables and 54,695 rows counted, nothing to migrate, every table held;
+  - `retain:` carried 246 chunks forward from the previous release and aged out 0;
+  - `composer install --no-dev` upgraded `masterminds/html5` 2.10.1 → 2.13.0.
+- **BHW's half:** the plan was skip; no path under `apps/bhw-connect` changed.
+- **From outside:** `collection.iconnect.com.de/up` and `/login` answer 200, still at 0.30.1. `analytics.iconnect.com.de/health-services` and the portal answer 200.
+- **The census:** before, 2026-12-14 09:35:26 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74; after, 2026-12-14 10:33:05 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, equal to before.
+- **Built:** a lock-only bump, html5's block alone (version, source and dist references, time, and its own `require`/`require-dev`). `composer.json` and `content-hash` are unchanged.
+  - The lock is main's with that block spliced in by a script. The script checked that the decoded lock differed from main's only in that package.
+  - This host's Composer 2.8.12 again stripped `published-time` from eight other packages and rewrote `plugin-api-version`.
+  - `composer validate` passes. The row was filed and closed in the PR.
+- **How the prediction fared:**
+  - *"Only the `masterminds/html5` block moves; `composer.json` and `content-hash` unchanged"* **held**: the `published-time` trap was predicted this time.
+  - *"`composer audit --locked` exit 0, every job green"* **held** on the first run; the audit passed again just before the merge.
+  - **The one I most expected to be wrong, a PDF or print test pinning rendered output, was not.** 167 passed (1,144 assertions) in the container, and both renderers parse through dompdf's `loadHtml`.
+- **Not predicted:**
+  - Docker Desktop was off at the start, so the container suites and preflight's Pint probe waited for it.
+  - The first CI watcher exited 1 mid-run with nothing failed, most likely a dropped connection; a polling loop replaced it.
+  - The deploy's staged `vendor` also moved `league/commonmark` 2.10.3 → 2.10.12, a package the live tree already carried since #674. The stage directory keeps its own older `vendor`; the result is the lock either way.
+
+---
+
+## RELEASED — `M279`, `laravel/pint` 1.29.3 → 1.32.3, clearing the advisory that failed #674's merge run at Composer audit, so jongsky25's #677 could deploy (m279-pint-advisory) (merged as PR #679, `01007f57`, alone on the user's word, 2026-12-13; every required check green with real step counts on its run 49113816865 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 49113816749 green (5); the trunk's run 49120744995 on `01007f57` 8/8, with BHW Connect at 23)
+
+**RELEASED ALONE, 2026-12-13: the second lone merge after #674.** The user chose it (*"Build it, merge alone"*) once #674's merge run 49105201564 failed the audit on Pint alone. **Deploy 49124539390 carried #674, #679 and jongsky25's #677 live, the first deploy since `e31d0f15` (48631776122).**
+- **Meridian's half:**
+  - backup `deploy-20261213-150137.dump` (1,184,072 B);
+  - 71 tables and 54,636 rows counted, nothing to migrate, every table held;
+  - `releases:sync` changed nothing (26 entries, newest 0.30.1);
+  - `retain:` carried 167 chunks forward from the previous release and aged out 79.
+- **BHW's half:** the plan was a deploy, since 7 served paths changed (#677). Release `01007f57…` was built and its standalone extractor verified; no migrations were pending. It swapped from `e31d0f15…` and is live.
+- **From outside:** `collection.iconnect.com.de/up` and `/login` answer 200, still at 0.30.1. `analytics.iconnect.com.de/health-services` and the portal answer 200.
+- **The census:** before, 2026-12-13 14:19:38 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74; after, 2026-12-13 16:10:54 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74, equal to before.
+- **Built:** a lock-only bump, Pint's block alone (version, source and dist references, time, and its own `require`/`require-dev`). `composer.json` and `content-hash` are unchanged. This host's Composer 2.8.12 also dropped the `published-time` fields a newer Composer had written on eight other packages, so the lock was rebuilt from main's with Pint's block alone swapped in. `composer validate` passes. Pint 1.32.3 requires PHP `^8.3`, and the app requires `^8.4`.
+- **How the prediction fared:**
+  - *"Only the `laravel/pint` block moves; `composer.json` and `content-hash` unchanged"* **held, but only by hand**: the stripped `published-time` fields were not predicted.
+  - *"`composer audit --locked` exit 0, bare `pint --test` passes on the host, every job green"* **held** on the first run.
+  - **The one I most expected to be wrong, CI's Pint step disagreeing with the scratch run, was not:** CI's Static analysis passed it.
+  - **Not predicted, the lesson:** the advisory (reported 2026-11-18) reached the database between #674's PR run (2026-12-12) and its merge run (2026-12-13). A PR's green audit holds only for the day it ran, so `composer audit --locked` was run again just before #679 merged.
+
+### The claim (2026-12-13)
+
+Taken 2026-12-13. Branch `m279-pint-advisory`, cut from origin/main at `083a4f6f`, PR into main.
+⛔ **The user chose, 2026-12-13, to build it and merge it alone as soon as it is green** (*"Build it, merge alone"*), the second lone merge after #674 (the user, 2026-12-12, *"#674 alone, now"*), census before and after. The held queue stays held.
+Row: filed and closed in this PR, in the shape of `M275`'s commonmark row — *`laravel/pint` 1.29.3 carries an advisory, so composer audit fails every Meridian CI run, #674's merge run included*.
+
+### Evidence verified
+- #674's merge run on main, CI 49105201564 on `083a4f6f`: every job green with real step counts but *Static analysis, style & security* (32 steps), failed at *Composer audit (SCA)* on one advisory: `PKSA-dsy9-9bhh-pkx6` (`laravel/pint`, medium, *Arbitrary file write outside the project*, GHSA-x3fj-vxgr-g763, affected `<1.32.2`, reported 2026-11-18). So Deploy 49108246913 was skipped and nothing went live. #674's own PR run 48963400582 (2026-12-12) passed the same step, and so did `composer audit --locked` on the PR's lock, measured 2026-12-12: the advisory reached the database between the two runs.
+- `composer.lock` on main locks `laravel/pint` v1.29.3; `composer.json` requires `^1.27` in `require-dev`.
+
+### Premise verified
+- It is a dev-only tool: `require-dev`, run by `composer lint` and CI's Pint step. The box installs without dev packages, so the advisory never reaches it. It is still a red gate, and every deploy needs a green CI.
+- `composer audit --locked` on main's lock today names this advisory alone, so one bump clears it.
+
+### Remedy verdict
+**Works, measured before the claim.** `composer update laravel/pint --dry-run` moves one package in the lock, v1.29.3 → v1.32.3, and nothing else. Pint 1.32.3, installed in the scratchpad and run as `pint --test` over a clean worktree of `083a4f6f`, passed: it finds nothing to reformat.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed), `docs/pipeline.md`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block only, at the close-out).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the `laravel/pint` block moves in the lock; `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; bare `vendor/bin/pint --test` passes on the host; every job green. Most likely wrong: CI's Pint step disagrees with the scratch run, because it reads the repository's `pint.json` through the new version's defaults.
+
+---
+
+## RELEASED — `M275`, `league/commonmark` 2.10.3 → 2.10.12, clearing the three advisories that failed every Meridian CI run at Composer audit, `main`'s close-out included (m275-commonmark-advisories) (merged as PR #674, `083a4f6f`, alone on the user's word, 2026-12-13, after merging the trunk into its branch at `d56e6725` and regenerating the line at `9917a182`; every required check green with real step counts on its run 48963400582 — Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, and Boundary 48963398560 green (5); the trunk's run 49105201564 on `083a4f6f` green but Composer audit, on Pint's new advisory, which `M279` cleared)
+
+**RELEASED ALONE, 2026-12-13, ahead of the next merge point.** jongsky25 asked for it to move forward so his merged #677 could deploy, and the user chose it (*"#674 alone, now"*, 2026-12-12). It was the same exception as #646 (`M254`) and broke `D137`'s *never a lone small PR* once, on purpose. It was due to merge FIRST at the next merge point. The held queue stays held and now starts at #545.
+- **Taking the trunk:** `git merge-tree` showed no conflict, but `docs/pipeline.md` had changed on both sides and the automatic merge left it stale. `pipeline.php` rewrote it (`9917a182`); `pipeline-lint`, `state.php --check` and `composer audit --locked` passed.
+- **Census before:** 2026-12-13 11:39:50 UTC, 1 · 6 · 12 · 28 · 22 · 62 · 31 · 74.
+- **The trunk's run failed the audit on a new advisory**, `laravel/pint` `PKSA-dsy9-9bhh-pkx6`, so its Deploy 49108246913 was skipped and nothing went live. `M279` (#679) cleared it, and that deploy, 49124539390, carried this change live. Its record above holds the deploy's lines and the census after.
+- **How the prediction fared:** the build's prediction held throughout (below). The merge's was wrong in one place: a green PR audit did not mean a green merge run, a day later.
+
+### The build (2026-12-11)
+
+**BUILT AND HELD (2026-12-11): PR #674, cut from main at `f7ee1f02`, this claim. Held for the next merge point (`D137`) and merged FIRST there (the user, 2026-12-11), as #670 was. No `VERSION` bump.**
+- **CI:** run 48734445354 on `fbc2b980`, every job green with real step counts: Static analysis 33 (Composer audit passes) · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 48734445455 green, 5 steps.
+  - Pest: 7678 passed, 36715 assertions, with the two warnings and one skip main carries. E2E: 924 passed and 84 skipped, the trunk's own count.
+- **Built:** `composer update league/commonmark`, 2.10.3 → 2.10.12, lock only. Only that package's block moved (version, source and dist references, time, and a `published-time` field Composer now writes); `composer.json` and the lock's `content-hash` are unchanged. The row is filed and closed in the PR, in the shape of `M272`'s Carbon row.
+- **Proved locally:** `composer audit --locked` exit 0 (the two ignored Laravel ids stay ignored). The markdown-mail and NHETE tests: 96 passed.
+- **At the merge point:** it merges first. When #580 (`M244`) takes the trunk after it, its lock keeps 2.10.12 and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests run again on 2.10.12. `git merge-tree` against every open branch: `composer.lock` conflicts with none. The tracker and version files it meets are the trunk's own changes since those branches were cut, which every held branch meets when it takes the trunk.
+- **How the prediction fared:** right throughout. Only the commonmark block moved; no new dependency entered the lock, the thing I named most likely to be wrong.
+
+
+Taken 2026-12-11. Branch `m275-commonmark-advisories`, cut from origin/main at `f7ee1f02`, PR into main. **Held for the next merge point and merged FIRST there** (the user, 2026-12-11: its own PR, as #670 was).
+Row: filed and closed in this PR, in the shape of `M272`'s Carbon row — *`league/commonmark` 2.10.3 carries three advisories, so composer audit fails every Meridian CI run*.
+
+### Evidence verified
+- `main`'s close-out `b44235b9`: CI 48721326764, every job green with real step counts but *Static analysis, style & security* (32 steps), which failed at *Composer audit (SCA)*: `PKSA-2bmm-q557-5vc9` (medium, `<=2.10.8`, inefficient regular expressions), `PKSA-r8hh-2rbv-9n38` (medium, `>=2.0.0,<2.10.8`, backtracking in AttributesExtension), `PKSA-m1cp-gj4q-vmzp` (low, `>=2.6.0,<2.10.8`, `max_delimiters_per_line`). So its docs-only deploy 48726820169 was skipped; nothing live changed. #645's run 48624801426 passed the same step on 2026-12-10.
+- `composer.lock` on main locks `league/commonmark` 2.10.3; Packagist's newest is 2.10.12 (2026-12-10).
+
+### Premise verified
+- Only `laravel/framework` v13.46.0 requires it (`^2.8.1`, `composer why`), so the fix is lock-only. App code on main does not call CommonMark; Laravel's markdown mail does (`AppServiceProvider`'s note on `htmlspecialchars` before CommonMark).
+- Of the held pull requests only #580 (`M244`) touches the Composer files: it adds `league/commonmark` to `composer.json` (for `XlsformMarkdown`) and changes the lock's `content-hash` only. When #580 takes the trunk after this merges, its lock keeps this version and recomputes the hash (`composer update --lock`), and its `XlsformMarkdown` tests re-run on 2.10.12.
+
+### Remedy verdict
+`composer update league/commonmark`, nothing else: measured below before the PR.
+
+Files: `composer.lock`, `docs/feature-backlog.md` (the row, filed and closed).
+Shared artefacts taken: `docs/feature-backlog.md`, `PROGRESS.md` (own block only).
+Paired files taken: none.
+Namespaces spent: nothing from either namespace. No `VERSION` bump: nothing a person sees changes.
+Prediction: only the `league/commonmark` block moves in the lock (version, source/dist references, time); `composer.json` and `content-hash` unchanged; `composer audit --locked` exit 0 with the two ignored Laravel ids; the static job then passes. Most likely wrong: a new dependency of 2.10.12 enters the lock.
 
 ---
 

@@ -16,6 +16,9 @@
  *
  * No column is `sortable`: MdsDataTable sorts the current page client-side, which over a server-paginated,
  * cross-tenant queue would reorder 25 of N rows and call it sorted.
+ *
+ * M265 (`R-08513868`): a relayed report's remarks are the tester's original, quoted — so its Remarks cell shows the
+ * reference and title instead, as the detail view and `/feedback` do, and a From filter narrows by where it came from.
  */
 import { computed, reactive, ref } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
@@ -56,11 +59,13 @@ const selected = reactive({
     status: props.filters.applied.status ?? '',
     tenant_id: props.filters.applied.tenant_id ?? '',
     type: props.filters.applied.type ?? '',
+    source: props.filters.applied.source ?? '',
 });
 
 const statusOptions = [{ value: '', label: 'All statuses' }, ...props.filters.statuses];
 const tenantOptions = [{ value: '', label: 'All workspaces' }, ...props.filters.tenants];
 const typeOptions = [{ value: '', label: 'All kinds' }, ...props.filters.types];
+const sourceOptions = [{ value: '', label: 'From anywhere' }, ...props.filters.sources];
 
 /**
  * The open report is looked up from the page's rows by id, never held as a copy (M179): a reply reloads the props,
@@ -75,6 +80,7 @@ function queryParams(extra: Record<string, string | number> = {}): Record<string
     if (selected.status) params.status = selected.status;
     if (selected.tenant_id) params.tenant_id = selected.tenant_id;
     if (selected.type) params.type = selected.type;
+    if (selected.source) params.source = selected.source;
     return { ...params, ...extra };
 }
 
@@ -100,6 +106,7 @@ function clearFilters(): void {
     selected.status = '';
     selected.tenant_id = '';
     selected.type = '';
+    selected.source = '';
     visit({}, true);
 }
 
@@ -230,6 +237,15 @@ function browserPairs(row: ConsoleFeedbackRow): Array<[string, string]> {
                         @update:model-value="applyFilters"
                     />
                 </MdsFormField>
+                <MdsFormField label="From" input-id="admin-feedback-source">
+                    <MdsSelect
+                        id="admin-feedback-source"
+                        v-model="selected.source"
+                        :options="sourceOptions"
+                        :disabled="busy"
+                        @update:model-value="applyFilters"
+                    />
+                </MdsFormField>
         </MdsFilterBar>
 
         <p class="admin-fb__hint">
@@ -256,7 +272,12 @@ function browserPairs(row: ConsoleFeedbackRow): Array<[string, string]> {
 
             <template #cell-remarks="{ row }">
                 <div class="admin-fb__remarks">
-                    <span>{{ excerpt((row as ConsoleFeedbackRow).remarks) }}</span>
+                    <!-- A relayed report (M265): its reference and title, never the quoted original. -->
+                    <span v-if="(row as ConsoleFeedbackRow).source === 'relayed'" class="admin-fb__relayed" data-console-relayed>
+                        <MdsBadge variant="neutral" :label="(row as ConsoleFeedbackRow).reference ?? 'Relayed'" />
+                        {{ (row as ConsoleFeedbackRow).title }}
+                    </span>
+                    <span v-else>{{ excerpt((row as ConsoleFeedbackRow).remarks) }}</span>
                     <MdsBadge
                         v-if="(row as ConsoleFeedbackRow).has_screenshot"
                         variant="neutral"
@@ -567,6 +588,13 @@ function browserPairs(row: ConsoleFeedbackRow): Array<[string, string]> {
     margin-top: var(--mds-space-4);
     padding-top: var(--mds-space-3);
     border-top: 1px solid var(--mds-color-border-default);
+}
+
+.admin-fb__relayed {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mds-space-2);
 }
 
 .admin-fb__thread-title {

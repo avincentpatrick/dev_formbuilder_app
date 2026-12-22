@@ -24,6 +24,12 @@
  * sheet's fingerprint still equals the rule's (`restoreRows()`). Every map built from a pick — Check, a tab — is
  * fresh and pre-binds a column headed "Submission ID"; Check may be a different sheet entirely, so the old rule's
  * bindings would otherwise land on its columns by position.
+ *
+ * ── CHECK AGAIN IS NOT A PICK (M267, `R-bb435a9c`) ─────────────────────────────────────────────────────────
+ * The Submission ID hint tells the tenant to add the column "then press Check again", and before M267 the only
+ * button was Check, which reads the pasted link's FIRST tab with a fresh map: a rule on any other tab lost its tab
+ * and its bindings. `recheck()` reads the tab in use, by its name, and carries each binding to the column with the
+ * same heading — Airtable's `recheck()`, which this copies.
  */
 import { computed, ref, watch } from 'vue';
 import {
@@ -46,6 +52,7 @@ import {
     mappingProblem,
     mappingSummary,
     preBindIdentity,
+    rebindByHeading,
     restoreRows,
     suggestedTitle,
     toPayload,
@@ -202,6 +209,35 @@ async function changeTab(tab: string): Promise<void> {
         destination.value = payload.destination;
         rows.value = preBindIdentity(buildRows(payload.destination.header_row));
         drifted.value = false;
+    }
+
+    problem.value = payload.error;
+    busy.value = false;
+    publish();
+}
+
+/**
+ * Read the SAME tab again, typically after the tenant adds a "Submission ID" column (M267). See the file docblock.
+ *
+ * ⚠️ BY THE TAB'S NAME, NOT `sheet_id ?? sheet_name` AS AIRTABLE DOES: `GoogleSheetsDirectory::inspect()` addresses a
+ * tab by name and answers the first tab for none. Bindings move by heading, never by position, because a new column
+ * need not be at the end. `drifted` is left as it was: carrying by heading does not make a drifted map match the
+ * rule as it was saved.
+ */
+async function recheck(): Promise<void> {
+    const current = destination.value;
+
+    if (!props.connectionId || !current || busy.value) return;
+
+    busy.value = true;
+    problem.value = null;
+
+    const carried = toPayload(rows.value);
+    const payload = await inspectDestination(props.connectionId, current.spreadsheet_id, current.sheet_name);
+
+    if (payload.destination) {
+        destination.value = payload.destination;
+        rows.value = preBindIdentity(rebindByHeading(payload.destination.header_row, carried));
     }
 
     problem.value = payload.error;
@@ -370,12 +406,26 @@ watch(
             </MdsFormField>
         </template>
 
-        <p v-if="destination" class="sheets-fields__found">
-            <MdsIcon name="check" size="sm" aria-hidden="true" />
-            <a :href="destination.url" target="_blank" rel="noopener noreferrer" class="sheets-fields__link">
-                {{ destination.title }}
-            </a>
-        </p>
+        <div v-if="destination" class="sheets-fields__found-row">
+            <p class="sheets-fields__found">
+                <MdsIcon name="check" size="sm" aria-hidden="true" />
+                <a :href="destination.url" target="_blank" rel="noopener noreferrer" class="sheets-fields__link">
+                    {{ destination.title }}
+                </a>
+            </p>
+            <!-- `loading`, not `disabled`, while a read is in flight: MdsButton keeps a loading button focusable,
+                 where natively disabling it would drop the focus of the keyboard user who pressed it. -->
+            <MdsButton
+                type="button"
+                variant="tertiary"
+                size="sm"
+                icon-left="redo"
+                :loading="busy"
+                @click="recheck"
+            >
+                Check again
+            </MdsButton>
+        </div>
 
         <MdsFormField
             v-if="destination && destination.tabs.length > 1"
@@ -494,6 +544,14 @@ watch(
 
 .sheets-fields__row > :first-child {
     flex: 1 1 14rem;
+}
+
+/* Wrap rather than overflow: at 375px the sheet's title and Check again stack. */
+.sheets-fields__found-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mds-space-2);
 }
 
 .sheets-fields__found {

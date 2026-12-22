@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D240`, `D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrives with `M268` (`D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D251 — An advisory published at 01:50 UTC on 2026-12-22 against league/commonmark below 2.11.1 (medium: about 32 KB of Markdown can exhaust a 128M memory limit) fails the Composer audit on every Meridian CI run, mid-way through the merge point: #665 merged but its trunk run went red, so it did not deploy, and #666's run went red too (`R-e5f0345f`). The fix is lock-only, 2.10.12 → 2.11.1. How does it go in? **A — folded into #666, the next pull request in the order.**
+
+**Asked and answered 2026-12-22 (user decision, in chat: "Fold into #666"), at the merge point, after #666's run 50948744372 and main's run 50948538744 failed only at the audit.**
+
+It was asked because a dependency fix is its own change. `D244` widened #687 at its merge, and `D250` put the fix in its own pull request, merged first.
+
+- **A — fold the lock bump into #666 (chosen, the session's recommendation).** #666's CI goes green, and its merge deploys #665 with it. No extra CI cycle and no new increment number.
+- **B — a separate lock-only pull request, merged first.** A cleaner record, at the cost of one more CI-and-deploy cycle (about 50 minutes) before the batch goes on.
+- **C — pause the merge point.** Main stays red and #665 undeployed until a later decision.
+
+**What the answer files:**
+- `R-e5f0345f` (`early-testing`), filed and closed by `M268` at the merge point.
 
 ### D250 — Seven advisories published on 2026-12-21 against phpseclib 3.0.59 and laravel/fortify 1.36.2 fail the Composer audit on every Meridian CI run (`R-1053bbd0`). phpseclib's fix is a patch, but every Fortify release that fixes its two (1.44 and 1.45) also installs `laravel/passkeys` and eleven packages with it. How is the fix taken? **A — both in one dependency PR, held, merging FIRST at the next merge point; passkeys stay off.**
 
@@ -103,6 +116,23 @@ It was asked because Collection's only log-out was Fortify's `POST /logout`, so 
 
 **What the answer files:**
 - `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
+
+### D240 — When the testing server's nightly database backup fails, or its copy to the office desktop fails, nobody is told (`R-91237328`). How should a failed or missed night reach the user? **A — an email from the box: a daily check reads the backup's own log and mails one address set in the box's `.env`.**
+
+**Asked and answered 2026-12-09 (user decision, in chat), in the planning of `M268`.** `D239` is spent on #662 (`M265`), which is why this is `D240`.
+
+It was asked because nothing in the application reaches an operator today:
+- there is no operator email setting;
+- every notification goes to a workspace's people;
+- the console has no bell or health card;
+- super admins are a flag on `users`, which row security keeps from a maintenance job, and a demo seed can leave them with fake addresses.
+
+So the route, and whose inbox it lands in, were the user's to choose. The options:
+- **A — an email from the box (chosen, the session's recommendation).** At 09:00 box time a daily job reads `scripts/nightly-backup.ps1`'s log. It mails one address in `MERIDIAN_BACKUP_ALERT_MAIL` when the newest night did not end with a checked copy off the box, when no night finished in 26 hours, or when the log cannot be read. It mails every morning until a good night. One `.env` line on the box at the merge point, proved by `php artisan backup:nightly-status --test-mail`. It uses the mail the testers already receive.
+- **B — a failed GitHub run.** A daily workflow on the box's own runner reads the same log and fails. GitHub's "run failed" email reaches the user only if their notification settings send those, and it adds a scheduled job to the box's runner.
+- **C — both.** Two warnings for each bad night, and more to build and hold.
+
+**What the answer files:** no new row. It is `R-91237328`'s remedy, built by `M268` (PR held for the next merge point). The row closes at the merge point, once the box's `.env` carries the address and a test mail has arrived.
 
 ### D239 — Global search may offer only the pages the sidebar's item list offers, and What's new lives in the sidebar's foot and the page footer, not in that list, so search cannot find it (`R-b7c64c3e`). How does search find What's new? **A — a search entry only: the catalog gains a What's new row, and the test that keeps search and the sidebar in step names it as its one exception. The sidebar is unchanged.**
 

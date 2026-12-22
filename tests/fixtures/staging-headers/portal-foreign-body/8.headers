@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Date: Tue, 15 Dec 2026 02:32:35 GMT
+Server: Apache/2.4.66 (Win64) OpenSSL/3.6.0
+Strict-Transport-Security: max-age=300
+content-security-policy: default-src 'self'; script-src 'self' 'nonce-gu4TmkxaZuH94ozokEEOlQ==' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+vary: rsc,next-router-state-tree,next-router-prefetch,next-router-segment-prefetch
+x-nextjs-cache: HIT
+cache-control: public, max-age=0, must-revalidate
+content-type: text/plain
+Transfer-Encoding: chunked
+

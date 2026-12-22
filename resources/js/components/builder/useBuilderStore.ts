@@ -11,9 +11,8 @@
 
 import { computed, reactive, ref, type Ref } from 'vue';
 import { builderFor, BuilderRequestError, DraftSupersededError, type BuilderResult, type SupersedingDraft } from './builderClient';
-import { editJournal } from './edit-journal';
+import { editJournal, isOlderToken } from './edit-journal';
 import { canonical } from './row-compare';
-import { otherSpecifyCondition } from './other-specify';
 import type {
     BuilderPageProps,
     CanvasGroup,
@@ -22,6 +21,7 @@ import type {
     LibraryItem,
     LocalField,
     LocalSection,
+    SectionHistoryPage,
     Selection,
     ServerField,
     SaveState,
@@ -67,6 +67,37 @@ interface CopyMade {
     copyUids: Uid[];
 }
 
+/** M242 (`R-ade0b598`) — a text that named a renamed key but could not be read, so the server left it as written. */
+export interface CarryUnread {
+    kind: 'field' | 'section';
+    id: string;
+    label: string;
+    column: string;
+}
+
+/**
+ * M242 — what a rename's reply carries beside the saved row: every row of the draft whose text named the old key and now
+ * names the new one, each with its new token; what could not be read; and the thank-you message's outcome (`D227`).
+ */
+interface CarriedReply {
+    from: string;
+    to: string;
+    fields: ServerField[];
+    sections: ServerSection[];
+    unread: CarryUnread[];
+    confirmation: 'carried' | 'left' | null;
+}
+
+/** M242 — what the panel says under the key after a rename carried its references: how many OTHER rows followed. */
+export interface CarryNotice {
+    from: string;
+    to: string;
+    fields: number;
+    sections: number;
+    unread: CarryUnread[];
+    confirmation: 'carried' | 'left' | null;
+}
+
 export interface ConflictState {
     kind: 'field' | 'section';
     uid: Uid;
@@ -96,6 +127,14 @@ export function useBuilderStore(props: BuilderPageProps) {
     const superseded = ref<{ draft: SupersedingDraft | null } | null>(null);
     // M172 (`R-733eff09`, `D132`): the key a save asked for and the one the server kept instead, per row, while they differ.
     const keyNotices = ref<Record<Uid, { wanted: string; kept: string }>>({});
+    // M242 (`R-ade0b598`): after a rename, what it carried into the rest of the draft, per renamed row, until its next save.
+    const carryNotices = ref<Record<Uid, CarryNotice>>({});
+    // M242: the server's copy of a saved row whose OWN text the rename rewrote (`${age} > 0` on `age`), for the commit or
+    // replay that sent it to take as what the server holds. Consumed by that caller; cleared at every send.
+    const ownCarried = new Map<Uid, FieldSnapshot | SectionSnapshot>();
+    // M242 (`D227`): bumped when a rename rewrote the thank-you message, so the page reloads the settings it holds — a
+    // later save of the message from a stale copy would otherwise put the old key back.
+    const confirmationCarried = ref(0);
     // M176 (`R-c4802b60`): every payload this page sent for a row since the server last confirmed one — so a 409 whose
     // `current` is one of them is read as THIS page's own landed write (its reply lost), never as someone else's.
     // In memory, not the journal: the journal's storage can be refused, and this is about the page's own requests.
@@ -345,6 +384,8 @@ export function useBuilderStore(props: BuilderPageProps) {
     async function persistField(uid: Uid, resent = false): Promise<boolean> {
         const field = findField(uid);
         if (!field) return false;
+        ownCarried.delete(uid);
+        const sentSnapshot = fieldSnapshot(field); // M242: what the row held when sent, for a carried own text to replace
         const sent = fieldPayload(field);
         const earlier = noteSent(uid, sent);
         // M176 (`R-5554c526`): which editor row each sent rule is, so a refusal of `validations.N` names the row on screen.
@@ -353,7 +394,7 @@ export function useBuilderStore(props: BuilderPageProps) {
         // which every comparison below reads.
         const putBackOf = putBacks.get(uid);
         const body = putBackOf === undefined ? sent : { ...sent, put_back_of: putBackOf };
-        const result = await guard(() => client.patch<ServerField>(`${base}/fields/${field.id}`, body), { uid });
+        const result = await guard(() => client.patch<ServerField & { carried?: CarriedReply }>(`${base}/fields/${field.id}`, body), { uid });
         if (!result) return false;
         // M170 — a 409 whose question already holds exactly this edit is not a conflict. It is how the put-back after a
         // refresh meets the save sent as the page went, when that save landed after the server rendered the reload: the
@@ -381,6 +422,7 @@ export function useBuilderStore(props: BuilderPageProps) {
         sentSinceHeld.delete(uid);
         delete save.fieldErrors[uid]; // the server holds this field now: its marks are answered
         adoptKeptKey(uid, field, String(sent.key), result.data.key);
+        takeCarried(uid, sentSnapshot, result.data.carried);
         return true;
     }
 
@@ -399,36 +441,83 @@ export function useBuilderStore(props: BuilderPageProps) {
         const previous = (baselines.get(uid) as { key?: string } | undefined)?.key;
         if ('validations' in row && previous !== undefined && previous !== keptKey) {
             repointRules(uid, previous, keptKey);
-            repointOtherPair(row, previous, keptKey);
         }
     }
 
     /**
-     * M177 (`R-71509975`) — a key renamed on either side of an "Other, please specify" pair keeps the pair linked. Unlike a
-     * rule's comparison (stored by id), both halves are TEXT the server holds as sent, so the other row is changed AND
-     * saved: the Please specify condition names the choice question's new key (only while it is still the condition the
-     * switch wrote), and the choice question's link names the Please specify question's new key.
+     * M242 (`R-ade0b598`) — a rename's reply carries every row whose TEXT named the old key, rewritten by the server: a
+     * condition, a formula, a piped label, a custom rule, the "Other, please specify" pair (M177's `repointOtherPair()`,
+     * which re-saved the partner from here, is gone: the server's carry covers both halves, and that re-save would now
+     * meet a token the carry moved). Each row is taken in place, token and all, so the author's next save of it is not a
+     * conflict. A row the author has typed into since its last save keeps every setting they changed and takes the rest.
+     * The saved row's own carried text is kept for the commit that sent it (`ownCarried`).
      */
-    function repointOtherPair(row: LocalField, oldKey: string, newKey: string): void {
-        const childKey = row.config.other_specify_key;
-        const child = typeof childKey === 'string' ? fields.value.find((field) => field.key === childKey) : undefined;
-        if (child && child.relevant_expression === otherSpecifyCondition(oldKey)) {
-            child.relevant_expression = otherSpecifyCondition(newKey);
-            resave(child.uid);
+    function takeCarried(uid: Uid, sentSnapshot: FieldSnapshot | SectionSnapshot, carried: CarriedReply | undefined): void {
+        if (carried === undefined) {
+            delete carryNotices.value[uid];
+            return;
         }
-        const parent = fields.value.find((field) => field.uid !== row.uid && field.config.other_specify_key === oldKey);
-        if (parent) {
-            parent.config = { ...parent.config, other_specify_key: newKey };
-            resave(parent.uid);
+        let others = { fields: 0, sections: 0 };
+        for (const row of carried.fields) {
+            const local = fields.value.find((f) => f.id === row.id);
+            if (!local) continue;
+            if (local.uid === uid) {
+                ownCarried.set(uid, takeOwnText(local, sentSnapshot, fieldSnapshot({ ...clone(row), uid } as LocalField)));
+                continue;
+            }
+            takeCarriedRow(local, row, 'field');
+            others = { ...others, fields: others.fields + 1 };
         }
+        for (const row of carried.sections) {
+            const local = sections.value.find((s) => s.id === row.id);
+            if (!local) continue;
+            if (local.uid === uid) {
+                ownCarried.set(uid, takeOwnText(local, sentSnapshot, sectionSnapshot({ ...clone(row), uid } as LocalSection)));
+                continue;
+            }
+            takeCarriedRow(local, row, 'section');
+            others = { ...others, sections: others.sections + 1 };
+        }
+        carryNotices.value[uid] = { from: carried.from, to: carried.to, ...others, unread: carried.unread, confirmation: carried.confirmation };
+        if (carried.confirmation === 'carried') confirmationCarried.value++;
     }
 
-    /** Save a row the store changed on the author's behalf — after the save in flight, never as an undo step of its own. */
-    function resave(uid: Uid): void {
-        void enqueue(async () => {
-            const row = findField(uid);
-            if (row && (await persistField(uid))) baselines.set(uid, fieldSnapshot(row));
-        });
+    /** M242 — one OTHER row a rename rewrote: taken whole, or setting by setting where the author has typed since. */
+    function takeCarriedRow(local: LocalField | LocalSection, row: ServerField | ServerSection, kind: 'field' | 'section'): void {
+        const snap = (r: LocalField | LocalSection) => (kind === 'field' ? fieldSnapshot(r as LocalField) : sectionSnapshot(r as LocalSection));
+        const base = baselines.get(local.uid);
+        const mine = snap(local) as unknown as Record<string, unknown>;
+        if (base === undefined || snapshotsEqual(mine, base)) {
+            Object.assign(local, { ...clone(row), uid: local.uid });
+            baselines.set(local.uid, snap(local));
+            return;
+        }
+        const server = snap({ ...clone(row), uid: local.uid } as LocalField | LocalSection) as unknown as Record<string, unknown>;
+        const held = base as unknown as Record<string, unknown>;
+        for (const setting of Object.keys(server)) {
+            if (snapshotsEqual(mine[setting], held[setting])) (local as unknown as Record<string, unknown>)[setting] = clone(server[setting]);
+        }
+        local.version = row.version;
+        baselines.set(local.uid, server as unknown as FieldSnapshot | SectionSnapshot);
+        remember(local.uid, kind); // its kept edit is now based on the token the carry gave it
+    }
+
+    /** M242 — the saved row's own carried text, taken where the author has not typed since it was sent; returns what the server holds. */
+    function takeOwnText<S extends FieldSnapshot | SectionSnapshot>(local: LocalField | LocalSection, sentSnapshot: S, server: S): S {
+        const sentValues = sentSnapshot as unknown as Record<string, unknown>;
+        const serverValues = server as unknown as Record<string, unknown>;
+        const now = (('validations' in local ? fieldSnapshot(local as LocalField) : sectionSnapshot(local as LocalSection)) as unknown) as Record<string, unknown>;
+        for (const setting of Object.keys(serverValues)) {
+            if (snapshotsEqual(now[setting], sentValues[setting])) (local as unknown as Record<string, unknown>)[setting] = clone(serverValues[setting]);
+        }
+        return server;
+    }
+
+    /** M242 — the history line of an edit whose rename carried into other rows: "Edit Age and 3 that named its key". */
+    function carriedLabel(label: string, uid: Uid): string {
+        const notice = carryNotices.value[uid];
+        const count = notice ? notice.fields + notice.sections : 0;
+        return count === 0 ? label : `${label} and ${count} that named its key`;
     }
 
     /**
@@ -484,9 +573,15 @@ export function useBuilderStore(props: BuilderPageProps) {
     async function persistSection(uid: Uid, resent = false): Promise<boolean> {
         const section = findSection(uid);
         if (!section) return false;
+        ownCarried.delete(uid);
+        const sentSnapshot = sectionSnapshot(section); // M242: as `persistField()`
         const sent = sectionPayload(section);
         const earlier = noteSent(uid, sent);
-        const result = await guard(() => client.patch<ServerSection>(`${base}/sections/${section.id}`, sent));
+        // M281 (`R-ed3b1699`): as `persistField()` — a Put back's save names the history entry it restores, on the request
+        // only, never in `sent`.
+        const putBackOf = sectionPutBacks.get(uid);
+        const body = putBackOf === undefined ? sent : { ...sent, put_back_of: putBackOf };
+        const result = await guard(() => client.patch<ServerSection & { carried?: CarriedReply }>(`${base}/sections/${section.id}`, body));
         if (!result) return false;
         if (result.conflict && samePayload(sectionPayload(result.current as unknown as LocalSection), sent)) {
             section.version = result.current.version; // M170: as `persistField()` — the same edit, landed twice
@@ -504,6 +599,7 @@ export function useBuilderStore(props: BuilderPageProps) {
         section.version = result.data.version;
         sentSinceHeld.delete(uid);
         adoptKeptKey(uid, section, String(sent.key), result.data.key); // M172: as `persistField()`
+        takeCarried(uid, sentSnapshot, result.data.carried); // M242: a section's key is named too (`count(${roster})`)
         return true;
     }
 
@@ -580,12 +676,34 @@ export function useBuilderStore(props: BuilderPageProps) {
         redoStack.value = [];
     }
 
+    /**
+     * M271 (`R-7b52d58b`, `D241`) — what the next Undo and the next Redo would reverse: the label of the entry on top of
+     * each stack. The toolbar puts it in each button's hover title and gives it to each as its description. Null when there
+     * is nothing to reverse. Every entry has carried a label since D4a; until this, nothing read one. (`M242` had added the
+     * same `undoLabel` for a key rename's label, "Edit Age and 3 that named its key"; the two were one at the merge point.)
+     */
+    const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
+    const redoLabel = computed(() => redoStack.value[redoStack.value.length - 1]?.label ?? null);
+
+    /**
+     * M271 — what the last press reversed, for the toolbar's polite status ("Undone: Edit Age"). Set only by a step that
+     * took: one that failed is already reported by its own alert (`reportFailure()`), and saying "Undone" beside it would be
+     * false. `seq` is new on every press, so the page can replace the node it reads: a live region speaks a CHANGE, and
+     * undoing two "Edit Age" entries in turn writes the same words twice.
+     */
+    const historyNotice = ref<{ text: string; seq: number } | null>(null);
+    let historyNoticeSeq = 0;
+    function announceHistory(verb: 'Undone' | 'Redone', label: string): void {
+        historyNotice.value = { text: `${verb}: ${label}`, seq: ++historyNoticeSeq };
+    }
+
     function undo(): Promise<void> {
         return enqueue(async () => {
             const entry = undoStack.value.pop();
             if (!entry) return;
             const outcome = await runHistory(entry.undo);
             if (outcome !== 'dropped') (outcome === 'done' ? redoStack : undoStack).value.push(entry);
+            if (outcome === 'done') announceHistory('Undone', entry.label);
         });
     }
 
@@ -595,6 +713,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             if (!entry) return;
             const outcome = await runHistory(entry.redo);
             if (outcome !== 'dropped') (outcome === 'done' ? undoStack : redoStack).value.push(entry);
+            if (outcome === 'done') announceHistory('Redone', entry.label);
         });
     }
 
@@ -761,6 +880,43 @@ export function useBuilderStore(props: BuilderPageProps) {
         putBacks.delete(uid);
 
         return !conflict.value && save.fieldErrors[uid] === undefined;
+    }
+
+    // ── A section's history (M281, `R-ed3b1699`) ─────────────────────────────────────────
+    /** The history entry the next save of a section restores — sent once, with that save ({@link putBackSection}). */
+    const sectionPutBacks = new Map<Uid, string>();
+
+    /** {@link historyFor} for a section: one page of its history, newest first, or null when it could not be read. */
+    async function sectionHistoryFor(uid: Uid, before: string | null = null): Promise<SectionHistoryPage | null> {
+        const section = findSection(uid);
+        if (!section) return null;
+        try {
+            const query = before === null ? '' : `?before=${encodeURIComponent(before)}`;
+            const result = await client.get<SectionHistoryPage>(`${base}/sections/${section.id}/history${query}`);
+
+            return result.conflict ? null : result.data;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * {@link putBack} for a section: every setting the entry changed returns to its value before it, saved as an ORDINARY
+     * edit through {@link commitSectionEdit} — one PATCH and one "Edit section …" undo entry — so a 409 and a refusal behave
+     * as they do from the settings pane. True once the server holds it.
+     */
+    async function putBackSection(uid: Uid, changes: readonly FieldHistoryChange[], entryId: string): Promise<boolean> {
+        await whenIdle();
+        const section = findSection(uid);
+        if (!section || conflict.value) return false;
+        for (const change of changes) (section as unknown as Record<string, unknown>)[change.setting] = clone(change.before);
+        sectionPutBacks.set(uid, entryId);
+        touch(uid, 'section');
+        await whenIdle();
+        sectionPutBacks.delete(uid);
+
+        // A section's PATCH names no owner (`guard`), so a refusal is never in `fieldErrors`: `settled` records it in `unsaved`.
+        return !conflict.value && save.unsaved[uid] === undefined;
     }
 
     // ── "Other, please specify" (M177, `R-71509975`) ────────────────────────────────
@@ -1357,7 +1513,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             const field = findField(uid);
             if (!field) return;
             const before = baselines.get(uid) as FieldSnapshot | undefined;
-            const after = fieldSnapshot(field);
+            let after = fieldSnapshot(field);
             if (before && snapshotsEqual(before, after)) {
                 settled(uid, 'field', field.id, true); // M170: typed back to what the server holds — nothing is owed
                 return;
@@ -1366,6 +1522,9 @@ export function useBuilderStore(props: BuilderPageProps) {
             const held = await persistField(uid);
             if (conflict.value) return;
             if (held && keyNotices.value[uid]?.wanted === after.key) after.key = keyNotices.value[uid].kept; // M172: the kept key is what the server holds
+            const own = held ? ownCarried.get(uid) : undefined;
+            if (own) after = clone(own as FieldSnapshot); // M242: the rename rewrote this row's own text, and that is what the server holds
+            ownCarried.delete(uid);
             settled(uid, 'field', field.id, held, snapshotsEqual(fieldSnapshot(field), after));
             // M155 (`R-0aa94dce`): the baseline and the undo entry move only once the server holds the edit. A refused
             // one stays on screen, marked, and its baseline stays where the server is — so its next commit sends it
@@ -1374,7 +1533,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             baselines.set(uid, clone(after));
             if (!before) return;
             pushHistory(
-                `Edit ${after.label || 'field'}`,
+                carriedLabel(`Edit ${after.label || 'field'}`, uid), // M242: says when the rename carried into other rows
                 async () => {
                     const current = sameTypeField(uid, before, 'undo');
                     if (!current) return;
@@ -1394,7 +1553,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             const section = findSection(uid);
             if (!section) return;
             const before = baselines.get(uid) as SectionSnapshot | undefined;
-            const after = sectionSnapshot(section);
+            let after = sectionSnapshot(section);
             if (before && snapshotsEqual(before, after)) {
                 settled(uid, 'section', section.id, true);
                 return;
@@ -1403,12 +1562,15 @@ export function useBuilderStore(props: BuilderPageProps) {
             const held = await persistSection(uid);
             if (conflict.value) return;
             if (held && keyNotices.value[uid]?.wanted === after.key) after.key = keyNotices.value[uid].kept; // M172: as for a field
+            const own = held ? ownCarried.get(uid) : undefined;
+            if (own) after = clone(own as SectionSnapshot); // M242: as for a field
+            ownCarried.delete(uid);
             settled(uid, 'section', section.id, held, snapshotsEqual(sectionSnapshot(section), after));
             if (!held) return; // M155: as `commitFieldEdit()` — only an edit the server holds moves the baseline
             baselines.set(uid, clone(after));
             if (!before) return;
             pushHistory(
-                `Edit section “${after.label}”`,
+                carriedLabel(`Edit section “${after.label}”`, uid),
                 async () => {
                     const current = findSection(uid);
                     if (!current) return;
@@ -1436,7 +1598,10 @@ export function useBuilderStore(props: BuilderPageProps) {
             delete save.fieldErrors[current.uid]; // the screen is back on what the server holds: nothing on it is refused
             throw new HistoryStepFailed(save.error ?? HISTORY_STEP_FAILED);
         }
-        baselines.set(current.uid, clone(to));
+        // M242: an undone or redone rename that rewrote the row's own text leaves the server holding that text, not `to`.
+        const own = ownCarried.get(current.uid) as FieldSnapshot | undefined;
+        ownCarried.delete(current.uid);
+        baselines.set(current.uid, clone(own ?? to));
     }
 
     async function replaySection(current: LocalSection, to: SectionSnapshot, from: SectionSnapshot): Promise<void> {
@@ -1445,7 +1610,9 @@ export function useBuilderStore(props: BuilderPageProps) {
             applySectionSnapshot(current, from);
             throw new HistoryStepFailed(save.error ?? HISTORY_STEP_FAILED);
         }
-        baselines.set(current.uid, clone(to));
+        const own = ownCarried.get(current.uid) as SectionSnapshot | undefined; // M242: as `replayField()`
+        ownCarried.delete(current.uid);
+        baselines.set(current.uid, clone(own ?? to));
     }
 
     // ── Conflict resolution (409) — never silently discard either side ──────────
@@ -1530,9 +1697,10 @@ export function useBuilderStore(props: BuilderPageProps) {
     /**
      * Keep the row's current content as the edit the server has not confirmed yet. `confirmed` — a save of this row just
      * landed and the row was edited again meanwhile: the kept edit is now based on the token that save returned, and
-     * nothing is on its way.
+     * nothing is on its way. `held` — M276: the save landed and the row is exactly what it sent, so the kept content IS
+     * what the server holds at that token ({@see JournalEntry.held}).
      */
-    function remember(uid: Uid, kind: 'field' | 'section', confirmed = false): void {
+    function remember(uid: Uid, kind: 'field' | 'section', confirmed = false, held = false): void {
         if (journal === null) return;
         const row = kind === 'field' ? findField(uid) : findSection(uid);
         if (!row) return;
@@ -1547,6 +1715,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             base: row.version,
             snapshot: snapshot as unknown as Record<string, unknown>,
             ...(confirmed ? { sent: [] } : {}),
+            ...(held ? { held: true } : {}),
         });
     }
 
@@ -1559,8 +1728,9 @@ export function useBuilderStore(props: BuilderPageProps) {
     function settled(uid: Uid, kind: 'field' | 'section', id: string, held: boolean, current = true): void {
         if (held) {
             delete save.unsaved[uid];
-            if (current) journal?.drop(kind, id);
-            else remember(uid, kind, true);
+            // M276 (`R-9511b200`): kept as HELD, never dropped. A reload served beside this save can have read the row before
+            // it committed, and this record is then the only thing that knows what the server holds.
+            remember(uid, kind, true, current);
             return;
         }
         if (!(uid in save.fieldErrors)) save.unsaved[uid] = kind;
@@ -1596,6 +1766,15 @@ export function useBuilderStore(props: BuilderPageProps) {
      * server already holds its content (the save sent as the page went landed first), or when the row was written
      * since the edit was made by anyone but this tab — the token moved to something this tab never sent — because a
      * put-back would write over that.
+     *
+     * ⛔ M276 (`R-9511b200`) — A ROW OLDER THAN THE ENTRY'S TOKEN IS A STALE READ, NEVER SOMEONE ELSE'S WRITE. Measured under
+     * a server that answers requests side by side (the testing box balances two `php-cgi` processes): the reload's GET
+     * read the row before the save the old page sent as it went had committed. The page then held the older content at
+     * the older token, so the entry's token differed and its content matched nothing it had sent, and the edit was
+     * dropped as another person's — the screen showed the old value, the next setting was saved on top of it, and the
+     * stale save met a 409 and the "changed elsewhere" dialog over the tab's own edits. Tokens are revisions now, so the
+     * order is known: a HELD entry's content goes back on screen at its token with nothing sent (the server has it), and
+     * an unsent edit goes back and is sent at the newer token, with what this tab already sent counted as its own.
      */
     function restoreJournal(): void {
         if (journal === null) return;
@@ -1617,6 +1796,17 @@ export function useBuilderStore(props: BuilderPageProps) {
             const payload = (content: Record<string, unknown>) =>
                 entry.kind === 'field' ? fieldPayload({ ...row, ...content } as LocalField) : sectionPayload({ ...row, ...content } as LocalSection);
             const onServer = payload({});
+            const stale = byKey === undefined && isOlderToken(row.version, entry.base);
+            if (entry.held === true) {
+                // M276: nothing of it is owed. It only answers a page that read the row before this tab's save committed.
+                journal.drop(entry.kind, entry.id);
+                if (!stale) continue;
+                if (entry.kind === 'field') applyFieldSnapshot(row as LocalField, entry.snapshot as unknown as FieldSnapshot);
+                else applySectionSnapshot(row as LocalSection, entry.snapshot as unknown as SectionSnapshot);
+                row.version = entry.base;
+                baselines.set(row.uid, entry.kind === 'field' ? fieldSnapshot(row as LocalField) : sectionSnapshot(row as LocalSection));
+                continue;
+            }
             if (byKey !== undefined) {
                 // A NEW draft's row: its token says nothing about this edit, which was made against the old draft and never
                 // reached the server — so it is put back unless the row already holds it (the author's edit is kept, as
@@ -1624,7 +1814,7 @@ export function useBuilderStore(props: BuilderPageProps) {
                 journal.drop(entry.kind, entry.id);
                 if (samePayload(payload(entry.snapshot), onServer)) continue;
             } else {
-                const ours = row.version === entry.base || (entry.sent ?? []).some((sent) => samePayload(payload(sent), onServer));
+                const ours = stale || row.version === entry.base || (entry.sent ?? []).some((sent) => samePayload(payload(sent), onServer));
                 // M176 (`R-164579e8`): a choice the author left open before this reload. The token moved to someone else's
                 // write — which would drop the entry below — but the author was promised the edit is not lost: the edit goes
                 // back on screen and the dialog opens again. One dialog at a time; another such entry waits in the journal.
@@ -1641,6 +1831,13 @@ export function useBuilderStore(props: BuilderPageProps) {
                     continue;
                 }
             }
+            if (byKey === undefined) {
+                // M276: a stale read is sent at the newest token this tab knows. And whatever the token, a 409 showing
+                // something this tab already sent is its own landed write (M176's rule): the page that sent it is gone,
+                // its save racing this one, so only the journal still knows it was ours.
+                if (stale) row.version = entry.base;
+                sentSinceHeld.set(row.uid, (entry.sent ?? []).map((sent) => payload(sent)));
+            }
             if (entry.kind === 'field') {
                 applyFieldSnapshot(row as LocalField, entry.snapshot as unknown as FieldSnapshot);
                 if (byKey !== undefined) remember(row.uid, 'field');
@@ -1655,10 +1852,10 @@ export function useBuilderStore(props: BuilderPageProps) {
 
     // ── Changing a question's type (Increment M123, `B5b`) ─────────────────────────────────────────
     // ⛔ EVERY REQUEST HERE RUNS IN THE QUEUE, AFTER A FLUSH, AND READS THE ROW'S TOKEN INSIDE ITS TASK.
-    // `updateField()` checks its token before it takes the row lock, so a PATCH racing the convert can write the
-    // old type's rules back over it with no 409 — and the token is second-precision, so a PATCH queued in the
-    // same second as the convert carries a token the convert did not visibly move. Serializing is the only
-    // protection the client has.
+    // Written when `updateField()` checked its token before taking the row lock and the token was second-precision:
+    // a PATCH racing the convert could then write the old type's rules back over it with no 409. Since M196 the token
+    // is checked under the lock, and since M276 it is a revision every content write moves, so the server refuses
+    // that PATCH now. Serializing stays: it is what lets the convert read the token it is about to spend.
     //
     // ⛔ A CONVERSION'S 409 NEVER REACHES THE CONFLICT DIALOG. Its three triggers (a stale token, a stale plan, a
     // missing fingerprint) share one body and one remedy — read the plans again — and "Keep mine" would PATCH the
@@ -1957,6 +2154,10 @@ export function useBuilderStore(props: BuilderPageProps) {
         superseded: computed(() => superseded.value),
         // M172 (`R-733eff09`): a key the server kept instead of the one typed, per row; and one per failure (`R-d85d51d2`)
         keyNotices: computed(() => keyNotices.value),
+        // M242 (`R-ade0b598`): what a rename carried into the rest of the draft, per row; and a bump when it rewrote the
+        // thank-you message, for the page to reload the settings it holds (`D227`)
+        carryNotices: computed(() => carryNotices.value),
+        confirmationCarried: computed(() => confirmationCarried.value),
         saveFailures: computed(() => save.failures),
         canUndo,
         canRedo,
@@ -1976,6 +2177,8 @@ export function useBuilderStore(props: BuilderPageProps) {
         answersFor,
         historyFor,
         putBack,
+        sectionHistoryFor,
+        putBackSection,
         // "Other, please specify" (M177)
         addOtherSpecify,
         removeOtherSpecify,
@@ -2014,6 +2217,10 @@ export function useBuilderStore(props: BuilderPageProps) {
         select,
         undo,
         redo,
+        // M271 (`R-7b52d58b`): what the next Undo / Redo would reverse, and what the last press did (read-only)
+        undoLabel,
+        redoLabel,
+        historyNotice: computed(() => historyNotice.value),
         resolveConflict,
         deferConflict,
         reviewConflict,
@@ -2148,6 +2355,11 @@ function sectionPayload(section: LocalSection): Record<string, unknown> {
         min_instances: section.min_instances,
         max_instances: section.max_instances,
         repeat_layout: section.repeat_layout ?? null,
+        // M247 (`D231`): a wide page, or null for the reading width.
+        page_width: section.page_width === 'wide' ? 'wide' : null,
+        // M249 (`D233`): sent as typed; the server trims it and stores a blank as none.
+        chapter: section.chapter ?? null,
+        progress_label: section.progress_label ?? null,
         relevant_expression: section.relevant_expression,
         version: section.version,
     };
@@ -2193,7 +2405,7 @@ export interface ConversionWarningItem {
     message: string;
 }
 
-/** `site` is one of `relevance`, `section_relevance`, `formula`, `constraint`, `rule`, `template`. */
+/** `site` is one of `relevance`, `section_relevance`, `formula`, `constraint`, `rule`, `grid_rule` (M246), `template`. */
 export interface ConversionCensusEntry {
     code: string;
     site: string;

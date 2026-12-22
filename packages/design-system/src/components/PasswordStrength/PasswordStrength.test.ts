@@ -121,6 +121,14 @@ describe('MdsPasswordStrength — it renders the server\'s list', () => {
         ).toBeUndefined();
     });
 
+    it('keeps the list a list in Safari, where `list-style: none` strips the role (M267, `R-545c27b5`)', () => {
+        // WebKit drops a list's semantics when its markers are styled away, so VoiceOver reads the requirements with no
+        // count. An explicit role keeps them. The tree-wide guard is `theme/__tests__/unstyled-list-semantics.test.ts`.
+        const wrapper = mount(PasswordStrength, { props: { password: '', requirements: POLICY } });
+
+        expect(wrapper.find('.mds-pw__list').attributes('role')).toBe('list');
+    });
+
     it('announces politely, and only the summary', () => {
         const wrapper = mount(PasswordStrength, {
             props: { password: 'Abc', requirements: POLICY },

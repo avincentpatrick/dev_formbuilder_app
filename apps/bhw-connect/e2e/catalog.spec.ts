@@ -151,7 +151,8 @@ test("home starts with the catalog and every available card has consistent detai
     .locator("h2 a")
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href")!));
   expect(links.length).toBeGreaterThan(0);
-  expect(links.length).toBeLessThanOrEqual(6);
+  // The six original datasets, and up to three on the card standard (lib/cards).
+  expect(links.length).toBeLessThanOrEqual(9);
   for (const href of links) {
     await page.goto(href);
     if (new URL(page.url()).pathname.endsWith("/bhw")) {
@@ -169,6 +170,11 @@ test("home starts with the catalog and every available card has consistent detai
       // National acceptance is independent of availability elsewhere. The stock
       // seed has no accepted national NHFR row; a table must not be invented.
       await expect(page.getByTestId("nhfr-overview")).toContainText("not show staffing");
+      await page.goto("./");
+      continue;
+    }
+    if (["lhs-ml", "lgu-hsc", "liph"].includes(new URL(page.url()).searchParams.get("dataset")!)) {
+      await expect(page.getByTestId("card-detail").getByRole("table").first()).toBeVisible();
       await page.goto("./");
       continue;
     }

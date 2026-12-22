@@ -24,7 +24,7 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M268` (`D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M268` (`D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
@@ -104,6 +104,19 @@ It was asked because `D137` merges only at a merge point, and the last four advi
 **What the answer files:**
 - Nothing new. The merge is `M287`'s own, recorded at its release.
 - **Widened before the merge (2026-12-16, about 15:40 UTC).** The census before and the box check were both taken. Then the audit re-run that comes before the merge failed on #687's own lock: 26 advisories against six Symfony packages, reported 08:12–08:32 UTC. The same patches go into the same PR, which still merges alone: six packages to v8.1.15. Merged without them, main would stay red at the audit and nothing would deploy, so the answer's purpose needs both. This needs no new question. The second row is filed and closed by `M287`, and the widening is recorded in its claim.
+
+### D243 — On a scanned paper form, the left wall of a number's open box read as the letter `I` or `l` becomes a leading `1` (an age of 34 filled in as 134), and no samples can tell a wall from a written 1. What should the scan do? **A — keep the value as read, and mark it so the review note quotes what the scan saw; the same for every letter read as a digit in a number.**
+
+**Asked and answered 2026-12-16 (user decision, in chat), in the planning of `M286`.**
+
+It was asked because `R-db5a14dd` had waited since `M144` for the bake-off's samples to choose its rule, eight sessions had skipped it for that reason, and no samples are coming. `D117` already ruled out one of the row's two rules (refusing the number), and the other (dropping a leading `I` or `l` at the box's left edge) needs positions measured on real photos. The value was already capped at 89, but its note said only "Check this answer: it was read at 89% confidence", never what was seen.
+
+- **A — keep 134, show what was seen (chosen, the session's recommendation).** The number is filled in as today, and marked `repaired`, so the review note reads "This may be wrong: the scan saw I34 and filled in the nearest answer". The same holds for any letter read as a digit, such as an `O` for a 0. Nothing is guessed.
+- **B — drop the leading `I` or `l`.** 34 is filled in, with the same note. A real 1 the scan read as a letter would be lost (134 becomes 34).
+- **C — wait for new sample scans.** No change; the row would be parked behind this decision so the line stops offering it.
+
+**What the answer files:**
+- Nothing new. `R-db5a14dd` is closed by `M286`, which builds A. No geometry rule is filed: the answer chose not to guess.
 
 ### D242 — jongsky25 asked where iConnect Analytics should send a person to log out, now that Collection is on its own address and Analytics' script `POST` to Collection's `/logout` can no longer carry Collection's `XSRF-TOKEN` cookie. **A — Collection gets a log-out page a browser can open: `GET /logout` shows one Log out button, which logs the person out of both apps; Analytics links to it.**
 

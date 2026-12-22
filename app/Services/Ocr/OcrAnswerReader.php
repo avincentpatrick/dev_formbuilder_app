@@ -50,8 +50,14 @@ use App\Services\Forms\BlankFormPrintPresenter;
  */
 final class OcrAnswerReader
 {
-    /** OCR's usual letter-for-digit confusions, applied to a digit answer — combed, or in an open box since layout 3. */
+    /**
+     * OCR's usual letter-for-digit confusions, applied to a digit answer — combed, or in an open box since layout 3. A number in
+     * an open box read with one is marked repaired, so its note quotes what was seen ({@see number()}, `D243`).
+     */
     private const array DIGIT_LOOKALIKES = ['O' => '0', 'o' => '0', 'D' => '0', 'I' => '1', 'l' => '1', 'i' => '1'];
+
+    /** A number whose commas group thousands, as the Philippines writes it: `1,234` or `12,345,678.25` ({@see number()}, M286). */
+    private const string THOUSANDS = '-?\d{1,3}(?:,\d{3})+(?:\.\d+)?';
 
     /**
      * A recognised substitution makes the value something a reviewer should see, whatever its confidence — and so does a
@@ -1014,26 +1020,54 @@ final class OcrAnswerReader
         };
     }
 
-    /** @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true} */
+    /**
+     * A number written in an open box (layout 3, `D98`).
+     *
+     * ⚠️ A COMMA BEFORE EXACTLY THREE DIGITS GROUPS THOUSANDS (M286, `R-0e83f0e3`). The Philippines writes 1,234.5, and a comb
+     * never left room for a comma, but an open box does. Until M286, `D117`'s fallback read `1,234` as its first number, took
+     * the comma for a decimal point and kept the whole part: 1. The groups' commas are now dropped first. A whole number so
+     * written reads at its own confidence, since it can mean nothing else; a decimal written `1,234` with no point might have
+     * meant 1.234, so it goes to a reviewer. Any other comma in a decimal is its decimal point, as before (`36,5` is 36.5).
+     *
+     * ⚠️ A LETTER READ AS A DIGIT IS QUOTED (M286, `R-db5a14dd`, `D243` A). An open box's left wall read as `I` or `l` is a
+     * leading 1 the scan cannot tell from a written one (an age of 34 read `I34`). The user chose to keep the value and show
+     * what was seen, so a number with any letter-for-digit swap is marked repaired: the review note then says "the scan saw
+     * I34" rather than only a confidence.
+     *
+     * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true}
+     */
     private function number(string $text, int $confidence, bool $decimal): array
     {
         $raw = str_replace(' ', '', $text);
-        $digits = strtr($raw, self::DIGIT_LOOKALIKES);
-        if ($decimal) {
-            $digits = str_replace(',', '.', $digits);
-        }
+        $mapped = strtr($raw, self::DIGIT_LOOKALIKES);
+        $grouped = preg_match('/^'.self::THOUSANDS.'$/', $mapped) === 1;
+
+        $digits = match (true) {
+            $grouped => str_replace(',', '', $mapped),
+            $decimal => str_replace(',', '.', $mapped),
+            default => $mapped,
+        };
 
         $pattern = $decimal ? '/^-?\d+(\.\d+)?$/' : '/^-?\d+$/';
         if (preg_match($pattern, $digits) === 1) {
-            return $this->found($digits, $text, $digits === $raw ? $confidence : min($confidence, self::SUBSTITUTION_CEILING));
+            if ($mapped !== $raw) {
+                return $this->repaired($digits, $text, $confidence);
+            }
+
+            // A decimal whose comma was read as its point, or written `1,234` with no point, may not be the number meant.
+            $doubtful = $decimal && str_contains($raw, ',') && ! ($grouped && str_contains($raw, '.'));
+
+            return $this->found($digits, $text, $doubtful ? min($confidence, self::SUBSTITUTION_CEILING) : $confidence);
         }
 
-        // `D117`: the first number written, whatever was written with it — "72 ." is 72, "65 KILOS" is 65 — and for a whole
-        // number its whole part. Unreadable only when no digit was written at all.
-        if (preg_match('/-?\d+(?:[.,]\d+)?/', $digits, $number) !== 1) {
+        // `D117`: the first number written, whatever was written with it — "72 ." is 72, "65 KILOS" is 65, "15,000 PESOS" is
+        // 15000 — and for a whole number its whole part. Unreadable only when no digit was written at all.
+        if (preg_match('/'.self::THOUSANDS.'(?!\d)|-?\d+(?:[.,]\d+)?/', $mapped, $number) !== 1) {
             return $this->unreadable($text, $confidence);
         }
-        $value = str_replace(',', '.', $number[0]);
+        $value = preg_match('/^'.self::THOUSANDS.'$/', $number[0]) === 1
+            ? str_replace(',', '', $number[0])
+            : str_replace(',', '.', $number[0]);
 
         return $this->repaired($decimal ? $value : explode('.', $value)[0], $text, $confidence);
     }

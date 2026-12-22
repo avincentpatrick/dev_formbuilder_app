@@ -906,6 +906,11 @@ const reference: ChapterDraft[] = [
                         'With two or more rules, choose whether ', ui('The answer must pass', VALIDATION), ' ', ui('all of these rules', VALIDATION), ' or ', ui('any one of these rules', VALIDATION),
                         '. A rule the question cannot use is marked “', ui('not available for this question', VALIDATION), '”.',
                     ),
+                    p(
+                        'Rules can be grouped, here and under Required when…: to build “(A and B) or C”, add C, then ', ui('Add group', VALIDATION),
+                        ' for A and ', ui('Add to this group', VALIDATION), ' for B. Each group chooses all or any for its own rules, and ',
+                        ui('Ungroup', VALIDATION), ' turns its rules back into rules of their own.',
+                    ),
                 ],
             },
             {
@@ -947,6 +952,10 @@ const reference: ChapterDraft[] = [
                         'A Put back is saved like any edit, so ', ui('Undo', BUILDER), ' reverses it. A change of question type and a move are listed but ',
                         'not put back: change the type again under ', ui('Basics', CONFIG), ', or drag the question back. Older changes are behind ',
                         ui('Show older changes', HISTORY), '.',
+                    ),
+                    p(
+                        'A section keeps a history too. Select the section and open its ', ui('History', CONFIG), ' tab to see the changes to its ',
+                        'title, key, description, condition and repeat settings, and put one back the same way.',
                     ),
                 ],
             },
@@ -1111,7 +1120,7 @@ const reference: ChapterDraft[] = [
                     ),
                     p(
                         'Or from a list file: pick ', ui('A list file', LINKED), ', then a list this form holds, or ', ui('Upload a CSV or Excel file', LINKED),
-                        ' there. The file needs a “name” column (the code saved) and a “label” column (what respondents read); an Excel file’s first sheet is read. Publishing turns the list into the choices, up to 5,000. A long list is easier as a Dropdown, and the paper form prints every choice.',
+                        ' there. The file needs a “name” column (the code saved) and a “label” column (what respondents read); an Excel file’s first sheet is read. Publishing turns the list into the choices, up to 5,000. A long list is easier as a Dropdown. On the paper form, a question of more than 30 choices prints a box to write the choice in, and a scan matches what was written to the nearest choice.',
                     ),
                     p(
                         'Choices from a list file or another form can be narrowed by what a third form has recorded: under ', ui('Show only', CHOICE_FILTER), ', pick ',
@@ -1261,9 +1270,10 @@ const reference: ChapterDraft[] = [
                 title: 'Signature',
                 blocks: [
                     p('Respondents sign with a finger, a pen or the mouse, on the web form and in manual entry. When they lift the pen for a moment the signature is saved; ', ui('Clear', SIGNATURE_PAD), ' starts again.'),
+                    p('Anyone who cannot draw one — with a keyboard, a screen reader or an unsteady hand — chooses ', ui('Type your name instead', SIGNATURE_PAD), ' and types their name in ', ui('Your full name', SIGNATURE_PAD), '. It is set in handwriting on the pad and saved as a picture, the same way; ', ui('Draw instead', SIGNATURE_PAD), ' goes back to the pad. The saved file is named signature-typed.png, so a typed signature can be told from a drawn one.'),
                     p('The response shows the signature as it was drawn, and so does its PDF. In a spreadsheet export the cell gives the file’s name and a link to open it; you sign in to open it. The paper form prints a line to sign on.'),
                     p('The ', ui('Media', CONFIG), ' tab says ', ui('How it is signed', MEDIA), ': a signature has no file settings.'),
-                    tip('info', 'A form with a Signature cannot be scanned: its paper copies are keyed in. A Signature cannot sit inside a repeatable section. In Preview you can draw, but the signature is not saved.'),
+                    tip('info', 'A form with a Signature cannot be scanned: its paper copies are keyed in. A Signature cannot sit inside a repeatable section. In Preview you can draw or type a signature, but it is not saved.'),
                 ],
             },
         ],
@@ -1352,6 +1362,7 @@ const reference: ChapterDraft[] = [
                         ['Retired — you can no longer add one. Questions already on a form keep working.'],
                         ['Form cannot be scanned — a form with this question cannot have its paper copies read automatically, so they are keyed in.'],
                         ['Named, not written — the paper form prints the question so nobody misses it, with no space to write an answer.'],
+                        ['Boxes to mark — except that a Single choice, Multiple choice or Dropdown of more than 30 choices prints a box to write the choice in, and a scan matches what was written to the nearest choice.'],
                         ['A dash — the question holds no answer, so there is nothing to show.'],
                     ),
                     p('The builder’s ', ui('Preview', BUILDER), ' draws each question as the web form does, except that photo, file and location questions are shown but not interactive, and a signature can be drawn but is not saved.'),

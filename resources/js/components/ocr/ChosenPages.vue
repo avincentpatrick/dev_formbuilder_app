@@ -41,7 +41,7 @@ function kindLabel(name: string): string {
         <p id="chosen-pages-title" class="chosen__title">
             {{ pages.length }} {{ pages.length === 1 ? 'page' : 'pages' }} chosen
         </p>
-        <ol class="chosen__list" aria-labelledby="chosen-pages-title">
+        <ol class="chosen__list" role="list" aria-labelledby="chosen-pages-title">
             <li v-for="(page, index) in pages" :key="page.id" class="chosen__item">
                 <img v-if="page.previewUrl" class="chosen__thumb" :src="page.previewUrl" alt="" />
                 <span v-else class="chosen__thumb chosen__thumb--file" aria-hidden="true">{{ kindLabel(page.name) }}</span>

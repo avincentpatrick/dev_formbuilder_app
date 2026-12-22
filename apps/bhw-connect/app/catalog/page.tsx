@@ -44,7 +44,7 @@ export default async function CatalogPage({
         ? restoredPopulationMapHref(params.mapState)
         : request?.dataset === "poverty"
           ? restoredPovertyMapHref(params.mapState)
-          : request && (!request.dataset || request.dataset === "bhw")
+          : request && !request.card && (!request.dataset || request.dataset === "bhw")
             ? restoredBhwMapHref(params.mapState)
             : null;
   return (
@@ -59,7 +59,7 @@ export default async function CatalogPage({
           poverty. Figures keep their own sources, dates and geographic limits.
         </p>
       </header>
-      {params.mapState !== undefined && (
+      {params.mapState !== undefined && !request?.card && (
         <BhwMapReturnLink
           href={returnMap}
           datasetName={

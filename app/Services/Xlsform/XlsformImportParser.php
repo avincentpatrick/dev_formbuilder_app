@@ -593,7 +593,11 @@ final class XlsformImportParser
             return [$envelope !== null ? (string) json_encode($envelope) : null, false];
         }
 
-        return [$default, false];
+        [$value, $isFormula] = XlsformDynamicDefault::fromImport($default, trim((string) $this->col($row, 'type')));
+
+        // M273 with M244 (#580): a dynamic default is a formula in ODK's spelling, so it is translated and warned on as a
+        // `calculation` is, and measured as an expression.
+        return $isFormula ? [$this->formula($row, 'default', $rowNumber, $key, $warnings), true] : [$value, false];
     }
 
     /**
@@ -904,10 +908,19 @@ final class XlsformImportParser
         $used = [];
         $sectionMap = [];
 
+        // M282 (`R-c260bb0b`): each rename is carried into every `${old}` that names it. A name the workbook uses
+        // twice is not carried: a reference to it cannot say which one it means, so it stays on the one that kept it.
+        $timesNamed = array_count_values(array_map(
+            static fn (SectionSpec|FieldSpec $spec): string => $spec->key,
+            [...$sections, ...$fields],
+        ));
+        /** @var list<array{0: string, 1: string, 2: string}> $renamed kind, old, new */
+        $renamed = [];
+
         foreach ($sections as $section) {
             $new = $this->sanitizeKey($section->key, $used);
             if ($new !== $section->key) {
-                $warnings[] = "The section name “{$section->key}” is not a valid key; imported as “{$new}”.";
+                $renamed[] = ['section', $section->key, $new];
             }
             $sectionMap[$section->key] = $new;
             $section->key = $new;
@@ -917,7 +930,7 @@ final class XlsformImportParser
         foreach ($fields as $field) {
             $new = $this->sanitizeKey($field->key, $used);
             if ($new !== $field->key) {
-                $warnings[] = "The field name “{$field->key}” is not a valid key; imported as “{$new}”.";
+                $renamed[] = ['field', $field->key, $new];
             }
             $field->key = $new;
             $used[$new] = true;
@@ -925,6 +938,24 @@ final class XlsformImportParser
             if ($field->sectionKey !== null) {
                 $field->sectionKey = $sectionMap[$field->sectionKey] ?? $field->sectionKey;
             }
+        }
+
+        $map = [];
+        foreach ($renamed as [, $old, $new]) {
+            if (($timesNamed[$old] ?? 0) === 1) {
+                $map[$old] = $new;
+            }
+        }
+        $carried = (new XlsformKeyRenames)->carry($sections, $fields, $map);
+
+        foreach ($renamed as [$kind, $old, $new]) {
+            $count = $carried[$old] ?? 0;
+            $references = match (true) {
+                $count === 0 => '',
+                $count === 1 => ', and its one reference was changed to match',
+                default => ", and its {$count} references were changed to match",
+            };
+            $warnings[] = "The {$kind} name “{$old}” is not a valid key; imported as “{$new}”{$references}.";
         }
     }
 

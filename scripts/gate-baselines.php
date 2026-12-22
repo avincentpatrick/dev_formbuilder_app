@@ -26,7 +26,7 @@ declare(strict_types=1);
  * merged on that reading before (I5, during a GitHub Actions major outage).
  *
  * Usage:
- *   php scripts/gate-baselines.php                 # latest successful CI run on main
+ *   php scripts/gate-baselines.php                 # latest successful CI run on main that ran Meridian's jobs
  *   php scripts/gate-baselines.php --run=<id>      # a specific run — STILL VALIDATED, see below
  *
  * ⛔ M39. THE RUN IS VALIDATED WHEREVER IT CAME FROM. This file's own provenance once named a
@@ -45,6 +45,13 @@ declare(strict_types=1);
  */
 const MAX_COMMITS_BEHIND = 20;
 
+/**
+ * How many successful runs on main the default path reads, newest first, to find one that ran Meridian's jobs
+ * (M284). Since `R-f0663272`, a push that changes only BHW Connect skips them, so the newest green run can be one
+ * that measured nothing of Meridian. A nightly `schedule` run is always in full, so ten is generous.
+ */
+const DEFAULT_RUNS_READ = 10;
+
 $root = dirname(__DIR__);
 chdir($root);
 
@@ -52,8 +59,8 @@ $opts = getopt('', ['run::', 'dry-run']);
 $runId = isset($opts['run']) ? (string) $opts['run'] : null;
 
 if ($runId === null) {
-    fwrite(STDOUT, "gate-baselines: no --run given; finding the latest successful CI run on main...\n");
-    $json = sh(gate_baselines_gh().' run list --branch main --workflow CI --status success --limit 1 --json databaseId,headSha,createdAt');
+    fwrite(STDOUT, "gate-baselines: no --run given; finding the latest successful CI run on main that ran Meridian's jobs...\n");
+    $json = sh(gate_baselines_gh().' run list --branch main --workflow CI --status success --limit '.DEFAULT_RUNS_READ.' --json databaseId,headSha,createdAt');
     $runs = json_decode($json, true);
 
     if (! is_array($runs) || $runs === []) {
@@ -61,7 +68,32 @@ if ($runId === null) {
         exit(1);
     }
 
-    $runId = (string) $runs[0]['databaseId'];
+    // M284: a BHW-only push's run is green with Meridian's jobs skipped. It is passed over here, by name, rather
+    // than refused below as an outage: those jobs never ran because they were told not to, not for want of a runner.
+    foreach ($runs as $candidate) {
+        $candidateId = (string) ($candidate['databaseId'] ?? '');
+
+        if ($candidateId === '') {
+            continue;
+        }
+
+        if (gate_baselines_skipped_jobs(gate_baselines_jobs($candidateId)) !== []) {
+            fwrite(STDOUT, "gate-baselines: run {$candidateId} is a BHW-only run: Meridian's jobs skipped themselves, so it measures nothing of Meridian. Reading the next.\n");
+
+            continue;
+        }
+
+        $runId = $candidateId;
+
+        break;
+    }
+
+    if ($runId === null) {
+        fwrite(STDERR, 'gate-baselines: none of the last '.count($runs)." successful CI runs on main ran Meridian's jobs: each was\n".
+                       "                a BHW-only run. The nightly schedule run is always in full; re-run once it has\n".
+                       "                concluded, or pass --run= for a run that ran them.\n");
+        exit(1);
+    }
 }
 
 fwrite(STDOUT, "gate-baselines: reading run {$runId}...\n");
@@ -190,8 +222,19 @@ if ((int) $behindRaw > MAX_COMMITS_BEHIND) {
 
 // An outage-killed job reports `cancelled` with steps: [] — it never acquired a runner and proves
 // nothing. A run whose jobs have real steps is the only kind worth baselining from (I5).
-$jobs = json_decode(sh(gate_baselines_gh().' api '.escapeshellarg("repos/:owner/:repo/actions/runs/{$runId}/jobs").
-                       ' --jq '.escapeshellarg('[.jobs[] | {name, conclusion, steps: (.steps|length)}]')), true);
+//
+// M284: and a job SKIPPED with steps: [] is a BHW-only push's, whose scope job told Meridian's jobs not to run.
+// That run is green and measures nothing of Meridian either, but it is not an outage, so it is named for what
+// it is. The default path above never picks one; this refuses one named by --run=.
+$jobs = gate_baselines_jobs($runId);
+$skipped = gate_baselines_skipped_jobs($jobs);
+
+if ($skipped !== []) {
+    fwrite(STDERR, "gate-baselines: run {$runId} is a BHW-only run: Meridian's jobs skipped themselves, so it measures\n".
+                   '                nothing of Meridian: '.implode(', ', $skipped)."\n".
+                   "                Leave --run= out to find the newest run that ran them.\n");
+    exit(1);
+}
 
 $stepless = [];
 
@@ -491,6 +534,39 @@ function sh(string $command, ?int &$status = null): string
     exec($command.' 2>&1', $output, $status);
 
     return implode("\n", $output);
+}
+
+/**
+ * A run's jobs, each reduced to its name, conclusion and step count.
+ *
+ * @return list<array{name?: string, conclusion?: string, steps?: int}>
+ */
+function gate_baselines_jobs(string $runId): array
+{
+    $jobs = json_decode(sh(gate_baselines_gh().' api '.escapeshellarg("repos/:owner/:repo/actions/runs/{$runId}/jobs").
+                           ' --jq '.escapeshellarg('[.jobs[] | {name, conclusion, steps: (.steps|length)}]')), true);
+
+    return is_array($jobs) ? array_values($jobs) : [];
+}
+
+/**
+ * The jobs a run SKIPPED and that therefore ran no step: a BHW-only push's Meridian jobs (M284). An
+ * outage-killed job is `cancelled`, never `skipped`, so the two are told apart by the conclusion.
+ *
+ * @param  list<array{name?: string, conclusion?: string, steps?: int}>  $jobs
+ * @return list<string>
+ */
+function gate_baselines_skipped_jobs(array $jobs): array
+{
+    $skipped = [];
+
+    foreach ($jobs as $job) {
+        if (($job['conclusion'] ?? '') === 'skipped' && (int) ($job['steps'] ?? 0) === 0) {
+            $skipped[] = (string) ($job['name'] ?? '');
+        }
+    }
+
+    return $skipped;
 }
 
 /**

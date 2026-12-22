@@ -166,7 +166,7 @@ function clearFilters(): void {
                     />
                 </h2>
 
-                <ul v-if="group.items.length > 0" class="search__list">
+                <ul v-if="group.items.length > 0" class="search__list" role="list">
                     <li v-for="item in group.items" :key="item.id" class="search__row">
                         <Link :href="item.url" class="search__row-title">{{ item.title }}</Link>
                         <span class="search__row-sub">{{ item.subtitle }}</span>

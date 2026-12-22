@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConfigPanel from './ConfigPanel.vue';
@@ -249,10 +249,49 @@ describe('ConfigPanel — the tab set it hands the shared widget', () => {
         expect(touch).toHaveBeenLastCalledWith('f1', 'field');
     });
 
-    it('offers a section only Basics and Advanced', () => {
+    it('offers a section Basics, Advanced and History (M281)', () => {
         const wrapper = mountPanel(makeStore({ section: section() }));
 
-        expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Basics', 'Advanced']);
+        expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Basics', 'Advanced', 'History']);
+    });
+
+    it('M247: ticks a section’s page wide on its Advanced tab, and unticks it back to the reading width', async () => {
+        const target = section();
+        const touched: string[] = [];
+        const wrapper = mountPanel(makeStore({ section: target, touch: (uid, kind) => touched.push(`${uid}:${kind}`) }));
+
+        await wrapper.findAll('[role="tab"]').find((tab) => tab.text() === 'Advanced')!.trigger('click');
+        const box = wrapper.find('[data-section-page-width] input[type="checkbox"]');
+        expect(box.exists()).toBe(true);
+        expect(wrapper.find('[data-section-page-width-note]').text()).toContain('Phones');
+
+        await box.setValue(true);
+        expect(target.page_width).toBe('wide');
+        await box.setValue(false);
+        expect(target.page_width).toBeNull();
+        expect(touched).toEqual(['s1:section', 's1:section']);
+    });
+
+    it('M249: gives a section a progress label, and starts a chapter named after its title without a piped answer', async () => {
+        // Reactive, as the store's sections are, so the Chapter name field appears once the box is ticked.
+        const target = reactive({ ...section(), label: 'About you, ${name}' });
+        const touched: string[] = [];
+        const wrapper = mountPanel(makeStore({ section: target, touch: (uid, kind) => touched.push(`${uid}:${kind}`) }));
+
+        await wrapper.get('[data-section-progress-label]').setValue('About you');
+        expect(target.progress_label).toBe('About you');
+        await wrapper.get('[data-section-progress-label]').setValue('');
+        expect(target.progress_label).toBeNull();
+
+        expect(wrapper.find('[data-section-chapter]').exists()).toBe(false);
+        await wrapper.get('[data-section-starts-chapter] input[type="checkbox"]').setValue(true);
+        expect(target.chapter).toBe('About you,');
+        await wrapper.get('[data-section-chapter]').setValue('Your starting point');
+        expect(target.chapter).toBe('Your starting point');
+        await wrapper.get('[data-section-starts-chapter] input[type="checkbox"]').setValue(false);
+        expect(target.chapter).toBeNull();
+        expect(wrapper.find('[data-section-chapter]').exists()).toBe(false);
+        expect(touched).toHaveLength(5);
     });
 
     it('renders no switcher at all when nothing is selected', () => {
@@ -339,6 +378,23 @@ describe('ConfigPanel — the choice layout that replaced the free-text appearan
         expect(wrapper.text()).not.toContain('Appearance hint');
         expect(wrapper.find('[data-kept-appearance]').exists()).toBe(false);
         expect(wrapper.findAll('label').some((node) => node.text().includes('Choice layout'))).toBe(false);
+    });
+});
+
+describe('ConfigPanel — a section’s History tab (M281, R-ed3b1699)', () => {
+    it('reads the section’s own history when its History tab opens', async () => {
+        const sectionHistoryFor = vi.fn(() => Promise.resolve({ data: [], next: null }));
+        const historyFor = vi.fn();
+        const store = Object.assign(makeStore({ section: section() }), { sectionHistoryFor, historyFor }) as BuilderStore;
+        const wrapper = mountPanel(store);
+
+        await wrapper.findAll('[role="tab"]').find((tab) => tab.text() === 'History')!.trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('[data-section-history]').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Changes to this section');
+        expect(sectionHistoryFor).toHaveBeenCalledWith('s1', null);
+        expect(historyFor).not.toHaveBeenCalled();
     });
 });
 
@@ -881,5 +937,35 @@ describe('ConfigPanel — the "Insert a question" picker (M178, R-75719ac4)', ()
         expect(offered).toContain('Your name · name');
         expect(offered).toContain('Today');
         expect(offered).not.toContain('Later one · later_one');
+    });
+});
+
+/**
+ * M243 (`R-1da063f4`): the Validation tab opens with the answer limits a question's type takes — by the server's lists
+ * (`word_limit_types`, `choice_limit_types`), never a list kept in the panel. The base fixture sends neither list, which is
+ * the second case: with nothing transmitted, nothing is offered.
+ */
+describe('ConfigPanel — answer limits on the Validation tab (M243)', () => {
+    async function openValidation(wrapper: ReturnType<typeof mountPanel>): Promise<void> {
+        await wrapper.findAll('[role="tab"]').find((t) => t.text() === 'Validation')!.trigger('click');
+    }
+
+    it('offers Words on a type the server lists, and writes the limit into the question', async () => {
+        const target = field();
+        const store = { ...makeStore({ field: target }), enums: { ...ENUMS, word_limit_types: ['short_text'], choice_limit_types: ['multi_select'] } } as unknown as BuilderStore;
+        const wrapper = mountPanel(store);
+        await openValidation(wrapper);
+
+        expect(wrapper.get('[data-answer-limits]').attributes('data-answer-limits')).toBe('words');
+
+        wrapper.getComponent({ name: 'AnswerLimitsEditor' }).vm.$emit('update:max', 1500);
+        expect(target.config.max_words).toBe(1500);
+    });
+
+    it('offers nothing when the server lists no type', async () => {
+        const wrapper = mountPanel(makeStore({ field: field() }));
+        await openValidation(wrapper);
+
+        expect(wrapper.find('[data-answer-limits]').exists()).toBe(false);
     });
 });

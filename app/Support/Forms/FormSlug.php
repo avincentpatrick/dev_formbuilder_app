@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
 final class FormSlug
 {
     /** Slugs the share surface refuses, because `/f/{slug}` has a sibling literal segment. */
-    public const RESERVED = ['resume'];
+    public const RESERVED = ['resume', 'amend'];
 
     /** Shortest slug the share request accepts — long enough not to collide by accident in a URL bar. */
     public const MIN_LENGTH = 3;
@@ -93,8 +93,10 @@ final class FormSlug
         $candidate = $base;
         $n = 2;
 
+        // M244: the suffix fits inside `MAX_LENGTH` with it, so a taken slug of full length never overflows the column.
         while (self::isTaken($candidate, $form->id)) {
-            $candidate = $base.'-'.$n;
+            $suffix = '-'.$n;
+            $candidate = rtrim(substr($base, 0, self::MAX_LENGTH - strlen($suffix)), '-').$suffix;
             $n++;
         }
 

@@ -31,7 +31,7 @@ function swatchClass(item: ChartLegendItem): string {
 </script>
 
 <template>
-    <ul class="mds-chart-legend" :aria-label="ariaLabel">
+    <ul class="mds-chart-legend" role="list" :aria-label="ariaLabel">
         <li v-for="item in items" :key="item.key" class="mds-chart-legend__item">
             <svg
                 class="mds-chart-legend__swatch"

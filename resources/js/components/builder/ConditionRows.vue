@@ -80,7 +80,7 @@ const matchOptions: EnumOption[] = [
             <span class="cond-group__match-hint">of these must be true</span>
         </div>
 
-        <ul class="cond-group__list">
+        <ul class="cond-group__list" role="list">
             <li v-for="(child, i) in group.children" :key="i" class="cond-group__item">
                 <ConditionRows
                     v-if="child.kind === 'group'"

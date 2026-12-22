@@ -176,7 +176,9 @@ export type ConsoleFeedbackPageProps = {
         statuses: FilterOption[];
         tenants: FilterOption[];
         types: FilterOption[];
-        applied: { status: string | null; tenant_id: string | null; type: string | null };
+        /** M265 (`R-08513868`) — the Feedback button or a relayed comment, `FeedbackSource::options()`. */
+        sources: FilterOption[];
+        applied: { status: string | null; tenant_id: string | null; type: string | null; source: string | null };
     };
     empty_reason: EmptyReason;
 };

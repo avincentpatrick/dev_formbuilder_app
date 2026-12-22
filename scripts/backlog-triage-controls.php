@@ -52,7 +52,7 @@ const GATE = 'scripts/backlog-triage.php';
  * a broken edit still ends in `passed` — ten becoming two moves a number nobody is made to read. The
  * floor sits AT the count and ratchets up with it; it is never lowered to make a run green.
  */
-const MIN_CASES = 10;
+const MIN_CASES = 11;
 
 $root = str_replace('\\', '/', dirname(__DIR__));
 $gateBytes = @file_get_contents($root.'/'.GATE);
@@ -201,6 +201,34 @@ check($failures, $ran, 'C10 a folder called apps elsewhere is still read',
     },
     ['app/apps/NestedAppsService.php'], []);
 
+/*
+ * C11 — A CITED FILE THE EXTENSION LIST DOES NOT COVER IS REPORTED, NOT LOST (M266, `R-701d3946`).
+ * `deploy.ps1`, `public/.htaccess` and `VERSION` are real files in the fixture, and before M266 they reached
+ * neither list: the row looked as if it cited only the PHP file. They land in `dropped`, and stay OUT of
+ * `resolved`, which is what keeps the hub set and the line's order unchanged. `origin/main`, `0.32.0` and
+ * `window` name no file, so they are not reported.
+ *
+ * ⛔ EVERY OTHER CASE NOW ASSERTS AN EMPTY `dropped` TOO, so a report that over-collected — crediting a
+ *    prose word, an id or a class name — fails those cases rather than passing silently.
+ */
+check($failures, $ran, 'C11 a cited .ps1, .htaccess or extensionless file is reported as dropped',
+    function () use ($fixture): array {
+        mkdir($fixture.'/public', 0o777, true);
+        file_put_contents($fixture.'/deploy.ps1', "Write-Output 'fixture'\n");
+        file_put_contents($fixture.'/VERSION', "0.0.1\n");
+        file_put_contents($fixture.'/public/.htaccess', "RewriteEngine On\n");
+
+        try {
+            return harvest($fixture, 'The `window` is in `deploy.ps1`, `public/.htaccess`, `VERSION` and '
+                .'`app/Services/WidgetRenderService.php`, behind `origin/main` at `0.32.0`.');
+        } finally {
+            unlink($fixture.'/deploy.ps1');
+            unlink($fixture.'/VERSION');
+            rrmdir($fixture.'/public');
+        }
+    },
+    ['app/Services/WidgetRenderService.php'], [], ['VERSION', 'deploy.ps1', 'public/.htaccess']);
+
 // ---------------------------------------------------------------------------------------------
 
 rrmdir($fixture);
@@ -232,7 +260,7 @@ exit(0);
 /**
  * Run the harvester over one synthetic row body and return what it resolved.
  *
- * @return array{resolved: list<string>, unresolved: list<string>}
+ * @return array{resolved: list<string>, unresolved: list<string>, dropped: list<string>}
  */
 function harvest(string $fixture, string $body): array
 {
@@ -263,6 +291,9 @@ function harvest(string $fixture, string $body): array
     return [
         'resolved' => array_values((array) ($row['paths'] ?? [])),
         'unresolved' => array_values((array) ($row['unresolved'] ?? [])),
+        // M266: absent from a pre-M266 harvester's output, which then reads as `[]` — so C11 is the
+        // discriminator, and every other case still runs against either version.
+        'dropped' => array_values((array) ($row['dropped'] ?? [])),
     ];
 }
 
@@ -271,33 +302,38 @@ function harvest(string $fixture, string $body): array
  * harvester also credited five files nobody cited, which is the over-collection half.
  *
  * @param  list<string>  $failures
- * @param  callable(): array{resolved: list<string>, unresolved: list<string>}  $run
+ * @param  callable(): array{resolved: list<string>, unresolved: list<string>, dropped: list<string>}  $run
  * @param  list<string>  $resolved
  * @param  list<string>  $unresolved
+ * @param  list<string>  $dropped
  */
-function check(array &$failures, int &$ran, string $name, callable $run, array $resolved, array $unresolved): void
+function check(array &$failures, int &$ran, string $name, callable $run, array $resolved, array $unresolved, array $dropped = []): void
 {
     $ran++;
     $got = $run();
 
     sort($got['resolved']);
     sort($got['unresolved']);
+    sort($got['dropped']);
     sort($resolved);
     sort($unresolved);
+    sort($dropped);
 
-    if ($got['resolved'] === $resolved && $got['unresolved'] === $unresolved) {
+    if ($got['resolved'] === $resolved && $got['unresolved'] === $unresolved && $got['dropped'] === $dropped) {
         fwrite(STDOUT, "backlog-triage-controls: [ok]   {$name}\n");
 
         return;
     }
 
     $failures[] = sprintf(
-        '%s — resolved expected [%s] got [%s]; unresolved expected [%s] got [%s]',
+        '%s — resolved expected [%s] got [%s]; unresolved expected [%s] got [%s]; dropped expected [%s] got [%s]',
         $name,
         implode(', ', $resolved),
         implode(', ', $got['resolved']),
         implode(', ', $unresolved),
-        implode(', ', $got['unresolved'])
+        implode(', ', $got['unresolved']),
+        implode(', ', $dropped),
+        implode(', ', $got['dropped'])
     );
 
     fwrite(STDOUT, "backlog-triage-controls: [FAIL] {$name}\n");

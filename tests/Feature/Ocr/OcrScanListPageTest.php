@@ -150,7 +150,7 @@ it('refuses a workspace that switched scanning off, and one whose plan does not 
     assignPlanTier(PlanTier::Starter);
     $this->actingAs($this->admin)->get(ocrListUrl($this->form))
         ->assertRedirect()
-        ->assertSessionHas('toast.message', "Your plan doesn't include ocr_single. Upgrade your plan to use it.");
+        ->assertSessionHas('toast.message', "Your plan doesn't include scanning paper forms. Upgrade your plan to use it.");
 
     // The module is asked BEFORE the plan, so a workspace that switched scanning off is told that, not told
     // to upgrade — even on this Starter plan.

@@ -24,10 +24,25 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M268` (`D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D252`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrives with `M291` (`D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D252 — Advisories published on 2026-12-22 (about 20:00 UTC) fail the npm audit on every run on main, mid-way through the merge point: #693's trunk run 51163446900 went red, so it did not deploy. Meridian's own lock holds axios 1.20.0 and es-toolkit 1.49.0, two high advisories with in-range fixes (`R-610e8b8b`); BHW Connect's lock holds linkedom, htmlparser2 and domutils, three high advisories with no fixed linkedom release. How do the two fixes go in? **A — Meridian's lock-only bump folded into #694, the next pull request in the order; BHW's half fixed by the user's own BHW session as a BHW-only pull request, the merge point paused until main is green.**
+
+**Asked and answered 2026-12-22 (user decision, in chat: "Fold into #694" and "Your BHW session fixes it"), at the merge point, after main's run 51163446900 and #694's run 51164688858 failed at the npm audit.**
+
+It was asked because a dependency fix is its own change, and because BHW Connect is jongsky25's application (`D210`), whose required CI job no Meridian change can clear.
+
+- **A — fold Meridian's bump into #694, and the user's BHW session fixes BHW's lock (chosen, the session's recommendations).** #694's CI goes green on its own; main goes green once the BHW-only fix merges, and the merge point carries on from #694. The `D251` precedent for the first half.
+- **B — Meridian's bump as a separate pull request, merged first.** A cleaner record, at the cost of one more CI-and-deploy cycle.
+- **C — a temporary exception in Meridian's npm-audit judge for BHW's three advisories, so the merge point continues now.** It changes how jongsky25's application is judged.
+- **D — pause until jongsky25 fixes BHW's lock himself.**
+
+**What the answer files:**
+- `R-610e8b8b` (`early-testing`), filed and closed by `M291` at the merge point: axios 1.20.0 → 1.23.0 and es-toolkit 1.49.0 → 1.54.0, lock-only.
+- Nothing in our line for BHW's half: it is the user's BHW session's, under BHW's own rules (`D210`).
 
 ### D251 — An advisory published at 01:50 UTC on 2026-12-22 against league/commonmark below 2.11.1 (medium: about 32 KB of Markdown can exhaust a 128M memory limit) fails the Composer audit on every Meridian CI run, mid-way through the merge point: #665 merged but its trunk run went red, so it did not deploy, and #666's run went red too (`R-e5f0345f`). The fix is lock-only, 2.10.12 → 2.11.1. How does it go in? **A — folded into #666, the next pull request in the order.**
 

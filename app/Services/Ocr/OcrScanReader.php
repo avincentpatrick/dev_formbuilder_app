@@ -14,6 +14,7 @@ use App\Models\FormVersion;
 use App\Models\OcrScan;
 use App\Services\Forms\BlankFormPrintPresenter;
 use App\Services\Forms\CapabilityFlags;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -41,9 +42,6 @@ use Illuminate\Support\Facades\Storage;
  */
 final class OcrScanReader
 {
-    /** The memory limit while the ink is measured, in bytes ({@see withInk()}). */
-    private const int INK_MEMORY = 512 * 1024 * 1024;
-
     public function __construct(
         private readonly GoogleVisionClient $client,
         private readonly VisionDocumentParser $parser,
@@ -260,8 +258,10 @@ final class OcrScanReader
             return is_string($bytes) ? $open($bytes) : null;
         };
 
+        // The ceiling is `ocr.ink.memory` (512 MB): a setting, so a test can place it above what its own process uses (M295).
+        $ceiling = Config::integer('ocr.ink.memory');
         $limit = (string) ini_get('memory_limit');
-        $raised = $limit !== '-1' && ini_parse_quantity($limit) < self::INK_MEMORY && ini_set('memory_limit', (string) self::INK_MEMORY) !== false;
+        $raised = $limit !== '-1' && ini_parse_quantity($limit) < $ceiling && ini_set('memory_limit', (string) $ceiling) !== false;
         try {
             $result = OcrInkReader::fromConfig()->fillBlanks($matched['fields'], $matched['labels'], $pages, $imageFor, $this->lines, PrintedFormMatcher::configuredThresholds());
         } finally {

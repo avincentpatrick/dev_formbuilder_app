@@ -36,7 +36,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * The output is streamed row-by-row through openspout with a `->lazy()` chunked, eager-loaded query so memory
  * stays flat regardless of volume (the async/chunked export JOB for very large datasets is Phase 2). The row
  * reads run inside a transaction that re-asserts tenant context ({@see TenantContext::applyLocal()}) so RLS
- * scoping is deterministic even though the stream closure fires during `Response::send()`.
+ * scoping is deterministic even though the stream closure fires during `Response::send()`. Rows come in the order they
+ * were sent, drafts last, and that transaction is one snapshot, because the paging would otherwise repeat or skip a row
+ * that moves while the export runs (M262, {@see useSnapshotIsolation()}).
  *
  * H16a MOVED THE COLUMN RESOLUTION AND CELL FORMATTING OUT to {@see SubmissionRowProjector}, unchanged, so the
  * Google Sheets connector writes the same values this file downloads. What stays here is everything that is
@@ -96,11 +98,13 @@ final class SubmissionExporter
             $writer->addRow(Row::fromValues(SpreadsheetCell::row($headerRow)));
 
             DB::transaction(function () use ($form, $filters, $keys, $fieldMeta, $writer, $tenantId, $userId, $locale): void {
+                $this->useSnapshotIsolation(); // first: PostgreSQL refuses it once any statement has run
                 TenantContext::applyLocal($tenantId, $userId);
 
+                // M262 (`R-565abf19`): in the order responses were SENT, as the inbox lists them (M146), drafts last.
                 $this->baseQuery($form, $filters)
                     ->with(['answers', 'respondent:id,name'])
-                    ->orderBy('id')
+                    ->orderBySubmitted('asc')
                     ->lazy()
                     ->each(function (Submission $submission) use ($keys, $fieldMeta, $writer, $locale): void {
                         $writer->addRow(Row::fromValues(SpreadsheetCell::row($this->row($submission, $keys, $fieldMeta, $locale))));
@@ -109,6 +113,29 @@ final class SubmissionExporter
 
             $writer->close();
         }, $filename, ['Content-Type' => $this->contentType($format)]);
+    }
+
+    /**
+     * Read the whole stream from one snapshot — M262 (`R-565abf19`).
+     *
+     * ⛔ THE SENT-TIME ORDER IS NOT SAFE WITHOUT IT. `lazy()` pages by `LIMIT … OFFSET …`, and under READ COMMITTED
+     * (no `pgsql` connection in `config/database.php` pins a level) every page takes its own snapshot. That was safe
+     * while the order was `id`, which never moves; `submitted_at` does. A response sent, or a draft finished, while
+     * the export runs lands before the drafts already passed, so the next page repeats one row and never reaches
+     * another. Measured with two connections in `M262`'s claim: `d3` twice and the new response never, under read
+     * committed; nothing repeated or lost under repeatable read.
+     *
+     * The precedent and its guard are `TemplateService`'s `useSnapshotIsolation()` (named as text: a docblock FQCN
+     * is hoisted into a real import by Pint). The transaction writes nothing, so it cannot raise a serialization
+     * failure. ⚠️ SKIPPED WHEN NESTED: PostgreSQL refuses the statement once any statement has run, so under
+     * RefreshDatabase it declines and the suite cannot observe the level — stated, as `TemplateSnapshotIsolationTest`
+     * states it.
+     */
+    private function useSnapshotIsolation(): void
+    {
+        if (DB::transactionLevel() === 1) {
+            DB::statement('set transaction isolation level repeatable read');
+        }
     }
 
     /**

@@ -24,10 +24,86 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D242`, the last filed on `main`, was asked and answered on 2026-12-11 (`D237`–`D241` are recorded on held pull requests and arrive when they merge). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M268` (`D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D251 — An advisory published at 01:50 UTC on 2026-12-22 against league/commonmark below 2.11.1 (medium: about 32 KB of Markdown can exhaust a 128M memory limit) fails the Composer audit on every Meridian CI run, mid-way through the merge point: #665 merged but its trunk run went red, so it did not deploy, and #666's run went red too (`R-e5f0345f`). The fix is lock-only, 2.10.12 → 2.11.1. How does it go in? **A — folded into #666, the next pull request in the order.**
+
+**Asked and answered 2026-12-22 (user decision, in chat: "Fold into #666"), at the merge point, after #666's run 50948744372 and main's run 50948538744 failed only at the audit.**
+
+It was asked because a dependency fix is its own change. `D244` widened #687 at its merge, and `D250` put the fix in its own pull request, merged first.
+
+- **A — fold the lock bump into #666 (chosen, the session's recommendation).** #666's CI goes green, and its merge deploys #665 with it. No extra CI cycle and no new increment number.
+- **B — a separate lock-only pull request, merged first.** A cleaner record, at the cost of one more CI-and-deploy cycle (about 50 minutes) before the batch goes on.
+- **C — pause the merge point.** Main stays red and #665 undeployed until a later decision.
+
+**What the answer files:**
+- `R-e5f0345f` (`early-testing`), filed and closed by `M268` at the merge point.
+
+### D250 — Seven advisories published on 2026-12-21 against phpseclib 3.0.59 and laravel/fortify 1.36.2 fail the Composer audit on every Meridian CI run (`R-1053bbd0`). phpseclib's fix is a patch, but every Fortify release that fixes its two (1.44 and 1.45) also installs `laravel/passkeys` and eleven packages with it. How is the fix taken? **A — both in one dependency PR, held, merging FIRST at the next merge point; passkeys stay off.**
+
+**Asked and answered 2026-12-21 (user decision, in chat: "Both, merge first"), after #708's run 50771621151 failed only at the audit.**
+
+It was asked because the Fortify fix adds packages to sign-in, which is more than a patch.
+
+- **A — both, merging first (chosen, the session's recommendation).** phpseclib 3.0.60 and Fortify 1.45.0 in `M300`. The passkey packages are first-party Laravel and free; nothing enables them, runs their migration or registers their routes.
+- **B — phpseclib only for now.** Clears the critical and high advisories; the audit stays red on Fortify until a later decision.
+
+**What the answer files:**
+- `R-1053bbd0` (`early-testing`), filed and closed by `M300`.
+### D248 — `M295` fixes the OCR test that goes red once the suite's process passes 448 MB. Every held PR re-runs CI on a main that grows as the batch merges, so it trips mid-batch without the fix. When does `M295` merge? **A — FIRST at the next merge point.**
+
+**Filed and asked 2026-12-20 by `M293`'s session, which found it; answered the same day (user decision, in chat: "First at next merge point").**
+
+What happened: #701 (`M293`) went red in CI on `ReadOcrScanJobTest` alone, a case nowhere near its diff. The case set a worker-like `memory_limit` at the process's use plus 64 MB and needed it below the ink step's fixed 512 MB; CI's process had reached 448 MB there. #702 (main plus one E2E spec) passed, so main sits just under the edge, and any held PR can cross it once the PRs before it have merged.
+
+- **A — `M295` merges FIRST at the next merge point (chosen, the session's recommendation).** It is test-and-setting only: the step still raises the worker's limit to 512 MB on the box. Merged first, every PR after it re-runs on the fixed case. The `M272` and `M275` precedent.
+- **B — `M295` merges alone now.** A `D137` exception like #674 and #679.
+- **C — leave it; re-run a red job when it comes.** Closes #703 unmerged and reopens `R-c92dd426`.
+
+**What the answer files:**
+- Nothing new. #703 (`M295`) takes the first place in the next merge point's order, ahead of every other held pull request; #701 (`M293`) re-runs green on top of it.
+
+### D246 — `M288` (#691) merged alone and main's CI passed, but its deploy failed before the maintenance window. The box's `npm ci` refused the root lock, which lacked `@emnapi/core` and `@emnapi/runtime`: this PC's npm had dropped them, and CI installs with the forgiving `npm install`. The site is unaffected, but nothing deploys until the lock is fixed. `M289` fixes it. When does it merge? **A — build it now and merge it alone as soon as it is green; the census before stands, and the user takes the census after once it is live.**
+
+**Asked and answered 2026-12-17 (user decision, in chat), right after Deploy 50034568502 failed.**
+
+It was asked because `D137` merges only at a merge point, and `D245` covered `M288` alone.
+
+- **A — build now, merge alone once green (chosen, the session's recommendation).** As #691. The census before (2026-12-17 08:46:27 UTC) stands, because the failed deploy touched nothing. The deploy that follows carries `M288` and `M289` together.
+- **B — build now, hold for the next merge point.** Every deploy fails at the same step until then, jongsky25's included.
+
+**What the answer files:**
+- Nothing new. The merge is `M289`'s own. `M289` files its lock row and closes it, and files the row for the missing `npm ci` gate (tier `early-testing`).
+
+### D245 — A critical advisory against `vite` (GHSA-p4f5-76q4-ffq7, remote code execution through an exposed dev server) reached the audit database on 2026-12-16, 32 minutes after #687's trunk run passed, and fails every Meridian CI run at the npm audit: main's, every held PR's, and so every deploy, jongsky25's BHW merges included. `M288` clears it. When does it merge? **A — build it now and merge it alone as soon as it is green, with the census before and after; the held queue stays held.**
+
+**Asked and answered 2026-12-17 (user decision, in chat), at the start of `M288`.**
+
+It was asked because `D137` merges only at a merge point. The last five advisory fixes went both ways: `M272` (#670) merged first at a merge point, while `M275`, `M279`, `M280` and `M287` merged alone (`D244`).
+
+- **A — build now, merge alone once green (chosen, the session's recommendation).** As #687: the user takes the census before, the PR merges, and the user takes the census after. Deploys work again for both apps.
+- **B — build now, hold for the next merge point.** Main stays red until then, so nothing deploys, jongsky25's merges included.
+- **C — file the row only.** Nothing is built this session.
+
+**What the answer files:**
+- Nothing new. The merge is `M288`'s own, recorded at its release. `M288` files the vite row and closes it, closes `R-48d60b35`, and files two rows: the dev-only advisories (tier `during-testing`) and the build's new `inlineDynamicImports` deprecation warning from `vite-plugin-pwa` (tier `after-launch`).
+- **Widened before the merge (2026-12-17, about 09:30 UTC), as `D244` was.** The census before had been taken (08:46:27 UTC). #691's second run then failed at *Composer audit*: one high advisory against `guzzlehttp/guzzle` 7.17.5, reported 00:48 UTC. That is 18 minutes after main's last run passed the step, so main fails it too. The same kind of fix goes into the same PR, which still merges alone: guzzle 7.19.1 and `guzzlehttp/psr7` 2.13.8, lock-only. Merged without it, #691 would leave main red, and a red main deploys nothing. Its row is filed and closed in the same PR (claim `da9e7ca4`).
+
+### D244 — Four advisories against `vlucas/phpdotenv` reached the audit database on 2026-12-16 and fail every Meridian CI run: main's nightly, every held PR, and jongsky25's BHW merges, since a red run skips the deploy. `M287` (#687) clears them. When does it merge? **A — alone, as soon as it is green: the census before and after, and a read-only box check for unterminated `.env` quotes before the deploy; the held queue stays held.**
+
+**Asked and answered 2026-12-16 (user decision, in chat), while `M287` was built.**
+
+It was asked because `D137` merges only at a merge point, and the last four advisory fixes went both ways: `M272` (#670) merged first at a merge point, by the user's choice on 2026-12-10, while `M275`, `M279` and `M280` merged alone (2026-12-13 and 2026-12-14).
+
+- **A — alone, once green (chosen, the session's recommendation).** As #680. The user takes the census before, runs a read-only check on the box that lists the key names of any double-quoted `.env` line left unclosed (5.8.0 reports one instead of dropping it, and `config:cache` runs inside the deploy's window), the PR merges, and the user takes the census after. Deploys work again for both apps.
+- **B — first at the next merge point.** As #670. Every run on main stays red until then, so nothing deploys, jongsky25's merges included.
+
+**What the answer files:**
+- Nothing new. The merge is `M287`'s own, recorded at its release.
+- **Widened before the merge (2026-12-16, about 15:40 UTC).** The census before and the box check were both taken. Then the audit re-run that comes before the merge failed on #687's own lock: 26 advisories against six Symfony packages, reported 08:12–08:32 UTC. The same patches go into the same PR, which still merges alone: six packages to v8.1.15. Merged without them, main would stay red at the audit and nothing would deploy, so the answer's purpose needs both. This needs no new question. The second row is filed and closed by `M287`, and the widening is recorded in its claim.
 
 ### D242 — jongsky25 asked where iConnect Analytics should send a person to log out, now that Collection is on its own address and Analytics' script `POST` to Collection's `/logout` can no longer carry Collection's `XSRF-TOKEN` cookie. **A — Collection gets a log-out page a browser can open: `GET /logout` shows one Log out button, which logs the person out of both apps; Analytics links to it.**
 
@@ -40,6 +116,82 @@ It was asked because Collection's only log-out was Fortify's `POST /logout`, so 
 
 **What the answer files:**
 - `R-57dc6d64` (`collection-logout-page`), tier `early-testing`, in `docs/feature-backlog.md`. jongsky25's link is his (`D210`), so it is no row in our line.
+
+### D241 — The builder's Undo and Redo never say what they will undo or redo (`R-7b52d58b`). The row's remedy reaches screen readers only (each button's description and a polite "Undone: …" after a press) and keeps the hover title "Undo". Should sighted authors see it too? **A — also on hover: the title reads "Undo: Edit Age", "Redo: Edit Age".**
+
+**Asked and answered 2026-12-10 (user decision, in chat), in the planning of `M271`.** `D237`–`D240` are spent on the held pull requests #652, #653, #662 and #666, which is why this is `D241`.
+
+It was asked because most testers are sighted, and the row's remedy changed nothing they can see. The row kept the title as the visible text because `builder-layout.test.ts` pins every compacted toolbar button's title to it — the title being a mouse user's only word for a bare glyph below the compact threshold.
+
+The options:
+- **A — also on hover (chosen, the session's recommendation).** No new toolbar space. The pin's reason still holds when the title STARTS with the visible text, so the pin becomes that for these two buttons only, and names them.
+- **B — screen readers only,** exactly as the row prescribed. Nothing visible changes.
+- **C — hover, plus a short visible "Undone: Edit Age" beside "All changes saved" after each press.** It crowds a toolbar row that already wraps on phones.
+
+**What the answer files:** nothing beyond `M271` itself — the hover title (`resources/js/components/builder/history-title.ts`) and the amended pin in `builder-layout.test.ts`. No row is retiered.
+
+### D240 — When the testing server's nightly database backup fails, or its copy to the office desktop fails, nobody is told (`R-91237328`). How should a failed or missed night reach the user? **A — an email from the box: a daily check reads the backup's own log and mails one address set in the box's `.env`.**
+
+**Asked and answered 2026-12-09 (user decision, in chat), in the planning of `M268`.** `D239` is spent on #662 (`M265`), which is why this is `D240`.
+
+It was asked because nothing in the application reaches an operator today:
+- there is no operator email setting;
+- every notification goes to a workspace's people;
+- the console has no bell or health card;
+- super admins are a flag on `users`, which row security keeps from a maintenance job, and a demo seed can leave them with fake addresses.
+
+So the route, and whose inbox it lands in, were the user's to choose. The options:
+- **A — an email from the box (chosen, the session's recommendation).** At 09:00 box time a daily job reads `scripts/nightly-backup.ps1`'s log. It mails one address in `MERIDIAN_BACKUP_ALERT_MAIL` when the newest night did not end with a checked copy off the box, when no night finished in 26 hours, or when the log cannot be read. It mails every morning until a good night. One `.env` line on the box at the merge point, proved by `php artisan backup:nightly-status --test-mail`. It uses the mail the testers already receive.
+- **B — a failed GitHub run.** A daily workflow on the box's own runner reads the same log and fails. GitHub's "run failed" email reaches the user only if their notification settings send those, and it adds a scheduled job to the box's runner.
+- **C — both.** Two warnings for each bad night, and more to build and hold.
+
+**What the answer files:** no new row. It is `R-91237328`'s remedy, built by `M268` (PR held for the next merge point). The row closes at the merge point, once the box's `.env` carries the address and a test mail has arrived.
+
+### D239 — Global search may offer only the pages the sidebar's item list offers, and What's new lives in the sidebar's foot and the page footer, not in that list, so search cannot find it (`R-b7c64c3e`). How does search find What's new? **A — a search entry only: the catalog gains a What's new row, and the test that keeps search and the sidebar in step names it as its one exception. The sidebar is unchanged.**
+
+**Asked and answered 2026-12-07 (user decision, in chat), in the planning of `M265`.**
+
+It was asked because the row's remedy offers two shapes, and each changes what a person sees differently. `app/Support/Search/DestinationCatalog.php` must carry exactly the sidebar's items: `tests/Unit/Navigation/ShellAbilityParityTest.php` refuses a destination the sidebar lacks.
+
+The options:
+- **A — a search entry only (chosen, the session's recommendation).** Typing "what's new", "release" or "version" finds it. The parity test names the sidebar's foot as its one exception, and every other mismatch still fails.
+- **B — make What's new a sidebar item.** Search would then find it the normal way, but the foot link would repeat the item.
+
+**What the answer files:** no new row. `M265` builds it as `R-b7c64c3e`'s fix.
+
+### D238 — Since 2026-12-02, GitHub blocks `pull_request_target` on public repositories by default, so the required "Boundary (from main)" check no longer starts on any pull request. How does Boundary run from now on? **A — a repository Actions policy allows `pull_request_target` for the Boundary workflow only.**
+
+**Asked and answered 2026-12-03 (user decision, in chat), while `M261` was being built.**
+
+It was asked because #653's Boundary runs 47018701032 and 47025127904 (the second after a close and reopen) both ended in `startup_failure`, with no jobs. The run page's annotation: *"GitHub restricts `pull_request_target` on public repositories by default. To allow the event trigger, configure an Actions policy."*
+- GitHub's *Securely using pull_request_target* page dates the enforcement to 2026-12-02. #652's Boundary was green at 20:41 UTC that day, and #653's failed at 02:18 UTC on the 3rd. Nothing in `.github/workflows/` changed in between.
+- Every held PR takes the trunk and re-runs at the next merge point, so without an answer none of them could merge. Neither could jongsky25's.
+
+The options:
+- **A — allow it, scoped to Boundary (chosen, the session's recommendation).** A repository policy under Settings → Actions → Policies allows `pull_request_target` for `.github/workflows/boundary.yml` and nothing else.
+  - It keeps `M214`'s design: Boundary is judged from main's copy, so a pull request cannot delete or edit the check that judges it (ADR-0024's Consequences).
+  - It is already the pattern GitHub's page calls safe: read-only `GITHUB_TOKEN` permissions, `persist-credentials: false`, and the pull request's commits fetched and read as data by main's own `scripts/boundary-check.php`, never run.
+- **B — move Boundary to `pull_request`.** No setting is needed, but the pull request's own copy of the workflow and script would judge it. That reverses `bhw-boundary-hardening`, and ADR-0024 would need amending.
+- **C — drop Boundary from main's required checks and judge by hand at each merge point** with `scripts/boundary-check.php --events-file`. Nothing stops a merge when the hand step is skipped.
+
+**What the answer files:** no row.
+- The user adds the policy. The steps were given in chat.
+- `M261` adds a consequence to ADR-0024, so the policy is recorded beside the design that needs it, and then re-runs Boundary on #653 to prove the check starts.
+- If the repository ever moves, is re-created or goes private, the policy must be added again (or is moot when private, since the default applies only to public repositories).
+
+### D237 — When Slack never answers a post, the delivery is retried and the message can appear twice in the channel (`R-1eaa6e8d`). `M5` declined the fix on its merits, because preventing it means reading the channel's history. What happens to the row? **A — close it as accepted.**
+
+**Asked and answered 2026-12-03 (user decision, in chat), in the planning of `M260`.**
+
+It was asked because the row sat `ready` in the during-testing tier with nothing left to build: `M5` filed it as a residual it had declined, and `SlackConnector::deliver()`'s docblock gives the reasons. Every session walking the line would otherwise pass over it.
+
+The options:
+- **A — close it as accepted (chosen, the session's recommendation).** A repeated chat message is noise a person ignores in the channel it arrived in. It never changes a count the way a repeated spreadsheet row does, and that difference is why `M5` guarded the two tabular writes and not this one. Preventing it would mean asking for a history-reading scope this connector should not hold.
+- **B — never re-send a Slack post whose answer was lost.** No repeats, but a message that really did not arrive stays missing and shows as failed. That would be a row of its own.
+- **C — leave it open.** It stays in the line, and every session keeps skipping it.
+
+**What it creates:** nothing filed. `M260` closes `R-1eaa6e8d` as accepted, and `SlackConnector::deliver()`'s docblock names `D237` instead of the row.
+
 ### D236 — The user asked for Meridian to be renamed iConnect Collection, for BHW Connect to be renamed iConnect Analytics, and for BHW's home page (`iconnect.com.de/bhw-connect`) to become `iconnect.com.de` itself, with no `/bhw-connect`. Where does each app live, and how does it work across addresses? **A portal at `iconnect.com.de`, Analytics at `analytics.iconnect.com.de`, Collection at `collection.iconnect.com.de`; a shared sign-in pass; jongsky25 makes his app's edits from a message we draft; the bare Analytics address goes to the portal; an "iC" icon with "iConnect" alone on phones; Collection's own "Analytics" menu item keeps its name.**
 
 **Asked and answered 2026-11-26 (user decision, in chat), in the planning of `M252`.**
@@ -86,8 +238,120 @@ The options:
 **How it amends `D13`:** item 1's second clause now reads *"at most one row may touch a hub file, unless the rows that do all edit the same hub file — while merges wait for a merge point."* Items 2–5 are untouched: verification still fans out per row, and each row keeps its own `Evidence verified`, `Premise verified` and `Remedy verdict`. The exception log records `M251` as "There is no #11".
 
 **What it creates:**
-- One row, `d235-generator-wording`, tier `during-testing`, filed by `M251` on its branch. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
+- One row, filed by `M251` on its branch as `R-2732f192`, tier `during-testing`. Two generators still restate the old clause, word for word, in the line's Next section (`scripts/pipeline.php`) and in the hand-off (`scripts/next-section.php`).
 - `M251` itself, as the answer's first use.
+
+### D234 — A report of how far respondents agree needs a meaning for "agree" on questions that are not agree/disagree, and a way for its list to leave the app: what does an item's share count, and how does the list leave? **The top answer, or the answers a report marks as agreeing (A). A spreadsheet only (A).**
+
+**Asked and answered 2026-11-23 (user decision, in chat), in the planning of `M250` (NHETE recommendation 7).** Two questions, each put with its options and the session's recommendation.
+
+1. **NHETE leaves out "No view or opinion" and short-lists an item when at least 75% agree with at least six views. Most of its questions are not agree/disagree (a big choice has four or five answers), so "agree" there can only mean "gave the same answer". How does the report measure agreement on an item?**
+   - **A — the top answer, or the answers a report marks (chosen, the recommendation).** An item's share is the people giving its most common answer, out of those who gave a view. A report may also name answers that count together as agreeing (Agree + Strongly agree); an item offering any of them uses them instead. It covers NHETE and an ordinary five-point scale.
+   - **B — the top answer only.** Simplest, and covers all of NHETE, but a five-point scale cannot count Agree and Strongly agree together.
+   - **C — the marked answers only.** Items with none of the marked answers (NHETE's big choices, the indicator table's Include/Defer/Drop column) get no share.
+2. **How does the list leave the app?** NHETE sends everyone a one-page summary two working days before the meeting.
+   - **A — a spreadsheet only (chosen, the recommendation).** CSV or Excel: every item with its views, counted answer, share and status, on the monthly export quota. The written summary is made from it; a printable PDF is filed as a later row.
+   - **B — a spreadsheet and a one-page PDF**: the short list, then the items to discuss, most disagreement first.
+
+**What the answer files:** `M250` builds both and closes `R-d39d73e4` (`agreement-report`). It files `agreement-report-pdf` (during-testing) and amends `explorer-export`, whose route, policy ability and exporter now exist for agreement reports.
+
+### D233 — A long form needs named chapters on its progress bar, and a dropdown needs its own placeholder and a short word when closed: how is a chapter marked, how is the short word shown, where does it work, and what does the bar show? **Starts a chapter (A). Drawn over the box (A). Questions and table columns (A). Chapters and the current chapter's pages (A).**
+
+**Asked and answered 2026-11-23 (user decision, in chat), in the planning of `M249` (NHETE recommendation 6b).** Four questions, each put with its options and the session's recommendation.
+
+1. **NHETE groups its 49 pages into 10 named stops. How does a form author mark which pages belong to a chapter on the progress bar?**
+   - **A — "Starts a chapter" (chosen, the recommendation).** On the page that begins a chapter, tick "Starts a chapter" and name it; the pages after it belong to it until the next one. NHETE needs 10 names. A Kobo or ODK outer group made only of groups imports as a chapter.
+   - **B — a name on every page.** Neighbouring pages with the same name form one chapter. NHETE needs 49 names, and one typo splits a chapter in two.
+2. **NHETE wants a closed dropdown to show only a short word ("Include") while the open list shows the full sentence. A phone's own dropdown cannot show different text closed and open. Which way?**
+   - **A — draw it over the box (chosen, the recommendation).** The phone's own dropdown stays; the open list and screen readers get the full text, and the short word is drawn over the closed box. Windows high-contrast mode shows the full text instead.
+   - **B — a new custom dropdown.** It can show anything, but gives up the phone's own picker and is the hardest accessibility pattern there is.
+   - **C — the placeholder only for now**, with the short label filed for later.
+3. **Where does the short closed label work?**
+   - **A — dropdown questions and the dropdown columns of a question table (chosen, the recommendation).** NHETE's 35-row indicator table is where "Include" matters most.
+   - **B — dropdown questions only**, with table columns filed for later.
+4. **With chapters on, what does the progress bar show?** A form with no chapter keeps today's numbered dots, unchanged.
+   - **A — the chapters and the current chapter's own page dots (chosen, the recommendation).** A row of chapter marks, and under it the current chapter's pages, so any page already seen can still be reached in one step.
+   - **B — the chapters only.** One mark per chapter; a jump goes to a chapter's first page.
+
+**What the answer files:** `M249` builds all four and closes `R-ee5e000c` (`progress-chapters`) and `R-359ddb99` (`dropdown-placeholder`), with `dropdown-cannot-clear` and `progress-title-unpiped` filed and closed beside them. It files `xlsform-progress-label`, `xlsform-placeholder`, `chapters-paper-encode` and `placeholder-shown-for-choice-buttons`, each `during-testing`.
+### D232 — A respondent's own answers: how do they come back after the tab is closed, and after Submit? **The way back: the device plus a link (A). After Submit: one setting with three choices (A). Only before review (A). Continue carries on the same saved draft (A).**
+
+**Asked and answered 2026-11-21 (user decision, in chat), in the planning of `M248` (NHETE recommendation 6a).** Four questions, each put with its options and the session's recommendation.
+
+1. **NHETE says a person can come back on the same device and change their answers until the closing date. How does a respondent get back to a response they already sent?**
+   - **A — the device and a link (chosen, the recommendation).** Reopening the form's link on that device offers "Change my answers"; the thank-you page also gives a link to copy or email, which works on another phone. Anyone holding the link can see and change the answers, as with "Save and finish later" links.
+   - **B — the same device only.** NHETE's own words; no link to leak, but a cleared browser or another phone loses the way back for good.
+   - **C — the link only.** Reopening the form's own link starts a new response, as today.
+2. **The thank-you page always offers "Submit another response", and a backlog row asks for a one-response form. What should it offer?**
+   - **A — one form setting, "After submitting", with three choices (chosen, the recommendation):** another response (the default, as today); "Change my answers" until the form closes; or nothing more — one response. The last two stop a second response from the same device only, since guests do not sign in. It closes the one-response row too.
+   - **B — a single tick** for changing answers until the form closes; "Submit another response" stays as it is.
+3. **Once staff put a response under review, approve it or return it, can the respondent still change it?**
+   - **A — no, only while it is just "Submitted" (chosen, the recommendation).** The link then says it is being reviewed and can no longer be changed; nothing staff acted on changes under them.
+   - **B — yes**, and an approved response drops back to review, as a staff edit does.
+4. **"Continue where you left off": if the respondent had pressed "Save and finish later" before closing the tab, should Continue carry on that same saved draft?**
+   - **A — the same draft (chosen, the recommendation).** The emailed link and the device stay in step, and one response is sent. On a shared phone the next person pressing Continue can also change that saved draft — an extension of the shared-phone cost `D118` accepted.
+   - **B — a fresh copy.** The earlier draft and its link stay untouched but fall out of step: a second save makes a second draft and a second email.
+
+**What the answer files:** `M248` builds all four and closes `R-8881210a` (`D118` A), `R-d37a38f9`, `R-e07273d1` (`respondent-edit-after-submit`) and `R-aec84b42` — the last `before-launch`, taken early here, not retiered. The shared-device costs of answers 1, 2 and 4 are recorded in `docs/adr/0021-respondent-scoped-device-outbox.md`, and the kiosk-mode row `R-968816fe` stays where they are switched off. Rows `M248` decides not to build are filed `during-testing` in its push.
+
+### D231 — A big table needs room and its header in view, and a grid cannot be charted: what widens, and how is a grid charted? **Wide page: per section (A). Charting: by row (A).**
+
+**Asked and answered 2026-11-20 (user decision, in chat), in the planning of `M247` (NHETE recommendation 5b).** Two questions, each put with its options and the session's recommendation.
+
+1. **Every respondent page is capped at a reading width (44rem), so a 5-column table like NHETE's indicator tables cannot fit. When a table needs more room, what gets wider?**
+   - **A — the page, per section (chosen, the recommendation).** The author ticks "Wide page" on a section; while it is on screen the whole page widens, reusing the scanned-paper view's wide mode. Phones are unchanged (a grid is cards there). In single-page mode the page is wide when any shown section is wide.
+   - **B — only the table.** A "use the full width" switch on the grid lets just that table spill out of the reading column; nicer to read, harder to build right in the builder preview and the encode page.
+   - **C — the whole form.** One switch makes every page wide; simplest, but every page's text runs long.
+2. **Grid answers cannot be charted in the Data Explorer. How is a grid charted?**
+   - **A — by row (chosen, the recommendation).** Pick the grid itself as what to count; each answered row of each response counts once, so one chart shows, for every indicator, how many chose Keep, Close or Drop — the view NHETE's agreement report (recommendation 7) needs.
+   - **B — each cell separately.** Every cell joins the question list as "Grid — Row — Column", counted per response; NHETE's 35-row table would add 175 entries and need a chart per indicator.
+
+**What the answer files:** `M247` builds both and closes `grid-wide-sticky-explorer` and the grid half of `explorer-unchartable-questions`. It files `repeat-table-sticky`, `wide-page-prose-measure`, `explorer-grid-row-order` and `xlsform-page-width`, each `during-testing`.
+
+### D230 — A grid becomes a question table: what may a rule elsewhere read of it, and how does NHETE lay out its parts? **Rules elsewhere: only an always-asked cell (A). NHETE's parts: one table per indicator (A).**
+
+**Asked and answered 2026-11-18 (user decision, in chat), in the planning of `M246` (NHETE recommendation 5a).** Two questions, each put with its options and the session's recommendation.
+
+1. **A grid now has rows shown only sometimes, cells "Not needed" and per-row "Required when". When a show-when or a calculation ELSEWHERE in the form reads a grid cell, which cells may it read?**
+   - **A — only always-asked cells (chosen, the recommendation).** A rule elsewhere may name a cell only if it never hides: its row has no show-when, its column no show-when or needed-when, and it is never "Not needed". A column's own rules still read any cell to its left in the same row. Both engines decide a grid's masks after everything else is settled, so they cannot drift and nothing loops; NHETE needs nothing more.
+   - **B — any cell.** Every cell can be read, so the engines' repeat-until-settled loop must include every cell: slower on big tables, more ways for the two engines to disagree, a larger change.
+2. **NHETE's parts tables list each kept indicator's parts. How should the test form lay them out?**
+   - **A — one table per indicator (chosen, the recommendation).** 35 small tables, each shown only when its indicator is kept and headed by its name, as the module reads; row show-when is then tested by the showcase form.
+   - **B — one table per domain.** 4 tables whose rows appear for each kept indicator; tests row show-when at NHETE's size, loses the per-indicator headings.
+
+**What the answer files:** `M246` builds both and closes `grid-question-table` (`R-8410b419`) and `R-ffd10da2`. It files `grid-row-details-on-paper`, `xlsform-grid-row-details`, `grid-column-answer-limits`, `grid-column-help-text`, `grid-value-rename-carries`, `grid-answers-labelled-table`, `runtime-engine-handshake`, `automation-grid-cell-conditions` and `grid-cell-operand-judge`, each `during-testing`. No retier.
+
+### D229 — A note's content and a form's glossary reach paper, and glossary words are marked — how? **Paper: print the content and a glossary page (A). Words: the author marks each one, and a Glossary button on every page lists them all (A).**
+
+**Asked and answered 2026-11-17 (user decision, in chat), in the planning of `M245` (NHETE recommendation 4).** Two questions, each put with its options and the session's recommendation.
+
+1. **Paper and PDF printed a note's label alone, never its content (`R-c083b711`), and the new rows asked for details printed open and definitions on paper.**
+   - **A — print the content and a glossary page (chosen, the recommendation).** Paper shows what the screen shows, details open, ending with a Glossary page; the scan reader learns the new printed text.
+   - **B — leave paper as it is.** Details and the glossary never reach paper; `R-c083b711` stays open.
+2. **How does a respondent open a glossary word's meaning?** A question's label is drawn inside its `<label for>`, which may hold no button, so a label's words cannot be marked in any option.
+   - **A — the author marks words (chosen, the recommendation).** `[[word]]` in a note's text; only marked words open their meaning. A Glossary button on every page lists every term, which covers a question's words.
+   - **B — automatic in notes.** Every use of a term in note text opens it, nothing to mark; frequent terms light up everywhere.
+   - **C — the Glossary button only.** No word opens in place.
+
+**What the answer files:** `M245` builds both and closes `R-c083b711`, `note-details-block` (`R-93e22765`) and `form-glossary` (`R-d0bbb7bb`); `form-glossary`'s *"marked in … labels"* is answered by the button, not built. It files `xlsform-note-lists-details-glossary`, `nhete-walk-note-content` and `glossary-inflected-forms`, each `during-testing`. No retier.
+
+### D228 — Kobo forms check typed text with `regex(…)` and `string-length(…)`, which this product's formula language does not have, so such a form imported and then could not publish (`R-bb470c3a`). How does the import handle them? **A — a whole check becomes this product's Pattern or length rule; any other use is kept as written, with a warning naming it.**
+
+**Asked and answered 2026-11-17 (user decision, in chat), in the planning of `M244`.** Reserved on `M244`'s branch; `D227` is held PR #545's.
+- **A — convert the common shapes (chosen, the session's recommendation).** `regex(., '…')` and `string-length(.) <= N` as a whole constraint, or one `and`-part of it, become the Pattern and length rules both engines already run. No new formula functions.
+- **B — add both to the formula language**, so they work anywhere (show-when, calculations), in both engines with golden vectors. Bigger, and the browser and the server read some patterns differently.
+- **C — warn only.** Import keeps them as written and names each one; the author rewrites them before publishing.
+
+**What it creates:** `M244`'s `XlsformExpressionTranslator::constraint()`, and the export writing Pattern and length rules as `regex()`/`string-length()`. B's work is filed as `xlsform-expression-text-functions`, `during-testing`.
+
+### D227 — A renamed key now carries into every condition, formula and piped answer of the draft (`R-ade0b598`). The form's thank-you message names keys too, but it is form-level and the live version reads it. What does a rename do with it? **A — it follows only while the form has never been published; on a live form it is left as written, and the builder says to change it just before publishing.**
+
+**Asked and answered 2026-11-16 (user decision, in chat), in the planning of `M242`.**
+- **A — only while nothing is live (chosen, the session's recommendation).** The live thank-you page stays right; on a live form the author changes the message by hand, and publish refuses it until then, as it does today.
+- **B — always at once.** Simplest, but on a live form the thank-you page shows that answer blank until the draft is published.
+- **C — at publish.** On a live form, publishing rewrites the message from the keys that changed. Nothing blank and nothing by hand, but it touches the publish step.
+
+**What it creates:** `M242`'s `KeyRenameCarrier` (`confirmation`: `carried` or `left`). The live case not following on its own is filed as its own row, `after-launch`.
 
 ### D226 — Renaming a question's key leaves every condition, formula and piped `${…}` that names it broken until publish refuses it (`R-ade0b598`). The copy feature needs the same rewriting engine. Is that fix folded into the copy increment? **A — no: its own increment, straight after, on the copy's rewriter.**
 

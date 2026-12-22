@@ -26,7 +26,8 @@ use App\Services\Templates\TemplateParser;
  * the two pages word a change alike; then its translations, then its place ({@see FieldRevisionRecorder::moved()}: a
  * question renumbered because another was deleted has not moved). Three marks:
  *  - {@see self::COMPARABILITY} — form-versioning-schema-migration.md §5's breaking-but-permitted changes: a new type, made
- *    required, indexing changed ({@see SchemaChangeClassifier::breakingCodeOf()}, the rule publish applies), or removed;
+ *    required, indexing changed, a rule narrowed (M264) ({@see SchemaChangeClassifier::breakingCodeOf()}, the rule publish
+ *    applies), or removed;
  *  - {@see self::ASKED} — its show-when changed, which changes who is asked (the gap §5 records the classifier leaves);
  *  - {@see self::PIPING} — its text pipes in different answers: piping-output-encoding-design.md §6.1's hole-diffing, "a
  *    text change that adds, removes or repoints a hole is classified with the reference change, not with the prose".
@@ -51,7 +52,7 @@ final class VersionComparison
     /** A section's settings, in the order `conflict-diff.ts` lists them. Icon and colour are the hub's, not the form's. */
     private const array SECTION_SETTINGS = [
         'label', 'label_translations', 'description', 'description_translations', 'relevant_expression', 'is_repeatable',
-        'min_instances', 'max_instances', 'repeat_layout',
+        'min_instances', 'max_instances', 'repeat_layout', 'page_width', 'chapter', 'chapter_translations', 'progress_label',
     ];
 
     public function __construct(private readonly TemplateParser $templates = new TemplateParser) {}
@@ -241,6 +242,7 @@ final class VersionComparison
         $settings['relevant_expression'] = self::expression($settings['relevant_expression']);
         $settings['label_translations'] = self::emptyAsNull($settings['label_translations']);
         $settings['description_translations'] = self::emptyAsNull($settings['description_translations']);
+        $settings['chapter_translations'] = self::emptyAsNull($settings['chapter_translations']);
 
         return $settings;
     }

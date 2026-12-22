@@ -153,6 +153,7 @@ foreach ($rows as $row) {
         'headline' => headline($body),
         'paths' => $harvest['resolved'],
         'unresolved' => $harvest['unresolved'],
+        'dropped' => $harvest['dropped'],
     ];
 }
 
@@ -226,6 +227,7 @@ if ($json) {
             'non_hub' => $row['nonHub'],
             'touches_hub' => $row['touchesHub'],
             'unresolved' => $row['unresolved'],
+            'dropped' => $row['dropped'],
             'tier' => $row['tier'] ?? null,
             'awaits' => $row['awaits'] ?? null,
         ], $open),
@@ -379,16 +381,32 @@ function headline(string $body): string
  * from an authority is only safer than copying when the authority's semantics answer your question,
  * and here they do not — a shared regex would be a copy wearing borrowed confidence.
  *
+ * ⚠️ M266 (`R-701d3946`): THE THIRD LIST, `dropped`, IS A REPORT AND NEVER AN INPUT. A backticked file the
+ * extension list does not cover — `deploy.ps1`, `public/.htaccess`, `VERSION` — reached neither `resolved` nor
+ * `unresolved`, so nothing anywhere said the harvest had missed it. It is now named, per row and in
+ * "What this file cannot see". It is deliberately kept OUT of `resolved`: folding it in would move the
+ * hub set and re-rank the line for a reason no row's author chose, and widening the extension list is
+ * its own row (`M98`'s, after-launch).
+ *
  * @param  array<string, list<string>>  $index
- * @return array{resolved: list<string>, unresolved: list<string>}
+ * @return array{resolved: list<string>, unresolved: list<string>, dropped: list<string>}
  */
 function harvest_paths(string $body, array $index): array
 {
     $resolved = [];
     $unresolved = [];
+    $dropped = [];
 
     if (preg_match_all('/`([^`]+)`/u', $body, $spans) !== false) {
         foreach ($spans[1] as $span) {
+            foreach (dropped_tokens($span) as $token) {
+                $hit = resolve_token($token, $index);
+
+                if ($hit !== null) {
+                    $dropped[$hit] = true;
+                }
+            }
+
             foreach (candidate_tokens($span) as $token) {
                 $hit = resolve_token($token, $index);
 
@@ -420,7 +438,36 @@ function harvest_paths(string $body, array $index): array
     return [
         'resolved' => array_values(array_unique(array_keys($resolved))),
         'unresolved' => array_values(array_unique(array_keys($unresolved))),
+        'dropped' => array_keys($dropped),
     ];
+}
+
+/**
+ * The tokens of one inline code span that `candidate_tokens()` does NOT yield (M266).
+ *
+ * The caller keeps only those that name exactly one real file, so a prose word, an id, `origin/main` or
+ * `0.32.0` falls away there, and an ambiguous bare name is not counted. ⚠️ No shape filter comes first: a
+ * file with no extension — `VERSION`, `artisan` — is as much a citation as `deploy.ps1`.
+ *
+ * @return list<string>
+ */
+function dropped_tokens(string $span): array
+{
+    $normalised = str_replace('\\', '/', $span);
+    $covered = candidate_tokens($span);
+    $out = [];
+
+    if (preg_match_all('#[A-Za-z0-9_@./-]+#u', $normalised, $m) !== false) {
+        foreach ($m[0] as $token) {
+            $token = rtrim($token, '.,;:');
+
+            if ($token !== '' && ! in_array($token, $covered, true)) {
+                $out[] = $token;
+            }
+        }
+    }
+
+    return array_values(array_unique($out));
 }
 
 /**
@@ -876,6 +923,14 @@ function render_blind(array $open): string
     $out .= "all resolve, because a row must be re-derived before it is worked rather than merely worked —\n";
     $out .= "but the ranking is the only consequence: an unresolvable citation is not evidence the row is\n";
     $out .= "wrong. **Batch these by hand**, since a collision check needs files to compare.\n\n";
+
+    // M266 (`R-701d3946`): the paths no list above could show, because the harvest never offered them.
+    $dropping = array_values(array_filter($open, static fn (array $r): bool => $r['dropped'] !== []));
+    $droppedCount = array_sum(array_map(static fn (array $r): int => count($r['dropped']), $dropping));
+    $out .= '**'.$droppedCount.' cited path(s) in '.count($dropping).' open row(s) name a real file the harvest does not read**'
+        ." — an extension outside its list, such as `.ps1` or `.htaccess`. They count toward no hub and no\n";
+    $out .= "rank, so a row that cites one touches more files than its paths above say. `--json` lists them per\n";
+    $out .= "row as `dropped`.\n\n";
 
     if ($none !== []) {
         $out .= "Rows with no harvested file:\n\n";

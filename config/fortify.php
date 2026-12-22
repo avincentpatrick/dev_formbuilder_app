@@ -205,6 +205,10 @@ return [
     'limiters' => [
         'login' => 'login',
         'two-factor' => 'two-factor',
+        // M300 (`R-1053bbd0`): Fortify 1.45 throttles `POST /user/confirm-password` itself, at `6,1` unless named here.
+        // Named, so the route is bounded once, by our `password-confirm` (ten a minute, per user — see that limiter in
+        // FortifyServiceProvider for why ten), and ThrottleFortifyEndpoints no longer maps it.
+        'confirm-password' => 'password-confirm',
     ],
 
     /*

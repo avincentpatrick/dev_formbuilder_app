@@ -49,6 +49,11 @@ const parsedError = computed(() => {
         token_revoked: 'The workspace revoked our access. Reconnect it, then try again.',
         connection_inactive: 'Reconnect this workspace before sending a test message.',
         provider_unavailable: 'This integration isn’t available right now.',
+        // M264 — ConnectorTester handed the grant to the refresh job instead of sending on a token about to be
+        // refused. No time promise: the job runs on the lowest-priority queue (the M95 directories' wording).
+        access_renewing: 'We’re renewing access to this account. Send the test again shortly.',
+        access_renewal_stalled:
+            'We couldn’t renew access to this account yet. Try again in a few minutes, or reconnect it if this keeps happening.',
         malformed_response: 'We got an unreadable response back.',
     };
     return { reason: friendly[match[1]] ?? match[1], detail: match[2] };

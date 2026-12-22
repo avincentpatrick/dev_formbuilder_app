@@ -55,12 +55,18 @@ describe("trailForPathname", () => {
 
   it("labels the admin source viewer without needing the chunk id", () => {
     const trail = trailForPathname("/admin/assistant/source/abc-123");
-    expect(trail?.map((c) => c.label)).toEqual([
+    expect(trail?.map((c) => c.label)).toEqual(["iconnect", "Admin", "Assistant", "Source"]);
+  });
+
+  it("roots admin screens at the portal, not the BHW census", () => {
+    expect(trailForPathname("/admin/login")?.map((c) => c.label)).toEqual([
       "iconnect",
-      "BHW 2025",
+      "Admin sign-in",
+    ]);
+    expect(trailForPathname("/admin/feedback")?.map((c) => c.label)).toEqual([
+      "iconnect",
       "Admin",
-      "Assistant",
-      "Source",
+      "Feedback",
     ]);
   });
 

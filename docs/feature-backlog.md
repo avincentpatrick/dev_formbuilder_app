@@ -10270,7 +10270,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   run meant to bring the site back up at its deployed commit would be skipped; a rollback by hand through
   `-Ref` must bypass it. **Seen live on 2026-11-06, harmlessly (`M214`'s close-out):** CI's run on `2c3255ed` ended at
   02:38:42 UTC, and its Deploy 42151635152 fetched `origin/main` and shipped `40c52e5d`, whose own run then failed at
-  03:15:38 UTC on a flaky test (`pdf-supersede-test-minute-flake`). Both commits changed documents only. **Seen again on 2026-11-10, and this time on served code:** jongsky25's BHW #500 merged while #432 (`34e7c552`) was in its own trunk run, and #500's Deploy 42791100977 fetched `origin/main` and shipped `34e7c552` about half an hour before that run went green (it did). The merge point then waited for the trunk to be idle, no CI run or Deploy in flight, before every merge. **Live.** —
+  03:15:38 UTC on a flaky test (`pdf-supersede-test-minute-flake`). Both commits changed documents only. **Seen again on 2026-11-10, and this time on served code:** jongsky25's BHW #500 merged while #432 (`34e7c552`) was in its own trunk run, and #500's Deploy 42791100977 fetched `origin/main` and shipped `34e7c552` about half an hour before that run went green (it did). The merge point then waited for the trunk to be idle, no CI run or Deploy in flight, before every merge. **Seen again by `M284` (2026-12-05 in the run list):** the schedule run on `a14c4820` ended at 12:18 UTC and its Deploy 47518972407 shipped `d850087a`, whose own run ended at 13:02. `M284`'s fast path for a BHW-only push leaves this unchanged in kind: any run that ends while a newer commit waits deploys that commit. **Live.** —
   needs a push to `main` between one CI run's success and that run's Deploy fetch, and a close-out's two pushes make
   one every time. Filed by `M98`. **Tier: before-launch.**
 - ~~**`major` · Every visitor reaches the testing server as one private address, so the per-address limits, the login lockout and every audit IP lose their meaning.**~~
@@ -16126,14 +16126,19 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live.** Filed by `M214`. **Tier: during-testing.**
 
-- **`minor` · `trunk-suite-holds-deploys` — A merge that changes only BHW Connect takes 30 to 60 minutes to go live, because a push to `main` runs Meridian's whole suite first.**
+- ✅ **CLOSED BY `M284` (2026-12-15) — `minor` · `trunk-suite-holds-deploys` — A merge that changes only BHW Connect takes 30 to 60 minutes to go live, because a push to `main` runs Meridian's whole suite first.**
   Found by `M214`, measured on 2026-11-05: jongsky25's #411 merged at 15:16:59 UTC and was live at 15:46:47 UTC, 30 minutes; #410 merged at 15:57:24 UTC and was live at 16:34:38 UTC, 37 minutes.
   - `deploy.yml` runs on CI's `workflow_run`, so a deploy waits for every job on the trunk. E2E is most of it: 36 of #410's 37 minutes.
   - `M214`'s fast path shortens the pull request only. A push to `main` runs in full on purpose, so that a green trunk means the whole trunk.
   - His page tells him to expect this, so nothing is misleading today. It costs him a slower check of each change on staging.
   The remedy, to be measured before it is chosen: let a push that changes only `apps/bhw-connect/`, `ops/` excepted, skip Meridian's jobs as a pull request does. The risk to weigh is a Meridian test that reads a file under that folder without being known to; `ops/` is the one found so far.
 
-  **Live.** Filed by `M214`. **Tier: during-testing.**
+  **Live.** Filed by `M214`. **Tier: during-testing.** ✅ **CLOSED BY `M284` (2026-12-15):** a push to `main` skips Meridian's jobs only on top of a commit a green CI run on `main` judged, never on its own diff, because `deploy.ps1` ships the trunk's tip and a BHW-only push on an unjudged Meridian commit would deploy it.
+  - `scripts/ci-scope.php` reads the green runs' commits from CI's `scope` job (`actions: read`), and answers yes only when every path changed since one of them is BHW's own or in `ci.yml`'s `paths-ignore`, read by the new `scripts/ci-paths-ignore.php`. On a push every doubt answers no and exits 0, so a trunk that judged everything is never turned red by its own scope job.
+  - `scripts/gate-baselines.php` passes over a BHW-only run on its default path and names one given by `--run=`, instead of refusing it as an outage.
+  - Measured before it was built, by replaying main's last 200 runs: 121 of 123 BHW-only pushes since 2026-11-10 would have skipped, and the other 2 had a Meridian change unjudged under them. Those runs took 28 to 84 minutes; the same changes took 7 to 9 as pull requests, and a BHW-only deploy about 2.
+  - The test-reader risk the row names was re-measured: only `DeployWorkflowTest` reads under `apps/bhw-connect/`, in `ops/`, which never skips. The nightly schedule run is always in full.
+  - jongsky25's own pages still say 30 to 60 minutes; they are his (`D210`).
 
 - ✅ **CLOSED BY `M264` (2026-12-05) — `minor` · `pdf-supersede-test-minute-flake` — `GeneratePdfJobTest`'s supersede case fails when its two renders fall in different minutes, and a red trunk skips a deploy.**
   Found by `M214`'s close-out (2026-11-06): the trunk's run 42149951862 on `40c52e5d`, a documents-only push, went red at Pest with "Failed asserting that 2059 is identical to 2056", at the case's flat-gauge assertion. The gate-traps log has the same case failing once before, so it was seen and never filed.
@@ -17368,3 +17373,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   None of the three files is edited by a held pull request. The remedy, when taken: revert on `onHttpException` as well, return nothing so the dialog still shows, and give each a test of the 403 case, as `SaveResumePanel.test.ts` does.
 
   **Live** — any of the three, once editing rights are lost while the page is open. Filed by `M266`. **Tier: during-testing.**
+
+- **`nit` · `paths-ignore-second-parser` — `scripts/pre-push-guard.php` reads `ci.yml`'s `paths-ignore` with a line scan of its own, beside `scripts/ci-paths-ignore.php`.**
+  Found by `M284` (2026-12-15), moving `scripts/state.php`'s reader into `scripts/ci-paths-ignore.php` so that `scripts/ci-scope.php` reads the same block with the same parser.
+  - `pre-push-guard.php`'s `documentation_patterns()` scans the block itself, with a floor of three entries and its own `cannot_measure()`, then asserts its protocol set is a superset of what it read.
+  - The two parse the block the same way today, both quote styles and the same end-of-block rule, so nothing disagrees.
+  - It was left alone in `M284` because held #683 also edits that file.
+
+  The remedy, when taken: `require_once __DIR__.'/ci-paths-ignore.php'` in the guard, keep its floor and its superset check, and drop the scan. `scripts/pre-push-guard-controls.php` already drives the guard against a fixture `ci.yml`.
+
+  **Latent** — needs the `paths-ignore` block to change shape so that one parser reads it and the other does not. Filed by `M284`. **Tier: after-launch.**

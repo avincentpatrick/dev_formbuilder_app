@@ -43,7 +43,7 @@ export function FigureTable({
   const groups = [...new Set(figure.rows.map((row) => row.group ?? ""))];
   return (
     <div
-      className="overflow-x-auto"
+      className={focusable ? "overflow-x-auto" : undefined}
       role="region"
       aria-label={`${figure.question} Table`}
       tabIndex={focusable ? 0 : undefined}

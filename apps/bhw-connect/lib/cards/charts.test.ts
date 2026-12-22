@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseHTML } from "linkedom";
 import { madeUpReading } from "@/components/cards/made-up-cards";
 import { drawChart, NARROW, WIDE } from "./chart-svg";
-import { cardChart, type CardChart } from "./charts";
+import { cardChart, chartNotes, type CardChart } from "./charts";
 import { CARDS } from "./registry";
 import type { CardFigure, CardId } from "./types";
 import { cardVisualsOn } from "./visuals";
@@ -136,6 +136,7 @@ describe("every chart", () => {
       expect(keys.filter((key) => !/^\d{4}$/.test(key))).not.toContain(label);
       expect(label).not.toMatch(/₱|\bundefined\b|\bNaN\b|\b[Aa]verage|\b[Rr]ank/);
     }
+    expect(chartNotes(figure).join(" ")).not.toMatch(/\bbar\b/i);
     for (const width of [WIDE, NARROW]) {
       const { svg, height } = drawChart(chart, width);
       expect(svg).not.toMatch(/NaN|undefined|Infinity/);

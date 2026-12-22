@@ -48,6 +48,9 @@ const number = (row: CardRow, key: string) => {
   const value = row.cells[key];
   return typeof value === "number" ? value : 0;
 };
+/** The figure's notes without the one that explains its table's bars; `about` explains the chart. */
+export const chartNotes = (figure: CardFigure) =>
+  figure.notes.filter((note) => !note.startsWith("The bar shows"));
 const shown = (n: number) => n.toLocaleString("en-PH");
 const block = (label: string, fill: string): ChartMark => ({ label, fill, shape: "block" });
 /** Rows by their heading, in the order the figure lists them. */
@@ -163,7 +166,7 @@ function resultsChart(figure: CardFigure): CardChart | null {
   const over = rows.some((row) => number(row, "value") > 100);
   return {
     kind: "dots",
-    about: `Only reported percentages are drawn; every other indicator is in the table.${over ? " A mark at the right edge with an arrow is over 100% and is not drawn to scale." : ""}`,
+    about: `Each mark is a reported percentage, and each upright line is its national target. Every other indicator is in the table.${over ? " A mark at the right edge with an arrow is over 100% and is not drawn to scale." : ""}`,
     legend: [
       ...(has("Target met")
         ? [{ label: "Target met", fill: TONE_COLORS.good, shape: "dot" as const }]

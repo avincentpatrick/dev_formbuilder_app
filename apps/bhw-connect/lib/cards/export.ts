@@ -80,7 +80,7 @@ const WIDTH = 1000;
  */
 export function cardSvg(
   input: CardExport,
-  chart?: { drawn: Drawn; about: string } | null,
+  chart?: { drawn: Drawn; about: string; notes: readonly string[] } | null,
 ): { svg: string; height: number } {
   const { card, figure, place } = input;
   const columns = figure.columns.filter((column) => !column.exportOnly);
@@ -98,7 +98,9 @@ export function cardSvg(
     }
   };
   block(figure.question, 54, 28, 600);
-  block(`${card.title} · ${place} · ${figure.caption}`, 110, 14, 400, "#57616a");
+  // A place's own caption starts with its name; beside a chart it is not said twice.
+  const where = chart && figure.caption.startsWith(place) ? "" : `${place} · `;
+  block(`${card.title} · ${where}${figure.caption}`, 110, 14, 400, "#57616a");
   y += 8;
   block(figure.takeaway, 88, 18, 600);
   y += 12;
@@ -144,7 +146,8 @@ export function cardSvg(
     }
   }
   y += 14;
-  for (const line of [...figure.notes, ...sourceLines(input)]) block(line, 130, 12, 400, "#57616a");
+  for (const line of [...(chart?.notes ?? figure.notes), ...sourceLines(input)])
+    block(line, 130, 12, 400, "#57616a");
   const height = Math.ceil(y + 28);
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="img" aria-label="${escapeXml(figure.question)}"><rect width="${WIDTH}" height="${height}" fill="#ffffff"/>${parts.join("")}</svg>`,

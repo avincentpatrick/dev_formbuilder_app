@@ -20,7 +20,11 @@ function Chart({ chart, figure }: { chart: DrawnChart; figure: CardFigure }) {
   return (
     <>
       <p className="text-sm text-muted">{chart.about}</p>
-      <div aria-hidden="true" data-testid="card-chart" className="mt-4 text-foreground">
+      <div
+        aria-hidden="true"
+        data-testid="card-chart"
+        className="mt-4 text-foreground [&_svg]:font-sans"
+      >
         <div className="hidden lg:block" dangerouslySetInnerHTML={{ __html: chart.wide }} />
         <div className="max-w-md lg:hidden" dangerouslySetInnerHTML={{ __html: chart.narrow }} />
       </div>
@@ -76,6 +80,7 @@ function FigureCard({
   const [mode, setMode] = useState<"inline" | "maximize" | "present">("inline");
   const [view, setView] = useState<View>(chart ? "chart" : "table");
   const body = <Body figure={figure} chart={chart} view={view} />;
+  const notes = chart && view === "chart" ? chart.notes : figure.notes;
   return (
     <section
       aria-labelledby={`${card}-${figure.id}`}
@@ -133,11 +138,11 @@ function FigureCard({
           </ul>
         </details>
       </div>
-      {figure.notes.length > 0 && (
+      {notes.length > 0 && (
         <details className="mt-4 text-sm text-muted">
           <summary className="cursor-pointer font-medium">About this figure</summary>
           <div className="mt-2 space-y-2">
-            {figure.notes.map((note) => (
+            {notes.map((note) => (
               <p key={note}>{note}</p>
             ))}
           </div>
@@ -162,6 +167,7 @@ function FigureCard({
 
 type Props = {
   title: string;
+  place: string;
   sentence: string | null;
   headlines: CardReading["headlines"];
   figures: readonly CardFigure[];
@@ -171,7 +177,7 @@ type Props = {
 };
 
 /** Every figure of the card in one full-screen run, after an opening slide with its main sentence. */
-function Deck({ title, sentence, headlines, figures, charts }: Props) {
+function Deck({ title, place, sentence, headlines, figures, charts }: Props) {
   const [at, setAt] = useState<number | null>(null);
   const open = at !== null;
   const last = figures.length;
@@ -201,8 +207,11 @@ function Deck({ title, sentence, headlines, figures, charts }: Props) {
       <Modal
         open={open}
         onClose={() => setAt(null)}
-        title={figure?.question ?? title}
-        caption={figure ? `${title} · ${figure.caption}` : undefined}
+        title={figure?.question ?? `${title}: ${place}`}
+        caption={
+          figure &&
+          [title, ...(figure.caption.startsWith(place) ? [] : [place]), figure.caption].join(" · ")
+        }
         fullScreen
       >
         {open && (

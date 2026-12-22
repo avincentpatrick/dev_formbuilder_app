@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { drawChart, WIDE } from "@/lib/cards/chart-svg";
-import { cardChart } from "@/lib/cards/charts";
+import { cardChart, chartNotes } from "@/lib/cards/charts";
 import { cardCsv, cardSvg, cardTable, sourceLines } from "@/lib/cards/export";
 import { CARD_EXPORT_FORMATS, type CardExportFormat } from "@/lib/cards/links";
 import { readCard } from "@/lib/cards/read";
@@ -74,7 +74,10 @@ export async function GET(request: Request) {
     params.get("view") === "chart" && cardVisualsOn()
       ? cardChart(card.id, figure, reading.figures)
       : null;
-  const picture = cardSvg(input, chart && { drawn: drawChart(chart, WIDE), about: chart.about });
+  const picture = cardSvg(
+    input,
+    chart && { drawn: drawChart(chart, WIDE), about: chart.about, notes: chartNotes(figure) },
+  );
   const file = await figureFile(format, picture, figure.question, `${card.title}: ${place}`);
   return send(typeof file.body === "string" ? file.body : new Uint8Array(file.body), file.mime);
 }

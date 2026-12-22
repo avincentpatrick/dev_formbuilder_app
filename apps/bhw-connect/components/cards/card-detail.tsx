@@ -69,7 +69,8 @@ export function CardDetail({
       {visuals ? (
         <CardVisuals
           key={cardHref(selection, card.id)}
-          title={`${card.title}: ${locationName}`}
+          title={card.title}
+          place={locationName}
           sentence={reading.sentence}
           headlines={reading.headlines}
           figures={reading.figures}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { withBasePath } from "@/lib/base-path";
 import { TONE_COLORS } from "@/lib/cards/format";
@@ -9,7 +10,16 @@ import type { CardMap } from "@/lib/cards/types";
 import { BOUNDARY_CREDIT } from "@/lib/maps/boundary-credit";
 
 /** Every place on the map is also in the list, with its result in words. */
-export function CardMapView({ map }: { map: CardMap }) {
+export function CardMapView({
+  map,
+  fullMapHref,
+  full = false,
+}: {
+  map: CardMap;
+  fullMapHref?: string;
+  /** On a page of its own: a larger drawing, with the list open. */
+  full?: boolean;
+}) {
   const files = map.shapes.join("|");
   const [loaded, setLoaded] = useState<{ files: string; drawing: Drawing | null } | null>(null);
   useEffect(() => {
@@ -67,14 +77,14 @@ export function CardMapView({ map }: { map: CardMap }) {
       <p className="mt-2 text-base font-semibold" aria-live="polite">
         {layer.takeaway}
       </p>
-      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+      <div className={`mt-4 grid gap-6 ${full ? "lg:grid-cols-[2fr_1fr]" : "lg:grid-cols-2"}`}>
         <div className="min-w-0">
           {ready?.drawing?.height ? (
             <svg
               viewBox={`0 0 ${ready.drawing.width} ${ready.drawing.height}`}
               role="img"
               aria-label={`${map.question} ${layer.takeaway} The list beside the map gives every place.`}
-              className="max-h-[36rem] w-full"
+              className={`${full ? "max-h-[80vh]" : "max-h-[36rem]"} w-full`}
             >
               {ready.drawing.shapes.map((shape, i) => (
                 <path
@@ -104,6 +114,15 @@ export function CardMapView({ map }: { map: CardMap }) {
                 : "Loading the boundaries. The list has every result."}
             </p>
           )}
+          {fullMapHref && (
+            <Link
+              prefetch={false}
+              href={fullMapHref}
+              className="mt-2 block text-sm font-semibold text-accent underline underline-offset-4"
+            >
+              Open full map →
+            </Link>
+          )}
           <p className="mt-2 text-xs text-muted">
             Boundaries: {BOUNDARY_CREDIT.attribution},{" "}
             <a href={BOUNDARY_CREDIT.licenseUrl} className="underline">
@@ -130,7 +149,7 @@ export function CardMapView({ map }: { map: CardMap }) {
               );
             })}
           </ul>
-          <details className="mt-4 text-sm">
+          <details className="mt-4 text-sm" open={full || undefined}>
             <summary className="cursor-pointer font-medium">List every place</summary>
             <ul
               className="mt-2 max-h-96 space-y-1 overflow-y-auto"

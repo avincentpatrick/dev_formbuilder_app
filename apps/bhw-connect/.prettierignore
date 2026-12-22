@@ -3,3 +3,5 @@ node_modules
 public/geo
 ingestion/data
 docs/BUILD_PLAN.md
+# Frozen output: a formatter must never rewrite what a snapshot holds.
+**/__golden__

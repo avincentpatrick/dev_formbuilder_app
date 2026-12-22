@@ -8,7 +8,7 @@ import { cellText, TONE_COLORS } from "@/lib/cards/format";
 import { CARD_EXPORT_FORMATS, cardExportPath } from "@/lib/cards/links";
 import type { CardFigure, CardId } from "@/lib/cards/types";
 
-const BUTTON =
+export const BUTTON =
   "rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
 
 function Bar({ row }: { row: CardFigure["rows"][number] }) {
@@ -31,7 +31,14 @@ function Bar({ row }: { row: CardFigure["rows"][number] }) {
 }
 
 /** A real table at every size; the bars repeat what the cells already say. */
-function FigureTable({ figure }: { figure: CardFigure }) {
+export function FigureTable({
+  figure,
+  focusable = true,
+}: {
+  figure: CardFigure;
+  /** False where only a screen reader meets the table, so the keyboard never stops on it unseen. */
+  focusable?: boolean;
+}) {
   const columns = figure.columns.filter((column) => !column.exportOnly);
   const groups = [...new Set(figure.rows.map((row) => row.group ?? ""))];
   return (
@@ -39,7 +46,7 @@ function FigureTable({ figure }: { figure: CardFigure }) {
       className="overflow-x-auto"
       role="region"
       aria-label={`${figure.question} Table`}
-      tabIndex={0}
+      tabIndex={focusable ? 0 : undefined}
     >
       <table className="w-full text-left text-sm">
         <caption className="sr-only">

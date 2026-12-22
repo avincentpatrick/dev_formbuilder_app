@@ -5,6 +5,13 @@ import { defineConfig } from "@playwright/test";
 // paths ("explore", not "/explore"), because a leading slash would drop the /bhw-connect prefix.
 const externalBaseURL = process.env.BHW_E2E_BASE_URL;
 
+// The newer cards' charts are off unless the server is told otherwise (docs/CARD_VISUALS.md). Beside the
+// server CI started, a second copy of the same build runs with them on, so both positions are tested.
+const VISUALS_PORT = 3101;
+const VISUALS_SPECS = /card-.*\.spec\.ts/;
+const prefix = externalBaseURL ? new URL(externalBaseURL).pathname : "/";
+const visualsURL = `http://127.0.0.1:${VISUALS_PORT}${prefix}`;
+
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
@@ -19,8 +26,25 @@ export default defineConfig({
     // official Playwright GitHub Action instead (see .github/workflows/ci.yml).
     launchOptions: process.env.CI ? {} : { executablePath: "/opt/pw-browsers/chromium" },
   },
+  projects: externalBaseURL
+    ? [
+        { name: "default", testIgnore: /card-visuals\.spec\.ts/ },
+        { name: "card-visuals", testMatch: VISUALS_SPECS, use: { baseURL: visualsURL } },
+      ]
+    : [{ name: "default", testIgnore: /card-visuals\.spec\.ts/ }],
   webServer: externalBaseURL
-    ? undefined
+    ? {
+        command: "node .next/standalone/server.js",
+        url: visualsURL,
+        timeout: 60_000,
+        env: {
+          BHW_VISUALS_CARDS: "on",
+          PORT: String(VISUALS_PORT),
+          HOSTNAME: "127.0.0.1",
+          // The address CI's PostgREST answers on; the build already carries the public key.
+          SUPABASE_REST_URL: process.env.SUPABASE_REST_URL ?? "http://127.0.0.1:3001",
+        },
+      }
     : {
         command: "npm run build && npm run start -- -p 3100",
         url: "http://localhost:3100",

@@ -10,6 +10,9 @@ use App\Enums\RequiredMode;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasUuidv7;
 use App\Models\Concerns\TenantScoped;
+use App\Support\Forms\AnswerLimits;
+use App\Support\Forms\GridRules;
+use App\Support\Migrations\BuilderRevisionTriggers;
 use Database\Factories\FormFieldFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -42,6 +45,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_sensitive
  * @property string $lineage_id the question's identity across versions and renames (M188, `R-3894369d`): the database's
  *                              `gen_random_uuid()` on insert, carried by `replicate()`, never mass-assigned
+ * @property int $revision the builder's save token (M276, `R-9511b200`): moved by database triggers on every content
+ *                         write, never mass-assigned ({@see BuilderRevisionTriggers})
  */
 class FormField extends Model implements TenantScoped
 {
@@ -113,6 +118,7 @@ class FormField extends Model implements TenantScoped
             'default_value_is_expression' => 'boolean',
             'sequence' => 'integer',
             'section_sequence' => 'integer',
+            'revision' => 'integer',
             'is_pii' => 'boolean',
             'is_sensitive' => 'boolean',
             'is_queryable' => 'boolean',
@@ -135,5 +141,36 @@ class FormField extends Model implements TenantScoped
     public function validations(): HasMany
     {
         return $this->hasMany(FormFieldValidation::class, 'form_field_id');
+    }
+
+    /**
+     * M246: a grid's own rules — its rows' and columns' conditions ({@see GridRules::sites()}); [] for any other type.
+     *
+     * @return list<array{expression: string, rule: 'row'|'column'|'needed'|'required', row: ?string, column: ?string, row_scope: bool}>
+     */
+    public function gridRuleSites(): array
+    {
+        return GridRules::sites($this->field_type, $this->config);
+    }
+
+    /**
+     * M243 (`R-1da063f4`): this question's answer limits, as the respondent's screen and the publish gate read them — the
+     * word limits on a type that takes them, the choice limits and "only answer" values on one that takes those — or null
+     * when it has none. Each limit is read by {@see AnswerLimits::bound()}, the engines' own rule.
+     *
+     * @return array{words: array{min: ?int, max: ?int}|null, choices: array{min: ?int, max: ?int}|null, exclusive: list<string>}|null
+     */
+    public function answerLimits(): ?array
+    {
+        $config = $this->config;
+        $type = $this->field_type;
+
+        $words = $type->takesWordLimits() ? AnswerLimits::pair($config, AnswerLimits::MIN_WORDS, AnswerLimits::MAX_WORDS) : null;
+        $choices = $type->takesChoiceLimits() ? AnswerLimits::pair($config, AnswerLimits::MIN_CHOICES, AnswerLimits::MAX_CHOICES) : null;
+        $exclusive = $type->takesChoiceLimits() ? array_map(strval(...), array_keys(AnswerLimits::exclusiveOptions($config))) : [];
+
+        return $words === null && $choices === null && $exclusive === []
+            ? null
+            : ['words' => $words, 'choices' => $choices, 'exclusive' => $exclusive];
     }
 }

@@ -117,6 +117,8 @@ describe('version compare — words', () => {
 
     it('says why answers may not compare, and counts and sums up the questions', () => {
         expect(breakingWords('required')).toBe('it became required');
+        // M264 — the classifier's NARROWED code; unworded, the page read "…may not compare across these versions: ."
+        expect(breakingWords('narrowed')).toBe('a limit on its answers was tightened');
         expect(breakingWords(null)).toBeNull();
 
         const tally = counts(comparison);

@@ -6,6 +6,7 @@ namespace App\Services\Ocr;
 
 use App\Enums\FieldType;
 use App\Services\Expressions\Coercion;
+use App\Services\Forms\BlankFormPrintPresenter;
 
 /**
  * Reads ONE printed question's answer out of the lines between its label and the next question's (M128).
@@ -24,7 +25,8 @@ use App\Services\Expressions\Coercion;
  *     several to a line, so each label is found as a span of words in printed order and the mark credited
  *     to it is the run of mark words immediately before that span — never a mark that belongs to an
  *     earlier label on the same line. A yes/no question is read here too, and also from a written YES or
- *     NO, which rescues a respondent who writes the word beside the boxes.
+ *     NO, which rescues a respondent who writes the word beside the boxes. A list of more than 30 choices
+ *     prints a box to write in instead (M274), and what is written there is read as the nearest choice.
  * Grids, signature lines and the "not collected on paper" note make a version ineligible for OCR (§2), so
  * a version reaching this class never has one to read; they are reported as `skipped` if they do.
  *
@@ -97,17 +99,20 @@ final class OcrAnswerReader
      * @param  array<string, mixed>  $row  one printed row from `BlankFormPrintPresenter::present()`
      * @param  array<string, mixed>  $config  the field's `config` from the version snapshot
      * @param  list<OcrLine>  $lines  the question's region, top to bottom
-     * @param  list<string>  $static  normalised printed text that may sit in a region and is not an answer
+     * @param  PrintedText  $printed  the printed text that may sit in this region and is not an answer, by where it was set (M285)
      * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true, labels?: list<array{value: string, label: string, word: OcrWord, page: int}>}
      *                                                                                                                                                                                    `labels`, on a question whose boxes were found, is each option's label as found — its first word and its
      *                                                                                                                                                                                    page (M159) — for the ink in its box to be measured beside it; nothing stores it
      */
-    public function read(array $row, ?FieldType $type, array $config, array $lines, array $static): array
+    public function read(array $row, ?FieldType $type, array $config, array $lines, PrintedText $printed): array
     {
+        // The region's printed lines, worked out once. Every area below is handed them as `$static`.
+        $static = $this->printedLines($lines, $printed);
+
         return match ($row['area'] ?? null) {
             'comb' => $this->comb($row, $type, $config, $lines, $static),
             'line', 'ruled' => $this->ruled($type, $this->answerLines($lines, $static, [])),
-            'choices' => $this->choices($row, $type, $lines, $static),
+            'choices' => $this->choices($row, $type, $config, $lines, $static),
             default => ['state' => 'skipped', 'value' => null, 'text' => null, 'confidence' => null],
         };
     }
@@ -118,7 +123,7 @@ final class OcrAnswerReader
      * @param  array<string, mixed>  $row
      * @param  array<string, mixed>  $config
      * @param  list<OcrLine>  $lines
-     * @param  list<string>  $static
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
      * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true}
      */
     private function comb(array $row, ?FieldType $type, array $config, array $lines, array $static): array
@@ -520,17 +525,26 @@ final class OcrAnswerReader
 
     /**
      * @param  array<string, mixed>  $row
+     * @param  array<string, mixed>  $config  the field's `config` from the version snapshot
      * @param  list<OcrLine>  $lines
-     * @param  list<string>  $static
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
      * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true, labels?: list<array{value: string, label: string, word: OcrWord, page: int}>}
      */
-    private function choices(array $row, ?FieldType $type, array $lines, array $static): array
+    private function choices(array $row, ?FieldType $type, array $config, array $lines, array $static): array
     {
         $options = [];
         foreach ((array) ($row['options'] ?? []) as $option) {
             if (is_array($option) && is_string($option['value'] ?? null) && is_string($option['label'] ?? null)) {
                 $options[] = ['value' => $option['value'], 'label' => $option['label']];
             }
+        }
+
+        // M274 (`R-0c5e4422`, `D160`'s B): a list of more than 30 choices prints a box to write in, so its printed row carries
+        // no options — but the question has them, in the snapshot. Its labels are looked for by them (a sheet printed
+        // before M274 has a box per choice), and what was written is matched against them.
+        $offered = $options === [] ? self::offered($type, $config) : [];
+        foreach ($offered as $value => $label) {
+            $options[] = ['value' => (string) $value, 'label' => $label];
         }
 
         // Layout 2 (`M143`): the options sit side by side, so one line carries several labels. Each option's
@@ -622,11 +636,19 @@ final class OcrAnswerReader
             return $this->ruled($type, $this->answerLines($lines, $static, []));
         }
 
+        // ⚠️ M274: A LONG LIST IS TICK-BOX LAYOUT ONLY WHEN EVERY LABEL IS FOUND, as a yes/no is just above. A sheet printed
+        // before M274 gave it a box per choice, and still reads as ticks; on today's sheet a written "MANILA" reads exactly
+        // like the printed label "Manila", which would find no mark before it and return the answer blank (measured).
+        if ($offered !== [] && count($found) < count($options)) {
+            return $this->writtenOption($type, $this->answerLines($lines, $static, []), $offered);
+        }
+
         // M133 (`R-5da4a30f`): a single choice or dropdown that takes its choices from another form prints no boxes — its
         // list is live, so the blank sheet gives it a write-in box — and what was written IS the answer (`D85`: the text
         // shown). Read as writing, so the reviewer sees it found rather than unreadable; publish refuses any other
-        // choice question with no choices, so an empty list here can only mean a linked one. M184 (`R-f655f9b1`): a
-        // multiple choice links the same way, and its writing is a list — one choice per line or comma.
+        // choice question with no choices, and a long list's were taken from the snapshot above (M274), so an empty list
+        // here can only mean a linked one. M184 (`R-f655f9b1`): a multiple choice links the same way, and its writing is
+        // a list — one choice per line or comma.
         if ($options === [] && in_array($type, [FieldType::SingleSelect, FieldType::Dropdown, FieldType::MultiSelect], true)) {
             return $this->ruled($type, $this->answerLines($lines, $static, []));
         }
@@ -780,7 +802,7 @@ final class OcrAnswerReader
      * The region's lines that are neither printed text nor an excluded line, top to bottom.
      *
      * @param  list<OcrLine>  $lines
-     * @param  list<string>  $static
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
      * @param  list<OcrLine>  $exclude
      * @return list<OcrLine>
      */
@@ -798,9 +820,136 @@ final class OcrAnswerReader
     }
 
     /**
-     * Printed text the model predicts can sit inside a question's region: its hint, a note between
-     * questions, the next section's heading, the footer. Compared on normal forms, as a piece of a wrapped
-     * string or near enough to the whole string.
+     * Whether a line is one of the region's printed lines.
+     *
+     * @param  list<OcrLine>  $static  the region's printed lines ({@see printedLines()})
+     */
+    private function isStatic(OcrLine $line, array $static): bool
+    {
+        return in_array($line, $static, true);
+    }
+
+    /**
+     * The region's lines that are printed text, not an answer (M285, `R-23f29a9e`), top to bottom.
+     *
+     * A line with nothing but marks and punctuation in it is printed, as it always was. The question's hint is taken walking
+     * DOWN from the top of the region, and what follows its answer (notes, the next section's heading, the footer) walking UP
+     * from the bottom, each from where the paper set it ({@see PrintedText}). Each printed word is taken at most once, and an
+     * alternative taken retires the others. So printed text read in full takes its own lines, and an answer that repeats a
+     * run of its words stays an answer: "THIS FORM" above a footer that says "Scans of this form…". Until M285 a line was
+     * printed whenever it was a piece of ANY printed string, and that answer read as blank.
+     *
+     * Neither walk stops at a line it cannot take, so a wrapped label's second line, or one noise line between the label and
+     * the hint, does not leave the hint to be read as an answer. Printed text the recognizer missed altogether still lets an
+     * answer repeating it be taken in its place: the rule before M285, now only there.
+     *
+     * @param  list<OcrLine>  $lines  top to bottom
+     * @return list<OcrLine>
+     */
+    private function printedLines(array $lines, PrintedText $printed): array
+    {
+        $above = $this->takeInOrder($lines, $printed->above, true, []);
+        $below = $this->takeInOrder(array_reverse($lines), $printed->below, false, $above);
+
+        $out = [];
+        foreach ($lines as $line) {
+            if (in_array($line, $above, true) || in_array($line, $below, true) || $this->printedAnywhere($line, $printed->anywhere)) {
+                $out[] = $line;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * The lines one walk takes as printed text, each printed word at most once.
+     *
+     * @param  list<OcrLine>  $walk  the region's lines, in the order walked
+     * @param  list<list<string>>  $entries  printed text, each entry the alternatives a sheet carries one of
+     * @param  bool  $downward  walking down from the top, where what is left of a string follows the piece taken; or up from
+     *                          the bottom, where it precedes it
+     * @param  list<OcrLine>  $skip  lines the other walk took
+     * @return list<OcrLine>
+     */
+    private function takeInOrder(array $walk, array $entries, bool $downward, array $skip): array
+    {
+        /** @var array<int, string> $left entry => what is left of the alternative taken from it */
+        $left = [];
+        $taken = [];
+
+        foreach ($walk as $line) {
+            $text = OcrText::normal($line->text());
+            if ($text === '' || in_array($line, $skip, true)) {
+                continue;
+            }
+            foreach ($entries as $e => $alternatives) {
+                $untouched = ! array_key_exists($e, $left);
+                if (! $untouched && $left[$e] === '') {
+                    continue;
+                }
+                foreach ($untouched ? $alternatives : [$left[$e]] as $candidate) {
+                    $rest = $this->piece($text, $candidate, $downward, $untouched);
+                    if ($rest !== null) {
+                        $taken[] = $line;
+                        $left[$e] = $rest;
+
+                        continue 3;
+                    }
+                }
+            }
+        }
+
+        return $taken;
+    }
+
+    /**
+     * What is left of printed text once a line is taken from it, or null when the line is no piece of it.
+     *
+     * A piece is a run of its whole words a wrapped line could be, four letters at least, or else near enough all that is left
+     * (0.85). A piece of one word can only be the text's LAST word, because the lines before it take the words before it
+     * (M228, `R-5d7128da`): walking down, that is the end of what is left; walking up, only before anything of the text is
+     * taken. Walking down, what is left is what follows the piece; walking up, what precedes it.
+     *
+     * The exact run is tried FIRST: a wrapped hint's first line can be 0.85 of the whole hint, and taken as the whole it left
+     * the last word, alone on the next line, to be read as an answer (measured on `M228`'s own case).
+     */
+    private function piece(string $text, string $printed, bool $downward, bool $untouched): ?string
+    {
+        if (strlen($text) >= 4) {
+            $rest = str_contains($text, ' ') ? $this->run($text, $printed, $downward) : $this->lastWord($text, $printed, $downward, $untouched);
+            if ($rest !== null) {
+                return $rest;
+            }
+        }
+
+        return OcrText::similarity($text, $printed) >= 0.85 ? '' : null;
+    }
+
+    /** What is left of printed text once a run of its whole words is taken: the first such run walking down, the last walking up. */
+    private function run(string $text, string $printed, bool $downward): ?string
+    {
+        // The needle's leading space sits at `$at` of the padded string, so the piece itself starts at `$at` of `$printed`.
+        $at = $downward ? strpos(' '.$printed.' ', ' '.$text.' ') : strrpos(' '.$printed.' ', ' '.$text.' ');
+        if ($at === false) {
+            return null;
+        }
+
+        return $downward ? ltrim(substr($printed, $at + strlen($text))) : rtrim(substr($printed, 0, $at));
+    }
+
+    /** What is left of printed text once its last word is taken as a one-word piece, or null when it may not be. */
+    private function lastWord(string $text, string $printed, bool $downward, bool $untouched): ?string
+    {
+        if (! str_ends_with(' '.$printed, ' '.$text) || ! ($downward || $untouched)) {
+            return null;
+        }
+
+        return $downward ? '' : rtrim(substr($printed, 0, -strlen($text)));
+    }
+
+    /**
+     * Printed text whose place in the region is not known, dropped wherever it is: the rule before M285, and still the whole
+     * rule for a region the next question was not found in ({@see PrintedText::anywhere()}).
      *
      * M228 (`R-5d7128da`): a wrapped piece is a run of WHOLE words, and a piece of one word can only be the
      * printed text's LAST word, because the lines before it take the words before it. So a one-word line counts
@@ -808,9 +957,9 @@ final class OcrAnswerReader
      * text. Any four letters inside the text used to count, so "FORM" written above a footer that says "Scans of
      * this form…" read as printed and its question as blank, and "form" matched inside "information".
      *
-     * @param  list<string>  $static
+     * @param  list<string>  $anywhere
      */
-    private function isStatic(OcrLine $line, array $static): bool
+    private function printedAnywhere(OcrLine $line, array $anywhere): bool
     {
         $text = OcrText::normal($line->text());
         if ($text === '') {
@@ -819,7 +968,7 @@ final class OcrAnswerReader
 
         $oneWord = ! str_contains($text, ' ');
 
-        foreach ($static as $printed) {
+        foreach ($anywhere as $printed) {
             if (strlen($text) >= 4 && $this->wrappedPiece($text, $printed, $oneWord)) {
                 return true;
             }
@@ -1121,13 +1270,7 @@ final class OcrAnswerReader
                 }
             }
 
-            $match = null;
-            foreach ($offered as $value => $label) {
-                if (OcrText::normal($written) === OcrText::normal((string) $value) || OcrText::normal($written) === OcrText::normal($label)) {
-                    $match = (string) $value;
-                    break;
-                }
-            }
+            $match = $this->exactOption($written, $offered);
 
             if ($match === null) {
                 $repaired = true;
@@ -1182,6 +1325,98 @@ final class OcrAnswerReader
         }
 
         return $best;
+    }
+
+    /**
+     * The option whose value or label is what was written, letter case, spacing and punctuation aside
+     * ({@see OcrText::normal()}) — the first in order — or null. The exact half of every written choice: a cascade's level,
+     * a long list's box (M274).
+     *
+     * @param  array<string, string>  $offered  value => label
+     */
+    private function exactOption(string $written, array $offered): ?string
+    {
+        $normal = OcrText::normal($written);
+        foreach ($offered as $value => $label) {
+            if ($normal === OcrText::normal((string) $value) || $normal === OcrText::normal($label)) {
+                return (string) $value;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * M274 (`R-0c5e4422`, `D160`'s B): the choices a Single choice, Multiple choice or Dropdown is read against when its
+     * printed row carries none because its list is long ({@see BlankFormPrintPresenter::WRITE_IN_ABOVE}) — its own, from
+     * the version's snapshot, value ⇒ label. A question linked to another form holds none in its snapshot (`M133`), so it
+     * gets none here and its writing stays the answer as written (`D85`). The bake-off harness takes a question's choices
+     * from here too (`OcrBakeoffLayout::questions()`), so it scores against what the reader reads.
+     *
+     * @param  array<string, mixed>  $config  the field's `config` from the version snapshot
+     * @return array<string, string> value => label
+     */
+    public static function offered(?FieldType $type, array $config): array
+    {
+        if (! in_array($type, BlankFormPrintPresenter::WRITTEN_WHEN_LONG, true)) {
+            return [];
+        }
+
+        $offered = [];
+        foreach ((array) ($config['options'] ?? []) as $option) {
+            $value = is_array($option) ? ($option['value'] ?? null) : null;
+            if (is_string($value)) {
+                $label = $option['label'] ?? null;
+                $offered[$value] = is_string($label) ? $label : $value;
+            }
+        }
+
+        return $offered;
+    }
+
+    /**
+     * M274 (`R-0c5e4422`, `D160`'s B): what was written in a long list's box, as the question's own choices. Each piece is
+     * matched exactly ({@see exactOption()}), else to the nearest choice and marked (`D117`), as a cascade's written level
+     * is. A Multiple choice keeps each piece that names a choice, once, and drops a piece that names none, marked: kept as
+     * written, it would make the carry refuse the whole answer (`OcrAnswerCarry::valueFits()`). Writing that names no
+     * choice at all stays unreadable, with what was seen.
+     *
+     * @param  list<OcrLine>  $answer
+     * @param  array<string, string>  $offered  value => label
+     * @return array{state: string, value: mixed, text: string|null, confidence: int|null, repaired?: true}
+     */
+    private function writtenOption(?FieldType $type, array $answer, array $offered): array
+    {
+        $read = $this->ruled($type, $answer);
+        if ($read['state'] !== 'read') {
+            return $read;
+        }
+
+        $text = (string) $read['text'];
+        $confidence = (int) $read['confidence'];
+        $pieces = $type === FieldType::MultiSelect && is_array($read['value']) ? $read['value'] : [$read['value']];
+
+        $chosen = [];
+        $repaired = false;
+        foreach ($pieces as $piece) {
+            $piece = is_scalar($piece) ? (string) $piece : '';
+            $match = $this->exactOption($piece, $offered);
+            if ($match === null) {
+                $repaired = true;
+                $match = $this->nearestOption($piece, $offered);
+            }
+            if ($match !== null && ! in_array($match, $chosen, true)) {
+                $chosen[] = $match;
+            }
+        }
+
+        if ($chosen === []) {
+            return $this->unreadable($text, $confidence);
+        }
+
+        $value = $type === FieldType::MultiSelect ? $chosen : $chosen[0];
+
+        return $repaired ? $this->repaired($value, $text, $confidence) : $this->found($value, $text, $confidence);
     }
 
     /**

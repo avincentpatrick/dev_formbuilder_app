@@ -8,7 +8,7 @@
  * selector (a fully keyboard-operable path). Rendered full-bleed by AppLayout (forms/Builder is a fluid
  * page). Publishing/versioning stays on the existing Inertia endpoints.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import {
     MdsAlert,
@@ -31,12 +31,20 @@ import SaveAsTemplateModal from '@/components/forms/SaveAsTemplateModal.vue';
 import { useBuilderStore } from '@/components/builder/useBuilderStore';
 import { takeHistoryRestore } from '@/components/builder/history-restore';
 import { saveLabel } from '@/components/builder/save-label';
+import { historyTitle } from '@/components/builder/history-title';
 import { shortLabel } from '@/components/builder/label-text';
 import type { BuilderPageProps } from '@/components/builder/types';
 import { referenceCandidates } from '@/components/builder/reference-candidates';
 import { useEntitlements } from '@/composables/useEntitlements';
+import { glossaryEntries, type GlossaryEntry } from '@/components/builder/glossary';
+import { ContentGlossaryKey } from '@/components/submissions/note-content';
 
 const props = defineProps<BuilderPageProps>();
+
+// M245 (`R-d0bbb7bb`): the draft's glossary, for the preview's marked words and the Content tab's "not in the glossary"
+// note. Updated in place when the Glossary section changes it, so the preview never waits for a reload.
+const glossary = ref<GlossaryEntry[]>(glossaryEntries(props.glossary));
+provide(ContentGlossaryKey, glossary);
 // M172 (`R-81756e95`): a page Back or Forward restored holds the props of its FIRST visit — see `history-restore.ts`. It
 // re-visits the server at once, and until the fresh page arrives its store is given no draft, so it writes nothing.
 const restoredFromHistory = takeHistoryRestore();
@@ -61,6 +69,10 @@ function typeLabel(value: string): string {
 // The toolbar's polite live region. Reads the store's EXPLICIT verdict rather than inferring success
 // from an idle queue -- see `save-label.ts` for why the failed state renders a string at all.
 const saveStatusLabel = computed(() => saveLabel(saveState.value));
+
+// M271 (`R-7b52d58b`, `D241`): what the next Undo and Redo would reverse — each button's hover title and its description —
+// and what the last press did, for the toolbar's second polite region. Top-level bindings, so the template unwraps them.
+const { undoLabel, redoLabel, historyNotice } = store;
 
 
 // Hide the plan-gated builder affordances (H5c) — XLSForm import/export, the field library, save-as-template.
@@ -142,6 +154,13 @@ function onPaneChange(value: string): void {
 // assertive alert on screen. The two channels are one source of truth by construction. (WCAG 4.1.3.)
 watch(saveError, (message) => {
     if (message) pane.value = 'settings';
+});
+
+// M242 (`R-ade0b598`, `D227`) — a rename rewrote the thank-you message on the server (no version is live). The settings
+// modal seeds its message from this page's `form` prop each time it opens, so the prop is reloaded: a later save of the
+// message from the stale copy would put the old key back. Only `form` — the store never re-reads its props.
+watch(store.confirmationCarried, () => {
+    router.reload({ only: ['form'] });
 });
 
 const readOnly = computed(() => props.draft === null || restoredFromHistory);
@@ -397,16 +416,31 @@ function submitImport(): void {
                 `getByRole` see exactly "Share" — `builder-axe.spec.ts` depends on that), and WCAG 2.5.3
                 Label-in-Name holds only while the two strings match. `builder-layout.test.ts` pins all
                 three spellings equal — keep these one attribute per line or its regex stops matching.
+                The one exception is Undo and Redo's `title`, since M271 (`D241`): it STARTS with the visible
+                text and then names what a press would reverse ("Undo: Edit Age", `history-title.ts`), and
+                the test names those two as the only bound titles.
             -->
             <div class="builder__actions">
                 <!-- Always PRESENT and never empty: a live region inserted with its content already in it is
                      not reliably announced, and an empty span collapses a row that already wraps at 375px. -->
                 <span class="builder__save" role="status" aria-live="polite">{{ saveStatusLabel }}</span>
+                <!-- M271 (`R-7b52d58b`): what the last Undo or Redo reversed ("Undone: Edit Age"), for a screen reader.
+                     Present from the first paint like the line above, and clipped rather than shown: `D241` put the
+                     sighted half in the buttons' hover titles. The inner node is KEYED by a new number on every press,
+                     because a live region speaks a change, and undoing two "Edit Age" entries in turn writes the same
+                     words twice. -->
+                <span class="builder__history-status" role="status" aria-live="polite"><span v-if="historyNotice" :key="historyNotice.seq">{{ historyNotice.text }}</span></span>
+                <!-- Each button's DESCRIPTION, never its name: the name stays the visible text (Label-in-Name), and
+                     without a description the browser makes the title "Undo: Edit Age" one, so Undo is said twice
+                     (measured in Chromium's accessibility tree, M271). `hidden` text is still read by reference. -->
+                <span id="builder-undo-what" hidden>{{ undoLabel }}</span>
+                <span id="builder-redo-what" hidden>{{ redoLabel }}</span>
                 <MdsButton
                     variant="tertiary"
                     icon-left="undo"
                     aria-label="Undo"
-                    title="Undo"
+                    :title="historyTitle('Undo', undoLabel)"
+                    :aria-describedby="undoLabel === null ? undefined : 'builder-undo-what'"
                     :disabled="!canUndo || readOnly"
                     @click="store.undo()"
                 >
@@ -416,7 +450,8 @@ function submitImport(): void {
                     variant="tertiary"
                     icon-left="redo"
                     aria-label="Redo"
-                    title="Redo"
+                    :title="historyTitle('Redo', redoLabel)"
+                    :aria-describedby="redoLabel === null ? undefined : 'builder-redo-what'"
                     :disabled="!canRedo || readOnly"
                     @click="store.redo()"
                 >
@@ -724,6 +759,7 @@ function submitImport(): void {
             :timezones="timezones"
             :share="share"
             :save-resume-available="feature('save_and_resume')" :ocr-scanning="ocr_scanning" :reference-files="reference_files" :automations="automations" :data-sharing="data_sharing" :confirmation-references="confirmationReferences"
+            @glossary-changed="glossary = glossaryEntries($event)"
         />
 
         <MdsModal :open="importOpen" title="Import XLSForm" @close="importOpen = false">
@@ -776,7 +812,8 @@ function submitImport(): void {
    element a containing block for `position: fixed` AND `position: absolute` descendants and opens a new
    stacking context. Audited before it was declared: there is no `position: fixed` anywhere in this page or
    in components/builder/; the one `position: absolute` (BuilderCanvas.vue's `.canvas__sr`) is the sr-only
-   clip pattern with every offset `auto` and cannot move; and all six dialogs below are MdsModal, which
+   clip pattern with every offset `auto` and cannot move (M271 adds a second, this page's own
+   `.builder__history-status`: the same pattern, inside `.builder__actions`, which positions itself); and all six dialogs below are MdsModal, which
    `<Teleport to="body">`s outside `.builder` entirely. Block size is NOT contained, so `height: 100%`
    still resolves.
 
@@ -857,6 +894,11 @@ function submitImport(): void {
 }
 
 .builder__actions {
+    /* M271: the containing block for `.builder__history-status`, this row's one clipped node, so its 1px box resolves
+       inside the row rather than against `.builder` (`clipped-node-containment.test.ts`). The row holds only MdsButtons,
+       which position their own roots, the save line and three spans that are hidden or clipped, so nothing else is
+       placed against it. No z-index, so no stacking context. */
+    position: relative;
     display: flex;
     align-items: center;
     /* Wrap the action buttons instead of overflowing — the toolbar now carries enough controls (incl. the H12b
@@ -870,6 +912,20 @@ function submitImport(): void {
     color: var(--mds-color-text-secondary);
     font-size: var(--mds-type-body-sm-font-size);
     white-space: nowrap;
+}
+
+/* M271 — the sr-only clip pattern `.canvas__sr` uses: out of the row's flow (absolute), so it takes no gap and never
+   wraps the toolbar, and read by a screen reader as a polite status. */
+.builder__history-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .builder__toggle {

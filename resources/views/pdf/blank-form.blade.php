@@ -47,7 +47,7 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $model['form_title'] }}</title>
-    <style>@include('pdf._blank-form-styles')</style>
+    <style>@include('pdf._blank-form-styles') @include('pdf._note-content-styles')</style>
 </head>
 <body>
     {{-- Repeated on every page. Identifies the schema AND the layout a loose scanned sheet came from.
@@ -141,8 +141,13 @@
                 @elseif ($field['area'] === 'prose')
                     {{-- A note: instructions, a consent paragraph, a section preamble. Printed
                          because the person filling the form has to read it; no answer area, because
-                         it asks for nothing. --}}
-                    <p class="q__note">{{ $field['label'] }}</p>
+                         it asks for nothing. M245 (`R-c083b711`): a note with content blocks prints them
+                         in place of its label, as every screen does (`D69`), details open. --}}
+                    @if (($field['content'] ?? []) !== [])
+                        <div class="q__content">@include('pdf._note-content', ['blocks' => $field['content']])</div>
+                    @else
+                        <p class="q__note">{{ $field['label'] }}</p>
+                    @endif
                 @else
                     <div class="q">
                         <p class="q__label">
@@ -180,7 +185,9 @@
                                  snapshot can carry one, and printing nothing would leave a labelled
                                  question with NOWHERE TO ANSWER IT. A ruled box degrades to "write it
                                  in" rather than to a dead end — and since M133 a choice list linked to
-                                 another form prints this way on purpose, because its list is live.
+                                 another form prints this way on purpose, because its list is live; since
+                                 M274 so does a list of more than 30 choices, whose row the presenter
+                                 leaves without options (`choiceOptions()`).
 
                                  The options sit in a block row of their own, below the label, so the
                                  14pt boxes never rise into the label's line. The box and its label are
@@ -201,20 +208,25 @@
                                 <tr>
                                     <th class="grid__row"></th>
                                     @foreach ($field['grid']['columns'] as $column)
-                                        <th>{{ $column['label'] }}</th>
+                                        <th>{{ $column['label'] }}@if ($column['conditional'] ?? false)<span class="q__flag">(if applicable)</span>@endif</th>
                                     @endforeach
                                 </tr>
                                 @foreach ($field['grid']['rows'] as $row)
                                     <tr>
-                                        <td class="grid__row">{{ $row['label'] }}</td>
+                                        <td class="grid__row">{{ $row['label'] }}@if ($row['conditional'] ?? false)<span class="q__flag">(if applicable)</span>@endif</td>
                                         {{-- M183 (R-51e044a6): each cell by its column - a Likert cell is one box to tick; a
                                              matrix cell is a box per choice beside its words (the column's own, else the
                                              shared cell choices, which before M183 reached the paper nowhere), or a box to
                                              write a number, a text or a date in. Grids are never scanned, so no reader
                                              depends on where these sit. --}}
                                         @foreach ($field['grid']['columns'] as $column)
-                                            @if ($column['kind'] === 'choices')
+                                            {{-- M246: a cell its row marks "Not needed" says so, greyed; a long-text cell is three lines. --}}
+                                            @if (in_array($column['value'], $row['not_needed'] ?? [], true))
+                                                <td class="grid__cell grid__cell--not-needed">Not needed</td>
+                                            @elseif ($column['kind'] === 'choices')
                                                 <td class="grid__cell">@foreach ($column['options'] as $option)<span class="choice"><span class="choice__box"></span>{{ $option['label'] }}</span>@endforeach</td>
+                                            @elseif ($column['kind'] === 'long')
+                                                <td class="grid__cell"><div class="grid__line"></div><div class="grid__line"></div><div class="grid__line"></div></td>
                                             @elseif ($column['kind'] === 'write')
                                                 <td class="grid__cell"><div class="grid__line"></div></td>
                                             @else
@@ -258,5 +270,12 @@
             <p>Scans of this form cannot be read automatically; responses must be keyed in.</p>
         @endif
     </footer>
+
+    {{-- M245 (`R-d0bbb7bb`): the form's glossary, on a page of its own after the footer, so every question keeps
+         the place the reader expects it in. A note's marked words print plainly; their meanings are here. --}}
+    @if (($model['glossary'] ?? []) !== [])
+        <div class="pagebreak"></div>
+        @include('pdf._glossary', ['glossary' => $model['glossary']])
+    @endif
 </body>
 </html>

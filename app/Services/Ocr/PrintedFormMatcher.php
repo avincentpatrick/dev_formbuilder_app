@@ -9,6 +9,8 @@ use App\Enums\PrintAnswerArea;
 use App\Models\Form;
 use App\Models\FormVersion;
 use App\Services\Forms\BlankFormPrintPresenter;
+use App\Support\Forms\Glossary;
+use App\Support\Forms\PrintedContent;
 
 /**
  * Maps what a provider read off a scan back onto the printed form it was printed from (M128 — single-form
@@ -161,14 +163,36 @@ final class PrintedFormMatcher
         $model = $this->presenter->present($form, $version);
         $snapshotFields = $this->snapshotFields($version);
 
+        // M285 (`R-23f29a9e`): what the paper prints in each question's region, by where it sets it — its hint above its
+        // answer; the notes after it, the next section's heading and description and, on the last question, the footer below
+        // it — so the reader takes each printed string once, from where it was set ({@see PrintedText}). `$static` keeps every
+        // printed string in one list, for a region the next question was not found in.
         $rows = [];
         $static = [];
+        /** @var array<int, list<list<string>>> $above row index => printed between its label and its answer */
+        $above = [];
+        /** @var array<int, list<list<string>>> $below row index => printed after its answer, in printed order */
+        $below = [];
+        // M245 (`R-c083b711`): what each note prints, by the question it follows. A note's content lands in that
+        // question's region (or in no region, before the first question or across a page), so it is printed text for
+        // that region alone: a word the paper prints in one note must not blank the same word answered elsewhere.
+        /** @var array<int, list<string>> $trailing */
+        $trailing = [];
         foreach ((array) ($model['blocks'] ?? []) as $block) {
             if (! is_array($block)) {
                 continue;
             }
-            foreach (['label', 'description'] as $key) {
-                $this->addStatic($static, $block[$key] ?? null);
+            // The heading as the template prints it (M285): the label, a repeat's instance number, and "(if applicable)" on
+            // a conditional section. The label alone read as the end of the answer above it, the heading line being
+            // neither near the label nor a run of it.
+            $label = is_string($block['label'] ?? null) && $block['label'] !== '' ? $block['label'] : null;
+            $heading = $label === null ? null : $label.(($block['instance'] ?? null) !== null ? ' '.$block['instance'] : '').(($block['conditional'] ?? false) === true ? ' (if applicable)' : '');
+            foreach ([$label, $heading, $block['description'] ?? null] as $text) {
+                $this->addStatic($static, $text);
+            }
+            if ($rows !== []) {
+                $this->addPlaced($below[count($rows) - 1], [$heading, $label]);
+                $this->addPlaced($below[count($rows) - 1], [$block['description'] ?? null]);
             }
             foreach ((array) ($block['fields'] ?? []) as $row) {
                 if (! is_array($row) || ! is_string($row['key'] ?? null)) {
@@ -176,23 +200,65 @@ final class PrintedFormMatcher
                 }
                 $this->addStatic($static, $row['hint'] ?? null);
                 if (in_array($row['area'] ?? null, self::NOT_A_QUESTION, true)) {
+                    // The label stays known everywhere: a sheet printed before M245 carries it in place of the content.
                     $this->addStatic($static, $row['label'] ?? null);
+                    if ($rows !== []) {
+                        $trailing[count($rows) - 1] ??= [];
+                        /** @var list<array<string, mixed>> $content `PrintedContent::blocks()`, as the presenter wrote it */
+                        $content = array_values(array_filter((array) ($row['content'] ?? []), is_array(...)));
+                        $noteLines = PrintedContent::lines($content);
+                        foreach ($noteLines as $line) {
+                            $this->addStatic($trailing[count($rows) - 1], $line);
+                        }
+                        // Placed (M285): the note is set below the answer of the question it follows, its content in printed
+                        // order; a sheet printed before M245 carries its label there instead, so the label is the alternative.
+                        $this->addPlaced($below[count($rows) - 1], [$noteLines === [] ? null : implode(' ', $noteLines), $row['label'] ?? null]);
+                    }
 
                     continue;
                 }
                 $rows[] = $row;
+                $above[count($rows) - 1] = [];
+                $below[count($rows) - 1] = [];
+                $this->addPlaced($above[count($rows) - 1], [$row['hint'] ?? null]);
+            }
+        }
+        // M245 (`R-d0bbb7bb`): the glossary page, after the footer. It starts a page of its own, which no region reaches,
+        // so this is a second guard rather than the first: should a layout ever run it on, it is the last question's.
+        $glossaryLines = PrintedContent::glossaryLines(Glossary::fromSnapshot(['glossary' => $model['glossary'] ?? null]));
+        if ($rows !== []) {
+            $trailing[count($rows) - 1] ??= [];
+            foreach ($glossaryLines as $line) {
+                $this->addStatic($trailing[count($rows) - 1], $line);
             }
         }
         $this->addStatic($static, '(if applicable)');
         $this->addStatic($static, 'Not collected on paper - record this in the app.');
-        $this->addStatic($static, 'This is a blank copy of every question in version '.$version->version_number.'. Questions marked "(if applicable)" depend on earlier answers.');
+        $blankCopy = 'This is a blank copy of every question in version '.$version->version_number.'. Questions marked "(if applicable)" depend on earlier answers.';
+        $this->addStatic($static, $blankCopy);
         // All three sentences the footer chooses between (`R-6bbf9d73`): the footer lands inside the last
         // question's region, so a sentence unknown here reads as that question's answer. The instruction
         // banner is deliberately NOT here — it sits above every anchor, and its sample line normalises to the
         // same words as a real "X Yes" answer line, which `isStatic()`'s substring rule would then blank.
-        $this->addStatic($static, 'Scans of this form can be read automatically.');
-        $this->addStatic($static, 'Scanning is switched off for this form, so responses must be keyed in.');
-        $this->addStatic($static, 'Scans of this form cannot be read automatically; responses must be keyed in.');
+        $scanning = [
+            'Scans of this form can be read automatically.',
+            'Scanning is switched off for this form, so responses must be keyed in.',
+            'Scans of this form cannot be read automatically; responses must be keyed in.',
+        ];
+        foreach ($scanning as $sentence) {
+            $this->addStatic($static, $sentence);
+        }
+        // A sheet carries ONE of the three, so they are one entry: the one found retires the other two (M285).
+        if ($rows !== []) {
+            $this->addPlaced($below[count($rows) - 1], [$blankCopy]);
+            $this->addPlaced($below[count($rows) - 1], $scanning);
+            // M245 glossary, placed (M285): printed after the footer, so it is the last entry below the last answer.
+            $this->addPlaced($below[count($rows) - 1], [$glossaryLines === [] ? null : implode(' ', $glossaryLines)]);
+        }
+        /** @var list<string> $anywhere printed text with no place in a region: a flag a long label wraps, a note no scan can hold */
+        $anywhere = [];
+        $this->addStatic($anywhere, '(if applicable)');
+        $this->addStatic($anywhere, 'Not collected on paper - record this in the app.');
 
         $perPage = [];
         foreach ($pages as $index => $page) {
@@ -227,7 +293,12 @@ final class PrintedFormMatcher
             }
 
             $region = $this->region($lines, $anchor['line'], $this->nextAnchor($anchors, $i));
-            $read = $this->reader->read($row, $type, $config, $region, $static);
+            // Where the next question was not found, this region runs on through its label, hint and answer, so where each
+            // printed line sits in it is not known: every printed string is dropped wherever it is, as before M285.
+            $printed = array_key_exists($i + 1, $rows) && ($anchors[$i + 1] ?? null) === null
+                ? PrintedText::anywhere([...$static, ...$this->trailingFor($trailing, $anchors, $i)])
+                : new PrintedText($above[$i] ?? [], $below[$i] ?? [], $anywhere);
+            $read = $this->reader->read($row, $type, $config, $region, $printed);
             $fields[$key] = $this->result($type, $row, $read, $anchor['line']->page, $anchor['by'], $thresholds);
             if (isset($read['labels'])) {
                 $labels[$key] = $read['labels'];
@@ -400,6 +471,24 @@ final class PrintedFormMatcher
     }
 
     /**
+     * The printed note text that lands in question `$i`'s region (M245): what follows it, and what follows every question
+     * after it that was not found, up to the next question that was — the same lines {@see region()} spans.
+     *
+     * @param  array<int, list<string>>  $trailing
+     * @param  array<int, array{line: OcrLine, top: OcrLine, by: string}|null>  $anchors
+     * @return list<string>
+     */
+    private function trailingFor(array $trailing, array $anchors, int $i): array
+    {
+        $printed = $trailing[$i] ?? [];
+        for ($j = $i + 1; array_key_exists($j, $anchors) && $anchors[$j] === null; $j++) {
+            array_push($printed, ...($trailing[$j] ?? []));
+        }
+
+        return $printed;
+    }
+
+    /**
      * Where the next found question begins: its upper line, stamp or label, so neither is read into this answer.
      *
      * @param  array<int, array{line: OcrLine, top: OcrLine, by: string}|null>  $anchors
@@ -552,6 +641,25 @@ final class PrintedFormMatcher
             if ($normal !== '') {
                 $static[] = $normal;
             }
+        }
+    }
+
+    /**
+     * One entry of placed printed text (M285): the alternatives a sheet carries one of, normal and without repeats. Nothing is
+     * added when none of them prints anything.
+     *
+     * @param  list<list<string>>  $entries
+     * @param  list<mixed>  $alternatives
+     */
+    private function addPlaced(array &$entries, array $alternatives): void
+    {
+        $normal = [];
+        foreach ($alternatives as $text) {
+            $this->addStatic($normal, $text);
+        }
+        $normal = array_values(array_unique($normal));
+        if ($normal !== []) {
+            $entries[] = $normal;
         }
     }
 }

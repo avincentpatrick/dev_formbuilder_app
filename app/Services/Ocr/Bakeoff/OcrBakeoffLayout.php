@@ -6,10 +6,12 @@ namespace App\Services\Ocr\Bakeoff;
 
 use App\Enums\FieldType;
 use App\Enums\FormVersionStatus;
+use App\Enums\PrintAnswerArea;
 use App\Models\Form;
 use App\Models\FormVersion;
 use App\Services\Forms\BlankFormPrintPresenter;
 use App\Services\Forms\CapabilityFlags;
+use App\Services\Ocr\OcrAnswerReader;
 use App\Services\Ocr\PrintedFormMatcher;
 use InvalidArgumentException;
 
@@ -178,10 +180,18 @@ final class OcrBakeoffLayout
                 }
                 /** @var array<string, mixed> $config */
                 $config = is_array($field['config'] ?? null) ? $field['config'] : [];
+                $type = FieldType::tryFrom(is_string($field['field_type'] ?? null) ? $field['field_type'] : '');
+                // M274: a long list prints a box to write in, and no options; the reader matches the writing to the
+                // question's own choices, so a typed correct answer is scored against the same ones.
+                if ($options === [] && ($row['area'] ?? null) === PrintAnswerArea::Choices->value) {
+                    foreach (OcrAnswerReader::offered($type, $config) as $value => $label) {
+                        $options[] = ['value' => (string) $value, 'label' => $label];
+                    }
+                }
                 $questions[] = new OcrBakeoffQuestion(
                     $row['key'],
                     is_string($row['label'] ?? null) ? $row['label'] : $row['key'],
-                    FieldType::tryFrom(is_string($field['field_type'] ?? null) ? $field['field_type'] : ''),
+                    $type,
                     $config,
                     $options,
                 );

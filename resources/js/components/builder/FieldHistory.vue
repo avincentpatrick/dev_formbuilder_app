@@ -11,25 +11,44 @@
  *
  * Fetched when the tab opens and again after each save of the question, the latest read winning (the tab strip activates
  * on arrow keys, so a read must be allowed to land late — `PreviewPane`'s sequence guard).
+ *
+ * M281 (`R-ed3b1699`): a SECTION's history too — given `section` instead of `field`, the same list and the same Put back,
+ * worded for a section (`sectionSettingWords`, the conflict dialog's and the Compare page's). A section has no type, so
+ * none of its entries is refused.
  */
 import { computed, onMounted, ref, watch } from 'vue';
 import { MdsAlert, MdsButton, MdsEmptyState, MdsModal, MdsSpinner } from '@meridian/design-system';
-import { settingWords, type DiffWords } from './conflict-diff';
+import { sectionSettingWords, settingWords, type DiffWords, type SettingWords } from './conflict-diff';
 import { absoluteTime, relativeTime } from '../notifications/relative-time';
 import type { BuilderStore } from './useBuilderStore';
-import type { FieldHistoryChange, FieldHistoryEntry, FieldHistoryRefusal, LocalField } from './types';
+import type { FieldHistoryChange, FieldHistoryEntry, FieldHistoryRefusal, LocalField, LocalSection, SectionHistoryEntry } from './types';
 
-const props = defineProps<{ store: BuilderStore; field: LocalField; words: DiffWords }>();
+/** Exactly one of `field` and `section`. */
+const props = defineProps<{ store: BuilderStore; field?: LocalField; section?: LocalSection; words: DiffWords }>();
 
-const entries = ref<FieldHistoryEntry[]>([]);
+type HistoryEntry = FieldHistoryEntry | SectionHistoryEntry;
+
+/** What the history is of: the words, the reads and the Put back differ only here. */
+const subject = computed(() => (props.section !== undefined ? 'section' : 'question'));
+const uid = computed(() => props.section?.uid ?? props.field?.uid ?? '');
+
+function wordsFor(setting: string, a: unknown, b: unknown): SettingWords {
+    return props.section !== undefined ? sectionSettingWords(setting, a, b, props.words) : settingWords(setting, a, b, props.words);
+}
+
+const entries = ref<HistoryEntry[]>([]);
 const next = ref<string | null>(null);
 const state = ref<'loading' | 'ready' | 'failed'>('loading');
 const loadingOlder = ref(false);
 let reads = 0;
 
+function readPage(before: string | null = null) {
+    return props.section !== undefined ? props.store.sectionHistoryFor(uid.value, before) : props.store.historyFor(uid.value, before);
+}
+
 async function load(): Promise<void> {
     const read = ++reads;
-    const page = await props.store.historyFor(props.field.uid);
+    const page = await readPage();
     if (read !== reads) return; // a later read is on its way: this one is stale
     if (page === null) {
         state.value = 'failed';
@@ -44,7 +63,7 @@ async function loadOlder(): Promise<void> {
     if (next.value === null) return;
     loadingOlder.value = true;
     const read = reads;
-    const page = await props.store.historyFor(props.field.uid, next.value);
+    const page = await readPage(next.value);
     loadingOlder.value = false;
     if (read !== reads || page === null) return;
     entries.value = [...entries.value, ...page.data];
@@ -53,13 +72,13 @@ async function loadOlder(): Promise<void> {
 
 onMounted(load);
 // A new save token is a new save: the history gained an entry. Another question selected is another history.
-watch(() => [props.field.uid, props.field.version], () => void load());
+watch(() => [uid.value, props.section?.version ?? props.field?.version], () => void load());
 
-function who(entry: FieldHistoryEntry): string {
+function who(entry: HistoryEntry): string {
     return entry.by ?? 'A former member';
 }
 
-function headline(entry: FieldHistoryEntry): string | null {
+function headline(entry: HistoryEntry): string | null {
     switch (entry.kind) {
         case 'put_back':
             return entry.put_back_of_at ? `Put back the change of ${absoluteTime(entry.put_back_of_at)}` : 'Put back an earlier change';
@@ -74,8 +93,8 @@ function headline(entry: FieldHistoryEntry): string | null {
 
 function lines(changes: readonly FieldHistoryChange[]): { setting: string; before: string; after: string }[] {
     return changes.map((change) => {
-        if (change.too_large === true) return { setting: settingWords(change.setting, null, null, props.words).setting, before: 'Too large to keep', after: 'Too large to keep' };
-        const words = settingWords(change.setting, change.before, change.after, props.words);
+        if (change.too_large === true) return { setting: wordsFor(change.setting, null, null).setting, before: 'Too large to keep', after: 'Too large to keep' };
+        const words = wordsFor(change.setting, change.before, change.after);
 
         return { setting: words.setting, before: words.a, after: words.b };
     });
@@ -86,20 +105,21 @@ function typeName(value: string): string {
 }
 
 /** Why an entry is not put back, or null. The question's type is read here too: it may have changed since the read. */
-function refusal(entry: FieldHistoryEntry): FieldHistoryRefusal | null {
+function refusal(entry: HistoryEntry): FieldHistoryRefusal | null {
     if (entry.reason !== null) return entry.reason;
+    if (!('field_type' in entry) || props.field === undefined) return null;
 
     return entry.field_type !== props.field.field_type ? 'other_type' : null;
 }
 
-function refusalWords(entry: FieldHistoryEntry, reason: FieldHistoryRefusal): string {
+function refusalWords(entry: HistoryEntry, reason: FieldHistoryRefusal): string {
     switch (reason) {
         case 'type_changed':
             return 'A change of question type is not put back here: choose the type again under Basics → Question type.';
         case 'moved':
             return 'A move is not put back here: drag the question back to its place.';
         case 'other_type':
-            return `Made while this was a ${typeName(entry.field_type)} question: change the type back first.`;
+            return `Made while this was a ${'field_type' in entry ? typeName(entry.field_type) : ''} question: change the type back first.`;
         case 'other_specify':
             return 'Turn “Other, please specify” on or off under Options instead.';
         default:
@@ -108,11 +128,13 @@ function refusalWords(entry: FieldHistoryEntry, reason: FieldHistoryRefusal): st
 }
 
 // ── Put back ─────────────────────────────────────────────────────────────
-const confirming = ref<FieldHistoryEntry | null>(null);
+const confirming = ref<HistoryEntry | null>(null);
 const putting = ref(false);
 const outcome = ref<'' | 'done' | 'failed'>('');
 
 function current(setting: string): unknown {
+    if (props.section !== undefined) return (props.section as unknown as Record<string, unknown>)[setting] ?? null;
+    if (props.field === undefined) return null;
     if (setting.startsWith('config.')) return (props.field.config as Record<string, unknown>)[setting.slice('config.'.length)] ?? null;
 
     return (props.field as unknown as Record<string, unknown>)[setting] ?? null;
@@ -121,14 +143,14 @@ function current(setting: string): unknown {
 /** Each setting the confirm dialog shows: as it is now, and as it will be once put back. */
 const preview = computed(() =>
     (confirming.value?.changes ?? []).map((change) => {
-        const words = settingWords(change.setting, current(change.setting), change.before, props.words);
+        const words = wordsFor(change.setting, current(change.setting), change.before);
 
         return { setting: words.setting, now: words.a, then: words.b, same: words.a === words.b };
     }),
 );
 const nothingToDo = computed(() => preview.value.length > 0 && preview.value.every((row) => row.same));
 
-function ask(entry: FieldHistoryEntry): void {
+function ask(entry: HistoryEntry): void {
     outcome.value = '';
     confirming.value = entry;
 }
@@ -137,7 +159,9 @@ async function confirm(): Promise<void> {
     const entry = confirming.value;
     if (entry === null) return;
     putting.value = true;
-    const held = await props.store.putBack(props.field.uid, entry.changes, entry.id);
+    const held = props.section !== undefined
+        ? await props.store.putBackSection(uid.value, entry.changes, entry.id)
+        : await props.store.putBack(uid.value, entry.changes, entry.id);
     putting.value = false;
     confirming.value = null;
     outcome.value = held ? 'done' : 'failed';
@@ -146,8 +170,13 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-    <section class="history" aria-labelledby="config-history-title" data-field-history>
-        <h3 id="config-history-title" class="history__title">Changes to this question</h3>
+    <section
+        class="history"
+        aria-labelledby="config-history-title"
+        :data-field-history="subject === 'question' ? '' : undefined"
+        :data-section-history="subject === 'section' ? '' : undefined"
+    >
+        <h3 id="config-history-title" class="history__title">Changes to this {{ subject }}</h3>
         <p class="history__intro">Newest first. Put back returns a change to how it was before it; Undo reverses a Put back.</p>
 
         <p v-if="outcome === 'done'" class="history__outcome" role="status" data-history-outcome="done">
@@ -158,8 +187,8 @@ async function confirm(): Promise<void> {
         </p>
 
         <div v-if="state === 'loading'" class="history__loading" role="status">
-            <MdsSpinner size="sm" label="Loading this question's history" />
-            <span>Loading this question's history…</span>
+            <MdsSpinner size="sm" :label="`Loading this ${subject}'s history`" />
+            <span>Loading this {{ subject }}'s history…</span>
         </div>
 
         <MdsAlert v-else-if="state === 'failed'" tone="danger" title="The history could not be loaded" message="Check your connection, then try again.">
@@ -171,7 +200,7 @@ async function confirm(): Promise<void> {
         <MdsEmptyState
             v-else-if="entries.length === 0"
             headline="No changes kept yet"
-            description="Changes saved to this question from now on appear here."
+            :description="`Changes saved to this ${subject} from now on appear here.`"
         />
 
         <template v-else>
@@ -212,7 +241,7 @@ async function confirm(): Promise<void> {
                         </tr>
                     </tbody>
                 </table>
-                <p v-if="nothingToDo" class="history__same" data-put-back-same>This is already how the question is: nothing would change.</p>
+                <p v-if="nothingToDo" class="history__same" data-put-back-same>This is already how the {{ subject }} is: nothing would change.</p>
             </div>
             <template #actions>
                 <MdsButton variant="tertiary" @click="confirming = null">Cancel</MdsButton>
@@ -304,7 +333,10 @@ async function confirm(): Promise<void> {
     color: var(--mds-color-text-body);
 }
 
+/* The containing block of the line's hidden "changed to" (M266, `R-b1b2b33d`): without it that node resolved against
+   the page body, measured, so no scroll container in the builder could hold it. */
 .history__change {
+    position: relative;
     overflow-wrap: anywhere;
 }
 

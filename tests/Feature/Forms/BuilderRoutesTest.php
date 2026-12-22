@@ -147,9 +147,10 @@ it('rejects a stale field edit with 409 and returns the current row', function (
     $fieldId = $add->json('id');
     $staleVersion = $add->json('version');
 
-    // Simulate a concurrent edit: bump updated_at out from under the stale token.
+    // Simulate a concurrent edit: another save changes the question out from under the stale token. A content change, not
+    // a bare `updated_at` bump — the token is a revision since M276, and a timestamp alone moves nothing a person sees.
     enterTenant($tenant->id, $admin->id);
-    FormField::query()->whereKey($fieldId)->update(['updated_at' => now()->addMinute()]);
+    FormField::query()->whereKey($fieldId)->update(['label' => 'Changed elsewhere']);
 
     $this->actingAs($admin)
         ->patchJson("http://acme.meridian.test/forms/{$form->id}/fields/{$fieldId}", [

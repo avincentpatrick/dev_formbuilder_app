@@ -1,0 +1,12 @@
+HTTP/1.1 404 Not Found
+Date: Tue, 15 Dec 2026 02:32:35 GMT
+Server: Apache/2.4.66 (Win64) OpenSSL/3.6.0
+X-Robots-Tag: noindex, nofollow, noarchive
+Strict-Transport-Security: max-age=300
+content-security-policy: default-src 'self'; script-src 'self' 'nonce-dmiN1CbWRe1tZ5gE8i/xMg==' 'strict-dynamic'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Vary: rsc,next-router-state-tree,next-router-prefetch,next-router-segment-prefetch,Accept-Encoding
+X-Powered-By: Next.js
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+

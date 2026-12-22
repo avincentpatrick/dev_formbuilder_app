@@ -22,13 +22,86 @@ export type FhsisIndicator = IndicatorDefinition & {
   over100: boolean;
 };
 export type FhsisArea = { indicators: FhsisIndicator[]; workforce: WorkforceRow[] };
-export type FhsisChild = GeoOption & { fic: FhsisIndicator };
+export type FhsisChild = GeoOption & { indicator: FhsisIndicator };
 
 export function isFhsisLevel(level: string): level is "region" | "province" | "citymun" {
   return ["region", "province", "citymun"].includes(level);
 }
 export function fhsisAreaHref(level: GeoLevel, code: string): string {
   return level === "national" ? "/health-services" : `/health-services/${level}/${code}`;
+}
+/** The source's program areas, in reading order. An area the dictionary gains later still shows, last. */
+export const FHSIS_PROGRAMS: readonly { key: string; label: string }[] = [
+  { key: "immunization", label: "Immunisation" },
+  { key: "maternal", label: "Maternal care" },
+  { key: "family_planning", label: "Family planning" },
+  { key: "child_health", label: "Child health" },
+  { key: "nutrition", label: "Nutrition" },
+  { key: "oral_health", label: "Oral health" },
+  { key: "ncd", label: "Chronic disease" },
+  { key: "tb", label: "Tuberculosis" },
+  { key: "infectious", label: "Other infectious diseases" },
+  { key: "envi", label: "Water and sanitation" },
+  { key: "vital_statistics", label: "Births and deaths" },
+  { key: "morbidity", label: "Diseases reported" },
+  { key: "demographics", label: "Population and facilities" },
+];
+export const FHSIS_PROGRAM_PARAM = "program";
+export type FhsisProgram = { key: string; label: string; total: number; reported: number };
+/** Program areas present in this dictionary, with how many of their indicators this area reports. */
+export function fhsisPrograms(
+  indicators: Pick<FhsisIndicator, "program_area" | "reported">[],
+): FhsisProgram[] {
+  const order = FHSIS_PROGRAMS.map((p) => p.key);
+  const keys = [...new Set(indicators.map((i) => i.program_area))].sort(
+    (a, b) =>
+      (order.includes(a) ? order.indexOf(a) : order.length) -
+        (order.includes(b) ? order.indexOf(b) : order.length) || a.localeCompare(b),
+  );
+  return keys.map((key) => {
+    const members = indicators.filter((i) => i.program_area === key);
+    return {
+      key,
+      label:
+        FHSIS_PROGRAMS.find((p) => p.key === key)?.label ??
+        key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " "),
+      total: members.length,
+      reported: members.filter((i) => i.reported).length,
+    };
+  });
+}
+/** The program the URL asks for when it is one of these; otherwise the first that this area reports. */
+export function resolveFhsisProgram(
+  requested: string | undefined,
+  programs: FhsisProgram[],
+): string | null {
+  if (requested && programs.some((p) => p.key === requested)) return requested;
+  return (programs.find((p) => p.reported > 0) ?? programs[0])?.key ?? null;
+}
+export function fhsisProgramHref(
+  level: GeoLevel,
+  code: string,
+  program: string,
+  options: { showAll?: boolean; hash?: string; compare?: string } = {},
+): string {
+  return (
+    `${fhsisAreaHref(level, code)}?${FHSIS_PROGRAM_PARAM}=${encodeURIComponent(program)}` +
+    (options.showAll ? "&indicators=all" : "") +
+    (options.compare ? `&compare=${encodeURIComponent(options.compare)}` : "") +
+    (options.hash ? `#${options.hash}` : "")
+  );
+}
+/** Diseases read best highest case rate first; every other program keeps its dictionary order. */
+export function orderFhsisProgramIndicators<T extends Pick<FhsisIndicator, "rate">>(
+  program: string,
+  indicators: T[],
+): T[] {
+  if (program !== "morbidity") return indicators;
+  return [...indicators].sort((a, b) =>
+    a.rate === null || b.rate === null
+      ? Number(a.rate === null) - Number(b.rate === null)
+      : b.rate - a.rate,
+  );
 }
 export function toFhsisIndicator(
   definition: IndicatorDefinition,
@@ -103,11 +176,18 @@ export function fhsisCaption(indicator: FhsisIndicator, area: string): string {
 export function workforceRatio(bhwCount: number | null, staffCount: number | null): number | null {
   return bhwCount === null || staffCount === null || staffCount <= 0 ? null : bhwCount / staffCount;
 }
+/** Coverage reads lowest first, where the gaps are; case rates and counts read highest first.
+ * Areas without a value come last either way. */
 export function sortFhsisChildren(children: FhsisChild[]): FhsisChild[] {
-  return [...children].sort(
-    (a, b) =>
-      (a.fic.rate ?? Infinity) - (b.fic.rate ?? Infinity) || a.geoName.localeCompare(b.geoName),
-  );
+  const value = (c: FhsisChild) =>
+    c.indicator.unit === "count" ? c.indicator.numerator : c.indicator.rate;
+  const ascending = children[0]?.indicator.unit.startsWith("percent") ?? true;
+  return [...children].sort((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    if (x === null || y === null)
+      return Number(x === null) - Number(y === null) || a.geoName.localeCompare(b.geoName);
+    return (ascending ? x - y : y - x) || a.geoName.localeCompare(b.geoName);
+  });
 }
 
 export const getFhsisDefinitions = cache(async (): Promise<IndicatorDefinition[] | null> => {
@@ -176,7 +256,7 @@ export const getFhsisArea = cache(
 );
 
 export const getFhsisChildren = cache(
-  async (code: string, level: GeoLevel): Promise<FhsisChild[] | null> => {
+  async (code: string, level: GeoLevel, key = "fic"): Promise<FhsisChild[] | null> => {
     if (level === "citymun" || level === "barangay") return [];
     try {
       const [id, definitions, children] = await Promise.all([
@@ -184,7 +264,7 @@ export const getFhsisChildren = cache(
         getFhsisDefinitions(),
         getChildGeos(code, level),
       ]);
-      const definition = definitions?.find((d) => d.indicator_key === "fic");
+      const definition = definitions?.find((d) => d.indicator_key === key);
       if (id === null || !definition) return null;
       if (!children.length) return [];
       // Direct children only, and one indicator: comfortably below PostgREST's row cap.
@@ -192,7 +272,7 @@ export const getFhsisChildren = cache(
         .from("fact_fhsis_indicator")
         .select("*")
         .eq("dataset_id", id)
-        .eq("indicator_key", "fic")
+        .eq("indicator_key", key)
         .eq("breakdown", "total")
         .eq("geo_level", children[0].geoLevel)
         .in(
@@ -202,7 +282,10 @@ export const getFhsisChildren = cache(
       if (error || !data) return null;
       const rows = new Map(data.map((row) => [row.geo_code, row]));
       return sortFhsisChildren(
-        children.map((g) => ({ ...g, fic: toFhsisIndicator(definition, rows.get(g.geoCode)) })),
+        children.map((g) => ({
+          ...g,
+          indicator: toFhsisIndicator(definition, rows.get(g.geoCode)),
+        })),
       );
     } catch {
       return null;

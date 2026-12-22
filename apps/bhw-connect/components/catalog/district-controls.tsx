@@ -2,7 +2,8 @@ import { restoredNhfrMapHref } from "@/lib/catalog/nhfr-navigation";
 import Link from "next/link";
 import { withBasePath } from "@/lib/base-path";
 import { catalogJourneyHref } from "@/lib/catalog/journey";
-import type { CatalogId, CatalogSelection } from "@/lib/catalog/types";
+import type { CatalogSelection } from "@/lib/catalog/types";
+import type { DatasetId } from "@/lib/cards/types";
 import { restoredBhwMapHref } from "@/lib/maps/catalog-return";
 import type { DistrictGeography } from "@/lib/catalog/district-geography";
 
@@ -12,7 +13,7 @@ export function DistrictControls({
   mapState,
 }: {
   geography: Extract<DistrictGeography, { state: "available" }>;
-  dataset?: CatalogId | null;
+  dataset?: DatasetId | null;
   mapState?: string;
 }) {
   const { selection, current, scope } = geography;

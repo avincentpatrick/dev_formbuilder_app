@@ -53,35 +53,52 @@ if ($verb === 'run' && $noun === 'view' && in_array('--log', $arguments, true)) 
     exit(0);
 }
 
+// M284: a scenario may hold a `list` of runs, newest first, which `run list` answers in order; `run view <id>`
+// and a run's jobs are then that entry's. A scenario without one is a list of itself, as before.
+$entries = isset($run['list']) && is_array($run['list']) ? $run['list'] : [$run];
+
+/** The entry whose databaseId is the one asked for; the scenario itself when none is. */
+$entryFor = static function (string $id) use ($entries, $run): array {
+    foreach ($entries as $entry) {
+        if ((string) ($entry['databaseId'] ?? '') === $id) {
+            return $entry;
+        }
+    }
+
+    return $run;
+};
+
 // The six keys scripts/gate-baselines.php reads off a run, and nothing else: a stub that answered
 // more than the caller asks for would hide a caller that started asking for more.
-$meta = [
-    'databaseId' => $run['databaseId'],
-    'headSha' => $run['headSha'],
-    'createdAt' => $run['createdAt'],
-    'conclusion' => $run['conclusion'],
-    'url' => $run['url'],
-    'event' => $run['event'],
-    'headBranch' => $run['headBranch'],
+$metaOf = static fn (array $entry): array => [
+    'databaseId' => $entry['databaseId'],
+    'headSha' => $entry['headSha'],
+    'createdAt' => $entry['createdAt'],
+    'conclusion' => $entry['conclusion'],
+    'url' => $entry['url'],
+    'event' => $entry['event'],
+    'headBranch' => $entry['headBranch'],
 ];
 
 if ($verb === 'run' && $noun === 'list') {
-    // ⛔ A LIST, AND THE DEFECT UNDER TEST IS THAT [0] IS A CONVENTION RATHER THAN A CONTRACT. The
-    //    stub returns exactly one element, so every case here is about what the guard does with the
-    //    run it was handed — never about re-litigating gh's ordering, which is unobservable from here.
-    fwrite(STDOUT, json_encode([$meta], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    // ⛔ A LIST, AND THE DEFECT UNDER TEST IS THAT [0] IS A CONVENTION RATHER THAN A CONTRACT. A scenario
+    //    without a `list` returns exactly one element, so those cases are about what the guard does with the
+    //    run it was handed — never about re-litigating gh's ordering, which is unobservable from here. A
+    //    `list` scenario (M284) is about which entry the default path passes over, in the order given.
+    fwrite(STDOUT, json_encode(array_map($metaOf, $entries), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     exit(0);
 }
 
 if ($verb === 'run' && $noun === 'view') {
-    fwrite(STDOUT, json_encode($meta, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    fwrite(STDOUT, json_encode($metaOf($entryFor((string) ($arguments[2] ?? ''))), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     exit(0);
 }
 
 if ($verb === 'api') {
     // Already reduced by the caller's --jq to {name, conclusion, steps}; the stub emits that shape
-    // directly rather than modelling jq.
-    fwrite(STDOUT, json_encode($run['jobs'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    // directly rather than modelling jq. The run is read from the path, `…/runs/<id>/jobs`.
+    $entry = preg_match('#/runs/(\d+)/jobs#', (string) $noun, $m) === 1 ? $entryFor($m[1]) : $run;
+    fwrite(STDOUT, json_encode($entry['jobs'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     exit(0);
 }
 

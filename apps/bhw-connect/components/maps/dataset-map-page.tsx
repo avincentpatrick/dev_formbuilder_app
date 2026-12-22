@@ -18,9 +18,12 @@ import { DistrictMapCard } from "./district-map-card";
 export function DatasetMapPage({
   choice: routeChoice,
   districtView,
+  cardMaps = [],
 }: {
   choice: MapChoice | null;
   districtView?: DistrictView;
+  /** Maps of the standard cards, which have a page of their own (docs/CARD_VISUALS.md). */
+  cardMaps?: readonly { title: string; href: string }[];
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -45,6 +48,8 @@ export function DatasetMapPage({
           }
           value={choice?.dataset ?? ""}
           onChange={(e) => {
+            const card = cardMaps.find((c) => c.href === e.target.value);
+            if (card) return router.push(card.href);
             const next = initialMapChoice(e.target.value);
             if (current.current && prototypeIndicators(next.dataset).length) {
               next.code = current.current.code;
@@ -72,6 +77,15 @@ export function DatasetMapPage({
               ))}
             </optgroup>
           ))}
+          {cardMaps.length > 0 && (
+            <optgroup label="Health system">
+              {cardMaps.map((card) => (
+                <option key={card.href} value={card.href}>
+                  {card.title}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
       {!workspace && (

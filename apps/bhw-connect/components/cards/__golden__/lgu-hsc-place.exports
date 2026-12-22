@@ -1,0 +1,143 @@
+results.csv
+"Which national targets did this LGU meet?"\r\n
+"LGU Health Scorecard: Place 1"\r\n
+"Place 1 · province scorecard · 2024"\r\n
+"1 reported target was not met: “Risk assessed example”."\r\n
+\r\n
+"Group","Item","Reported","National target","Result","Value as a number","Note"\r\n
+"First group","Fully vaccinated example","96.5%","95%","Target met",96.5,""\r\n
+"First group","Risk assessed example","12%","30%","Target not met",12,""\r\n
+"First group","Budget share example","15%","No target","No verdict",15,""\r\n
+"Second group","Working board example","Yes","Yes","Target met",100,""\r\n
+"Second group","Safe water example","133.2%","73.6%","Target met",133.2,"Over 100%: the population figure may be an estimate, or the entry may be wrong. Shown as reported."\r\n
+\r\n
+"The bar shows the reported percentage, and the line on it marks the national target."\r\n
+"“Not reported” does not mean that the target was missed."\r\n
+"Budget share example: no verdict. The source states no target."\r\n
+"Supplied by: LGU."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+results.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 676" width="1000" height="676" role="img" aria-label="Which national targets did this LGU meet?">
+<rect width="1000" height="676" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Which national targets did this LGU meet?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">LGU Health Scorecard · Place 1 · Place 1 · province scorecard · 2024</text>
+<text x="32" y="113" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">1 reported target was not met: “Risk assessed example”.</text>
+<text x="32" y="154.6" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">First group</text>
+<text x="32" y="184.85" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Fully vaccinated example</text>
+<text x="32" y="202.4" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Reported: 96.5% · National target: 95% · Result: Target met</text>
+<rect x="32" y="210.4" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="210.4" width="903.24" height="12" fill="#237f7c"/>
+<rect x="919.7" y="206.4" width="3" height="20" fill="#1a1d1e"/>
+<text x="32" y="256.65" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Risk assessed example</text>
+<text x="32" y="274.2" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Reported: 12% · National target: 30% · Result: Target not met</text>
+<rect x="32" y="282.2" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="282.2" width="112.32" height="12" fill="#d9a441"/>
+<rect x="311.3" y="278.2" width="3" height="20" fill="#1a1d1e"/>
+<text x="32" y="328.45" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Budget share example</text>
+<text x="32" y="346" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Reported: 15% · National target: No target · Result: No verdict</text>
+<rect x="32" y="354" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="354" width="140.4" height="12" fill="#7fc0be"/>
+<text x="32" y="399.6" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Second group</text>
+<text x="32" y="429.85" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Working board example</text>
+<text x="32" y="447.40000000000003" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Reported: Yes · National target: Yes · Result: Target met</text>
+<text x="32" y="477.65000000000003" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Safe water example</text>
+<text x="32" y="495.20000000000005" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Reported: 133.2% · National target: 73.6% · Result: Target met. Over 100%: the population figure may be an estimate,</text>
+<text x="32" y="512.75" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">or the entry may be wrong. Shown as reported.</text>
+<rect x="32" y="520.75" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="520.75" width="936" height="12" fill="#237f7c"/>
+<rect x="719.5832" y="516.75" width="3" height="20" fill="#1a1d1e"/>
+<text x="32" y="566.95" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">The bar shows the reported percentage, and the line on it marks the national target.</text>
+<text x="32" y="583.1500000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“Not reported” does not mean that the target was missed.</text>
+<text x="32" y="599.3500000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Budget share example: no verdict. The source states no target.</text>
+<text x="32" y="615.5500000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Supplied by: LGU.</text>
+<text x="32" y="631.7500000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="647.9500000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+targets-municipality.csv
+"Which national targets did municipalities and component cities meet?"\r\n
+"LGU Health Scorecard: Place 1"\r\n
+"10 municipalities and component cities in this province with a scorecard · 2024"\r\n
+"“Safe water example” was met least often: 2 of the 4 that reported it."\r\n
+\r\n
+"Group","Item","National target","Met the target","Reported","Not reported","Not applicable"\r\n
+"First group","Fully vaccinated example","95%",6,8,1,1\r\n
+"First group","Risk assessed example","30%",5,7,2,1\r\n
+"First group","Budget share example","No target","No verdict",6,3,1\r\n
+"Second group","Working board example","Yes",3,5,4,1\r\n
+"Second group","Safe water example","73.6%",2,4,5,1\r\n
+\r\n
+"The bar shows the share of LGUs that met the target, among those that reported."\r\n
+"“Not reported” does not mean that the target was missed."\r\n
+"Budget share example: no verdict. The source states no target."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+targets-municipality.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 699" width="1000" height="699" role="img" aria-label="Which national targets did municipalities and component cities meet?">
+<rect width="1000" height="699" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Which national targets did municipalities and</text>
+<text x="32" y="99.60000000000001" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">component cities meet?</text>
+<text x="32" y="118.50000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">LGU Health Scorecard · Place 1 · 10 municipalities and component cities in this province with a scorecard ·</text>
+<text x="32" y="137.4" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">2024</text>
+<text x="32" y="169.70000000000002" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">“Safe water example” was met least often: 2 of the 4 that reported it.</text>
+<text x="32" y="211.3" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">First group</text>
+<text x="32" y="241.55" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Fully vaccinated example</text>
+<text x="32" y="259.1" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">National target: 95% · Met the target: 6 · Reported: 8 · Not reported: 1 · Not applicable: 1</text>
+<rect x="32" y="267.1" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="267.1" width="702" height="12" fill="#237f7c"/>
+<text x="32" y="313.35" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Risk assessed example</text>
+<text x="32" y="330.90000000000003" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">National target: 30% · Met the target: 5 · Reported: 7 · Not reported: 2 · Not applicable: 1</text>
+<rect x="32" y="338.90000000000003" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="338.90000000000003" width="668.5714285714286" height="12" fill="#237f7c"/>
+<text x="32" y="385.15000000000003" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Budget share example</text>
+<text x="32" y="402.70000000000005" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">National target: No target · Met the target: No verdict · Reported: 6 · Not reported: 3 · Not applicable: 1</text>
+<text x="32" y="432.30000000000007" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Second group</text>
+<text x="32" y="462.55000000000007" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Working board example</text>
+<text x="32" y="480.1000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">National target: Yes · Met the target: 3 · Reported: 5 · Not reported: 4 · Not applicable: 1</text>
+<rect x="32" y="488.1000000000001" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="488.1000000000001" width="561.6" height="12" fill="#237f7c"/>
+<text x="32" y="534.3500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Safe water example</text>
+<text x="32" y="551.9000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">National target: 73.6% · Met the target: 2 · Reported: 4 · Not reported: 5 · Not applicable: 1</text>
+<rect x="32" y="559.9000000000001" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="559.9000000000001" width="468" height="12" fill="#237f7c"/>
+<text x="32" y="606.1000000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">The bar shows the share of LGUs that met the target, among those that reported.</text>
+<text x="32" y="622.3000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“Not reported” does not mean that the target was missed.</text>
+<text x="32" y="638.5000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Budget share example: no verdict. The source states no target.</text>
+<text x="32" y="654.7000000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="670.9000000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+peers.csv
+"How many targets did provinces in the same region meet?"\r\n
+"LGU Health Scorecard: Place 1"\r\n
+"2 provinces · listed by name, not by result · 2024"\r\n
+"0 of 2 met every target they reported."\r\n
+\r\n
+"Item","Targets met","Not reported"\r\n
+"Place 1 (this place)","3 of 4",0\r\n
+"Place 2","1 of 3",1\r\n
+\r\n
+"“Met” counts are made by this site from reported indicators with a target. They are not an official score."\r\n
+"The number of indicators differs between LGUs, because some did not report or do not apply."\r\n
+"“Not reported” does not mean that the target was missed."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+peers.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 382" width="1000" height="382" role="img" aria-label="How many targets did provinces in the same region meet?">
+<rect width="1000" height="382" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">How many targets did provinces in the same region</text>
+<text x="32" y="99.60000000000001" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">meet?</text>
+<text x="32" y="118.50000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">LGU Health Scorecard · Place 1 · 2 provinces · listed by name, not by result · 2024</text>
+<text x="32" y="150.8" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">0 of 2 met every target they reported.</text>
+<text x="32" y="193.05" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Place 1 (this place)</text>
+<text x="32" y="210.60000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Targets met: 3 of 4 · Not reported: 0</text>
+<text x="32" y="240.85000000000002" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Place 2</text>
+<text x="32" y="258.40000000000003" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Targets met: 1 of 3 · Not reported: 1</text>
+<text x="32" y="288.6" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“Met” counts are made by this site from reported indicators with a target. They are not an official score.</text>
+<text x="32" y="304.8" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">The number of indicators differs between LGUs, because some did not report or do not apply.</text>
+<text x="32" y="321" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“Not reported” does not mean that the target was missed.</text>
+<text x="32" y="337.2" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="353.4" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>

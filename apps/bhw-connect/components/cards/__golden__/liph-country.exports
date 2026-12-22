@@ -1,0 +1,208 @@
+payers.csv
+"Who is expected to pay?"\r\n
+"Local Investment Plan for Health: All reporting places"\r\n
+"All plans in the country · 4,000 items planned for 2026"\r\n
+"The payer named most often is “Central office example”, for 45% of items for 2026."\r\n
+\r\n
+"Item","Items","Share of items (%)"\r\n
+"Central office example",1800,45\r\n
+"Province example",1400,35\r\n
+"No funding source yet",800,20\r\n
+\r\n
+"“No funding source yet” means that the plan lists the item as unfunded."\r\n
+"Every item counts once, whatever its cost. More items does not mean more money."\r\n
+"Peso amounts are held back, because some costs in the source were typed wrongly and are too large to be real."\r\n
+"These are plans, not spending. A planned item may still not be funded."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+payers.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 499" width="1000" height="499" role="img" aria-label="Who is expected to pay?">
+<rect width="1000" height="499" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Who is expected to pay?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local Investment Plan for Health · All reporting places · All plans in the country · 4,000 items planned for</text>
+<text x="32" y="99.60000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">2026</text>
+<text x="32" y="131.9" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">The payer named most often is “Central office example”, for 45% of items for 2026.</text>
+<text x="32" y="174.15" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Central office example</text>
+<text x="32" y="191.70000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 1,800 · Share of items: 45%</text>
+<rect x="32" y="199.70000000000002" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="199.70000000000002" width="421.2" height="12" fill="#237f7c"/>
+<text x="32" y="245.95000000000002" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Province example</text>
+<text x="32" y="263.5" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 1,400 · Share of items: 35%</text>
+<rect x="32" y="271.5" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="271.5" width="327.6" height="12" fill="#237f7c"/>
+<text x="32" y="317.75" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">No funding source yet</text>
+<text x="32" y="335.3" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 800 · Share of items: 20%</text>
+<rect x="32" y="343.3" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="343.3" width="187.2" height="12" fill="#d9a441"/>
+<text x="32" y="389.5" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“No funding source yet” means that the plan lists the item as unfunded.</text>
+<text x="32" y="405.7" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Every item counts once, whatever its cost. More items does not mean more money.</text>
+<text x="32" y="421.9" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Peso amounts are held back, because some costs in the source were typed wrongly and are too large to be real.</text>
+<text x="32" y="438.09999999999997" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">These are plans, not spending. A planned item may still not be funded.</text>
+<text x="32" y="454.29999999999995" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="470.49999999999994" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+programs.csv
+"Which health programs are the items for?"\r\n
+"Local Investment Plan for Health: All reporting places"\r\n
+"All plans in the country · 4,000 items planned for 2026"\r\n
+"“Hospital services example” has the most items: 2,400 of 4,000."\r\n
+\r\n
+"Item","Items","Share of items (%)"\r\n
+"Family health and nutrition example program with a long name",1200,30\r\n
+"Hospital services example",2400,60\r\n
+"Mental health example",400,10\r\n
+\r\n
+"Programs are in the order of the source."\r\n
+"Every item counts once, whatever its cost. More items does not mean more money."\r\n
+"Peso amounts are held back, because some costs in the source were typed wrongly and are too large to be real."\r\n
+"These are plans, not spending. A planned item may still not be funded."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+programs.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 499" width="1000" height="499" role="img" aria-label="Which health programs are the items for?">
+<rect width="1000" height="499" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Which health programs are the items for?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local Investment Plan for Health · All reporting places · All plans in the country · 4,000 items planned for</text>
+<text x="32" y="99.60000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">2026</text>
+<text x="32" y="131.9" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">“Hospital services example” has the most items: 2,400 of 4,000.</text>
+<text x="32" y="174.15" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Family health and nutrition example program with a long name</text>
+<text x="32" y="191.70000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 1,200 · Share of items: 30%</text>
+<rect x="32" y="199.70000000000002" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="199.70000000000002" width="280.8" height="12" fill="#237f7c"/>
+<text x="32" y="245.95000000000002" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Hospital services example</text>
+<text x="32" y="263.5" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 2,400 · Share of items: 60%</text>
+<rect x="32" y="271.5" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="271.5" width="561.6" height="12" fill="#237f7c"/>
+<text x="32" y="317.75" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Mental health example</text>
+<text x="32" y="335.3" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 400 · Share of items: 10%</text>
+<rect x="32" y="343.3" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="343.3" width="93.6" height="12" fill="#237f7c"/>
+<text x="32" y="389.5" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Programs are in the order of the source.</text>
+<text x="32" y="405.7" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Every item counts once, whatever its cost. More items does not mean more money.</text>
+<text x="32" y="421.9" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Peso amounts are held back, because some costs in the source were typed wrongly and are too large to be real.</text>
+<text x="32" y="438.09999999999997" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">These are plans, not spending. A planned item may still not be funded.</text>
+<text x="32" y="454.29999999999995" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="470.49999999999994" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+expenses.csv
+"What kind of expenses are planned?"\r\n
+"Local Investment Plan for Health: All reporting places"\r\n
+"All plans in the country · 4,000 items planned for 2026"\r\n
+"“Other operating expenses” has the most items: 2,400 of 4,000."\r\n
+\r\n
+"Item","Items","Share of items (%)"\r\n
+"Capital outlay",1000,25\r\n
+"Personal services",600,15\r\n
+"Other operating expenses",2400,60\r\n
+\r\n
+"Every item counts once, whatever its cost. More items does not mean more money."\r\n
+"Peso amounts are held back, because some costs in the source were typed wrongly and are too large to be real."\r\n
+"These are plans, not spending. A planned item may still not be funded."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+expenses.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 483" width="1000" height="483" role="img" aria-label="What kind of expenses are planned?">
+<rect width="1000" height="483" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">What kind of expenses are planned?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local Investment Plan for Health · All reporting places · All plans in the country · 4,000 items planned for</text>
+<text x="32" y="99.60000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">2026</text>
+<text x="32" y="131.9" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">“Other operating expenses” has the most items: 2,400 of 4,000.</text>
+<text x="32" y="174.15" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Capital outlay</text>
+<text x="32" y="191.70000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 1,000 · Share of items: 25%</text>
+<rect x="32" y="199.70000000000002" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="199.70000000000002" width="234" height="12" fill="#237f7c"/>
+<text x="32" y="245.95000000000002" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Personal services</text>
+<text x="32" y="263.5" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 600 · Share of items: 15%</text>
+<rect x="32" y="271.5" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="271.5" width="140.4" height="12" fill="#237f7c"/>
+<text x="32" y="317.75" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Other operating expenses</text>
+<text x="32" y="335.3" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 2,400 · Share of items: 60%</text>
+<rect x="32" y="343.3" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="343.3" width="561.6" height="12" fill="#237f7c"/>
+<text x="32" y="389.5" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Every item counts once, whatever its cost. More items does not mean more money.</text>
+<text x="32" y="405.7" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Peso amounts are held back, because some costs in the source were typed wrongly and are too large to be real.</text>
+<text x="32" y="421.9" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">These are plans, not spending. A planned item may still not be funded.</text>
+<text x="32" y="438.09999999999997" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="454.29999999999995" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+years.csv
+"How many items are planned for each year?"\r\n
+"Local Investment Plan for Health: All reporting places"\r\n
+"All plans in the country · 2026 to 2028"\r\n
+"2 plans of 3 have items for 2026, and 1 for 2028."\r\n
+\r\n
+"Item","Items","Plans with items"\r\n
+"2026",4000,2\r\n
+"2027",3000,2\r\n
+"2028",2000,1\r\n
+\r\n
+"The bars compare the three years with each other."\r\n
+"Years are not added together: an item that continues is listed again in each year."\r\n
+"A lower count for a later year can mean that encoding is not finished."\r\n
+"“No items” means that the source had none for that year on October 29, 2026. It does not mean that there is no plan."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+years.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 480" width="1000" height="480" role="img" aria-label="How many items are planned for each year?">
+<rect width="1000" height="480" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">How many items are planned for each year?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local Investment Plan for Health · All reporting places · All plans in the country · 2026 to 2028</text>
+<text x="32" y="113" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">2 plans of 3 have items for 2026, and 1 for 2028.</text>
+<text x="32" y="155.25" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">2026</text>
+<text x="32" y="172.8" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 4,000 · Plans with items: 2</text>
+<rect x="32" y="180.8" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="180.8" width="936" height="12" fill="#237f7c"/>
+<text x="32" y="227.05" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">2027</text>
+<text x="32" y="244.60000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 3,000 · Plans with items: 2</text>
+<rect x="32" y="252.60000000000002" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="252.60000000000002" width="702" height="12" fill="#237f7c"/>
+<text x="32" y="298.85" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">2028</text>
+<text x="32" y="316.40000000000003" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items: 2,000 · Plans with items: 1</text>
+<rect x="32" y="324.40000000000003" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="324.40000000000003" width="468" height="12" fill="#237f7c"/>
+<text x="32" y="370.6" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">The bars compare the three years with each other.</text>
+<text x="32" y="386.8" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Years are not added together: an item that continues is listed again in each year.</text>
+<text x="32" y="403" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">A lower count for a later year can mean that encoding is not finished.</text>
+<text x="32" y="419.2" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“No items” means that the source had none for that year on October 29, 2026. It does not mean that there is no plan.</text>
+<text x="32" y="435.4" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="451.59999999999997" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+plans.csv
+"Which plans have items?"\r\n
+"Local Investment Plan for Health: All reporting places"\r\n
+"Listed by region, then name, not by number of items"\r\n
+"2 of 3 plans have items for at least one year."\r\n
+\r\n
+"Group","Item","Items for 2026","Items for 2027","Items for 2028"\r\n
+"Region A","Plan 1",100,60,"No items"\r\n
+"Region A","Plan 3","No items","No items","No items"\r\n
+"Region B","Plan 2",900,800,700\r\n
+\r\n
+"Places are not ranked. Some offices list every medicine, and others list them as one item."\r\n
+"“No items” means that the source had none for that year on October 29, 2026. It does not mean that there is no plan."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+plans.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 435" width="1000" height="435" role="img" aria-label="Which plans have items?">
+<rect width="1000" height="435" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Which plans have items?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local Investment Plan for Health · All reporting places · Listed by region, then name, not by number of items</text>
+<text x="32" y="113" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">2 of 3 plans have items for at least one year.</text>
+<text x="32" y="154.6" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Region A</text>
+<text x="32" y="184.85" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Plan 1</text>
+<text x="32" y="202.4" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items for 2026: 100 · Items for 2027: 60 · Items for 2028: No items</text>
+<text x="32" y="232.65" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Plan 3</text>
+<text x="32" y="250.20000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items for 2026: No items · Items for 2027: No items · Items for 2028: No items</text>
+<text x="32" y="279.80000000000007" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Region B</text>
+<text x="32" y="310.05000000000007" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Plan 2</text>
+<text x="32" y="327.6000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Items for 2026: 900 · Items for 2027: 800 · Items for 2028: 700</text>
+<text x="32" y="357.80000000000007" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Places are not ranked. Some offices list every medicine, and others list them as one item.</text>
+<text x="32" y="374.00000000000006" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“No items” means that the source had none for that year on October 29, 2026. It does not mean that there is no plan.</text>
+<text x="32" y="390.20000000000005" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="406.40000000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>

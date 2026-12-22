@@ -93,9 +93,16 @@ if ($stateStatus !== 0 || ! is_array($state)) {
     note(trim(last_line($stateJson)));
 } else {
     info('highest released', 'M'.$state['increment']['highest_released'].'  ->  next free is M'.$state['increment']['next_free']);
-    note('Derived from the `## RELEASED` headings of both claim files, truncated at each file\'s');
-    note('`## Template` heading — NEVER from a literal in prose. Run `php scripts/state.php` for the');
-    note('ADR and migration namespaces, the open rows, and how stale the gate baselines are.');
+    // M283 (`R-75b15e4a`): the next number is past the held and active increments too, so say so beside it.
+    info('highest held', ($state['increment']['highest_held'] ?? null) === null ? 'none' : 'M'.$state['increment']['highest_held']);
+    note('Derived from the `## RELEASED`, `## HELD` and active-claim headings of both claim files, truncated');
+    note('at each file\'s `## Template` heading — NEVER from a literal in prose. Run `php scripts/state.php`');
+    note('for the ADR and migration namespaces (read past the held branches too), the open rows, and how');
+    note('stale the gate baselines are.');
+
+    if (($state['held_trees']['unread'] ?? []) !== []) {
+        warn(count($state['held_trees']['unread']).' held branch(es) not read — a migration or ADR one takes may read as free.');
+    }
 
     if ($state['increment']['sources_agree'] === true) {
         pass('merged pull-request titles agree independently (max M'.$state['increment']['remote_max'].')');

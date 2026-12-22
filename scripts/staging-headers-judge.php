@@ -89,10 +89,55 @@ const STAGING_EXIT_CANNOT_MEASURE = 2;
  *
  * M253 (`D236`): iConnect Collection's host since the switch to three addresses. The probes are this app's own paths
  * (its `/robots.txt` is the identity anchor below), and they mean the same on `collection.` as they did on the bare
- * name. The portal (`iconnect.com.de`) and iConnect Analytics (`analytics.iconnect.com.de`) are two more hosts this
- * judge does not fetch yet: that is its own row, filed by `M253`, for after the switch.
+ * name. The portal and iConnect Analytics are judged too since `M283`: see STAGING_OTHER_HOSTS.
  */
 const STAGING_HOST = 'collection.iconnect.com.de';
+
+/**
+ * The two other names the box answers (M283, `R-93e358f2`): the portal and iConnect Analytics, both BHW Connect
+ * through this box's Apache, each carrying `X-Robots-Tag` and HSTS only from its own vhost (runbook §8.5). A lost
+ * line there was invisible to every nightly run until this list existed.
+ *
+ * ⛔ EACH HOST PROVES ITS OWN IDENTITY, AND NEVER BY READING `apps/`. BHW Connect's files are another application's
+ *    tree, which no Meridian gate may read, so its `/robots.txt` cannot be the anchor. The anchors are what OUR
+ *    configuration puts on those names, measured 2026-12-15:
+ *      - the portal serves `/sw.js` from this repository's `public/sw-retire.js`, byte for byte (`M253`);
+ *      - iConnect Analytics answers `/` with the vhost's own `RewriteRule "^/$" "https://iconnect.com.de/" [R=302,L]`,
+ *        so a 302 to exactly that address is this box's configuration and nothing else's.
+ *
+ * ⛔ A HOST THAT CANNOT BE MEASURED IS REPORTED ON ITS OWN. When BHW Connect is down its paths answer 5xx through the
+ *    proxy, and that must not hide Collection's own judgement. So a host whose identity or capture fails is named as
+ *    not measured, the others are still judged, and the exit is 2 only when nothing else is BLOCKED.
+ *
+ * ⚠️ `X-Content-Type-Options` IS NOT JUDGED HERE. `public/.htaccess` sets it on Collection's static files; these
+ *    vhosts do not, and BHW Connect's responses name their own types.
+ */
+const STAGING_OTHER_HOSTS = [
+    'iconnect.com.de' => [
+        'probes' => [
+            '/',                       // the portal page, BHW Connect through the proxy
+            '/robots.txt',             // BHW Connect's, and the one URL crawlers fetch
+            '/sw.js',                  // static, from OUR tree, and the identity anchor
+            '/nonexistent-static.txt', // 404 — an error path is where a header rule is forgotten
+        ],
+        'identity' => ['probe' => '/sw.js', 'file' => 'public/sw-retire.js'],
+    ],
+    'analytics.iconnect.com.de' => [
+        'probes' => [
+            '/',                       // 302 to the portal, from the vhost's own rule, and the identity anchor
+            '/login',                  // 302 to Collection's sign-in, the vhost's other rule
+            '/robots.txt',             // BHW Connect's, through the proxy
+            '/nonexistent-static.txt', // 404 through the proxy
+        ],
+        'identity' => ['probe' => '/', 'status' => 302, 'location' => 'https://iconnect.com.de/'],
+    ],
+];
+
+/** The policies judged on STAGING_OTHER_HOSTS: the two their vhosts set. Each must be a STAGING_REQUIRED_HEADERS key. */
+const STAGING_OTHER_HEADERS = ['X-Robots-Tag', 'Strict-Transport-Security'];
+
+/** Refuse another host's probe list trimmed below this. */
+const STAGING_OTHER_MIN_PROBES = 3;
 
 /**
  * Header => the policy every probe's response must satisfy. All tokens lower-cased.
@@ -216,6 +261,13 @@ if ($wantProbes) {
         fwrite(STDOUT, 'https://'.STAGING_HOST.$probe."\n");
     }
 
+    // M283: the other hosts' probes follow Collection's, so captures 1 to 6 keep their meaning.
+    foreach (STAGING_OTHER_HOSTS as $host => $spec) {
+        foreach ($spec['probes'] as $probe) {
+            fwrite(STDOUT, 'https://'.$host.$probe."\n");
+        }
+    }
+
     exit(STAGING_EXIT_OK);
 }
 
@@ -306,6 +358,13 @@ function staging_judge(string $dir): int
         }
     }
 
+    // ── M283: the other hosts' declarations are refused before anything is judged, as Collection's are above.
+    $otherRefusal = staging_other_hosts_refusal();
+
+    if ($otherRefusal !== null) {
+        return staging_cannot_measure($otherRefusal);
+    }
+
     $identity = staging_identity_body();
 
     if ($identity === null) {
@@ -364,73 +423,81 @@ function staging_judge(string $dir): int
             }
         }
 
-        $headers = staging_headers_of($raw);
         $measured++;
-
-        foreach (STAGING_REQUIRED_HEADERS as $header => $policy) {
-            if (isset($policy['only']) && ! in_array($probe, $policy['only'], true)) {
-                continue;
-            }
-
-            $value = $headers[strtolower($header)] ?? null;
-
-            if ($value === null) {
-                $failures[] = "{$probe} — {$header} is ABSENT (HTTP {$status})";
-
-                continue;
-            }
-
-            $present = array_map(
-                static fn (string $part): string => strtolower(trim($part)),
-                explode($policy['separator'], $value),
-            );
-
-            $missing = array_values(array_diff($policy['require'], $present));
-            $forbidden = array_values(array_intersect($policy['forbid'], $present));
-
-            // ⛔ MISSING AND FORBIDDEN ARE REPORTED SEPARATELY AND NEITHER SHORT-CIRCUITS THE OTHER. A
-            //    response carrying `max-age=60; preload` is wrong twice, for two unrelated reasons, and
-            //    collapsing them into one line sends the reader to fix one and re-run into the other.
-            if ($missing !== []) {
-                $failures[] = "{$probe} — {$header} is '{$value}', missing ".implode(', ', $missing);
-            }
-
-            if ($forbidden !== []) {
-                $failures[] = "{$probe} — {$header} is '{$value}', FORBIDDEN directive(s) present: "
-                    .implode(', ', $forbidden);
-            }
-
-            if ($missing === [] && $forbidden === []) {
-                $report[] = "{$probe} — {$header}: {$value}";
-            }
-        }
+        staging_judge_headers(staging_headers_of($raw), $status, $probe, $probe, array_keys(STAGING_REQUIRED_HEADERS), $failures, $report);
     }
 
-    $floor = sprintf(
+    $floors = [sprintf(
         '%d probe(s) declared, %d measured, %d required header(s) — host %s',
         count(STAGING_PROBES),
         $measured,
         count(STAGING_REQUIRED_HEADERS),
         STAGING_HOST,
-    );
+    )];
+
+    // ── M283: the portal and iConnect Analytics, numbered on from Collection's captures in `--probes` order.
+    $unmeasured = [];
+    $n = count(STAGING_PROBES);
+
+    foreach (STAGING_OTHER_HOSTS as $host => $spec) {
+        $first = $n + 1;
+        $n += count($spec['probes']);
+        [$hostMeasured, $why] = staging_judge_other_host($dir, $host, $spec, $first, $failures, $report);
+
+        if ($why !== null) {
+            $unmeasured[] = "{$host} — {$why}";
+        }
+
+        $floors[] = sprintf(
+            '%d probe(s) declared, %d measured, %d required header(s) — host %s',
+            count($spec['probes']),
+            $hostMeasured,
+            count(STAGING_OTHER_HEADERS),
+            $host,
+        );
+    }
 
     if ($failures !== []) {
         fwrite(STDERR, "staging-headers-judge: BLOCKED — a required header is missing or weakened.\n");
-        fwrite(STDERR, 'staging-headers-judge: '.$floor."\n");
+
+        foreach ($floors as $floor) {
+            fwrite(STDERR, 'staging-headers-judge: '.$floor."\n");
+        }
 
         foreach ($failures as $line) {
             fwrite(STDERR, '  - '.$line."\n");
         }
 
+        foreach ($unmeasured as $line) {
+            fwrite(STDERR, 'staging-headers-judge: NOT MEASURED, and not judged: '.$line."\n");
+        }
+
         fwrite(STDERR, "staging-headers-judge: X-Robots-Tag and HSTS exist only as vhost configuration on the\n");
         fwrite(STDERR, "                      box, and X-Content-Type-Options on a file comes from public/.htaccess.\n");
-        fwrite(STDERR, "                      See docs/deployment-infrastructure.md section 8.3.\n");
+        fwrite(STDERR, "                      See docs/deployment-infrastructure.md sections 8.3 and 8.5.\n");
 
         return STAGING_EXIT_BLOCKED;
     }
 
+    // ⛔ A HOST NOT MEASURED IS EXIT 2 EVEN WHEN EVERY OTHER HOST PASSED. Its headers are unknown, and "unknown" must not
+    //    read as "present"; what was judged is still printed, so the run says which half it established.
+    if ($unmeasured !== []) {
+        foreach ($floors as $floor) {
+            fwrite(STDOUT, 'staging-headers-judge: '.$floor."\n");
+        }
+
+        foreach ($report as $line) {
+            fwrite(STDOUT, '  - '.$line."\n");
+        }
+
+        return staging_cannot_measure(implode('; ', $unmeasured).'. The hosts above were judged; this one was not.');
+    }
+
     fwrite(STDOUT, "staging-headers-judge: JUDGED PRESENT on every probe its policy covers.\n");
-    fwrite(STDOUT, 'staging-headers-judge: '.$floor."\n");
+
+    foreach ($floors as $floor) {
+        fwrite(STDOUT, 'staging-headers-judge: '.$floor."\n");
+    }
 
     foreach ($report as $line) {
         fwrite(STDOUT, '  - '.$line."\n");
@@ -439,10 +506,209 @@ function staging_judge(string $dir): int
     return STAGING_EXIT_OK;
 }
 
-/** The tracked identity file's bytes, or null when it cannot be read. */
-function staging_identity_body(): ?string
+/**
+ * Judge one response's headers against the named policies, appending to the run's failures and report.
+ *
+ * `$probe` is the path an `only` list names, and `$label` how the line names the response. They differ on the other
+ * hosts, whose lines carry the host. An `only` policy is never passed here for them: STAGING_OTHER_HEADERS refuses one.
+ *
+ * @param  array<string, string>  $headers
+ * @param  list<string>  $names
+ * @param  list<string>  $failures
+ * @param  list<string>  $report
+ */
+function staging_judge_headers(array $headers, int $status, string $probe, string $label, array $names, array &$failures, array &$report): void
 {
-    $path = dirname(__DIR__).DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, STAGING_IDENTITY_FILE);
+    foreach ($names as $header) {
+        $policy = STAGING_REQUIRED_HEADERS[$header];
+
+        if (isset($policy['only']) && ! in_array($probe, $policy['only'], true)) {
+            continue;
+        }
+
+        $value = $headers[strtolower($header)] ?? null;
+
+        if ($value === null) {
+            $failures[] = "{$label} — {$header} is ABSENT (HTTP {$status})";
+
+            continue;
+        }
+
+        $present = array_map(
+            static fn (string $part): string => strtolower(trim($part)),
+            explode($policy['separator'], $value),
+        );
+
+        $missing = array_values(array_diff($policy['require'], $present));
+        $forbidden = array_values(array_intersect($policy['forbid'], $present));
+
+        // ⛔ MISSING AND FORBIDDEN ARE REPORTED SEPARATELY AND NEITHER SHORT-CIRCUITS THE OTHER. A
+        //    response carrying `max-age=60; preload` is wrong twice, for two unrelated reasons, and
+        //    collapsing them into one line sends the reader to fix one and re-run into the other.
+        if ($missing !== []) {
+            $failures[] = "{$label} — {$header} is '{$value}', missing ".implode(', ', $missing);
+        }
+
+        if ($forbidden !== []) {
+            $failures[] = "{$label} — {$header} is '{$value}', FORBIDDEN directive(s) present: "
+                .implode(', ', $forbidden);
+        }
+
+        if ($missing === [] && $forbidden === []) {
+            $report[] = "{$label} — {$header}: {$value}";
+        }
+    }
+}
+
+/**
+ * Why STAGING_OTHER_HOSTS cannot be judged as declared, or null when it can (M283).
+ */
+function staging_other_hosts_refusal(): ?string
+{
+    if (STAGING_OTHER_HEADERS === []) {
+        return 'STAGING_OTHER_HEADERS names no header, so the portal and iConnect Analytics would pass on anything.';
+    }
+
+    foreach (STAGING_OTHER_HEADERS as $header) {
+        if (! isset(STAGING_REQUIRED_HEADERS[$header])) {
+            return "STAGING_OTHER_HEADERS names {$header}, which has no policy in STAGING_REQUIRED_HEADERS. Nothing was judged.";
+        }
+
+        // ⛔ An `only` list names Collection's paths. On another host it would skip every probe, and the header would
+        //    never appear among the failures: the green that measured nothing, reached through a shared policy.
+        if (isset(STAGING_REQUIRED_HEADERS[$header]['only'])) {
+            return "STAGING_OTHER_HEADERS names {$header}, whose policy is limited to Collection's paths. Nothing was judged.";
+        }
+    }
+
+    foreach (STAGING_OTHER_HOSTS as $host => $spec) {
+        $probes = $spec['probes'] ?? [];
+
+        if (! is_array($probes) || count($probes) < STAGING_OTHER_MIN_PROBES) {
+            return sprintf(
+                'the probe list for %s holds %d path(s), under the floor of %d. Nothing was judged.',
+                $host,
+                is_array($probes) ? count($probes) : 0,
+                STAGING_OTHER_MIN_PROBES,
+            );
+        }
+
+        $identity = $spec['identity'] ?? null;
+
+        if (! is_array($identity) || ! in_array($identity['probe'] ?? null, $probes, true)) {
+            return "the identity probe for {$host} is not in its probe list, so nothing can prove its responses came "
+                .'from this box rather than from a portal or a proxy. Nothing was judged.';
+        }
+
+        $byBody = isset($identity['file']);
+        $byRedirect = isset($identity['status'], $identity['location']);
+
+        if ($byBody === $byRedirect) {
+            return "the identity of {$host} must be EITHER a tracked file its probe serves byte for byte OR a status and "
+                .'an exact Location. Nothing was judged.';
+        }
+
+        if ($byBody && staging_tracked_body((string) $identity['file']) === null) {
+            return "the tracked {$identity['file']} that proves {$host}'s identity could not be read. Nothing was judged.";
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Judge one other host, from capture `$first` on. Its failures and report join the run's only when the host was
+ * measured whole; otherwise the reason it was not is returned and nothing of it is judged.
+ *
+ * @param  array{probes: list<string>, identity: array<string, mixed>}  $spec
+ * @param  list<string>  $failures
+ * @param  list<string>  $report
+ * @return array{0: int, 1: ?string} probes measured, and why the host was not measured
+ */
+function staging_judge_other_host(string $dir, string $host, array $spec, int $first, array &$failures, array &$report): array
+{
+    $captures = [];
+
+    foreach ($spec['probes'] as $offset => $probe) {
+        $n = $first + $offset;
+        $headerPath = $dir.DIRECTORY_SEPARATOR.$n.'.headers';
+
+        if (! is_file($headerPath)) {
+            return [0, "no capture for probe {$n} ({$probe}) at {$headerPath}; an absent capture is the outage"];
+        }
+
+        $raw = (string) file_get_contents($headerPath);
+        $status = staging_status_of($raw);
+
+        if ($status === null) {
+            return [0, "the capture for probe {$n} ({$probe}) carries no HTTP status line"];
+        }
+
+        if ($status >= 500) {
+            return [0, "probe {$n} ({$probe}) answered {$status}, which says nothing about the vhost's own headers"];
+        }
+
+        $captures[] = ['n' => $n, 'probe' => $probe, 'raw' => $raw, 'status' => $status];
+    }
+
+    // ── Identity before any judging: a response that is not this box's says nothing about its configuration.
+    $identity = $spec['identity'];
+
+    foreach ($captures as $capture) {
+        if ($capture['probe'] !== $identity['probe']) {
+            continue;
+        }
+
+        if (isset($identity['file'])) {
+            $bodyPath = $dir.DIRECTORY_SEPARATOR.$capture['n'].'.body';
+            $body = is_file($bodyPath) ? (string) file_get_contents($bodyPath) : null;
+            $tracked = (string) staging_tracked_body((string) $identity['file']);
+
+            if ($body !== $tracked) {
+                return [0, sprintf(
+                    'the body served at %s is not byte-identical to the tracked %s (%d byte(s) served, %d tracked), so '
+                    .'these responses cannot be attributed to this box',
+                    $identity['probe'],
+                    $identity['file'],
+                    $body === null ? -1 : strlen($body),
+                    strlen($tracked),
+                )];
+            }
+        } else {
+            $location = staging_headers_of($capture['raw'])['location'] ?? null;
+
+            if ($capture['status'] !== $identity['status'] || $location !== $identity['location']) {
+                return [0, sprintf(
+                    '%s answered %d to %s, not %d to %s, so these responses cannot be attributed to this box\'s vhost',
+                    $identity['probe'],
+                    $capture['status'],
+                    $location ?? 'nowhere',
+                    $identity['status'],
+                    $identity['location'],
+                )];
+            }
+        }
+    }
+
+    foreach ($captures as $capture) {
+        staging_judge_headers(
+            staging_headers_of($capture['raw']),
+            $capture['status'],
+            $capture['probe'],
+            $host.$capture['probe'],
+            STAGING_OTHER_HEADERS,
+            $failures,
+            $report,
+        );
+    }
+
+    return [count($captures), null];
+}
+
+/** A tracked file's bytes, by its repository path, or null when it cannot be read. */
+function staging_tracked_body(string $relative): ?string
+{
+    $path = dirname(__DIR__).DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $relative);
 
     if (! is_file($path)) {
         return null;
@@ -451,6 +717,12 @@ function staging_identity_body(): ?string
     $body = file_get_contents($path);
 
     return $body === false ? null : $body;
+}
+
+/** The tracked identity file's bytes, or null when it cannot be read. */
+function staging_identity_body(): ?string
+{
+    return staging_tracked_body(STAGING_IDENTITY_FILE);
 }
 
 /** The status code of a capture, or null when it carries no status line at all. */

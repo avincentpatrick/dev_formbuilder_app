@@ -15835,10 +15835,13 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   inbox at the stated concurrency, against a copy of the testing server, before launch. **Latent** until launch. Filed by `M190`.
   **Tier: before-launch.**
 
-- **`minor` · The OCR key's Google Cloud project has billing on and no budget alert.**
+- ✅ **CLOSED BY `M283` (2026-12-15) — `minor` · The OCR key's Google Cloud project has billing on and no budget alert.**
   `docs/deployment-infrastructure.md:62` records the alert as owed since `M135` (2026-10-05), and nothing queued it. A runaway scan loop
   or a leaked key would bill with nobody told. The remedy is the user's, in the Google Cloud console, step by step in chat: a monthly
   budget on the project with alerts at 50% and 90%. **Live.** Filed by `M190`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M283` (2026-12-15):** the user set it in the console the same day, guided in chat, and sent a screenshot of the
+  page Google now calls *Budgets & caps*: a budget named `OCR Vision monthly`, monthly, of a specified amount, alerting at 50%, 90% and
+  100%. It only emails; no spend cap was set, so it never stops the key. The runbook line no longer calls it owed.
 
 - **`minor` · Neither CI workflow sets a `permissions:` block, so every job's `GITHUB_TOKEN` carries whatever the repository default grants.**
   `.github/workflows/ci.yml` and `.github/workflows/deploy.yml` declare no permissions at workflow or job level. If the repository
@@ -16040,7 +16043,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   GHSA-p4f5-76q4-ffq7, critical, turned every Meridian CI run red at the npm audit. `M288` moved this copy to 6.4.6, past
   this row's 6.4.5, together with the design system's own lock (6.4.3) and the root's 8.1.3. See the vite row at the end of this file.
 
-- **`minor` · `CLAUDE.md` says a push that records a decision regenerates `docs/pipeline.md` in the same push, and that path is outside `ci.yml`'s `paths-ignore` — so a claim push that follows the rule runs CI and a deploy on the trunk outside a merge point.**
+- ✅ **CLOSED BY `M283` (2026-12-15) — `minor` · `CLAUDE.md` says a push that records a decision regenerates `docs/pipeline.md` in the same push, and that path is outside `ci.yml`'s `paths-ignore` — so a claim push that follows the rule runs CI and a deploy on the trunk outside a merge point.**
   Found by `M195` (2026-10-28) after the fact. Its claim push `69d7e56f` carried `decisions.md`, `lane-a.md` and the regenerated line.
   The line is the one path not ignored, so the push ran CI on main (40718180626) and the production deploy (40723013140).
   - `M194`'s claim push `f134e970` had done the same an hour earlier, and `M193`'s claim push, which left the line alone, ran nothing.
@@ -16057,6 +16060,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
     alone.
 
   **Live.** Filed by `M196`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M283` (2026-12-15), held for the next merge point:** remedy (b). `CLAUDE.md` now asks the regenerated line
+  of a BRANCH push, and a new bullet keeps a push straight to `main` between merge points (a claim, a held record, an answer
+  recorded between pull requests) to `paths-ignore` files, leaving the line, retiers, Awaits edits and filed work to the
+  increment's pull request. `scripts/next.php` prints the same into the hand-off. Remedy (a) was refuted: `pipeline-lint` must see
+  the line on CI, as `pre-push-guard.php`'s `PROTOCOL_PATHS` comment says. The guard is unchanged (it admits the line and the
+  backlog on a trunk push and requires neither, so a close-out at a merge point still passes); its two comments now say so.
 
 - ✅ **CLOSED BY `M205` (2026-11-03) — ****`minor` · `FeedbackPullScriptTest`'s thread test expired on 2026-11-03: it never wrote the "last pull" its name describes, so it read the script's own default, the last fortnight, and the fixture's comments, dated 2026-10-20, fell out of it — every CI run red at Pest.**
   Found when the trunk's run 41584593412 went red at Pest, 1 of 7,277. That was the first run after `M202` merged as `19f87694`, and
@@ -17000,8 +17009,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - **`nit` · The configuration probe and judge know one site name, and the box will serve three after the switch.**
   Found by `M253` (2026-11-26). `scripts/staging-config-judge.php` (`M251`, held in #640) holds `CONFIG_SITE = 'iconnect.com.de'` and requires exactly one vhost per port for it. After §8.5 runs, the box serves `iconnect.com.de` (public and loopback), `analytics.` and `collection.`, each with the crawl header, `D54`'s HSTS and the certificate pair, and each `*:80` vhost redirecting to its own name. The remedy: extend the probe and the judge to the three names and the loopback vhost, with fixtures from the box's real report after the switch, as `M251` built its own. **Live** — the box serves three names since the switch of 2026-12-11; the judge itself is still in held #640. Filed by `M253`. **Tier: during-testing.**
 
-- **`nit` · The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.**
+- ✅ **CLOSED BY `M283` (2026-12-15) — `nit` · The nightly headers judge fetches one host, and the switch adds two more that carry the crawl header.**
   Found by `M253` (2026-11-26). `scripts/staging-headers-judge.php` probes six paths on `STAGING_HOST`, which `M253` set to `collection.iconnect.com.de`. The portal (`iconnect.com.de`) and iConnect Analytics (`analytics.iconnect.com.de`) are served by BHW through the proxy and carry `X-Robots-Tag` only from their own vhosts, so a lost line there is invisible to the nightly run. The remedy: give the judge a probe on each of the two hosts, judged for `X-Robots-Tag` and HSTS. **Live** — both hosts serve since the switch of 2026-12-11, and the nightly run still judges `collection.` alone. Filed by `M253`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M283` (2026-12-15), held for the next merge point:** the remedy as written. `scripts/staging-headers-judge.php`
+  probes four paths on `iconnect.com.de` and four on `analytics.iconnect.com.de` after Collection's six, judged for `X-Robots-Tag`
+  and HSTS (`D54`), with a floor each. Each host proves it is this box without reading `apps/`: the portal's `/sw.js` is
+  `public/sw-retire.js` byte for byte, and Analytics answers `/` with its vhost's own 302 to `https://iconnect.com.de/`. A host
+  that cannot be measured (BHW Connect down, say) is named on its own, and a finding on another host still blocks. Measured
+  2026-12-15: both hosts pass on every probe, and those captures are the `measured` fixture. `ci.yml` is unchanged.
 
 - **`minor` · Google sign-in and the OAuth connectors call back to the central host, and after the switch that host's public vhost hands those paths to BHW.**
   Found by `M253`'s rehearsal of runbook §8.5 (2026-12-01), measured on the PC's Apache.
@@ -17119,7 +17134,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - **Fixed in both halves.** The token is a revision that database triggers move on every content write, so it has an order. The builder keeps a landed save as a held record: a page that read the question before that save committed shows it, sends nothing, and counts what the page before sent as its own.
   - **The spec runs again with workers,** as `desktop-workers`, against PHP's own server with four workers (CI port 8001; `php -S`, whose workers a group kill reaches). Its closing check now reads every setting back from the server, not only the label. Green 10 of 10 on four workers.
 
-- **`minor` · `next-increment-ignores-held` — `scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone, so while increments are held it, and the hand-off built from it, name a number a held pull request already carries.**
+- ✅ **CLOSED BY `M283` (2026-12-15) — `minor` · `next-increment-ignores-held` — `scripts/state.php` takes the next free increment from the claim files' RELEASED headings alone, so while increments are held it, and the hand-off built from it, name a number a held pull request already carries.**
   Found by `M254`'s close-out (2026-12-04). Before the close-out the hand-off read `next=M242`; after `M254`'s release it reads `next=M255`. Every number from `M242` to `M261` but `M254` is claimed, pushed and held under a `## HELD` heading in `docs/claims/lane-a.md` (#545 to #653), and `derive_increment()` reads only `## RELEASED` headings and merged pull-request titles, neither of which a held increment has. `M255` is #647's.
   - CLAUDE.md's *reading the current maximum is not a reservation* covers it only for a reader who also reads every `## HELD` heading, and the hand-off prints `next=` as derived.
   - Releasing `M254` made it look plausible: `M242` was visibly long-held, `M255` is not.
@@ -17127,6 +17142,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The remedy, when taken: count the `## HELD` headings and the active claim's heading into the maximum, or print the highest held number beside the highest released one and take the next free past both; a test with a held heading above the released maximum.
 
   **Live** — the hand-off on main reads `next=M255` today. Filed by `M254`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M283` (2026-12-15), held for the next merge point:** both halves of the remedy. `scripts/held-claims.php`
+  reads each `## HELD` and active-claim heading and its branch; `state.php` takes the next increment past released, held and
+  active, and prints the highest held beside the highest released, as `preflight` does. The same defect reached two more
+  namespaces, measured: the held branches had taken migrations `2026_08_17_000150` to `000157` and ADR `0026` while the hand-off
+  named them free, so `state.php` now reads each held branch's ADRs and migrations from its remote-tracking ref and names any
+  branch it cannot read. On 2026-12-15 it read `next=M284`, ADR `0027`, migration `2026_08_17_000158`, 34 of 34 branches read.
 
 - **`nit` · `docs/data-dictionary.md`'s note on `plans` says `scripts/migration-lint.php`'s `EXEMPT_TABLES` is for tables that *do* carry a tenant identifier; of its ten entries only `domains` does.**
   Found by `M264` (2026-12-05) while closing `R-cfd7be6b`. The note gives `jobs`, `job_batches` and `failed_jobs` as its examples. None of them has a `tenant_id`, and neither do `tenants`, `sessions`, `password_reset_tokens`, `cache`, `cache_locks` or `migrations`. The list is the linter's short-circuit for central tables. Since `M264`, the record of every table without a tenant id is `NonTenantTables`, which its own test checks against the catalogue. `M264` left the sentence alone because held pull requests edit `docs/data-dictionary.md`. The remedy: one sentence that names what the list holds and points at `NonTenantTables`.

@@ -245,8 +245,12 @@ function render_queue(array $state): string
             .' — ask each in chat by name, with its options and a recommendation, and never idle on one.';
     }
 
-    $out .= ' Any push that changes PROGRESS.md, docs/claims/decisions.md or a row\'s tier, awaits or liveness'
-        .' regenerates docs/pipeline.md in the same push.';
+    // ⛔ M283 (`R-27ec4043`): a branch push, not any push. Between merge points a push straight to main carries
+    //    paths-ignore files only, so the line it would need rides the increment's pull request; regenerating it on the
+    //    trunk ran CI and a deploy there outside a merge point.
+    $out .= ' Any branch push that changes PROGRESS.md, docs/claims/decisions.md or a row\'s tier, awaits or liveness'
+        .' regenerates docs/pipeline.md in the same push; between merge points a push straight to main (a claim, a held'
+        .' record) carries paths-ignore files only, and leaves the line to the pull request.';
 
     // ⛔ THE COPY THAT GETS COMMITTED, AND THEREFORE THE WORST ONE (M99). This sentence is written INTO
     //    PROGRESS.md by `--write`, so a stale imperative does not merely reprint on each run — it sits

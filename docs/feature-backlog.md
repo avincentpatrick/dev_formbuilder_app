@@ -7580,7 +7580,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `routes/tenant.php` with **no** PATCH-the-draft twin anywhere in that block, and:
   ⛔ **THE SHARPER FINDING THE SWEEP MISSED:** `.../fields/{field}/validations` exists on **neither**
   surface. Validations are written inline from the field payload —
-  `app/Services/Forms/FormBuilderService.php:252`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
+  `app/Services/Forms/FormBuilderService.php:264`, `:276`, `:316-318` and `:572` — so nothing in the tree implements
   them as an addressable resource at all. ⚠️ Adjacent and deliberately in scope of the same repair:
   `docs/architecture/technical-architecture.md:441` also pins `POST /api/v1/forms` and
   `PATCH/DELETE /api/v1/forms/{form}`, and only the two GETs exist. **Live.** Filed by `M80`. **Tier: during-testing.** **Retiered down from `early-testing` 2026-10-03 by `M127`: it is neither one of the user's 19 builder comments nor a builder defect found while fixing one, and `D72` puts everything else after the Oct 12 testing.** ⚠️ **`D38` ANSWERED 2026-09-20 (`M105`) — mark the six as not built, in place, rather than trimming the documentation.** ✅ **CLOSED BY `M193` (2026-10-28), on its branch, under `D13` exception #6 (the six `D38` rows together, allowed by the user in chat):** §7.1's Form draft row is marked **not built (`D38`)** — sections and fields have tenant-web twins only, the draft is read through the builder page, and validations are saved inline with their field — and the Forms row says the two `GET`s are implemented (Increment E) and `POST`, `PATCH` and `DELETE` are not, the tenant-web app creating, editing and archiving forms. `FormApiController`'s class docblock, which said the writes "extend this same pattern in Phase 1", now says only the reads are built; `openapi.json` exported byte-identical. Drift: the forms family is one line lower (`:169` to `:201`), the builder block is `routes/tenant.php:622-681` and no longer all on `FormBuilderController`, and `FormBuilderService` writes validations at `:276`, `:319` and `:993`.
@@ -11427,7 +11427,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   failure**, and `Builder.vue:233` posts to `/publish` regardless. Because the POST re-renders the page, the
   `saveError` alert at `ConfigPanel.vue` is torn down with the store: the author sees a publish outcome and
   never sees that their last edit did not save. ⚠️ **A second surface is built and unused:** `builderClient.ts:61-72`
-  parses the 422 body into an `errors` map, and `useBuilderStore.ts:262-263` keeps only `.message` — a grep finds
+  parses the 422 body into an `errors` map, and `useBuilderStore.ts` (its save-failure handler) keeps only `.message` — a grep finds
   no consumer of `errors` anywhere outside the file that builds it. Per-field save errors are already on the wire
   and are being discarded. **Live.** Filed by `M110`. **Tier: early-testing.** ✅ **CLOSED BY `M113` (2026-09-26) — AND THE ROW'S PREMISE WAS FALSE IN ITS MOST LOAD-BEARING HALF, WHICH IS THE FINDING OF THIS INCREMENT.** ✅ Every citation held; one is off by one (`:127` is blank, the `.catch(() => undefined)` is at **`:128`**). ⛔ **THE STRUCTURED VIOLATION LIST WAS NEVER ON THE INERTIA WIRE.** The row, and `M112`'s own close-out, both read as though `B1a` had already put it there and only the rendering was left. `M112` rendered it for **`/api/v1/*` only**: `bootstrap/app.php:330` returns `null` for the web arm deliberately — **and it never even gets the chance**, because `FormPublishController.php:33-37` catches `PublishValidationException` *before* the render handler could fire and flashes `getMessage()` alone, with the violations in scope and discarded. **No builder page could render a per-field refusal at any cost.** The controller now flashes it under its own key, and `HandleInertiaRequests` + `inertia.d.ts` carry it. ⚠️ **A NEW KEY, NOT `publishWarnings`:** that payload is `list<string>` prose whose banner is titled *"Published, with …"* — untrue over a refusal — and two existing assertions pin it absent on this path. Modelling the refusal on it would have reproduced the defect being filed, which `M112` warned about in the abstract and is concrete here. ⛔ **THE GUARD CANNOT LIVE IN THE STORE, MEASURED RATHER THAN CHOSEN.** `whenIdle()` resolves on failure by construction — `enqueue()` ends with `queue = run.catch(() => undefined)` — and **two existing Vitest cases await it after a deliberately failed burst** (`save-state.test.ts`, `builderClient.test.ts-263`), so making it reject turns both into unhandled rejections. The verdict is therefore **read** after the await, in `Builder.vue`. ✅ **And the row's teardown claim is structural, not incidental:** `router.post` passes `preserveScroll` but **no `preserveState`**, so Inertia's non-GET default remounts the page, re-runs `useBuilderStore(props)` and resets the save error. ✅ **`ConfigPanel.vue` was NOT edited** — its alert at `:260` is already correct and already hoisted out of the selection branch; the defect is the remount, so the repair belongs at the call site. That kept this row at **one** hub file. ✅ **The banner copies `builder__warnings` for markup and geometry ONLY**, including the doubled-class specificity fix at `:756-761`, which it now shares. `MdsAlert` renders `role="status"`, so the one-tablist invariant, the thirteen `[role="tab"]` locators and `list-layout`'s three-pane count cannot see it, and **no spec clicks Publish** — `templates-axe.spec.ts:36` only asserts it visible, so the Publish button keeps its plain slot text. ⚠️ **The 422 `errors` map is still unconsumed and is filed as its own row** — it is built at `builderClient.ts:61-72`, typed on `BuilderRequestError:32`, and its only reader anywhere is its own test at `builderClient.test.ts:74`. ✅ **Mutation `m113-violations-not-flashed` CAUGHT** (the controller flashes an empty list — only the two flash cases redden, the success case stays green). ⚠️ **The client guard's control has NO HARNESS LANE and was run by hand, said plainly rather than implied:** `mutate.php` drives Pest only, so the guard was removed from `Builder.vue` with the sha256 recorded before and after and confirmed moved, Vitest run (1 failed / 11 passed — the guard case alone), then restored from a pre-write byte copy with the sha256 confirmed back and `git status` clean.
 
@@ -11683,7 +11683,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   the synthetic one the exporter wrote. ✅ **The user has chosen to wire it up** as a typed, per-field layout
   vocabulary the renderers honour. ⚠️ **The test that matters is the round trip** — an imported `minimal` must
   survive an edit and re-export, because the type map disambiguates on exactly those strings. **Live.**
-  Filed by `M110`. **Tier: early-testing.** ⚠️ **VERIFIED BY `M130` (2026-10-04), TAKEN.** The input moved to `ConfigPanel.vue:583-589`, on the Advanced tab. An imported `minimal` survives an edit through the TYPE, not through this column: `select_one` with `minimal` imports as a Dropdown with the column left null, and the export forces it back, because a forced appearance REPLACES the stored one (`XlsformExporter::appearance()`). A stored value arrives only on `select_multiple` or as a multi-token string, and no test edited one and exported it again. The vocabulary is the two ODK names that round-trip verbatim on the two list types, `columns-pack` and `columns`, and never `minimal`, which would re-import a single choice as a Dropdown. The save request also accepts the field's stored value unchanged, so an imported string survives its first edit. A single choice now shows round buttons by default (`D77`). ✅ **CLOSED BY `M130` (2026-10-04) — A TYPED CHOICE LAYOUT, CHOSEN WHERE THE CHOICES ARE.** `FieldAppearance` (`columns-pack` "Side by side", `columns` "In columns") for single and multiple choice, offered per type on the palette and picked on the Options tab ("Choice layout"); `UpdateFieldRequest` accepts null, an allowed value for the stored type, or the field's stored value unchanged, so an imported string survives its first edit; any other type shows a stored value read-only with Remove. XLSForm round-trips every type and value (`XlsformAppearanceRoundTripTest`).
+  Filed by `M110`. **Tier: early-testing.** ⚠️ **VERIFIED BY `M130` (2026-10-04), TAKEN.** The input moved to `ConfigPanel.vue`'s Advanced tab (its `appearance` input). An imported `minimal` survives an edit through the TYPE, not through this column: `select_one` with `minimal` imports as a Dropdown with the column left null, and the export forces it back, because a forced appearance REPLACES the stored one (`XlsformExporter::appearance()`). A stored value arrives only on `select_multiple` or as a multi-token string, and no test edited one and exported it again. The vocabulary is the two ODK names that round-trip verbatim on the two list types, `columns-pack` and `columns`, and never `minimal`, which would re-import a single choice as a Dropdown. The save request also accepts the field's stored value unchanged, so an imported string survives its first edit. A single choice now shows round buttons by default (`D77`). ✅ **CLOSED BY `M130` (2026-10-04) — A TYPED CHOICE LAYOUT, CHOSEN WHERE THE CHOICES ARE.** `FieldAppearance` (`columns-pack` "Side by side", `columns` "In columns") for single and multiple choice, offered per type on the palette and picked on the Options tab ("Choice layout"); `UpdateFieldRequest` accepts null, an allowed value for the stored type, or the field's stored value unchanged, so an imported string survives its first edit; any other type shows a stored value read-only with Remove. XLSForm round-trips every type and value (`XlsformAppearanceRoundTripTest`).
 
 - ✅ **CLOSED BY `M130` (2026-10-04) — `minor` · No renderer honours a per-field layout hint, so a typed appearance vocabulary would have an author
   surface and no effect.** Filed 2026-09-25 by `M110` as the second half of the appearance work, split because it
@@ -14656,7 +14656,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Select it to see why"*, and on a delete *"That item belongs to a published version and can no longer be edited"*. Measured on
   `0432d03b`: `app/Http/Requests/Forms/UpdateFieldRequest.php:55-60` checks the key against the form's CURRENT draft, ignoring only
   the bound field's id, and a FormRequest runs before `FormBuilderService::assertDraftChild()`
-  (`app/Services/Forms/FormBuilderService.php:671-676`); a publish clones the draft into a new one with new ids and the same keys
+  (`app/Services/Forms/FormBuilderService.php:683-676`); a publish clones the draft into a new one with new ids and the same keys
   (`app/Services/Forms/PublishService.php:175-186`). So a tab still holding the old ids — a publish from the hub
   (`resources/js/Pages/forms/Show.vue:246-253`), the forms list, another tab, the API, or the browser's Back button, which Inertia
   serves from history without asking the server (`docs/feature-backlog.md:2974-2976`; nothing under `resources/js` handles
@@ -14679,7 +14679,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M172` (2026-10-15) — ****`minor` · A key clash is refused instead of avoided, the refusal shows only on a tab that selecting the question never opens, and an undo or a journal replay can bring a taken key back.**
   The clash the testers can still hit after the stale-tab row above is fixed: an author types a key another question holds, or an
-  undo (`resources/js/components/builder/useBuilderStore.ts:289-307`) or the journal's put-back (`:986-1010`) re-sends a key freed
+  undo or the journal's put-back (both in `resources/js/components/builder/useBuilderStore.ts`) re-sends a key freed
   and retaken meanwhile. The server's own keys never clash (`app/Services/Forms/FormBuilderService.php:1280-1290`, `uniqueKey()` and
   `copyKey()`); the client never creates one. The refusal is shown under Field key on the Advanced tab only
   (`resources/js/components/builder/ConfigPanel.vue:645-652`), while selecting a question always opens Basics (`:168-173`); the
@@ -14902,7 +14902,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   **Tier: early-testing.** ✅ **CLOSED BY `M187` (2026-10-25), reshaped:** a hand-written table pinned by two tests would still be a ninth copy of eight rules, so the cells are DERIVED — `app/Support/Forms/FieldReadiness.php` reads each from the rule that decides it (`isRetired()`, `EncodeFormPresenter::supports()` — one column for the web form and manual entry, which `FieldTypeMirrorDriftTest` pins equal — `PrintAnswerArea`, `OcrFieldEligibility`, `PdfFieldRole`, `isDataField()` with a grid's per-cell columns, `AnalyticsFieldEligibility`, `OperandKind::offered()`), `php artisan help:readiness` commits `resources/js/components/help/field-readiness.json`, and `tests/Feature/Help/FieldReadinessTableTest.php` holds the file equal to the derivation. Help → Builder reference → *What each type can do* draws it with `MdsDataTable` (a card per type on a phone); the Preview is a sentence under it rather than a column (it draws each question as the web form does, and its differences are `previewLimitations()`'s). Both Adv sentences link to it. Reviewed T2–T5's chapters: one stale line (Duration's "a duration will be worked out by a calculation" — `M180` built it) corrected. Mutants caught: a verdict's words changed, a rule changed without regenerating (both Pest), a row dropped on the way into the manual (Vitest). **Live** on the trunk since `M187` merged at merge point 6 (`4f321bd5`, 2026-10-26). Released at merge point 6 as PR #380 (`4f321bd5`), live on staging since 2026-10-26.
 
 - ✅ **CLOSED BY `M246` (2026-11-18) — ****`minor` · A condition, a calculation or answer piping cannot read a grid cell.**
-  `docs/data-dictionary.md:383` records that no expression may reference a grid (`app/Services/Forms/ExpressionValidationGate.php`),
+  `docs/data-dictionary.md` (§5, the grid `config` schemas) records that no expression may reference a grid (`app/Services/Forms/ExpressionValidationGate.php`),
   `app/Enums/PipingEligibility.php:110` excludes it from piping, and `resources/js/components/help/manual.ts` tells authors so (its grid tip, *"Grids cannot be used in conditions or formulas"*).
   With typed cells (the grid rows above) a cell becomes a scalar an expression could read as `${grid.row.column}`; both engines
   and their golden vectors would learn it together. Filed so the gap the typed grid opens is queued rather than left in prose.
@@ -14910,7 +14910,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   ✅ **CLOSED BY `M246` (2026-11-18), on its branch, held for the merge point.** `${grid.row.col}` names a Grid's cell and `${grid.row}` a Likert row, in every expression and in piped text, in both engines (`CellReferenceNode`; TS `cell`; 30 expression vectors, 9 parse errors, 11 template vectors). A rule elsewhere reads only a cell that is always asked (`D230`), which the publish gate checks by name; piped text shows any cell of an earlier grid, as its column's type. A cell is offered in the condition editor as "Grid — Row — Column" and in the "Insert a question" picker. Automations refuse one for now (`automation-grid-cell-conditions`); publish does not yet judge a cell's use by its column's type (`grid-cell-operand-judge`).
 
 - **`minor` · A grid cannot sit inside a repeatable section.**
-  `app/Services/Forms/StructuralValidationGate.php:147-154` refuses it at publish, and `docs/data-dictionary.md:383` records the
+  `app/Services/Forms/StructuralValidationGate.php:147-154` refuses it at publish, and `docs/data-dictionary.md` (§5, the grid `config` schemas) records the
   rule. A table of tables is rare; a grid per household member is not. Needs the repeat-group answer shape to carry an object per
   instance in both engines and in every export. **Live.** Filed by `M172`. **Tier: during-testing.**
 
@@ -15171,7 +15171,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`minor` · The builder's help text and messages use words a first-time author does not know.**
   The testers' comment (2026-10-11, comment 1) asks for wording a smart high-schooler understands, and its screenshot is one dialog
-  of many: `resources/js/components/builder/ConfigPanel.vue:577` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
+  of many: `resources/js/components/builder/ConfigPanel.vue:578` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
   (*"Referenced in expressions and exports"*), the help texts of the builder's other editors, the store's messages and the preview's
   list of limits all speak of keys, expressions and references. The remedy: the voice rule that the type-dialog row writes into
   `docs/ux/design-system-reference.md`, applied to every builder help text and message; `manual.ts` follows.
@@ -15631,12 +15631,35 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   than the longest draft lifetime. It deletes rows, so it waits until staging data may be removed. **Live.** Filed by `M187`.
   **Tier: before-launch.**
 
-- **`minor` · A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.**
+- ✅ **CLOSED BY `M281` (2026-12-14) — `minor` · A section keeps no history, so a change to its title, condition or repeat settings cannot be seen or put back.**
   `M188` gave every question a history (`form_field_revisions`) and the right panel a History tab, but `FormBuilderService::updateSection()`
   records nothing and a section's panel has only Basics and Advanced (`resources/js/components/builder/ConfigPanel.vue`, the `tabs`
   computed). The testers' comment asked "per field", so it was decided not to widen `M188`. The remedy: the same recorder over a
   section's settings, keyed by a section lineage, and the same tab. **Live** on the trunk since `M188` merged at merge point 6 (`2dfb0baa`, 2026-10-26). Filed by `M188`.
-  **Tier: during-testing.**
+  **Tier: during-testing.** ✅ **CLOSED BY `M281` (2026-12-14), held for the next merge point:** `form_sections.lineage_id` and an
+  append-only `form_section_revisions`; `FormBuilderService::updateSection()` records every setting a save changed
+  (`App\Services\Forms\SectionRevisionRecorder`), and a section's panel has a History tab with Put back — the question's own
+  `FieldHistory.vue`, given the section. A copied section starts its own history; publish and restore keep it.
+
+- **`nit` · A section's move is not in its history, as a question's move is.**
+  `FormBuilderService::reorder()` records a question's move in the question's history (a `moved` entry, listed and not put back), but a
+  section dragged to another place writes nothing to its own (`app/Enums/SectionRevisionKind.php` has no `moved`). The remedy: `reorder()`
+  records a section whose place changed as a `moved` entry, listed and not put back, as a question's is. Decided not to widen `M281`.
+  **Not live** — it arrives with `M281`, held for the next merge point. Filed by `M281`. **Tier: during-testing.**
+
+- **`nit` · Undo of a deleted section starts its history afresh, so the changes made before the delete no longer show.**
+  The builder undoes a section delete by creating the section again (`resources/js/components/builder/useBuilderStore.ts`,
+  `restoreSectionServer()`), so the server gives it a new `form_sections.lineage_id` and `SectionHistoryPresenter` reads only the new
+  one. The question's twin of this row is filed by `M188`; one remedy closes both: the create the undo sends names the deleted row's
+  lineage, which the server honours only for a row of the same form with no live row. **Not live** — it arrives with `M281`, held for
+  the next merge point. Filed by `M281`. **Tier: during-testing.**
+
+- ✅ **CLOSED BY `M281` AT THE MERGE POINT (2026-12-21) — `nit` · A key rename carried into another section's condition is not recorded in that section's history.**
+  `M242` (#545, held) carries a renamed key into every other question's and section's expressions (`KeyRenameCarrier`) and records each
+  rewritten question in its history, but no section history existed when it was written, so a rewritten section's condition is saved
+  with no entry. The remedy: `KeyRenameCarrier::carry()` snapshots each section it rewrites, other than the renamed one, and records it
+  through `SectionRevisionRecorder`, as it does a question — best done at the merge point, where `M281` takes `M242`'s
+  `updateSectionCarrying()`. **Latent** — it needs both held PRs merged. Filed by `M281`. **Tier: during-testing.** ✅ **CLOSED BY `M281` AT THE MERGE POINT (2026-12-21):** `KeyRenameCarrier::carry()` takes the renamed section's id, snapshots every other section before the rewrite and records each one it saves through `SectionRevisionRecorder`, as the renamer's edit; the renamed section's own save records after the carry, so its entry holds its whole change. Pinned by `SectionRevisionRecorderTest`'s carried-rename case.
 
 - **`nit` · Undo of a deleted question starts its history afresh, so the changes made before the delete no longer show.**
   The builder undoes a delete by creating the question again (`resources/js/components/builder/useBuilderStore.ts`, the delete's undo),

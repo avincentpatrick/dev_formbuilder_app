@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.43.0",
+        "title": "A section keeps a history too",
+        "items": [
+            {
+                "kind": "new",
+                "text": "A section has a History tab, like a question's. Select a section in the form builder and open History to see who changed its title, key, description, condition or repeat settings, when, and from what to what."
+            },
+            {
+                "kind": "new",
+                "text": "Press Put back on a change to return the section to how it was before it. You see each setting as it is now and as it will be first, and Undo reverses a Put back. Changes saved before this release are not listed."
+            }
+        ]
+    },
+    {
         "version": "0.42.1",
         "title": "Open pages keep working after an update",
         "items": [

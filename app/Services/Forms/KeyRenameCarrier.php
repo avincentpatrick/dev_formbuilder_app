@@ -27,7 +27,8 @@ use App\Models\User;
  * token, so a rule rewritten here without the token moving would be silently put back by a tab holding the old copy.
  *
  * Each rewritten question other than the renamed one is recorded in its history as the renamer's edit; the renamed
- * question's own save records its change, own text included, because this runs before that save is recorded.
+ * question's own save records its change, own text included, because this runs before that save is recorded. M281
+ * (`R-31b07b24`): a rewritten section is recorded in its own history the same way, the renamed section excepted.
  *
  * The thank-you message is FORM-level, and the live version reads it, so it is rewritten only while no version is live
  * (`D227` A); on a live form it is reported as `left`.
@@ -36,10 +37,11 @@ final class KeyRenameCarrier
 {
     public function __construct(private readonly KeyReferenceRewriter $rewriter = new KeyReferenceRewriter) {}
 
-    public function carry(Form $form, string $draftId, string $from, string $to, ?string $renamedFieldId, ?User $user): CarriedReferences
+    public function carry(Form $form, string $draftId, string $from, string $to, ?string $renamedFieldId, ?User $user, ?string $renamedSectionId = null): CarriedReferences
     {
         $map = [$from => $to];
         $recorder = app(FieldRevisionRecorder::class);
+        $sectionRecorder = app(SectionRevisionRecorder::class);
         $unread = [];
 
         $fields = FormField::query()->where('form_version_id', $draftId)->orderBy('sequence')->orderBy('id')->get();
@@ -102,6 +104,9 @@ final class KeyRenameCarrier
         $sections = FormSection::query()->where('form_version_id', $draftId)->orderBy('sequence')->orderBy('id')->get();
 
         foreach ($sections as $section) {
+            // M281 (`R-31b07b24`): read before the rewrite; the renamed section's own save records its whole change.
+            $recorded = $user !== null && $section->id !== $renamedSectionId ? $sectionRecorder->snapshot($section) : null;
+
             foreach ($this->rewriter->section($section, $map) as $column) {
                 $unread[] = ['kind' => 'section', 'id' => $section->id, 'label' => $section->label, 'column' => $column];
             }
@@ -111,6 +116,10 @@ final class KeyRenameCarrier
                 // Read after the write, as for a question above: the reply carries the moved token.
                 $section->refresh();
                 $carriedSections[] = $section;
+
+                if ($recorded !== null) {
+                    $sectionRecorder->recordEdit($form, $section, $user, $recorded, $sectionRecorder->snapshot($section));
+                }
             }
         }
 

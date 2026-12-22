@@ -84,7 +84,7 @@ watch(() => props.palette, () => queueMicrotask(measure), { deep: false });
                 <MdsIcon :name="(group.icon as IconName)" size="sm" />
                 <span>{{ group.label }}</span>
             </div>
-            <ul class="palette__list">
+            <ul class="palette__list" role="list">
                 <li v-for="type in group.types" :key="type.value">
                     <button
                         type="button"

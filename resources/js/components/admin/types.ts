@@ -100,6 +100,17 @@ export type TenantUsage = {
 };
 
 /**
+ * The workspace's invitations (M259, `R-72af89da`), from `SuperAdminService::invitationCounts()`. `recent` is
+ * ADDRESSES invited in the last `window_days` days, whatever became of them — a re-sent invitation counts
+ * once, at its latest send. `pending` is those still open: not answered and not lapsed.
+ */
+export type TenantInvitations = {
+    window_days: number;
+    recent: number;
+    pending: number;
+};
+
+/**
  * A capability, as the plan grants it beside what the workspace effectively has. `reason` explains a
  * mismatch: `tenant_disabled` = the workspace switched it off itself; `legacy_override` = grandfathered
  * on (ADR-0008 §D5); `unavailable` = granted but not effective for any other reason.
@@ -145,6 +156,7 @@ export type TenantDetailPageProps = {
     tenant: TenantIdentity;
     plan: TenantPlan;
     usage: TenantUsage;
+    invitations: TenantInvitations;
     features: FeatureRow[];
     domains: TenantDomains;
     impersonation: { targets: ImpersonationTarget[] };

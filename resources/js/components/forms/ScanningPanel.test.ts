@@ -67,6 +67,21 @@ describe('ScanningPanel', () => {
         expect(checkbox(wrapper).checked).toBe(false);
     });
 
+    it('puts the switch back after a 403, which never reaches onError, and still lets Inertia say why', async () => {
+        // M266 (`R-b510ae07`): a 403 is an HTTP error, which Inertia hands to `onHttpException` alone. Returning
+        // `false` from it would hide Inertia's error dialog, so the switch would flick back with no reason given.
+        const wrapper = mount(ScanningPanel, { props: { open: true, formId: 'form-1', scanning: scanning({ enabled: true }) } });
+
+        await wrapper.find('input[type="checkbox"]').setValue(false);
+        const options = mocks.patch.mock.calls[0][2] as { onHttpException?: (response: unknown) => unknown };
+        expect(options.onHttpException, 'no 403 handler: the switch would stay off').toBeTypeOf('function');
+        const returned = options.onHttpException?.({ status: 403 });
+        await nextTick();
+
+        expect(checkbox(wrapper).checked).toBe(true);
+        expect(returned).toBeUndefined();
+    });
+
     it('says why the form cannot be read yet, and says nothing when it can', () => {
         const blocked = mount(ScanningPanel, {
             props: { open: true, formId: 'form-1', scanning: scanning({ enabled: true, eligible: false, reason: 'Scans can be read once this form is published.' }) },

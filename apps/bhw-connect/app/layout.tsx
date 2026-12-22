@@ -15,6 +15,7 @@ import { PageViewLogger } from "@/components/analytics/page-view-logger";
 import { NoFlashScript } from "@/components/settings/no-flash-script";
 import { SettingsProvider } from "@/components/settings/settings-provider";
 import { SITE_URL } from "@/lib/site-url";
+import { meridianPublicUrl } from "@/lib/meridian-url";
 
 // Keep the installed Geist font and fallbacks, but fetch this secondary face only
 // when a page uses it. Preloading it competes with the map's renderer on phones.
@@ -42,8 +43,8 @@ export const metadata: Metadata = {
   // base path of its own (measured: an origin alone gave og:image without /bhw-connect).
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "BHW Connect",
-    template: "%s · BHW Connect",
+    default: "iconnect",
+    template: "%s · iconnect",
   },
   description:
     "A public, open-access dashboard for the Philippine Barangay Health Worker (BHW) dataset.",
@@ -72,7 +73,7 @@ export default async function RootLayout({
             <a href="#main-content" className="skip-link">
               Skip to main content
             </a>
-            <Header />
+            <Header meridianHome={meridianPublicUrl("/")} />
             <main id="main-content" className="flex flex-1 flex-col">
               {children}
             </main>

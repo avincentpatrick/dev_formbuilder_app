@@ -656,7 +656,9 @@ function read_decisions(array $triage): array
             'id' => $id,
             'class' => 'decision',
             'state' => 'blocked',
-            'blocker' => 'user: answer '.$id.' on the Decision Board',
+            // ⚠️ CHAT, NOT THE DECISION BOARD (M255, `R-2ca49f19`). `D102` asks a decision in chat, in the
+            //    session that files it; the Board was never in this repository and went stale.
+            'blocker' => 'user: answer '.$id.' in chat',
             'phase' => 'n/a',
             'size' => '',
             'done' => '',
@@ -975,8 +977,11 @@ function render_testing_gate(array $gate): string
             count($gate['waiting']),
             count($gate['held'])
         )
-        .'Waiting on you: '.$ids($gate['waiting'])." — questions answered on the Decision Board. Shown, and never\n"
-        ."blocking this count.\n"
+        // ⛔ NO BACKTICKED DECISION ID AFTER THE IDS (M255). `scripts/state.php` takes every backticked
+        //    decision id on this line as one waiting on the user, so one in the prose would invent a
+        //    question. `TestingGateNotifiedContractTest` pins it.
+        .'Waiting on you: '.$ids($gate['waiting'])." — questions asked in chat, in the session that files them. Shown,\n"
+        ."and never blocking this count.\n"
         .'Held: '.$ids($gate['held'])." — unscheduled until the user signals, and never blocking this count either.\n"
         // ⛔ THIS LINE IS THE MACHINE-READABLE HALF, AND `scripts/state.php` PARSES IT (M99). The gate
         //    block is the only thing state.php reads to derive the gate — it never walks the corpus —

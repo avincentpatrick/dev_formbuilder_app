@@ -2,13 +2,14 @@ import { nhfrOverviewHref, restoredNhfrMapHref } from "./nhfr-navigation";
 import { restoredPopulationMapHref } from "./population-navigation";
 import { restoredPovertyMapHref } from "./poverty-navigation";
 import { catalogHref } from "./navigation";
-import type { CatalogId, CatalogSelection } from "./types";
+import type { DatasetId } from "@/lib/cards/types";
+import type { CatalogSelection } from "./types";
 import { bhwOverviewHref, restoredBhwMapHref } from "@/lib/maps/catalog-return";
 
 /** A BHW return snapshot is navigation context, never a catalog data filter. */
 export function catalogJourneyHref(
   selection: CatalogSelection,
-  dataset?: CatalogId | null,
+  dataset?: DatasetId | null,
   raw?: string | string[],
 ): string {
   if (selection.mode === "all" && dataset === "bhw") return bhwOverviewHref(raw);

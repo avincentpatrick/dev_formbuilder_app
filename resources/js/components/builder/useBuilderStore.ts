@@ -21,6 +21,7 @@ import type {
     LibraryItem,
     LocalField,
     LocalSection,
+    SectionHistoryPage,
     Selection,
     ServerField,
     SaveState,
@@ -576,7 +577,11 @@ export function useBuilderStore(props: BuilderPageProps) {
         const sentSnapshot = sectionSnapshot(section); // M242: as `persistField()`
         const sent = sectionPayload(section);
         const earlier = noteSent(uid, sent);
-        const result = await guard(() => client.patch<ServerSection & { carried?: CarriedReply }>(`${base}/sections/${section.id}`, sent));
+        // M281 (`R-ed3b1699`): as `persistField()` — a Put back's save names the history entry it restores, on the request
+        // only, never in `sent`.
+        const putBackOf = sectionPutBacks.get(uid);
+        const body = putBackOf === undefined ? sent : { ...sent, put_back_of: putBackOf };
+        const result = await guard(() => client.patch<ServerSection & { carried?: CarriedReply }>(`${base}/sections/${section.id}`, body));
         if (!result) return false;
         if (result.conflict && samePayload(sectionPayload(result.current as unknown as LocalSection), sent)) {
             section.version = result.current.version; // M170: as `persistField()` — the same edit, landed twice
@@ -875,6 +880,43 @@ export function useBuilderStore(props: BuilderPageProps) {
         putBacks.delete(uid);
 
         return !conflict.value && save.fieldErrors[uid] === undefined;
+    }
+
+    // ── A section's history (M281, `R-ed3b1699`) ─────────────────────────────────────────
+    /** The history entry the next save of a section restores — sent once, with that save ({@link putBackSection}). */
+    const sectionPutBacks = new Map<Uid, string>();
+
+    /** {@link historyFor} for a section: one page of its history, newest first, or null when it could not be read. */
+    async function sectionHistoryFor(uid: Uid, before: string | null = null): Promise<SectionHistoryPage | null> {
+        const section = findSection(uid);
+        if (!section) return null;
+        try {
+            const query = before === null ? '' : `?before=${encodeURIComponent(before)}`;
+            const result = await client.get<SectionHistoryPage>(`${base}/sections/${section.id}/history${query}`);
+
+            return result.conflict ? null : result.data;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * {@link putBack} for a section: every setting the entry changed returns to its value before it, saved as an ORDINARY
+     * edit through {@link commitSectionEdit} — one PATCH and one "Edit section …" undo entry — so a 409 and a refusal behave
+     * as they do from the settings pane. True once the server holds it.
+     */
+    async function putBackSection(uid: Uid, changes: readonly FieldHistoryChange[], entryId: string): Promise<boolean> {
+        await whenIdle();
+        const section = findSection(uid);
+        if (!section || conflict.value) return false;
+        for (const change of changes) (section as unknown as Record<string, unknown>)[change.setting] = clone(change.before);
+        sectionPutBacks.set(uid, entryId);
+        touch(uid, 'section');
+        await whenIdle();
+        sectionPutBacks.delete(uid);
+
+        // A section's PATCH names no owner (`guard`), so a refusal is never in `fieldErrors`: `settled` records it in `unsaved`.
+        return !conflict.value && save.unsaved[uid] === undefined;
     }
 
     // ── "Other, please specify" (M177, `R-71509975`) ────────────────────────────────
@@ -2135,6 +2177,8 @@ export function useBuilderStore(props: BuilderPageProps) {
         answersFor,
         historyFor,
         putBack,
+        sectionHistoryFor,
+        putBackSection,
         // "Other, please specify" (M177)
         addOtherSpecify,
         removeOtherSpecify,

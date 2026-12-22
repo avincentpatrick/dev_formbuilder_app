@@ -953,6 +953,10 @@ const reference: ChapterDraft[] = [
                         'not put back: change the type again under ', ui('Basics', CONFIG), ', or drag the question back. Older changes are behind ',
                         ui('Show older changes', HISTORY), '.',
                     ),
+                    p(
+                        'A section keeps a history too. Select the section and open its ', ui('History', CONFIG), ' tab to see the changes to its ',
+                        'title, key, description, condition and repeat settings, and put one back the same way.',
+                    ),
                 ],
             },
             {

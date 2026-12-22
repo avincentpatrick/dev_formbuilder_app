@@ -111,17 +111,21 @@ final class FormBuilderService
     }
 
     /**
+     * M281 (`R-ed3b1699`): a save that changes a setting writes the section's history, inside this transaction and after
+     * the section row's lock ({@see SectionRevisionRecorder}); `$data['put_back_of']` names the entry a Put back restores.
+     * `$user` is who the history names — null only for a caller with no member behind it.
+     *
      * @param  array<string, mixed>  $data
      */
-    public function updateSection(Form $form, FormSection $section, array $data, string $expectedVersion): FormSection
+    public function updateSection(Form $form, FormSection $section, array $data, string $expectedVersion, ?User $user = null): FormSection
     {
-        return $this->updateSectionCarrying($form, $section, $data, $expectedVersion, null)[0];
+        return $this->updateSectionCarrying($form, $section, $data, $expectedVersion, $user)[0];
     }
 
     /**
      * M242 (`R-ade0b598`) — {@see updateSection()}, and what a rename of the section's key carried into the rest of the
      * draft (`count(${roster})`, a repeat's piped answers); null when the key did not change. `$user` is who the
-     * rewritten questions' history names.
+     * rewritten questions' and sections' history names, and this section's own (M281).
      *
      * @param  array<string, mixed>  $data
      * @return array{0: FormSection, 1: ?CarriedReferences}
@@ -151,6 +155,10 @@ final class FormBuilderService
 
             $this->assertNoDrift($locked, $expectedVersion);
 
+            // M281: the section as it was, read from the row this save holds the lock on.
+            $recorder = app(SectionRevisionRecorder::class);
+            $before = $recorder->snapshot($locked);
+
             $section->fill([
                 'key' => $this->freeKey(FormSection::query(), $section, (string) $data['key']),
                 'label' => $data['label'],
@@ -172,11 +180,17 @@ final class FormBuilderService
             }
             $section->save();
 
+            // M242 then M281: the carry runs first, so this section's own entry below holds its whole change, any text of
+            // its own the carry rewrote included — the order updateFieldCarrying() keeps for a question.
             $carried = $renaming && $locked->key !== $section->key
-                ? app(KeyRenameCarrier::class)->carry($form, $section->form_version_id, $locked->key, $section->key, null, $user)
+                ? app(KeyRenameCarrier::class)->carry($form, $section->form_version_id, $locked->key, $section->key, null, $user, $section->id)
                 : null;
 
-            return [$section->refresh(), $carried];
+            $section->refresh();
+            $putBackOf = $data['put_back_of'] ?? null;
+            $recorder->recordEdit($form, $section, $user, $before, $recorder->snapshot($section), is_string($putBackOf) ? $putBackOf : null);
+
+            return [$section, $carried];
         });
     }
 

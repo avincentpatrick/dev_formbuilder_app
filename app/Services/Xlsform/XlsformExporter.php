@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Xlsform;
 
 use App\Enums\FieldType;
+use App\Enums\ValidationRuleType;
+use App\Exceptions\Forms\FormException;
 use App\Models\Form;
 use App\Models\FormVersion;
 use App\Services\Forms\SchemaSnapshotSerializer;
@@ -24,14 +26,23 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * The four documented lossy types (§3) are expanded here: `page_break` → a zero-width group boundary,
  * `likert_matrix` → one `select_one` per row, `matrix` → one `select_one` per cell, `duration` → `decimal`.
  * A `#meridian` column carries round-trip breadcrumbs XLSForm cannot natively express.
+ *
+ * M244 writes what the import now reads back: "Required when…" as a `required` formula with its `required_message`
+ * ({@see XlsformRequiredFormula}, `R-0ceefbb4`), a note's content as markdown in its label ({@see XlsformMarkdown},
+ * `R-7e134c37`), and a Pattern or length rule as `regex()` / `string-length()` (`D228`).
  */
 final class XlsformExporter
 {
+    /** @var array<string, FieldType> every question's type by key, for the `required` formula's checks */
+    private array $typesByKey = [];
+
     public function __construct(
         private readonly SchemaSnapshotSerializer $serializer,
         private readonly XlsformTypeMap $types,
         private readonly GeoWireConverter $geo,
         private readonly XlsformWorkbookWriter $writer,
+        private readonly XlsformRequiredFormula $requiredFormula = new XlsformRequiredFormula,
+        private readonly XlsformMarkdown $markdown = new XlsformMarkdown,
     ) {}
 
     /** Stream the workbook as a download. The workbook is fully built up front (no DB in the closure). */
@@ -63,6 +74,14 @@ final class XlsformExporter
 
         $locale = $form->default_locale ?: 'en';
         $langs = $this->extraLanguages($sections, $fields, $locale);
+
+        $this->typesByKey = [];
+        foreach ($fields as $field) {
+            $type = FieldType::tryFrom((string) ($field['field_type'] ?? ''));
+            if ($type !== null) {
+                $this->typesByKey[(string) $field['key']] = $type;
+            }
+        }
         $hasCascade = $this->anyOfType($fields, FieldType::CascadingSelect);
 
         // Partition fields: top-level (no section) render first, then each section as a group/repeat.
@@ -87,7 +106,21 @@ final class XlsformExporter
             $this->emitField($field, $locale, $langs, $survey, $choices, $listsSeen);
         }
 
+        // M249 (`progress-chapters`, `D233`): a chapter is an outer group around the sections it holds — the way ODK and Kobo
+        // name a run of pages — which the import folds back into a chapter. Pages before the first chapter stay flat.
+        $chapterNames = self::chapterGroupNames($sections, $fields);
+        $openChapter = null;
         foreach ($sections as $section) {
+            if (is_string($section['chapter'] ?? null) && $section['chapter'] !== '') {
+                if ($openChapter !== null) {
+                    $survey[] = ['type' => 'end group', 'name' => $openChapter];
+                }
+                $openChapter = $chapterNames[(string) $section['key']];
+                $row = ['type' => 'begin group', 'name' => $openChapter];
+                $this->fillText($row, 'label', $section['chapter'], $section['chapter_translations'] ?? null, $langs);
+                $row['relevant'] = '';
+                $survey[] = $row;
+            }
             $survey[] = $this->sectionRow($section, $locale, $langs, true);
             $sectionFields = $bySection[(string) $section['key']] ?? [];
             usort($sectionFields, $this->bySectionSequence(...));
@@ -96,12 +129,74 @@ final class XlsformExporter
             }
             $survey[] = $this->sectionRow($section, $locale, $langs, false);
         }
+        if ($openChapter !== null) {
+            $survey[] = ['type' => 'end group', 'name' => $openChapter];
+        }
+
+        // M246 (`R-ffd10da2`): a grid's cells are questions of their own here, so every `${grid.row.col}` — in a condition,
+        // a formula, a rule or a label — names the cell's question, and no two questions may share a name.
+        $survey = self::flattenCellReferences($survey);
+        self::assertNamesDistinct($survey);
 
         return [
             'survey' => ['headers' => $this->surveyHeaders($langs), 'rows' => $survey],
-            'choices' => ['headers' => $this->choicesHeaders($langs, $hasCascade), 'rows' => $choices],
+            'choices' => ['headers' => [...$this->choicesHeaders($langs, $hasCascade, self::anyShortLabel($choices)), ...(self::anyExclusive($choices) ? ['#meridian'] : [])], 'rows' => $choices],
             'settings' => $this->settingsSheet($form, $version, $locale),
         ];
+    }
+
+    /**
+     * M246: `${grid.row.col}` → `${grid_row_col}` and `${grid.row}` → `${grid_row}`, the names {@see emitMatrix()} and
+     * {@see emitLikertMatrix()} give a grid's cells, in every text a survey row carries. The type, the name, the
+     * appearance and the `#meridian` marker hold no reference and are left alone.
+     *
+     * @param  list<array<string, scalar|null>>  $survey
+     * @return list<array<string, scalar|null>>
+     */
+    private static function flattenCellReferences(array $survey): array
+    {
+        $segment = '[A-Za-z0-9_][A-Za-z0-9_-]*';
+        $pattern = '/\$\{([A-Za-z_][A-Za-z0-9_]*)\.('.$segment.')(?:\.('.$segment.'))?\}/';
+
+        foreach ($survey as $index => $row) {
+            foreach ($row as $column => $value) {
+                if (in_array($column, ['type', 'name', 'appearance', '#meridian'], true) || ! is_string($value) || ! str_contains($value, '${')) {
+                    continue;
+                }
+                $row[$column] = (string) preg_replace_callback(
+                    $pattern,
+                    static fn (array $m): string => '${'.$m[1].'_'.$m[2].(($m[3] ?? '') !== '' ? '_'.$m[3] : '').'}',
+                    $value,
+                );
+            }
+            $survey[$index] = $row;
+        }
+
+        return $survey;
+    }
+
+    /**
+     * M246: no two survey rows may share a name — a grid cell's joined name can meet another question's, and a reference
+     * to one would read the other. Group ends repeat their group's name and are not counted.
+     *
+     * @param  list<array<string, scalar|null>>  $survey
+     */
+    private static function assertNamesDistinct(array $survey): void
+    {
+        $seen = [];
+        foreach ($survey as $row) {
+            if (str_starts_with((string) ($row['type'] ?? ''), 'end ')) {
+                continue;
+            }
+            $name = (string) ($row['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            if (isset($seen[$name])) {
+                throw FormException::xlsformNameClash($name);
+            }
+            $seen[$name] = true;
+        }
     }
 
     /**
@@ -143,7 +238,7 @@ final class XlsformExporter
 
         $row = $this->commonColumns($field, $locale, $langs);
         $row['appearance'] = $this->appearance($field, $mapping->appearance);
-        $row['#meridian'] = $mapping->marker ?? '';
+        $row['#meridian'] = implode(' ', [...($mapping->marker !== null ? [$mapping->marker] : []), ...$this->types->answerLimitTokens($type, $config)]);
 
         $typeToken = $mapping->type;
 
@@ -157,7 +252,7 @@ final class XlsformExporter
         } elseif ($type->hasOptions()) {
             // single_select / multi_select / dropdown / likert_scale
             $typeToken = $mapping->type.' '.$key;
-            $this->pushOptionList($key, $config, $locale, $langs, $choices, $listsSeen);
+            $this->pushOptionList($key, $type->takesChoiceLimits() ? $config : self::withoutExclusive($config), $locale, $langs, $choices, $listsSeen);
         }
 
         $row['type'] = $typeToken;
@@ -203,6 +298,21 @@ final class XlsformExporter
             $this->pushPairList($sharedList, $this->pairs($config, 'cells'), $locale, $langs, $choices, $listsSeen);
         }
         $gridRequired = in_array($field['is_required'] ?? 'optional', ['required', 'conditional'], true);
+        // M246 (`grid-question-table`): what decides each cell — the grid's own show-when, its row's, its column's and its
+        // column's needed-when — joined into the cell's `relevant`; a column's required-when becomes the cell's `required`
+        // formula. `${.col}` reads this row's cell, so it names that cell's question. A cell its row marks "Not needed" is
+        // never asked, so it is not written at all.
+        $gridRelevant = trim((string) ($field['relevant_expression'] ?? ''));
+        $rowRules = [];
+        foreach ((array) ($config['rows'] ?? []) as $rowConfig) {
+            if (is_array($rowConfig) && (string) ($rowConfig['value'] ?? '') !== '') {
+                $rowRules[(string) $rowConfig['value']] = $rowConfig;
+            }
+        }
+        $columnRules = [];
+        foreach (MatrixColumns::columns($config) as $columnConfig) {
+            $columnRules[(string) ($columnConfig['value'] ?? '')] ??= $columnConfig;
+        }
 
         /** @var array<string, array{type: string, required: bool}> $cellTypes keyed by column value */
         $cellTypes = [];
@@ -225,18 +335,48 @@ final class XlsformExporter
         }
 
         foreach ($this->pairs($config, 'rows') as $rowOpt) {
+            $rowRule = $rowRules[$rowOpt['value']] ?? [];
+            $notNeeded = is_array($rowRule['not_needed'] ?? null) ? $rowRule['not_needed'] : [];
+            $thisRow = static fn (string $expression): string => (string) preg_replace(
+                '/\$\{\.([A-Za-z0-9_][A-Za-z0-9_-]*)\}/',
+                '${'.$key.'_'.$rowOpt['value'].'_$1}',
+                $expression,
+            );
             foreach ($this->pairs($config, 'columns') as $colOpt) {
+                if (in_array($colOpt['value'], $notNeeded, true)) {
+                    continue;
+                }
+                $columnRule = $columnRules[$colOpt['value']] ?? [];
                 $cell = $cellTypes[$colOpt['value']] ?? ['type' => 'select_one '.$sharedList, 'required' => $gridRequired];
+                $requiredWhen = trim((string) ($columnRule['required_when'] ?? ''));
                 $row = [
                     'type' => $cell['type'],
                     'name' => $key.'_'.$rowOpt['value'].'_'.$colOpt['value'],
-                    'required' => $cell['required'] ? 'yes' : '',
+                    'required' => $cell['required'] ? 'yes' : ($requiredWhen !== '' ? $thisRow($requiredWhen) : ''),
+                    'relevant' => self::allOf([
+                        $gridRelevant,
+                        trim((string) ($rowRule['relevant'] ?? '')),
+                        trim((string) ($columnRule['relevant'] ?? '')),
+                        $thisRow(trim((string) ($columnRule['needed_when'] ?? ''))),
+                    ]),
                     '#meridian' => XlsformTypeMap::MARKER_MATRIX.':'.$key,
                 ];
                 $this->fillText($row, 'label', trim($rowOpt['label'].' — '.$colOpt['label']), $this->cellTranslations($rowOpt, $colOpt, $langs), $langs);
                 $survey[] = $row;
             }
         }
+    }
+
+    /**
+     * M246: the conditions a cell is asked under, each in brackets and joined with `and`; '' when there is none.
+     *
+     * @param  list<string>  $conditions
+     */
+    private static function allOf(array $conditions): string
+    {
+        $present = array_values(array_filter($conditions, static fn (string $c): bool => $c !== ''));
+
+        return count($present) <= 1 ? ($present[0] ?? '') : implode(' and ', array_map(static fn (string $c): string => '('.$c.')', $present));
     }
 
     /**
@@ -281,10 +421,22 @@ final class XlsformExporter
         $listName = $key.'_scale';
         $this->pushPairList($listName, $this->pairs($config, 'columns'), $locale, $langs, $choices, $listsSeen);
 
+        // M246: each statement carries the grid's required flag and show-when, and its own row's show-when.
+        $gridRequired = in_array($field['is_required'] ?? 'optional', ['required', 'conditional'], true);
+        $gridRelevant = trim((string) ($field['relevant_expression'] ?? ''));
+        $rowRelevant = [];
+        foreach ((array) ($config['rows'] ?? []) as $rowConfig) {
+            if (is_array($rowConfig) && (string) ($rowConfig['value'] ?? '') !== '') {
+                $rowRelevant[(string) $rowConfig['value']] ??= trim((string) ($rowConfig['relevant'] ?? ''));
+            }
+        }
+
         foreach ($this->pairs($config, 'rows') as $rowOpt) {
             $row = [
                 'type' => 'select_one '.$listName,
                 'name' => $key.'_'.$rowOpt['value'],
+                'required' => $gridRequired ? 'yes' : '',
+                'relevant' => self::allOf([$gridRelevant, $rowRelevant[$rowOpt['value']] ?? '']),
                 '#meridian' => XlsformTypeMap::MARKER_LIKERT_MATRIX.':'.$key,
             ];
             $this->fillText($row, 'label', $rowOpt['label'] !== '' ? $rowOpt['label'] : $rowOpt['value'], $rowOpt['translations'], $langs);
@@ -304,10 +456,12 @@ final class XlsformExporter
     {
         $row = ['name' => (string) $field['key']];
 
-        $this->fillText($row, 'label', $field['label'] ?? null, $field['label_translations'] ?? null, $langs);
+        $this->fillText($row, 'label', $this->labelFor($field), $field['label_translations'] ?? null, $langs);
         $this->fillText($row, 'hint', $field['hint'] ?? null, $field['hint_translations'] ?? null, $langs);
 
-        $row['required'] = in_array($field['is_required'] ?? 'optional', ['required', 'conditional'], true) ? 'yes' : '';
+        [$required, $requiredMessage, $requiredMessageTranslations] = $this->required($field);
+        $row['required'] = $required;
+        $this->fillText($row, 'required_message', $requiredMessage, $requiredMessageTranslations, $langs);
         $row['relevant'] = (string) ($field['relevant_expression'] ?? '');
 
         [$constraint, $message, $messageTranslations] = $this->constraint($field);
@@ -315,6 +469,60 @@ final class XlsformExporter
         $this->fillText($row, 'constraint_message', $message, $messageTranslations, $langs);
 
         return $row;
+    }
+
+    /**
+     * A note with content (M244, `R-7e134c37`) exports its content as markdown, which ODK renders and the import reads
+     * back into blocks; any other field its label. A picture block is left out, since the workbook carries no file.
+     *
+     * @param  array<string, mixed>  $field
+     */
+    private function labelFor(array $field): mixed
+    {
+        $config = is_array($field['config'] ?? null) ? $field['config'] : [];
+        $content = $config['content'] ?? null;
+        if (($field['field_type'] ?? null) === FieldType::Note->value && is_array($content) && $content !== []) {
+            $markdown = $this->markdown->toMarkdown(array_values(array_filter($content, 'is_array')));
+            if ($markdown !== '') {
+                return $markdown;
+            }
+        }
+
+        return $field['label'] ?? null;
+    }
+
+    /**
+     * The `required` cell and its message (M244, `R-0ceefbb4`): `yes` for a question always required; for one required
+     * when, the formula its rules stand for, with the first rule's message — falling back to `yes` only when a rule
+     * cannot be written as a check the import reads back.
+     *
+     * @param  array<string, mixed>  $field
+     * @return array{0: string, 1: ?string, 2: mixed}
+     */
+    private function required(array $field): array
+    {
+        $mode = $field['is_required'] ?? 'optional';
+        if ($mode === 'required') {
+            return ['yes', null, null];
+        }
+        if ($mode !== 'conditional') {
+            return ['', null, null];
+        }
+
+        $validations = is_array($field['validations'] ?? null) ? array_values(array_filter($field['validations'], 'is_array')) : [];
+        $formula = $this->requiredFormula->render($validations, $this->typesByKey);
+        if ($formula === null) {
+            return ['yes', null, null];
+        }
+
+        foreach ($validations as $validation) {
+            $type = ValidationRuleType::tryFrom((string) ($validation['rule_type'] ?? ''));
+            if ($type !== null && $type->governsRequiredness() && ! empty($validation['error_message'])) {
+                return [$formula, (string) $validation['error_message'], $validation['error_message_translations'] ?? null];
+            }
+        }
+
+        return [$formula, null, null];
     }
 
     /**
@@ -358,8 +566,9 @@ final class XlsformExporter
     /**
      * A field's XLSForm `constraint` expression, message, and message translations. Expression-based
      * validation rows pass through verbatim; the numeric/field-comparison structured rules our frozen
-     * grammar can express are rendered; all rendered pieces are ANDed. Other structured rule types
-     * (pattern, length, required_if, …) are a documented export limitation and are omitted.
+     * grammar can express are rendered; all rendered pieces are ANDed. M244 (`D228`): a Pattern or length rule is
+     * written as ODK's `regex()` / `string-length()`, which the import reads back into the same rule. "Required
+     * when…" goes to the `required` column instead ({@see self::required()}).
      *
      * @param  array<string, mixed>  $field
      * @return array{0: string, 1: ?string, 2: mixed}
@@ -422,8 +631,56 @@ final class XlsformExporter
             'max_value' => is_numeric($value) ? '. <= '.$value : null,
             'greater_than_field', 'less_than_field' => $relatedKey !== null ? '. '.($validation['rule_type'] === 'greater_than_field' ? '>' : '<').' ${'.$relatedKey.'}' : null,
             'at_least_field', 'at_most_field' => $relatedKey !== null ? '. '.($validation['rule_type'] === 'at_least_field' ? '>=' : '<=').' ${'.$relatedKey.'}' : null,
-            default => null, // pattern / length / required_if / … : documented export limitation
+            'min_length' => is_numeric($value) ? 'string-length(.) >= '.(int) $value : null,
+            'max_length' => is_numeric($value) ? 'string-length(.) <= '.(int) $value : null,
+            'pattern' => is_string($value) && $value !== '' ? $this->regexCall($value) : null,
+            default => null, // required_if / required_with go to `required`; the skip rules have no XLSForm column
         };
+    }
+
+    /**
+     * M249: the name of each chapter's outer group, keyed by the section that starts it — `ch_<section key>`, counted up
+     * past any section or question already holding that name, so the sheet's names stay distinct.
+     *
+     * @param  list<array<string, mixed>>  $sections
+     * @param  list<array<string, mixed>>  $fields
+     * @return array<string, string>
+     */
+    private static function chapterGroupNames(array $sections, array $fields): array
+    {
+        $used = [];
+        foreach ([...$sections, ...$fields] as $entry) {
+            $used[(string) ($entry['key'] ?? '')] = true;
+        }
+        $names = [];
+        foreach ($sections as $section) {
+            if (! is_string($section['chapter'] ?? null) || $section['chapter'] === '') {
+                continue;
+            }
+            $base = 'ch_'.$section['key'];
+            $name = $base;
+            for ($n = 2; isset($used[$name]); $n++) {
+                $name = $base.'_'.$n;
+            }
+            $used[$name] = true;
+            $names[(string) $section['key']] = $name;
+        }
+
+        return $names;
+    }
+
+    /**
+     * A Pattern as ODK's `regex()`: the rule matches the whole answer, so it is anchored. The formula grammar has no
+     * escapes in a string, so a pattern holding both quote marks cannot be written and is left out.
+     */
+    private function regexCall(string $pattern): ?string
+    {
+        $regex = '^(?:'.$pattern.')$';
+        if (! str_contains($regex, "'")) {
+            return "regex(., '".$regex."')";
+        }
+
+        return str_contains($regex, '"') ? null : 'regex(., "'.$regex.'")';
     }
 
     /**
@@ -468,7 +725,7 @@ final class XlsformExporter
     }
 
     /**
-     * @param  list<array{value: string, label: string, translations?: mixed}>  $pairs
+     * @param  list<array{value: string, label: string, translations?: mixed, short?: ?string, exclusive?: bool}>  $pairs
      * @param  list<string>  $langs
      * @param  list<array<string, scalar|null>>  $choices
      * @param  array<string, true>  $listsSeen
@@ -481,10 +738,30 @@ final class XlsformExporter
         $listsSeen[$listName] = true;
 
         foreach ($pairs as $pair) {
-            $row = ['list_name' => $listName, 'name' => $pair['value']];
+            $row = ['list_name' => $listName, 'name' => $pair['value']] + (($pair['exclusive'] ?? false) === true ? ['#meridian' => XlsformTypeMap::MARKER_EXCLUSIVE] : []);
             $this->fillText($row, 'label', $pair['label'], $pair['translations'] ?? null, $langs);
+            // M249 (`D233`): a choice's short label, in the form's own language — a column ODK and Kobo pass over.
+            if (($pair['short'] ?? null) !== null) {
+                $row['short_label'] = $pair['short'];
+            }
             $choices[] = $row;
         }
+    }
+
+    /**
+     * M249: whether any choice row carries a short label, which earns the sheet its `short_label` column.
+     *
+     * @param  list<array<string, scalar|null>>  $choices
+     */
+    private static function anyShortLabel(array $choices): bool
+    {
+        foreach ($choices as $row) {
+            if (array_key_exists('short_label', $row)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -561,7 +838,12 @@ final class XlsformExporter
         foreach ($langs as $lang) {
             $headers[] = 'hint::'.$lang;
         }
-        $headers = array_merge($headers, ['required', 'relevant', 'constraint', 'constraint_message']);
+        $headers[] = 'required';
+        $headers[] = 'required_message';
+        foreach ($langs as $lang) {
+            $headers[] = 'required_message::'.$lang;
+        }
+        $headers = array_merge($headers, ['relevant', 'constraint', 'constraint_message']);
         foreach ($langs as $lang) {
             $headers[] = 'constraint_message::'.$lang;
         }
@@ -573,11 +855,15 @@ final class XlsformExporter
      * @param  list<string>  $langs
      * @return list<string>
      */
-    private function choicesHeaders(array $langs, bool $hasCascade): array
+    private function choicesHeaders(array $langs, bool $hasCascade, bool $hasShortLabel = false): array
     {
         $headers = ['list_name', 'name', 'label'];
         foreach ($langs as $lang) {
             $headers[] = 'label::'.$lang;
+        }
+        // M249: after the labels, before the cascade's columns.
+        if ($hasShortLabel) {
+            $headers[] = 'short_label';
         }
         if ($hasCascade) {
             $headers[] = 'level';
@@ -617,7 +903,7 @@ final class XlsformExporter
      * A `{value,label,translations}` list from a config option-array key (`options`/`rows`/`columns`/`cells`).
      *
      * @param  array<string, mixed>  $config
-     * @return list<array{value: string, label: string, translations: mixed}>
+     * @return list<array{value: string, label: string, translations: mixed, short: ?string, exclusive: bool}>
      */
     private function pairs(array $config, string $key): array
     {
@@ -628,10 +914,14 @@ final class XlsformExporter
                 continue;
             }
             $value = (string) ($entry['value'] ?? '');
+            $short = is_string($entry['short_label'] ?? null) ? trim($entry['short_label']) : '';
             $pairs[] = [
                 'value' => $value,
                 'label' => (string) ($entry['label'] ?? $value),
                 'translations' => $entry['label_translations'] ?? null,
+                // M249 (`D233`): a dropdown choice's short label; null when it has none.
+                'short' => $short === '' ? null : $short,
+                'exclusive' => ($entry['exclusive'] ?? null) === true,
             ];
         }
 
@@ -658,6 +948,7 @@ final class XlsformExporter
 
         foreach ($sections as $section) {
             $collect($section['label_translations'] ?? null);
+            $collect($section['chapter_translations'] ?? null);
         }
         foreach ($fields as $field) {
             $collect($field['label_translations'] ?? null);
@@ -723,5 +1014,37 @@ final class XlsformExporter
     private function bySectionSequence(array $a, array $b): int
     {
         return ((int) ($a['section_sequence'] ?? $a['sequence'] ?? 0)) <=> ((int) ($b['section_sequence'] ?? $b['sequence'] ?? 0));
+    }
+
+    /**
+     * M243 (`R-1da063f4`): an "only answer" flag is a multi-select's alone. A choice list of any other type is exported
+     * without it, so a flag a type conversion left behind (`FieldTypeConversion::answerLimitsFor()`) never travels.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private static function withoutExclusive(array $config): array
+    {
+        if (is_array($config['options'] ?? null)) {
+            $config['options'] = array_map(static fn (mixed $option): mixed => is_array($option) ? array_diff_key($option, ['exclusive' => true]) : $option, $config['options']);
+        }
+
+        return $config;
+    }
+
+    /**
+     * M243: whether any choice row carries an "only answer" marker. The choices sheet gets its `#meridian` column only then.
+     *
+     * @param  list<array<string, scalar|null>>  $choices
+     */
+    private static function anyExclusive(array $choices): bool
+    {
+        foreach ($choices as $row) {
+            if (($row['#meridian'] ?? null) === XlsformTypeMap::MARKER_EXCLUSIVE) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

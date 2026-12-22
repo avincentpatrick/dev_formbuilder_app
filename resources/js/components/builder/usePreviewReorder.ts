@@ -16,8 +16,13 @@
 // (`data-drop-zone`) — a section's "Add a question" area, an empty section, and while a move is on, each page in the strip
 // (`D105`). Each carries `data-drop-id` (`before:key`, `after:key`, `end:sectionKey`) and the words it is announced by. The
 // keyboard walks the same elements in page order, so it reaches exactly what the pointer reaches (WCAG 2.5.7).
+//
+// ── THE PANE SCROLLS UNDER A HELD POINTER (M263, `R-480b2be5`) ────────────────────────────────────────────────────────────
+// Near the pane's top or bottom edge, a drag scrolls `.builder-preview` (`dragAutoScroll.ts`) and reads the place under the
+// pointer again after each step, so a place below or above what is on screen can be reached without the wheel.
 
 import { computed, nextTick, ref } from 'vue';
+import { createEdgeAutoScroll } from './dragAutoScroll';
 import type { PreviewDropTarget } from './preview-model';
 import { DRAG_THRESHOLD } from './useCanvasReorder';
 
@@ -126,8 +131,18 @@ export function usePreviewReorder(host: PreviewReorderHost) {
         const startX = event.clientX;
         const startY = event.clientY;
         let started = false;
+        let lastX = startX;
+        let lastY = startY;
+        const autoScroll = createEdgeAutoScroll({
+            getScroller: host.getRoot,
+            onScroll: () => {
+                const next = targetAt(lastX, lastY, key);
+                if (next !== dropId.value) dropId.value = next;
+            },
+        });
 
         const finish = (): void => {
+            autoScroll.stop();
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
             window.removeEventListener('pointercancel', cancel);
@@ -148,8 +163,11 @@ export function usePreviewReorder(host: PreviewReorderHost) {
                 draggingKey.value = key;
                 announce(`Dragging ${host.labelOf(key)}. Move over a position and release to drop.`);
             }
+            lastX = e.clientX;
+            lastY = e.clientY;
             const next = targetAt(e.clientX, e.clientY, key);
             if (next !== dropId.value) dropId.value = next;
+            autoScroll.update(e.clientX, e.clientY);
         };
         const up = (e: PointerEvent): void => {
             if (e.pointerId !== pointerId) return;

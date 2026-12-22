@@ -30,6 +30,7 @@ export function FigureView({
   preserveOrder = false,
   hoveredGeoCode,
   onHoverGeoCode,
+  tableKind,
 }: {
   data: BarDatum[];
   /** Use the supplied category sequence in chart and default table view. */
@@ -47,6 +48,9 @@ export function FigureView({
    * (E0.4). Only the table half reflects it; the chart keeps its own hover. */
   hoveredGeoCode?: string | null;
   onHoverGeoCode?: (code: string | null) => void;
+  /** Overrides the table's columns. "amount" keeps one value column, for values that are not
+   * shares of a total (rates per population, overlapping groups). */
+  tableKind?: "count" | "percent" | "amount";
 }) {
   const [mode, setMode] = useState<ViewMode>("chart");
   const [enlarged, setEnlarged] = useState(false);
@@ -66,11 +70,12 @@ export function FigureView({
   // honorarium-amount figure's averages aren't additive across payer levels —
   // so that table keeps a single sortable value column instead of No./%.
   const valueKind: "count" | "percent" | "amount" =
-    valueFormat === "peso"
+    tableKind ??
+    (valueFormat === "peso"
       ? "amount"
       : valueFormat === "percent" || valueSuffix === "%"
         ? "percent"
-        : "count";
+        : "count");
 
   return (
     <div>

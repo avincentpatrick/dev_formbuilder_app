@@ -9,6 +9,7 @@ use App\Jobs\TenantAwareJob;
 use App\Models\Connection;
 use App\Services\Connectors\ConnectionTokenRefresher;
 use App\Support\Connectors\Providers\AirtableConnector;
+use Carbon\CarbonInterface;
 use Illuminate\Queue\Attributes\Queue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -52,6 +53,20 @@ use Illuminate\Support\Facades\Cache;
  * whole batch, but it is not zero. A database failure in exactly that gap still loses a rotated token.
  * Closing it entirely needs a two-phase protocol the provider does not offer, so the honest fix is to make
  * the window as small as a window can be and to say where it still is.
+ *
+ * ── THE JOB CARRIES THE EXPIRY IT WAS QUEUED FOR (M260, `R-593e29cd`) ────────────────────────────────────
+ *
+ * The lock stops two runs at once, not two runs in a row. Three paths queue this job — the hourly sweep, the
+ * request-side hand-offs and the delivery pre-flight, which queues one PER DELIVERY — and the lead re-check
+ * in {@see ConnectionTokenRefresher::refreshNow()} is always true for a one-hour token, so every one of them
+ * rotated the grant again. Each dispatcher now passes the `token_expires_at` it judged due, and a job whose
+ * grant has since moved past it stands down: someone else renewed it.
+ *
+ * ⚠️ A PLAIN PROPERTY WITH A DEFAULT, NOT A PROMOTED `readonly` ONE, AND THAT IS LOAD-BEARING. A job queued
+ * before the deploy has no such key in its payload. PHP restores a missing property to its declared default,
+ * and `SerializesModels::__unserialize` skips an absent key — so an old payload comes back `null` and keeps
+ * the lead-only check. A promoted property has no default and would be left uninitialised, failing the job on
+ * first read. It is a string, not a Carbon, because §D5 allows scalar payloads only.
  */
 #[Queue(QueueName::ScheduledMaintenance)]
 final class RefreshOneConnectionJob extends TenantAwareJob
@@ -59,10 +74,16 @@ final class RefreshOneConnectionJob extends TenantAwareJob
     /** Seconds a refresh may hold its grant's lock — comfortably over the token endpoint's connect+read budget. */
     private const LOCK_SECONDS = 30;
 
+    /** The expiry the dispatcher judged due, ISO-8601 to the second (the column's precision), or null. */
+    public ?string $queuedForExpiry = null;
+
     public function __construct(
         public readonly string $tenantId,
         public readonly string $connectionId,
-    ) {}
+        ?CarbonInterface $queuedForExpiry = null,
+    ) {
+        $this->queuedForExpiry = $queuedForExpiry?->toIso8601ZuluString();
+    }
 
     protected function handleForTenant(): void
     {
@@ -81,7 +102,11 @@ final class RefreshOneConnectionJob extends TenantAwareJob
         }
 
         try {
-            app(ConnectionTokenRefresher::class)->refreshNow($connection, Carbon::now());
+            app(ConnectionTokenRefresher::class)->refreshNow(
+                $connection,
+                Carbon::now(),
+                $this->queuedForExpiry === null ? null : Carbon::parse($this->queuedForExpiry),
+            );
         } finally {
             $lock->release();
         }

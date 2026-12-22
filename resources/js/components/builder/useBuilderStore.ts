@@ -264,8 +264,6 @@ export function useBuilderStore(props: BuilderPageProps) {
     const saving = computed(() => save.inFlight > 0);
     const canUndo = computed(() => undoStack.value.length > 0);
     const canRedo = computed(() => redoStack.value.length > 0);
-    // M242: what the next undo reverses, read-only ("Edit Age and 3 that named its key"); nothing on screen reads it yet.
-    const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
 
     /** The canvas model: the implicit ungrouped bucket first, then sections in order, each with its fields. */
     const groups = computed<CanvasGroup[]>(() => {
@@ -676,7 +674,8 @@ export function useBuilderStore(props: BuilderPageProps) {
     /**
      * M271 (`R-7b52d58b`, `D241`) — what the next Undo and the next Redo would reverse: the label of the entry on top of
      * each stack. The toolbar puts it in each button's hover title and gives it to each as its description. Null when there
-     * is nothing to reverse. Every entry has carried a label since D4a; until this, nothing read one.
+     * is nothing to reverse. Every entry has carried a label since D4a; until this, nothing read one. (`M242` had added the
+     * same `undoLabel` for a key rename's label, "Edit Age and 3 that named its key"; the two were one at the merge point.)
      */
     const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
     const redoLabel = computed(() => redoStack.value[redoStack.value.length - 1]?.label ?? null);
@@ -2090,7 +2089,6 @@ export function useBuilderStore(props: BuilderPageProps) {
         saveFailures: computed(() => save.failures),
         canUndo,
         canRedo,
-        undoLabel,
         palette: props.palette,
         enums: props.enums,
         // M129: the note's Content tab uploads images against the form, and the panel takes no page props.

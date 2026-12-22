@@ -35,6 +35,7 @@ vi.mock("@/lib/db/uuc-phc", async (original) => ({
   getUucPhcChildren: async () => madeUpUucChildren(),
 }));
 vi.mock("@/lib/db/uuc-phc-edition", () => ({
+  getAvailableUucEditions: async () => UUC_EDITIONS,
   resolveUucEdition: async (params?: Promise<{ edition?: string }>) => {
     const year = (await params)?.edition;
     return {

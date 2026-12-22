@@ -11,9 +11,12 @@ import { styleAxisTitles } from "./style-axis";
  */
 export async function renderBarChartSvg(
   data: BarDatum[],
-  options: { xLabel?: string; yLabel?: string; valueSuffix?: string } = {},
+  options: NonNullable<Parameters<typeof horizontalBarSpec>[1]> = {},
 ): Promise<{ svg: string; width: number; height: number }> {
-  const [{ parseHTML }, Plot] = await Promise.all([import("linkedom"), import("@observablehq/plot")]);
+  const [{ parseHTML }, Plot] = await Promise.all([
+    import("linkedom"),
+    import("@observablehq/plot"),
+  ]);
   const { document } = parseHTML("<!DOCTYPE html><html><body></body></html>");
 
   const spec = horizontalBarSpec(data, options);

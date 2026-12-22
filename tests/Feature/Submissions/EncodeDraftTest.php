@@ -6,11 +6,13 @@ use App\Enums\PlanTier;
 use App\Enums\ResourceCapacity;
 use App\Enums\SubmissionSource;
 use App\Enums\SubmissionStatus;
+use App\Models\Audit;
 use App\Models\Form;
 use App\Models\Submission;
 use App\Models\SubmissionAnswer;
 use App\Models\User;
 use App\Services\Forms\PublishService;
+use App\Services\Submissions\ClientUuidResolver;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -289,14 +291,54 @@ it('never writes into another FORM\'s draft, even with a valid uuid', function (
         ->and(Submission::query()->where('form_id', $other->id)->count())->toBe(1);
 });
 
-it('never writes into another USER\'s draft on the same form', function (): void {
-    // The second half of the scoping rule. A draft belongs to the person keying it; two staff transcribing
-    // the same form each own theirs.
+/*
+|--------------------------------------------------------------------------
+| M264 (`R-ae57cf6f`, `D119` A) — a colleague who continues a draft saves into it, and it stays its author's.
+|--------------------------------------------------------------------------
+| This case used to be "never writes into another USER's draft on the same form", and it pinned a refusal the
+| product contradicted: the inbox offers "Continue this draft" to anyone who may finalize it, the resume page
+| is gated on the same ability, and then every autosave tick of theirs was refused as `submission_uuid_claimed`
+| — terminal to the autosave — and Submit failed the same way. The user chose (D119, 2026-10-14) that a
+| permitted colleague saves into the draft and the draft keeps its original author.
+*/
+
+/** A second owner of the test tenant, who may finalize any draft on its forms. */
+function draftColleague(): User
+{
     $colleague = User::factory()->create();
-    enterTenant($this->tenant->id, $colleague->id);
+    enterTenant(test()->tenant->id, $colleague->id);
     makeActiveMember($colleague, 'owner');
     reenter();
 
+    return $colleague;
+}
+
+it('saves a permitted colleague\'s autosave into the draft, which keeps its author (D119)', function (): void {
+    $colleague = draftColleague();
+    $uuid = Uuid::uuid7()->toString();
+
+    $started = $this->actingAs($colleague)
+        ->postJson(draftUrl($this->form), draftBody(['full_name' => 'Colleague'], $uuid))
+        ->assertCreated();
+    reenter();
+    $theirs = Submission::query()->where('client_submission_uuid', $uuid)->firstOrFail();
+
+    // The owner continues it, carrying the baseline the resume page hands its autosave.
+    $this->actingAs($this->owner)
+        ->postJson(draftUrl($this->form), draftBody(['full_name' => 'Continued'], $uuid, baseline: $started->json('data.content_checksum')))
+        ->assertOk()
+        ->assertJsonPath('data.id', $theirs->id);
+    reenter();
+
+    $saved = SubmissionAnswer::query()->where('submission_id', $theirs->id)->firstOrFail();
+    expect($saved->answers)->toBe(['full_name' => 'Continued'])
+        ->and($theirs->refresh()->respondent_user_id)->toBe($colleague->id)
+        ->and($theirs->status)->toBe(SubmissionStatus::Draft)
+        ->and(Submission::query()->count())->toBe(1);
+});
+
+it('lets a permitted colleague submit the draft: the author is kept and the colleague is the actor (D119)', function (): void {
+    $colleague = draftColleague();
     $uuid = Uuid::uuid7()->toString();
 
     $this->actingAs($colleague)
@@ -306,19 +348,48 @@ it('never writes into another USER\'s draft on the same form', function (): void
     $theirs = Submission::query()->where('client_submission_uuid', $uuid)->firstOrFail();
 
     $this->actingAs($this->owner)
-        ->postJson(draftUrl($this->form), draftBody(['full_name' => 'Mine'], $uuid))
-        ->assertStatus(409)
-        // Increment M14 — the code alone used to pass for a CONTENT conflict too, which is exactly the trap
-        // SubmissionConflictException's own docblock names. `submission_uuid_claimed` separates the causes,
-        // and the message is asserted beside it because that is what a person actually reads.
-        ->assertJsonPath('error.code', 'submission_uuid_claimed')
-        ->assertJsonPath('error.message', 'This submission identifier already belongs to another response.');
+        ->post("http://acme.meridian.test/forms/{$this->form->id}/submissions", [
+            'answers' => ['full_name' => 'Finished'],
+            'client_submission_uuid' => $uuid,
+        ])
+        ->assertSessionHas('toast.type', 'success');
     reenter();
 
-    $untouched = SubmissionAnswer::query()->where('submission_id', $theirs->id)->firstOrFail();
-    expect($untouched->answers)->toBe(['full_name' => 'Colleague'])
+    $theirs->refresh();
+    expect($theirs->status)->toBe(SubmissionStatus::Submitted)
         ->and($theirs->respondent_user_id)->toBe($colleague->id)
-        ->and(Submission::query()->count())->toBe(1);
+        ->and(data_get(SubmissionAnswer::query()->where('submission_id', $theirs->id)->value('answers'), 'full_name'))->toBe('Finished')
+        ->and(Submission::query()->count())->toBe(1)
+        // Who pressed Submit is the audit's actor; whose response it is stays on the row.
+        ->and(Audit::query()->where('auditable_id', $theirs->id)->where('event', 'created')->value('user_id'))->toBe($this->owner->id);
+});
+
+it('resolves a colleague\'s draft only for someone who may finalize it, and never across forms', function (): void {
+    // ⚠️ THE REFUSAL HALF IS UNREACHABLE OVER HTTP TODAY, AND THAT IS WHY IT IS ASSERTED HERE. The encode routes'
+    // `create` gate on the form reads the same permissions `promote` does, so anyone who reaches the endpoint
+    // may finalize every draft of that form. ClientUuidResolver checks `promote` itself so its answer does not
+    // depend on the route that calls it, and only a direct call can see that check.
+    $colleague = draftColleague();
+    $uuid = Uuid::uuid7()->toString();
+
+    $this->actingAs($colleague)
+        ->postJson(draftUrl($this->form), draftBody(['full_name' => 'Colleague'], $uuid))
+        ->assertCreated();
+    reenter();
+    $theirs = Submission::query()->where('client_submission_uuid', $uuid)->firstOrFail();
+
+    $viewer = User::factory()->create();
+    enterTenant($this->tenant->id, $viewer->id);
+    makeActiveMember($viewer, 'viewer');
+    reenter();
+
+    $other = publishedInboxForm($this->tenant, $this->owner, 'Other');
+
+    expect(ClientUuidResolver::resolveForStaff($uuid, $this->form->id, $this->owner)?->id)->toBe($theirs->id)
+        ->and(ClientUuidResolver::resolveForStaff($uuid, $this->form->id, $viewer))->toBeNull()
+        ->and(ClientUuidResolver::resolveForStaff($uuid, $other->id, $this->owner))->toBeNull()
+        // The strict resolve is unchanged: the guest and API channels still see only the author's own rows.
+        ->and(ClientUuidResolver::resolve($uuid, $this->form->id, (string) $this->owner->id))->toBeNull();
 });
 
 it('stops the autosave with form_updated once the draft\'s version is superseded', function (): void {

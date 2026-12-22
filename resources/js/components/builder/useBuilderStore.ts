@@ -264,8 +264,6 @@ export function useBuilderStore(props: BuilderPageProps) {
     const saving = computed(() => save.inFlight > 0);
     const canUndo = computed(() => undoStack.value.length > 0);
     const canRedo = computed(() => redoStack.value.length > 0);
-    // M242: what the next undo reverses, read-only ("Edit Age and 3 that named its key"); nothing on screen reads it yet.
-    const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
 
     /** The canvas model: the implicit ungrouped bucket first, then sections in order, each with its fields. */
     const groups = computed<CanvasGroup[]>(() => {
@@ -673,12 +671,34 @@ export function useBuilderStore(props: BuilderPageProps) {
         redoStack.value = [];
     }
 
+    /**
+     * M271 (`R-7b52d58b`, `D241`) — what the next Undo and the next Redo would reverse: the label of the entry on top of
+     * each stack. The toolbar puts it in each button's hover title and gives it to each as its description. Null when there
+     * is nothing to reverse. Every entry has carried a label since D4a; until this, nothing read one. (`M242` had added the
+     * same `undoLabel` for a key rename's label, "Edit Age and 3 that named its key"; the two were one at the merge point.)
+     */
+    const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
+    const redoLabel = computed(() => redoStack.value[redoStack.value.length - 1]?.label ?? null);
+
+    /**
+     * M271 — what the last press reversed, for the toolbar's polite status ("Undone: Edit Age"). Set only by a step that
+     * took: one that failed is already reported by its own alert (`reportFailure()`), and saying "Undone" beside it would be
+     * false. `seq` is new on every press, so the page can replace the node it reads: a live region speaks a CHANGE, and
+     * undoing two "Edit Age" entries in turn writes the same words twice.
+     */
+    const historyNotice = ref<{ text: string; seq: number } | null>(null);
+    let historyNoticeSeq = 0;
+    function announceHistory(verb: 'Undone' | 'Redone', label: string): void {
+        historyNotice.value = { text: `${verb}: ${label}`, seq: ++historyNoticeSeq };
+    }
+
     function undo(): Promise<void> {
         return enqueue(async () => {
             const entry = undoStack.value.pop();
             if (!entry) return;
             const outcome = await runHistory(entry.undo);
             if (outcome !== 'dropped') (outcome === 'done' ? redoStack : undoStack).value.push(entry);
+            if (outcome === 'done') announceHistory('Undone', entry.label);
         });
     }
 
@@ -688,6 +708,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             if (!entry) return;
             const outcome = await runHistory(entry.redo);
             if (outcome !== 'dropped') (outcome === 'done' ? undoStack : redoStack).value.push(entry);
+            if (outcome === 'done') announceHistory('Redone', entry.label);
         });
     }
 
@@ -2068,7 +2089,6 @@ export function useBuilderStore(props: BuilderPageProps) {
         saveFailures: computed(() => save.failures),
         canUndo,
         canRedo,
-        undoLabel,
         palette: props.palette,
         enums: props.enums,
         // M129: the note's Content tab uploads images against the form, and the panel takes no page props.
@@ -2123,6 +2143,10 @@ export function useBuilderStore(props: BuilderPageProps) {
         select,
         undo,
         redo,
+        // M271 (`R-7b52d58b`): what the next Undo / Redo would reverse, and what the last press did (read-only)
+        undoLabel,
+        redoLabel,
+        historyNotice: computed(() => historyNotice.value),
         resolveConflict,
         deferConflict,
         reviewConflict,

@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D250`, the last filed, was asked and answered on 2026-12-21 (`D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D251`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrives with `M268` (`D241`, `D243`, `D247` and `D249` are recorded on held pull requests and arrive when they merge; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D251 — An advisory published at 01:50 UTC on 2026-12-22 against league/commonmark below 2.11.1 (medium: about 32 KB of Markdown can exhaust a 128M memory limit) fails the Composer audit on every Meridian CI run, mid-way through the merge point: #665 merged but its trunk run went red, so it did not deploy, and #666's run went red too (`R-e5f0345f`). The fix is lock-only, 2.10.12 → 2.11.1. How does it go in? **A — folded into #666, the next pull request in the order.**
+
+**Asked and answered 2026-12-22 (user decision, in chat: "Fold into #666"), at the merge point, after #666's run 50948744372 and main's run 50948538744 failed only at the audit.**
+
+It was asked because a dependency fix is its own change. `D244` widened #687 at its merge, and `D250` put the fix in its own pull request, merged first.
+
+- **A — fold the lock bump into #666 (chosen, the session's recommendation).** #666's CI goes green, and its merge deploys #665 with it. No extra CI cycle and no new increment number.
+- **B — a separate lock-only pull request, merged first.** A cleaner record, at the cost of one more CI-and-deploy cycle (about 50 minutes) before the batch goes on.
+- **C — pause the merge point.** Main stays red and #665 undeployed until a later decision.
+
+**What the answer files:**
+- `R-e5f0345f` (`early-testing`), filed and closed by `M268` at the merge point.
 
 ### D250 — Seven advisories published on 2026-12-21 against phpseclib 3.0.59 and laravel/fortify 1.36.2 fail the Composer audit on every Meridian CI run (`R-1053bbd0`). phpseclib's fix is a patch, but every Fortify release that fixes its two (1.44 and 1.45) also installs `laravel/passkeys` and eleven packages with it. How is the fix taken? **A — both in one dependency PR, held, merging FIRST at the next merge point; passkeys stay off.**
 

@@ -9030,7 +9030,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   a shipped test pins it that way.**~~ Found by `M89`'s fan-out (2026-09-10) while closing the 23503 row.
   `bootstrap/app.php:343-349` renders a `feature:` denial as `back()` on its non-API arm, and the
   `feature:field_library` routes — `forms.fields.from-library`, `forms.fields.save-to-library`,
-  `forms.library-items` (`routes/tenant.php:580-589`) — are driven by `builderClient.ts`, which sends
+  `forms.library-items` (all three in `routes/tenant.php`) — are driven by `builderClient.ts`, which sends
   `Accept: application/json`. ⛔ **So the client follows the redirect, receives HTML, falls into its own
   `catch` at `builderClient.ts:68` and shows a generic "Request failed"** — the user is never told the
   feature is not on their plan. ⚠️ **This is strictly worse than the 23503 row it was found beside**: that
@@ -14718,7 +14718,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   The testers' request (2026-10-15): *"there must also a way to check the older version for history"*. `app/Services/Forms/FormHubPresenter.php:87-92`
   sends each version's id, number, status and published date; `resources/js/Pages/forms/Show.vue:444-487` draws the panel with
   Print blank and Restore as the only actions; `form_versions.change_summary` (`app/Services/Forms/SchemaChangeClassifier.php`,
-  by key) reaches no page; an old version is reachable only as the Print blank PDF (`routes/tenant.php:580`), the XLSForm download
+  by key) reaches no page; an old version is reachable only as the Print blank PDF (`forms.print` in `routes/tenant.php`), the XLSForm download
   (`:554`) or `GET /api/v1/forms/{form}/versions/{version}`. The remedy: the panel lists each version's summary (added, removed and
   changed questions by label) and a View that opens the old version read-only through the preview runtime from `schema_snapshot`
   (a tenant route beside the Print blank one). The interactive field-by-field diff stays `version-diff-ui` (built by `M189`)

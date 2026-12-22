@@ -108,9 +108,10 @@ final class OcrCompatibilityBackfill
      *     guarantees the key is present and `true`, and stated anyway.
      *
      * `updated_at` is deliberately NOT bumped: this corrects a derived value rather than editing the form,
-     * and `updated_at` is an optimistic-concurrency token elsewhere in this schema
-     * ({@see FormBuilderService::rowVersion()}) that a migration must not invalidate
-     * under a client holding it. `id = ANY(?::uuid[])` rather than a built-up `IN (...)` list keeps this a
+     * and `updated_at` was then the builder's optimistic-concurrency token, which a migration must not
+     * invalidate under a client holding it. (Since M276 the token is `revision`, moved by a trigger that
+     * a later migration creates, so this backfill, which runs before it exists, moves no token either;
+     * {@see FormBuilderService::rowVersion()}.) `id = ANY(?::uuid[])` rather than a built-up `IN (...)` list keeps this a
      * single assertable constant with no interpolation.
      */
     public const string FLIP_SQL = <<<'SQL'

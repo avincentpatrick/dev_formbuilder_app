@@ -25,6 +25,7 @@ import { ExpressionEvaluator, makeExpressionEvaluator } from './evaluator';
 import { fieldRendersNothing } from './field-roles';
 import { StructuredRuleLowering, type FieldKeysById } from './lowering';
 import { StructuredRuleEvaluator } from './structured-rule-evaluator';
+import { wordCount } from './words';
 import type { CompositeAnswer, GeoAnswer, InstanceAnswers, MediaAnswer, SchemaField, SchemaSection, SemanticInput, ValidationRow } from './schema';
 
 /** The full effective-answers map: scalars/lists, repeat instances (G1), composite grids (G4b), geo (G5b1), media (G6). */
@@ -91,6 +92,8 @@ export class SemanticResult {
     readonly effectiveAnswers: EffectiveAnswers;
     readonly computed: Record<string, EngineValue>;
     readonly repeatFieldRelevance: Record<string, Record<string, boolean>[]>;
+    /** M246: each relevant grid's asked rows, columns and (a Grid's) cells — the mirror of PHP `SemanticResult::$gridRelevance`. */
+    readonly gridRelevance: Record<string, GridRelevance>;
 
     constructor(
         fieldRelevance: Record<string, boolean>,
@@ -99,6 +102,7 @@ export class SemanticResult {
         effectiveAnswers: EffectiveAnswers,
         computed: Record<string, EngineValue>,
         repeatFieldRelevance: Record<string, Record<string, boolean>[]> = {},
+        gridRelevance: Record<string, GridRelevance> = {},
     ) {
         this.fieldRelevance = fieldRelevance;
         this.sectionRelevance = sectionRelevance;
@@ -106,6 +110,7 @@ export class SemanticResult {
         this.effectiveAnswers = effectiveAnswers;
         this.computed = computed;
         this.repeatFieldRelevance = repeatFieldRelevance;
+        this.gridRelevance = gridRelevance;
     }
 
     passed(): boolean {
@@ -115,6 +120,22 @@ export class SemanticResult {
     errorsFor(fieldKey: string): SemanticError[] {
         return this.errors.filter((error) => error.fieldKey === fieldKey);
     }
+}
+
+/**
+ * M246: one relevant grid's asked rows, columns and (a Grid's) cells — `cells` holds a shown row's shown columns only.
+ * The mirror of PHP `SemanticResult::$gridRelevance`'s value shape.
+ */
+export type GridRelevance = { rows: Record<string, boolean>; columns: Record<string, boolean>; cells: Record<string, Record<string, boolean>> };
+
+/** M246: a grid rule's own entry, read on own properties only — a row named `constructor` has no rule. */
+function ownRule<T>(rules: Record<string, T> | null | undefined, key: string): T | undefined {
+    return rules !== null && rules !== undefined && Object.prototype.hasOwnProperty.call(rules, key) ? rules[key] : undefined;
+}
+
+/** M246: a rule's text, null when blank — the mirror of PHP `SemanticValidator::ruleText()`. */
+function ruleText(text: unknown): string | null {
+    return typeof text === 'string' && text.trim() !== '' ? text : null;
 }
 
 type RuleFamilies = { constraint: ValidationRow[][]; required: ValidationRow[][]; skip: ValidationRow[][] };
@@ -201,7 +222,9 @@ export class SemanticValidator {
         // Composite (grid) fields (Increment G4b) are validated + pruned in their own pass, never routed
         // through the scalar collectFieldErrors path (isEmpty diverges on an empty object between the engines:
         // PHP isEmpty([]) === true vs TS isEmpty({}) === false). The pruned object replaces the raw answer.
-        const compositeErrors = this.processComposites(topLevelFields, fieldRelevance, effectiveAnswers, ruleSets, fieldKeyById, input.locale, now, calculated);
+        // M246 (`grid-question-table`): which of each relevant grid's rows, columns and cells are asked, read by the runtime.
+        const gridRelevance: Record<string, GridRelevance> = {};
+        const compositeErrors = this.processComposites(topLevelFields, fieldRelevance, effectiveAnswers, ruleSets, fieldKeyById, input.locale, now, calculated, gridRelevance);
 
         // Geospatial fields (Increment G5b1) are validated in their own pass (same reason as composites: an
         // object answer must not hit scalar isEmpty). Structural geometry checks only — no grammar change; an
@@ -214,7 +237,7 @@ export class SemanticValidator {
         // ownership/scan are the server's PHP-only AttachmentReferenceValidator, not part of this mirror.
         const mediaErrors = this.processMedia(topLevelFields, fieldRelevance, effectiveAnswers, ruleSets, fieldKeyById, input.locale, now, calculated);
 
-        return new SemanticResult(fieldRelevance, sectionRelevance, [...errors, ...repeatErrors, ...compositeErrors, ...geoErrors, ...mediaErrors], effectiveAnswers, computed, repeatRelevance);
+        return new SemanticResult(fieldRelevance, sectionRelevance, [...errors, ...repeatErrors, ...compositeErrors, ...geoErrors, ...mediaErrors], effectiveAnswers, computed, repeatRelevance, gridRelevance);
     }
 
     /**
@@ -567,6 +590,7 @@ export class SemanticValidator {
 
         this.collectMembershipErrors(field, answer, errors, sectionKey, instanceIndex);
         this.collectWholeNumberError(field, answer, errors, sectionKey, instanceIndex);
+        this.collectAnswerLimitErrors(field, answer, errors, sectionKey, instanceIndex);
     }
 
     /**
@@ -696,6 +720,7 @@ export class SemanticValidator {
         locale: string,
         now: string | null,
         calculated: Calculated,
+        gridRelevance: Record<string, GridRelevance> = {},
     ): SemanticError[] {
         const errors: SemanticError[] = [];
         const context = new EvaluationContext(this.layered(effectiveAnswers, calculated), undefined, now);
@@ -715,9 +740,11 @@ export class SemanticValidator {
                 : DEFAULT_REQUIRED_MESSAGE;
 
             const raw = effectiveAnswers[field.key];
+            const relevance: GridRelevance = { rows: {}, columns: {}, cells: {} };
             const pruned = field.field_type === 'matrix'
-                ? this.processMatrix(field, raw, required, requiredMessage, errors)
-                : this.processLikertMatrix(field, raw, required, requiredMessage, errors);
+                ? this.processMatrix(field, raw, required, requiredMessage, errors, context, relevance)
+                : this.processLikertMatrix(field, raw, required, requiredMessage, errors, context, relevance);
+            gridRelevance[field.key] = relevance;
 
             if (Object.keys(pruned).length === 0) {
                 delete effectiveAnswers[field.key];
@@ -733,13 +760,19 @@ export class SemanticValidator {
      * Likert-matrix (`{row:score}`): each declared row must carry a score drawn from the column scale.
      * Returns the pruned `{row:score}` (empty when nothing survives). `cellPath = "<rowKey>"`.
      */
-    private processLikertMatrix(field: SchemaField, raw: unknown, required: boolean, requiredMessage: string, errors: SemanticError[]): Record<string, EngineValue> {
+    private processLikertMatrix(field: SchemaField, raw: unknown, required: boolean, requiredMessage: string, errors: SemanticError[], context: EvaluationContext, relevance: GridRelevance): Record<string, EngineValue> {
         const rowKeys = this.compositeValues(field, 'rows');
         const scoreSet = new Set(this.compositeValues(field, 'columns'));
         const rawMap = this.asObjectMap(raw);
+        const rowRules = field.grid?.row_rules ?? {};
 
         const pruned: Record<string, EngineValue> = {};
         for (const rowKey of rowKeys) {
+            // M246: a row whose show-when does not hold is not asked — pruned and never required.
+            relevance.rows[rowKey] = this.evaluateRelevance(ownRule(rowRules, rowKey)?.relevant ?? null, context);
+            if (!relevance.rows[rowKey]) {
+                continue;
+            }
             const has = Object.prototype.hasOwnProperty.call(rawMap, rowKey);
             const score = (has ? rawMap[rowKey] : ABSENT) as MaybeAbsent;
             if (!has || isEmpty(score)) {
@@ -769,24 +802,52 @@ export class SemanticValidator {
      * column's own list, else from `cells`; a multiple-choice cell is a list, each element from that list; a
      * whole-number cell refuses a fraction; a text, decimal or date cell keeps its value as sent.
      */
-    private processMatrix(field: SchemaField, raw: unknown, required: boolean, requiredMessage: string, errors: SemanticError[]): Record<string, Record<string, EngineValue>> {
+    private processMatrix(field: SchemaField, raw: unknown, required: boolean, requiredMessage: string, errors: SemanticError[], context: EvaluationContext, relevance: GridRelevance): Record<string, Record<string, EngineValue>> {
         const rowKeys = this.compositeValues(field, 'rows');
         const colKeys = this.compositeValues(field, 'columns');
         const cells = this.compositeValues(field, 'cells');
         const specs = this.columnSpecs(field);
         const rawMap = this.asObjectMap(raw);
+        const rowRules = field.grid?.row_rules ?? {};
+        const columnRules = field.grid?.column_specs ?? {};
+
+        // M246 (mirror of PHP `processMatrix`): a grid's own rules decide which cells are asked, over the settled
+        // context. Columns first, then each shown row's shown cells left to right, `${.col}` reading the cells kept so far.
+        for (const colKey of colKeys) {
+            relevance.columns[colKey] = this.evaluateRelevance(ruleText(ownRule(columnRules, colKey)?.relevant), context);
+        }
 
         const pruned: Record<string, Record<string, EngineValue>> = {};
         for (const rowKey of rowKeys) {
+            const rowRule = ownRule(rowRules, rowKey);
+            relevance.rows[rowKey] = this.evaluateRelevance(ruleText(rowRule?.relevant), context);
+            if (!relevance.rows[rowKey]) {
+                continue;
+            }
+            relevance.cells[rowKey] = {};
+            const notNeeded = new Set((rowRule?.not_needed ?? []).filter((column): column is string => typeof column === 'string' && column !== ''));
             const rowMap = this.asObjectMap(rawMap[rowKey]);
             const prunedRow: Record<string, EngineValue> = {};
             for (const colKey of colKeys) {
+                if (!relevance.columns[colKey]) {
+                    continue;
+                }
+                const rules = ownRule(columnRules, colKey);
+                const rowContext = new EvaluationContext(context.answers, undefined, context.now, { ...prunedRow });
+                const needed = !notNeeded.has(colKey) && this.evaluateRelevance(ruleText(rules?.needed_when), rowContext);
+                relevance.cells[rowKey][colKey] = needed;
+                if (!needed) {
+                    continue;
+                }
+
                 const spec = specs.get(colKey) ?? { type: null, options: [], required: false };
                 const path = `${rowKey}.${colKey}`;
                 const has = Object.prototype.hasOwnProperty.call(rowMap, colKey);
                 const cell = (has ? rowMap[colKey] : ABSENT) as MaybeAbsent;
                 if (!has || isEmpty(cell)) {
-                    if (required || spec.required) {
+                    const requiredWhenText = ruleText(rules?.required_when);
+                    const requiredWhen = requiredWhenText !== null && this.evaluator.evaluateBoolean(requiredWhenText, rowContext);
+                    if (required || spec.required || requiredWhen) {
                         errors.push({ fieldKey: field.key, rule: 'field_required', message: requiredMessage, sectionKey: null, instanceIndex: null, cellPath: path });
                     }
 
@@ -1500,6 +1561,56 @@ export class SemanticValidator {
 
         return { ...input, answers };
     }
+
+    /**
+     * A question's answer limits (M243, `R-1da063f4`) on an answered, relevant question — the twin of PHP
+     * `SemanticValidator::collectAnswerLimitErrors()`, pinned by golden/validation/answer_rules.json. A text answer's
+     * word count against `words`; a multi-select's number of different choices against `choices`, and an "only answer"
+     * choice chosen beside another. A single "only answer" choice is a whole answer, so the minimum is not asked of it.
+     */
+    private collectAnswerLimitErrors(field: SchemaField, answer: MaybeAbsent, errors: SemanticError[], sectionKey: string | null, instanceIndex: number | null): void {
+        if (field.field_type === 'short_text' || field.field_type === 'long_text') {
+            const min = wholeBound(field.words?.min);
+            const max = wholeBound(field.words?.max);
+            if ((min === null && max === null) || Array.isArray(answer)) {
+                return;
+            }
+
+            const words = wordCount(toStr(answer));
+            if (min !== null && words < min) {
+                errors.push({ fieldKey: field.key, rule: 'words_too_few', message: `Use at least ${grouped(min)} words.`, sectionKey, instanceIndex });
+            }
+            if (max !== null && words > max) {
+                errors.push({ fieldKey: field.key, rule: 'words_too_many', message: `Use ${grouped(max)} words or fewer.`, sectionKey, instanceIndex });
+            }
+
+            return;
+        }
+
+        if (field.field_type !== 'multi_select' || !Array.isArray(answer)) {
+            return;
+        }
+
+        const chosen = [...new Set(answer.map((element) => toStr(element)))];
+        const exclusive = new Map((field.exclusive ?? []).map((option) => [option.value, option.label]));
+        const alone = chosen.length === 1 && exclusive.has(chosen[0]);
+
+        const min = wholeBound(field.choices?.min);
+        const max = wholeBound(field.choices?.max);
+        if (min !== null && !alone && chosen.length < min) {
+            errors.push({ fieldKey: field.key, rule: 'choices_too_few', message: `Choose at least ${grouped(min)}.`, sectionKey, instanceIndex });
+        }
+        if (max !== null && chosen.length > max) {
+            errors.push({ fieldKey: field.key, rule: 'choices_too_many', message: `Choose no more than ${grouped(max)}.`, sectionKey, instanceIndex });
+        }
+
+        if (chosen.length > 1) {
+            const first = chosen.find((value) => exclusive.has(value));
+            if (first !== undefined) {
+                errors.push({ fieldKey: field.key, rule: 'choice_exclusive', message: `“${exclusive.get(first)}” can only be chosen on its own.`, sectionKey, instanceIndex });
+            }
+        }
+    }
 }
 
 function hasOwn(map: object, key: string): boolean {
@@ -1533,4 +1644,17 @@ export function makeSemanticValidator(): SemanticValidator {
     const engine = makeExpressionEvaluator();
 
     return new SemanticValidator(engine, new StructuredRuleEvaluator(engine, new StructuredRuleLowering()));
+}
+
+/**
+ * M243: an answer limit as both engines read it — a whole number of at least 1, else no limit. The mirror of PHP
+ * `AnswerLimits::bound()`, so one stored value is never read two ways.
+ */
+function wholeBound(raw: number | null | undefined): number | null {
+    return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1 ? raw : null;
+}
+
+/** M243: a limit as its message prints it, `1,500` — PHP's `number_format()`. */
+function grouped(value: number): string {
+    return value.toLocaleString('en-US');
 }

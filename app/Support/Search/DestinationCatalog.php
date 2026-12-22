@@ -75,6 +75,11 @@ final readonly class DestinationCatalog
         // search test pins to another destination or to zero results (members, people, inbox, history, dns, clinic,
         // health): a manual about everything would otherwise answer every query.
         ['key' => 'help', 'label' => 'Help', 'url' => '/help', 'keywords' => 'manual guide tutorial instructions faq getting started how create build form questions', 'ability' => null, 'feature' => null],
+        // What's new (M265, `R-b7c64c3e`, `D239`) — ungated, as its route is. ⚠️ THE ONE ROW WITH NO SIDEBAR ITEM, ON
+        // PURPOSE: the sidebar links it from its foot (`Sidebar.vue`'s `.sidebar__foot`), outside the item list, and the
+        // user chose a search entry over a sidebar item. `ShellAbilityParityTest` names it as its one exception. Its
+        // keywords keep clear of every word a search test pins elsewhere, as Help's do.
+        ['key' => 'whats-new', 'label' => "What's new", 'url' => '/whats-new', 'keywords' => 'whats release notes releases updates changes changelog version latest', 'ability' => null, 'feature' => null],
     ];
 
     public function __construct(private EntitlementService $entitlements) {}

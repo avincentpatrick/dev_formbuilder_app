@@ -54,7 +54,7 @@ const hasImage = computed(() => props.pages.some(isImage));
             </div>
         </div>
 
-        <ol class="scan-pages__list">
+        <ol class="scan-pages__list" role="list">
             <li v-for="page in pages" :key="page.number" class="scan-pages__item">
                 <template v-if="isImage(page)">
                     <div

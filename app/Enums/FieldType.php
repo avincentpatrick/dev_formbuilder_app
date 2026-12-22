@@ -142,6 +142,16 @@ enum FieldType: string
     }
 
     /**
+     * M249 (`dropdown-placeholder`, `D233`): whether this type's choices may carry a short label — what its CLOSED box
+     * shows while a choice is chosen. Only a dropdown has a closed box; a grid's single-choice column is one too, and the
+     * grid's own editor offers it there.
+     */
+    public function takesShortLabels(): bool
+    {
+        return $this === self::Dropdown;
+    }
+
+    /**
      * The builder config editor this type needs beyond the shared Basics/Validation/Advanced tabs, or null
      * for none. `'choices'` is the plain option-list editor (all {@see hasOptions()} types); the others are
      * dedicated per-type editors. Single source the builder palette ships to the client so the config panel
@@ -254,5 +264,32 @@ enum FieldType: string
             self::FileUpload, self::ImageCapture, self::AudioCapture, self::VideoCapture, self::Signature,
             self::Note, self::PageBreak, self::Hidden, self::Matrix => null,
         };
+    }
+
+    /**
+     * M243 (`R-1da063f4`): the largest word or choice limit an author may set. The save door holds it; a larger stored
+     * value is still read as written. It sits here, beside the two questions below, so the save request reads it with no
+     * new import (a `use` line would move every line the backlog cites in that file).
+     */
+    public const ANSWER_LIMIT_CEILING = 100000;
+
+    /**
+     * Whether a question of this type takes a word limit, `config.min_words`/`max_words` (M243, `R-1da063f4`). The one
+     * list: both engines check only these types, the publish gate refuses the keys elsewhere, a type conversion drops
+     * them, and the builder is sent the list (`word_limit_types`) rather than keeping a copy.
+     */
+    public function takesWordLimits(): bool
+    {
+        return $this === self::ShortText || $this === self::LongText;
+    }
+
+    /**
+     * Whether a question of this type takes a choice limit, `config.min_choices`/`max_choices`, and "only answer"
+     * choices, `config.options[].exclusive` (M243, `R-1da063f4`). Only a multi-select holds more than one choice. Sent to
+     * the builder as `choice_limit_types`.
+     */
+    public function takesChoiceLimits(): bool
+    {
+        return $this === self::MultiSelect;
     }
 }

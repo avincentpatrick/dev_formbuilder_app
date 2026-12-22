@@ -18,6 +18,8 @@ import { PresentButton } from "@/components/present/present-button";
 import { AskTheList } from "@/components/uuc-phc/ask-the-list";
 import { resolveUucEdition } from "@/lib/db/uuc-phc-edition";
 import { editionIssuanceLine, previousEdition, withEdition } from "@/lib/uuc-phc/editions";
+import { UucVisuals } from "@/components/uuc-phc/visuals";
+import { dashboardVisualsOn } from "@/lib/exports/dashboard-visuals";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -132,6 +134,8 @@ export default async function UucPhcLanding({ searchParams }: { searchParams: Se
             )}
           </div>
         </PresentationSlide>
+
+        {dashboardVisualsOn() && <UucVisuals regions={children} edition={edition} />}
 
         <p className="text-sm text-muted">
           See{" "}

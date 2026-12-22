@@ -10023,6 +10023,20 @@ were synthetic; SQL, PostgREST, OCR and PDF extraction were real locally. No new
 settings, shared ops changes or operator messages. Phase 7 Windows, live-provider,
 scheduler, backup/restore and schema-copy verification remains deferred.
 
+## 2026-12-22 — Files, deck, chart and map on two older dashboards, behind a switch
+
+The Health services (FHSIS) pages gained files for every chart (CSV, XLSX, PNG, SVG, PDF, PPTX) and the
+shared presentation deck. The UUC for PHC overview gained a chart of its regions, with files, and the list
+on the shared map. All of it is behind `BHW_VISUALS_DASHBOARDS`, read on the server at request time and off
+by default (`DASHBOARD_VISUALS.md`). The switched-off pages were frozen before the first change and are
+compared at four values of the switch.
+
+FHSIS gets no map. `fhsis-2025` has no approved map indicators in `lib/maps/prototype.ts`, and
+`PLANNED_MAP_WORK` keeps registering them as its own step before publication; this work does not pre-empt it.
+
+Files are built again from their address by the readers and chart rules the page uses. The map is the shared
+map card with its own controls and files, and stays out of the deck. No migration, data load, dependency,
+shared `ops/` or workflow change.
 
 ## 2026-12-22 — Charts on the three newer cards, behind a switch
 

@@ -121,8 +121,10 @@ const SCOPES: readonly (readonly [string, CatalogSelection, string, boolean])[] 
 /** One tag per line, so a failure names the line that moved. */
 const readable = (html: string) => html.replace(/></g, ">\n<") + "\n";
 
-describe("the six existing catalog cards", () => {
+/** The newer cards' charts (docs/CARD_VISUALS.md) alter these six in neither position. */
+describe.each(["off", "on"])("the six existing catalog cards, card visuals %s", (visuals) => {
   beforeEach(() => {
+    vi.stubEnv("BHW_VISUALS_CARDS", visuals);
     vi.stubEnv("TZ", "UTC");
   });
 

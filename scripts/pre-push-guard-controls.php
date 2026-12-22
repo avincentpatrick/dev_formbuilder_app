@@ -68,9 +68,11 @@ $failures = [];
 $ran = 0;
 
 /*
- * C1 — THE DISCRIMINATOR. Recording a decision touches docs/claims/decisions.md and MUST regenerate
- * docs/pipeline.md in the same push. The branch is not named in the claim, which is the ordinary
- * close-out shape. Against the pre-M104 guard this exits 1.
+ * C1 — THE DISCRIMINATOR. Recording a decision touches docs/claims/decisions.md, and a close-out at a
+ * merge point regenerates docs/pipeline.md in the same push. The branch is not named in the claim, which
+ * is the ordinary close-out shape. Against the pre-M104 guard this exits 1. (Between merge points CLAUDE.md
+ * keeps a direct push to paths-ignore files and leaves the line to the pull request, M283 — the guard
+ * still admits the pair, because it cannot tell the two apart.)
  */
 check($failures, $ran, 'C1 pipeline+decisions admitted',
     fn () => push_of($fixture, UNCLAIMED, ['docs/claims/decisions.md', 'docs/pipeline.md']),

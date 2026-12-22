@@ -1,10 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ENUMS, serverField } from './builder-store-fixtures';
+import { ENUMS, serverField, serverSection } from './builder-store-fixtures';
 import FieldHistory from './FieldHistory.vue';
 import type { DiffWords } from './conflict-diff';
-import type { FieldHistoryEntry, FieldHistoryPage, LocalField } from './types';
+import type { FieldHistoryEntry, FieldHistoryPage, LocalField, LocalSection, SectionHistoryEntry, SectionHistoryPage } from './types';
 import type { BuilderStore } from './useBuilderStore';
 
 /**
@@ -111,5 +111,82 @@ describe('FieldHistory', () => {
 
         expect(historyFor).toHaveBeenLastCalledWith('u1', 'e1');
         expect(wrapper.findAll('[data-history-kind]')).toHaveLength(2);
+    });
+});
+
+/**
+ * M281 (`R-ed3b1699`) — a section's History: the same list and Put back, read and put back through the store's section
+ * calls, worded for a section; a section has no type, so nothing is refused.
+ */
+function sectionEntry(overrides: Partial<SectionHistoryEntry> = {}): SectionHistoryEntry {
+    return {
+        id: 's-e1', kind: 'edited', at: '2026-12-14T01:00:00Z', from: '2026-12-14T00:59:00Z', by: 'Ana Reyes',
+        section_key: 'adults',
+        changes: [{ setting: 'label', before: 'Household', after: 'Adults only' }],
+        put_back_of_at: null, can_put_back: true, reason: null, ...overrides,
+    };
+}
+
+function mountSectionHistory(pages: (SectionHistoryPage | null)[], putBackSection = vi.fn(() => Promise.resolve(true))) {
+    const sectionHistoryFor = vi.fn();
+    for (const page of pages) sectionHistoryFor.mockResolvedValueOnce(page);
+    sectionHistoryFor.mockResolvedValue(pages[pages.length - 1] ?? null);
+    const historyFor = vi.fn();
+    const putBack = vi.fn();
+    const store = { sectionHistoryFor, putBackSection, historyFor, putBack } as unknown as BuilderStore;
+    const wrapper = mount(FieldHistory, {
+        props: { store, section: { ...serverSection(), uid: 's1' } as LocalSection, words: WORDS },
+        global: { stubs: { teleport: true } },
+        attachTo: document.body,
+    });
+
+    return { wrapper, sectionHistoryFor, putBackSection, historyFor, putBack };
+}
+
+describe('FieldHistory for a section', () => {
+    it('reads the section’s history and words each change for a section', async () => {
+        const { wrapper, sectionHistoryFor, historyFor } = mountSectionHistory([{
+            data: [sectionEntry(), sectionEntry({ id: 's-e0', changes: [{ setting: 'is_repeatable', before: false, after: true }] })],
+            next: null,
+        }]);
+        await flushPromises();
+
+        expect(sectionHistoryFor).toHaveBeenCalledWith('s1', null);
+        expect(historyFor).not.toHaveBeenCalled();
+        expect(wrapper.get('[data-section-history]').find('h3').text()).toBe('Changes to this section');
+        expect(wrapper.find('[data-field-history]').exists()).toBe(false);
+        const lines = wrapper.findAll('[data-history-change]').map((li) => li.text().replace(/\s+/g, ' '));
+        expect(lines[0]).toBe('Section title: Household → changed to Adults only');
+        expect(lines[1]).toMatch(/^Repeatable group: /);
+        expect(wrapper.findAll('[data-history-refusal]')).toHaveLength(0);
+        expect(wrapper.findAll('[data-put-back]')).toHaveLength(2);
+    });
+
+    it('shows the section’s title now and as it will be, and puts it back through the section call', async () => {
+        const putBackSection = vi.fn(() => Promise.resolve(true));
+        const { wrapper, putBack } = mountSectionHistory([{ data: [sectionEntry()], next: null }], putBackSection);
+        await flushPromises();
+
+        await wrapper.get('[data-put-back]').trigger('click');
+        const row = wrapper.get('[data-put-back-row]').findAll('th, td').map((cell) => cell.text());
+        expect(row).toEqual(['Section title', 'Adults only', 'Household']);
+        expect(putBackSection).not.toHaveBeenCalled();
+
+        await wrapper.get('[data-put-back-confirm]').trigger('click');
+        await flushPromises();
+        expect(putBackSection).toHaveBeenCalledWith('s1', sectionEntry().changes, 's-e1');
+        expect(putBack).not.toHaveBeenCalled();
+        expect(wrapper.get('[data-history-outcome="done"]').text()).toContain('Undo reverses it');
+    });
+
+    it('says a section that is already so has nothing to put back, and words its empty state for a section', async () => {
+        const same = mountSectionHistory([{ data: [sectionEntry({ changes: [{ setting: 'label', before: 'Adults only', after: 'Household' }] })], next: null }]);
+        await flushPromises();
+        await same.wrapper.get('[data-put-back]').trigger('click');
+        expect(same.wrapper.get('[data-put-back-same]').text()).toContain('already how the section is');
+
+        const empty = mountSectionHistory([{ data: [], next: null }]);
+        await flushPromises();
+        expect(empty.wrapper.text()).toContain('Changes saved to this section from now on appear here.');
     });
 });

@@ -18,6 +18,13 @@ import { showBuilderPane } from './support/navigate';
  *
  * Desktop only for the per-setting cases — the save path is the same at every width and the panes switcher is not — and
  * one case at phone width. It makes its own form and archives it (M139's reason: one seeded database, three projects).
+ *
+ * ⛔ M276 (`R-9511b200`): THE DESKTOP CASE ALSO RUNS AS `desktop-workers`, against a server answering four requests side
+ * by side, as the testing box does. With one process the reload is served only after the save the dying page sent; with
+ * four, the reload's GET read the question BEFORE that save committed, and the builder took the stale read for someone
+ * else's write: the setting went from the screen and the next save met "This item changed elsewhere" over the tab's own
+ * edit (5 runs of 5 before the fix). So a step a dialog blocks names the dialog, and the closing check reads back EVERY
+ * setting from a reload long after the last save — what the server holds, not only what the screen put back.
  */
 
 const QUESTION = 'Household size';
@@ -71,6 +78,11 @@ interface Setting {
     tab: 'Basics' | 'Validation' | 'Advanced';
     change: (page: Page) => Promise<void>;
     check: (page: Page) => Promise<void>;
+}
+
+/** Why a step failed, when it was the conflict dialog: a modal over the page blocks every click after it. */
+async function blockedBy(page: Page): Promise<string> {
+    return (await page.getByText('This item changed elsewhere', { exact: true }).isVisible()) ? ' — "This item changed elsewhere" is open' : '';
 }
 
 const group = (page: Page) => page.getByRole('group', { name: 'Requiredness' });
@@ -186,7 +198,7 @@ const SETTINGS: Setting[] = [
 ];
 
 test('Builder — every Whole Number setting on Basics, Validation and Advanced is still there after a refresh straight after the change', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desktop', 'the save path is the same at every width; the phone case below covers 375px');
+    test.skip(!['desktop', 'desktop-workers'].includes(info.project.name), 'the save path is the same at every width; the phone case below covers 375px');
     test.setTimeout(300_000);
     const formId = await createForm(page, `Settings refresh ${info.project.name} ${Date.now()}`);
 
@@ -198,8 +210,16 @@ test('Builder — every Whole Number setting on Basics, Validation and Advanced 
 
         const lost: string[] = [];
         for (const setting of SETTINGS) {
-            await openQuestion(page);
-            await tab(page, setting.tab);
+            const reached = await openQuestion(page)
+                .then(() => tab(page, setting.tab))
+                .then(() => true, () => false);
+            if (!reached) {
+                const blocked = await blockedBy(page);
+                lost.push(`${setting.tab} → ${setting.name} (could not be reached${blocked})`);
+                // The dialog stays over the page and comes back on every load: each later step would only wait out its 15 s.
+                if (blocked !== '') break;
+                continue;
+            }
             const changed = await setting.change(page).then(() => true, () => false);
             await refreshNow(page);
             if (!changed) {
@@ -207,20 +227,32 @@ test('Builder — every Whole Number setting on Basics, Validation and Advanced 
                 continue;
             }
 
-            await openQuestion(page);
-            await tab(page, setting.tab);
-            await setting.check(page).catch(() => lost.push(`${setting.tab} → ${setting.name}`));
+            const shown = await openQuestion(page)
+                .then(() => tab(page, setting.tab))
+                .then(() => setting.check(page))
+                .then(() => true, () => false);
+            if (!shown) lost.push(`${setting.tab} → ${setting.name}${await blockedBy(page)}`);
+        }
+
+        // And the server holds every one: a reload long after the last save reads each back, not only the last. A server
+        // keeping an older save over a newer one (`R-4b2ff279`) shows only here — the screen had put the newer one back.
+        await page.waitForTimeout(1_000);
+        await page.reload({ waitUntil: 'networkidle' });
+        const notHeld: string[] = [];
+        const opened = await openQuestion(page).then(() => true, () => false);
+        if (!opened) notHeld.push(`the question could not be opened${await blockedBy(page)}`);
+        for (const setting of opened ? SETTINGS : []) {
+            const held = await tab(page, setting.tab)
+                .then(() => setting.check(page))
+                .then(() => true, () => false);
+            if (!held) notHeld.push(`${setting.tab} → ${setting.name}${await blockedBy(page)}`);
         }
 
         // Every setting is read back before the verdict, so one run names every lost setting rather than the first.
-        expect(lost, 'settings lost by a refresh straight after the change').toEqual([]);
-
-        // And the server holds them: a second reload, long after every save, reads the last one back too.
-        await page.waitForTimeout(1_000);
-        await page.reload({ waitUntil: 'networkidle' });
-        await openQuestion(page);
-        await tab(page, 'Basics');
-        await expect(page.getByLabel('Label', { exact: true })).toHaveValue(`${QUESTION} today`);
+        expect({ afterRefresh: lost, onServer: notHeld }, 'settings lost by a refresh straight after the change').toEqual({
+            afterRefresh: [],
+            onServer: [],
+        });
         await saved(page);
     } finally {
         await archive(page, formId);

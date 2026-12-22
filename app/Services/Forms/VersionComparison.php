@@ -26,7 +26,8 @@ use App\Services\Templates\TemplateParser;
  * the two pages word a change alike; then its translations, then its place ({@see FieldRevisionRecorder::moved()}: a
  * question renumbered because another was deleted has not moved). Three marks:
  *  - {@see self::COMPARABILITY} — form-versioning-schema-migration.md §5's breaking-but-permitted changes: a new type, made
- *    required, indexing changed ({@see SchemaChangeClassifier::breakingCodeOf()}, the rule publish applies), or removed;
+ *    required, indexing changed, a rule narrowed (M264) ({@see SchemaChangeClassifier::breakingCodeOf()}, the rule publish
+ *    applies), or removed;
  *  - {@see self::ASKED} — its show-when changed, which changes who is asked (the gap §5 records the classifier leaves);
  *  - {@see self::PIPING} — its text pipes in different answers: piping-output-encoding-design.md §6.1's hole-diffing, "a
  *    text change that adds, removes or repoints a hole is classified with the reference change, not with the prose".

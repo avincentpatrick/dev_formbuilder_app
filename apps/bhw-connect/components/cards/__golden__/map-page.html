@@ -1,0 +1,46 @@
+<div class="mx-auto w-full max-w-6xl space-y-6 px-4 py-8">
+<div class="space-y-6">
+<a class="text-sm underline" href="/">← Dataset portal</a>
+<h1 class="text-3xl font-semibold">Dataset maps</h1>
+</div>
+<div class="space-y-5">
+<label class="block">Dataset<select aria-label="Map dataset" class="mt-2 w-full rounded border border-border bg-background p-3">
+<option value="" disabled="" selected="">Choose a dataset</option>
+<optgroup label="BHW">
+<option value="bhw-stepzero-2026">BHW Headcount 2025</option>
+<option value="bhw-2025">BHW Profiles 2025</option>
+</optgroup>
+<optgroup label="Health facilities">
+<option value="nhfr-2026-09">NHFR September 2026</option>
+</optgroup>
+<optgroup label="UUC-PHC">
+<option value="uuc-phc-2026">UUC for PHC 2026</option>
+<option value="uuc-phc-2025">UUC for PHC 2025</option>
+</optgroup>
+<optgroup label="FHSIS">
+<option value="fhsis-2025">FHSIS 2025</option>
+</optgroup>
+<optgroup label="Population">
+<option value="psa-popcen-2024">PSA population 2024</option>
+</optgroup>
+<optgroup label="Poverty">
+<option value="psa-sae-poverty-2023">PSA SAE poverty 2023</option>
+<option value="lgu-income-class">LGU income classification</option>
+</optgroup>
+<optgroup label="Legislative districts">
+<option value="ph-legislative-districts">Legislative districts</option>
+</optgroup>
+</select>
+</label>
+<p class="text-sm text-muted">Switching between available maps retains the supported area. Pending maps open their national availability view; they do not inherit another dataset’s values. Legislative districts open their own view, through member cities and municipalities.</p>
+<p role="status">Choose a dataset to open its map. If a shared link has an unsupported indicator, period, geography, value range or classification, select the dataset again.</p>
+</div>
+<nav aria-label="Maps by dataset" class="flex flex-wrap gap-4 text-sm underline">
+<a href="/map?dataset=bhw-stepzero-2026&amp;indicator=bhw.total&amp;period=2025&amp;level=national&amp;code=PH">BHW map</a>
+<a href="/map?dataset=nhfr-2026-09&amp;indicator=nhfr.facilities&amp;period=September+2026&amp;level=national&amp;code=PH">Health facilities map</a>
+<a href="/map?dataset=uuc-phc-2026&amp;indicator=uuc.listed&amp;period=2026&amp;level=national&amp;code=PH">UUC-PHC map</a>
+<a href="/map?dataset=fhsis-2025&amp;level=national&amp;code=PH">FHSIS map</a>
+<a href="/map?dataset=psa-popcen-2024&amp;indicator=population.residents&amp;period=2024&amp;level=national&amp;code=PH">Population map</a>
+<a href="/map?dataset=psa-sae-poverty-2023&amp;indicator=poverty.incidence&amp;period=2023&amp;level=national&amp;code=PH">Poverty map</a>
+</nav>
+</div>

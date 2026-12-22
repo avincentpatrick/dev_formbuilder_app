@@ -26,7 +26,8 @@ php scripts/feedback-pull.php --out=<this session's scratchpad>\feedback
 
 `preflight` asserts the branch base, whether your claim is published, whether another suite is
 running, and whether the tracker is safe to splice. It exits non-zero on anything blocking. Run it
-again with `--with-gates --with-pint` before you push.
+again with `--with-gates --with-pint` before you push. It also says when the testing site's quarterly
+restore drill is due, and never blocks on it: put a due drill to the user before the first row.
 
 `state.php` derives the numbers and prints what is stale. Neither is a CI step, and neither belongs
 in `composer run quality` — do not "fix" that by registering them.
@@ -124,11 +125,16 @@ file, never copy out of it. `state.php` reports how far behind the trunk that fi
   document may hold an unqueued obligation.** A threat-model item, a runbook gap, a product question and a
   stale sentence claiming something is unbuilt are all work, and the line cannot see work that lives only
   in prose.
-- ⛔ **A push that changes `PROGRESS.md`, `docs/claims/decisions.md`, or any row's tier, awaits or liveness
-  regenerates `docs/pipeline.md` in the same push.** The first two sit in `paths-ignore`, so a stale line
-  reaches the trunk with no run to notice it. **Recording an answer also strips or retargets every Awaits
+- ⛔ **A branch push that changes `PROGRESS.md`, `docs/claims/decisions.md`, or any row's tier, awaits or
+  liveness regenerates `docs/pipeline.md` in the same push.** The first two sit in `paths-ignore`, so a stale
+  line reaches the trunk with no run to notice it. **Recording an answer also strips or retargets every Awaits
   token that names it, and performs every retier it answers at the row itself**, written on the answer's
   *What the answer files* line as `` `R-x` retiered `tier` `` — the shape `state.php --check` reads.
+- ⛔ **Between merge points, a push straight to `main` — a claim, a held record, an answer recorded between
+  pull requests — carries `paths-ignore` files only.** The line and the backlog are not in that list, so a
+  push carrying either runs CI and deploys under the testers: a merge outside a merge point. An answer
+  recorded there leaves its retiers, its Awaits edits, the work it files and the line to the increment's own
+  pull request, which makes them and regenerates the line in the same push.
 - ⛔ **The session that closes the last open `before-testing` row tells the user the app is ready for a
   testing server** — a push notification, then the Testing Server Checklist page, sent to them as a file.
   **It is owed ONCE, by that session, and the gate records that it was sent.** The zero is not the signal
@@ -153,7 +159,7 @@ file, never copy out of it. `state.php` reports how far behind the trunk that fi
   comes. One left unanswered is asked again first thing by the next session, before any row it blocks.
   **Never leave a decision unasked, and never read the board at the user:** ask the questions themselves, a
   few at a time, never a count or a list of ids. A recommendation creates work as often as it ratifies what
-  is built, so recording an answer files that work with a tier in the same push.
+  is built, so recording an answer files that work with a tier, in the push that carries the line.
 - **A held row is unscheduled, not invisible.** It sits in the line, in its position, with its blocker
   named. Do not start one, do not offer it as the next step, and do not re-derive its blocker for the
   user — it becomes work only on their explicit signal. **Progress is counted over the whole pipeline,
@@ -207,8 +213,9 @@ the parent commit and accidentally gives the right answer.
 - **The required set is `main`'s ruleset, not `ci.yml`.** `Boundary (from main)` is its own workflow, and it runs from
   `main`'s copy, so a change to it judges nothing until it merges: check that pull request's label by hand, with the
   script's `--events-file`.
-- **A pull request changing only BHW Connect skips Meridian's jobs, which report skipped with no steps.** There it is
-  correct, and CI's `scope` job says why. On any pull request that changes Meridian, no steps still means no runner.
+- **A pull request changing only BHW Connect skips Meridian's jobs, which report skipped with no steps, and so does a
+  push to `main` whose every other path a green run on `main` already judged.** There it is correct, and CI's `scope`
+  job says why. On any pull request that changes Meridian, no steps still means no runner.
 - ⛔ **A squash merge must land the surgery marker on a line of its own, and neither default does it.**
   An empty `--body` discards the commit bodies outright; GitHub's *default* body renders each commit
   subject as `* <subject>`, which demotes the marker off line start — the trunk then carries the text

@@ -17,10 +17,12 @@ use App\Models\User;
 use App\Notifications\Submissions\SubmissionPdfReadyNotification;
 use App\Services\Notifications\NotificationDispatcher;
 use App\Services\Submissions\SubmissionPdfRenderer;
+use App\Services\Submissions\SubmissionPdfRequestService;
 use App\Services\Submissions\SubmissionPdfStorage;
 use App\Support\Branding\BrandPalette;
 use App\Support\Tenancy\TenantUrl;
 use Illuminate\Queue\Attributes\Queue;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -76,7 +78,25 @@ final class GeneratePdfJob extends TenantAwareJob
         public readonly string $requestedByUserId,
     ) {}
 
+    /**
+     * ── The request's "still being made" mark is cleared however this ends (M264, `R-463a1768`) ────
+     * {@see SubmissionPdfRequestService::queue()} refuses a second request from the same person for the
+     * same submission while this job is pending, so the mark must go when it ends — on every exit, the
+     * silent one for a vanished submission included, which is why it is a `finally`. On the one path that
+     * rethrows, the cache's delete rolls back with `TenantAwareJob`'s transaction (production's cache is
+     * the database), so the mark holds while the retry is still to come; after the last attempt it lapses
+     * by {@see SubmissionPdfRequestService::PENDING_SECONDS}.
+     */
     protected function handleForTenant(): void
+    {
+        try {
+            $this->renderAndReport();
+        } finally {
+            Cache::forget(SubmissionPdfRequestService::pendingKey($this->submissionId, $this->requestedByUserId));
+        }
+    }
+
+    private function renderAndReport(): void
     {
         $submission = Submission::query()
             ->with(['form:id,title', 'formVersion:id,version_number', 'respondent:id,name,email', 'answers'])

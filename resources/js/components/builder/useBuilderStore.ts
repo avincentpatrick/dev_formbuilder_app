@@ -11,7 +11,7 @@
 
 import { computed, reactive, ref, shallowReactive, type Ref } from 'vue';
 import { builderFor, BuilderRequestError, DraftSupersededError, type BuilderResult, type SupersedingDraft } from './builderClient';
-import { editJournal } from './edit-journal';
+import { editJournal, isOlderToken } from './edit-journal';
 import { canonical } from './row-compare';
 import type {
     BuilderPageProps,
@@ -21,6 +21,7 @@ import type {
     LibraryItem,
     LocalField,
     LocalSection,
+    SectionHistoryPage,
     Selection,
     ServerField,
     SaveState,
@@ -266,8 +267,6 @@ export function useBuilderStore(props: BuilderPageProps) {
     const saving = computed(() => save.inFlight > 0);
     const canUndo = computed(() => undoStack.value.length > 0);
     const canRedo = computed(() => redoStack.value.length > 0);
-    // M242: what the next undo reverses, read-only ("Edit Age and 3 that named its key"); nothing on screen reads it yet.
-    const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
 
     /** The canvas model: the implicit ungrouped bucket first, then sections in order, each with its fields. */
     const groups = computed<CanvasGroup[]>(() => {
@@ -580,7 +579,11 @@ export function useBuilderStore(props: BuilderPageProps) {
         const sentSnapshot = sectionSnapshot(section); // M242: as `persistField()`
         const sent = sectionPayload(section);
         const earlier = noteSent(uid, sent);
-        const result = await guard(() => client.patch<ServerSection & { carried?: CarriedReply }>(`${base}/sections/${section.id}`, sent));
+        // M281 (`R-ed3b1699`): as `persistField()` — a Put back's save names the history entry it restores, on the request
+        // only, never in `sent`.
+        const putBackOf = sectionPutBacks.get(uid);
+        const body = putBackOf === undefined ? sent : { ...sent, put_back_of: putBackOf };
+        const result = await guard(() => client.patch<ServerSection & { carried?: CarriedReply }>(`${base}/sections/${section.id}`, body));
         if (!result) return false;
         if (result.conflict && samePayload(sectionPayload(result.current as unknown as LocalSection), sent)) {
             section.version = result.current.version; // M170: as `persistField()` — the same edit, landed twice
@@ -675,12 +678,34 @@ export function useBuilderStore(props: BuilderPageProps) {
         redoStack.value = [];
     }
 
+    /**
+     * M271 (`R-7b52d58b`, `D241`) — what the next Undo and the next Redo would reverse: the label of the entry on top of
+     * each stack. The toolbar puts it in each button's hover title and gives it to each as its description. Null when there
+     * is nothing to reverse. Every entry has carried a label since D4a; until this, nothing read one. (`M242` had added the
+     * same `undoLabel` for a key rename's label, "Edit Age and 3 that named its key"; the two were one at the merge point.)
+     */
+    const undoLabel = computed(() => undoStack.value[undoStack.value.length - 1]?.label ?? null);
+    const redoLabel = computed(() => redoStack.value[redoStack.value.length - 1]?.label ?? null);
+
+    /**
+     * M271 — what the last press reversed, for the toolbar's polite status ("Undone: Edit Age"). Set only by a step that
+     * took: one that failed is already reported by its own alert (`reportFailure()`), and saying "Undone" beside it would be
+     * false. `seq` is new on every press, so the page can replace the node it reads: a live region speaks a CHANGE, and
+     * undoing two "Edit Age" entries in turn writes the same words twice.
+     */
+    const historyNotice = ref<{ text: string; seq: number } | null>(null);
+    let historyNoticeSeq = 0;
+    function announceHistory(verb: 'Undone' | 'Redone', label: string): void {
+        historyNotice.value = { text: `${verb}: ${label}`, seq: ++historyNoticeSeq };
+    }
+
     function undo(): Promise<void> {
         return enqueue(async () => {
             const entry = undoStack.value.pop();
             if (!entry) return;
             const outcome = await runHistory(entry.undo);
             if (outcome !== 'dropped') (outcome === 'done' ? redoStack : undoStack).value.push(entry);
+            if (outcome === 'done') announceHistory('Undone', entry.label);
         });
     }
 
@@ -690,6 +715,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             if (!entry) return;
             const outcome = await runHistory(entry.redo);
             if (outcome !== 'dropped') (outcome === 'done' ? undoStack : redoStack).value.push(entry);
+            if (outcome === 'done') announceHistory('Redone', entry.label);
         });
     }
 
@@ -856,6 +882,43 @@ export function useBuilderStore(props: BuilderPageProps) {
         putBacks.delete(uid);
 
         return !conflict.value && save.fieldErrors[uid] === undefined;
+    }
+
+    // ── A section's history (M281, `R-ed3b1699`) ─────────────────────────────────────────
+    /** The history entry the next save of a section restores — sent once, with that save ({@link putBackSection}). */
+    const sectionPutBacks = new Map<Uid, string>();
+
+    /** {@link historyFor} for a section: one page of its history, newest first, or null when it could not be read. */
+    async function sectionHistoryFor(uid: Uid, before: string | null = null): Promise<SectionHistoryPage | null> {
+        const section = findSection(uid);
+        if (!section) return null;
+        try {
+            const query = before === null ? '' : `?before=${encodeURIComponent(before)}`;
+            const result = await client.get<SectionHistoryPage>(`${base}/sections/${section.id}/history${query}`);
+
+            return result.conflict ? null : result.data;
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * {@link putBack} for a section: every setting the entry changed returns to its value before it, saved as an ORDINARY
+     * edit through {@link commitSectionEdit} — one PATCH and one "Edit section …" undo entry — so a 409 and a refusal behave
+     * as they do from the settings pane. True once the server holds it.
+     */
+    async function putBackSection(uid: Uid, changes: readonly FieldHistoryChange[], entryId: string): Promise<boolean> {
+        await whenIdle();
+        const section = findSection(uid);
+        if (!section || conflict.value) return false;
+        for (const change of changes) (section as unknown as Record<string, unknown>)[change.setting] = clone(change.before);
+        sectionPutBacks.set(uid, entryId);
+        touch(uid, 'section');
+        await whenIdle();
+        sectionPutBacks.delete(uid);
+
+        // A section's PATCH names no owner (`guard`), so a refusal is never in `fieldErrors`: `settled` records it in `unsaved`.
+        return !conflict.value && save.unsaved[uid] === undefined;
     }
 
     // ── "Other, please specify" (M177, `R-71509975`) ────────────────────────────────
@@ -1636,9 +1699,10 @@ export function useBuilderStore(props: BuilderPageProps) {
     /**
      * Keep the row's current content as the edit the server has not confirmed yet. `confirmed` — a save of this row just
      * landed and the row was edited again meanwhile: the kept edit is now based on the token that save returned, and
-     * nothing is on its way.
+     * nothing is on its way. `held` — M276: the save landed and the row is exactly what it sent, so the kept content IS
+     * what the server holds at that token ({@see JournalEntry.held}).
      */
-    function remember(uid: Uid, kind: 'field' | 'section', confirmed = false): void {
+    function remember(uid: Uid, kind: 'field' | 'section', confirmed = false, held = false): void {
         if (journal === null) return;
         const row = kind === 'field' ? findField(uid) : findSection(uid);
         if (!row) return;
@@ -1653,6 +1717,7 @@ export function useBuilderStore(props: BuilderPageProps) {
             base: row.version,
             snapshot: snapshot as unknown as Record<string, unknown>,
             ...(confirmed ? { sent: [] } : {}),
+            ...(held ? { held: true } : {}),
         });
     }
 
@@ -1665,8 +1730,9 @@ export function useBuilderStore(props: BuilderPageProps) {
     function settled(uid: Uid, kind: 'field' | 'section', id: string, held: boolean, current = true): void {
         if (held) {
             delete save.unsaved[uid];
-            if (current) journal?.drop(kind, id);
-            else remember(uid, kind, true);
+            // M276 (`R-9511b200`): kept as HELD, never dropped. A reload served beside this save can have read the row before
+            // it committed, and this record is then the only thing that knows what the server holds.
+            remember(uid, kind, true, current);
             return;
         }
         if (!(uid in save.fieldErrors)) save.unsaved[uid] = kind;
@@ -1702,6 +1768,15 @@ export function useBuilderStore(props: BuilderPageProps) {
      * server already holds its content (the save sent as the page went landed first), or when the row was written
      * since the edit was made by anyone but this tab — the token moved to something this tab never sent — because a
      * put-back would write over that.
+     *
+     * ⛔ M276 (`R-9511b200`) — A ROW OLDER THAN THE ENTRY'S TOKEN IS A STALE READ, NEVER SOMEONE ELSE'S WRITE. Measured under
+     * a server that answers requests side by side (the testing box balances two `php-cgi` processes): the reload's GET
+     * read the row before the save the old page sent as it went had committed. The page then held the older content at
+     * the older token, so the entry's token differed and its content matched nothing it had sent, and the edit was
+     * dropped as another person's — the screen showed the old value, the next setting was saved on top of it, and the
+     * stale save met a 409 and the "changed elsewhere" dialog over the tab's own edits. Tokens are revisions now, so the
+     * order is known: a HELD entry's content goes back on screen at its token with nothing sent (the server has it), and
+     * an unsent edit goes back and is sent at the newer token, with what this tab already sent counted as its own.
      */
     function restoreJournal(): void {
         if (journal === null) return;
@@ -1723,6 +1798,17 @@ export function useBuilderStore(props: BuilderPageProps) {
             const payload = (content: Record<string, unknown>) =>
                 entry.kind === 'field' ? fieldPayload({ ...row, ...content } as LocalField) : sectionPayload({ ...row, ...content } as LocalSection);
             const onServer = payload({});
+            const stale = byKey === undefined && isOlderToken(row.version, entry.base);
+            if (entry.held === true) {
+                // M276: nothing of it is owed. It only answers a page that read the row before this tab's save committed.
+                journal.drop(entry.kind, entry.id);
+                if (!stale) continue;
+                if (entry.kind === 'field') applyFieldSnapshot(row as LocalField, entry.snapshot as unknown as FieldSnapshot);
+                else applySectionSnapshot(row as LocalSection, entry.snapshot as unknown as SectionSnapshot);
+                row.version = entry.base;
+                baselines.set(row.uid, entry.kind === 'field' ? fieldSnapshot(row as LocalField) : sectionSnapshot(row as LocalSection));
+                continue;
+            }
             if (byKey !== undefined) {
                 // A NEW draft's row: its token says nothing about this edit, which was made against the old draft and never
                 // reached the server — so it is put back unless the row already holds it (the author's edit is kept, as
@@ -1730,7 +1816,7 @@ export function useBuilderStore(props: BuilderPageProps) {
                 journal.drop(entry.kind, entry.id);
                 if (samePayload(payload(entry.snapshot), onServer)) continue;
             } else {
-                const ours = row.version === entry.base || (entry.sent ?? []).some((sent) => samePayload(payload(sent), onServer));
+                const ours = stale || row.version === entry.base || (entry.sent ?? []).some((sent) => samePayload(payload(sent), onServer));
                 // M176 (`R-164579e8`): a choice the author left open before this reload. The token moved to someone else's
                 // write — which would drop the entry below — but the author was promised the edit is not lost: the edit goes
                 // back on screen and the dialog opens again. One dialog at a time; another such entry waits in the journal.
@@ -1747,6 +1833,13 @@ export function useBuilderStore(props: BuilderPageProps) {
                     continue;
                 }
             }
+            if (byKey === undefined) {
+                // M276: a stale read is sent at the newest token this tab knows. And whatever the token, a 409 showing
+                // something this tab already sent is its own landed write (M176's rule): the page that sent it is gone,
+                // its save racing this one, so only the journal still knows it was ours.
+                if (stale) row.version = entry.base;
+                sentSinceHeld.set(row.uid, (entry.sent ?? []).map((sent) => payload(sent)));
+            }
             if (entry.kind === 'field') {
                 applyFieldSnapshot(row as LocalField, entry.snapshot as unknown as FieldSnapshot);
                 if (byKey !== undefined) remember(row.uid, 'field');
@@ -1761,10 +1854,10 @@ export function useBuilderStore(props: BuilderPageProps) {
 
     // ── Changing a question's type (Increment M123, `B5b`) ─────────────────────────────────────────
     // ⛔ EVERY REQUEST HERE RUNS IN THE QUEUE, AFTER A FLUSH, AND READS THE ROW'S TOKEN INSIDE ITS TASK.
-    // `updateField()` checks its token before it takes the row lock, so a PATCH racing the convert can write the
-    // old type's rules back over it with no 409 — and the token is second-precision, so a PATCH queued in the
-    // same second as the convert carries a token the convert did not visibly move. Serializing is the only
-    // protection the client has.
+    // Written when `updateField()` checked its token before taking the row lock and the token was second-precision:
+    // a PATCH racing the convert could then write the old type's rules back over it with no 409. Since M196 the token
+    // is checked under the lock, and since M276 it is a revision every content write moves, so the server refuses
+    // that PATCH now. Serializing stays: it is what lets the convert read the token it is about to spend.
     //
     // ⛔ A CONVERSION'S 409 NEVER REACHES THE CONFLICT DIALOG. Its three triggers (a stale token, a stale plan, a
     // missing fingerprint) share one body and one remedy — read the plans again — and "Keep mine" would PATCH the
@@ -2072,7 +2165,6 @@ export function useBuilderStore(props: BuilderPageProps) {
         saveFailures: computed(() => save.failures),
         canUndo,
         canRedo,
-        undoLabel,
         palette: props.palette,
         enums: props.enums,
         // M129: the note's Content tab uploads images against the form, and the panel takes no page props.
@@ -2089,6 +2181,8 @@ export function useBuilderStore(props: BuilderPageProps) {
         answersFor,
         historyFor,
         putBack,
+        sectionHistoryFor,
+        putBackSection,
         // "Other, please specify" (M177)
         addOtherSpecify,
         removeOtherSpecify,
@@ -2127,6 +2221,10 @@ export function useBuilderStore(props: BuilderPageProps) {
         select,
         undo,
         redo,
+        // M271 (`R-7b52d58b`): what the next Undo / Redo would reverse, and what the last press did (read-only)
+        undoLabel,
+        redoLabel,
+        historyNotice: computed(() => historyNotice.value),
         resolveConflict,
         deferConflict,
         reviewConflict,

@@ -163,6 +163,10 @@ const pages = [
     // workspace's `security.require_two_factor` setting is irrelevant to reaching it, and the seeded demo
     // owner has never enrolled.
     { name: 'Two-factor required', path: '/two-factor/required' },
+    // M277 (`R-57dc6d64`): the log-out page iConnect Analytics links to. Behind `auth` like the two above, so it is
+    // scanned here and not in `auth-axe.spec.ts`. Opening it signs nobody out (the button does), so this visit
+    // leaves the shared session the cases after it need.
+    { name: 'Log out', path: '/logout' },
 ];
 
 const themes = ['light', 'dark'] as const;
@@ -583,6 +587,15 @@ for (const theme of themes) {
             .click();
         await page.waitForURL(/\/integrations\/rules\/[0-9a-f-]{36}$/, { timeout: 30_000 });
         await page.getByRole('navigation', { name: 'Breadcrumb' }).waitFor({ state: 'visible', timeout: 10_000 });
+        // M256 (`R-5e7551aa`): the card below renders only while the seeded Sheets grant is live. The seeder now
+        // gives it an expiry years ahead, so the dev scheduler's refresh sweep never reaches Google with it; a
+        // database seeded BEFORE M256 keeps the grant that sweep killed until it is seeded fresh. Say so here,
+        // so a local failure reads as the database's state rather than as a regression in the page.
+        await expect(
+            page.getByText('This workspace needs to be reconnected before anything is delivered.'),
+            'the seeded Google Sheets grant has lapsed, so this rule shows the reconnect notice instead of its drift card. ' +
+                'The database was seeded before M256: seed it fresh (E2eSeeder) and run again.',
+        ).toHaveCount(0);
         // The card this increment exists for. Waiting on it rather than assuming it means a seeder change
         // that dropped the blocked delivery fails HERE, loudly, instead of quietly scanning a page without it.
         await page.getByRole('button', { name: 'Review columns' }).waitFor({ state: 'visible', timeout: 10_000 });

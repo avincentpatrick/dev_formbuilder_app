@@ -257,7 +257,7 @@ final class XlsformExporter
 
         $row['type'] = $typeToken;
 
-        // Calculation vs literal default (§2). A geo default is serialised through the wire converter.
+        // A default, or a calculate's formula (§2), after the type cell, which decides how ODK reads a default.
         $this->applyDefault($type, $field, $config, $row);
 
         $survey[] = $row;
@@ -527,8 +527,8 @@ final class XlsformExporter
 
     /**
      * Resolve `default` vs `calculation` (§2): a `calculated` field's formula, or any field's
-     * expression-valued default, goes to `calculation`; a literal default goes to `default` (geo defaults
-     * are serialised through the wire converter).
+     * default, goes to its own column: the formula to `calculation`, a default of either kind (M273) to `default`,
+     * shaped by {@see XlsformDynamicDefault} so ODK reads it as this product does (geo: the wire converter).
      *
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $config
@@ -548,7 +548,7 @@ final class XlsformExporter
         }
 
         if (($field['default_value_is_expression'] ?? false) === true) {
-            $row['calculation'] = (string) $default;
+            $row['default'] = XlsformDynamicDefault::forExport((string) $default, true, (string) ($row['type'] ?? ''));
 
             return;
         }
@@ -560,7 +560,7 @@ final class XlsformExporter
             return;
         }
 
-        $row['default'] = (string) $default;
+        $row['default'] = XlsformDynamicDefault::forExport((string) $default, false, (string) ($row['type'] ?? ''));
     }
 
     /**

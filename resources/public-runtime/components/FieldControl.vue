@@ -7,14 +7,16 @@
  */
 import { computed, inject } from 'vue';
 import FieldInput, { type AnswerValue, type EncodeField } from '@/components/submissions/FieldInput.vue';
-import { resolveCascade, resolveMatrix, resolveText } from '../lib/schema-mapping';
-import { useRuntime, OfflineMediaKey, UploadUrlKey } from '../composables/context';
+import { controlOption, resolveCascade, resolveMatrix } from '../lib/schema-mapping';
+import { useRuntime, AmendModeKey, OfflineMediaKey, UploadUrlKey } from '../composables/context';
 import type { RenderField } from '../lib/types';
 
 const props = defineProps<{ field: RenderField }>();
 const runtime = useRuntime();
 const resolveUploadUrl = inject(UploadUrlKey, null);
 const stashOffline = inject(OfflineMediaKey, null);
+// M248 (`D232`) — changing a SENT response: its photos, files and signatures show what was sent (`AmendModeKey`).
+const amendMode = inject(AmendModeKey, false);
 
 const marker = computed(() => runtime.requiredMarkerFor(props.field));
 
@@ -29,10 +31,8 @@ const encodeField = computed<EncodeField>(() => ({
     hint: runtime.hintFor(props.field),
     placeholder: runtime.placeholderFor(props.field),
     required: marker.value === 'required',
-    options: props.field.options.map((o) => ({
-        value: o.value,
-        label: resolveText(o.label, o.labelTranslations, runtime.locale.value),
-    })),
+    // M249 (`D233`): a choice keeps its short label — what a closed dropdown shows — when the locale may show it.
+    options: props.field.options.map((o) => controlOption(o, runtime.locale.value)),
     cascade: resolveCascade(props.field.cascade, runtime.locale.value),
     matrix: resolveMatrix(props.field.matrix, runtime.locale.value),
     // Geo capture config (Increment G5b2) is labels-free, so it passes straight through with no resolution.
@@ -54,6 +54,8 @@ const encodeField = computed<EncodeField>(() => ({
     suggestions: props.field.suggestions,
     // M186 (`R-ed7f3127`) — what narrows the choices shown by what another form recorded.
     choice_filter: props.field.choiceFilter ?? null,
+    // M243 (`R-1da063f4`) — the word count and the choice locks, as the encode page's presenter sends them.
+    limits: props.field.limits ?? null,
     supported: props.field.supported,
 }));
 
@@ -82,6 +84,9 @@ const value = computed<AnswerValue>(() => {
 function onUpdate(next: AnswerValue): void {
     runtime.setAnswer(props.field.key, next);
 }
+
+// M246: a grid shows each cell's own error, and its whole-grid line only for a refusal that is not a cell's.
+const isGrid = computed<boolean>(() => props.field.fieldType === 'matrix' || props.field.fieldType === 'likert_matrix');
 </script>
 
 <template>
@@ -89,7 +94,12 @@ function onUpdate(next: AnswerValue): void {
         :field="encodeField"
         :model-value="value"
         :required-marker="marker"
-        :error="runtime.errorFor(field.key)"
+        :error="isGrid ? runtime.gridErrorFor(field.key) : runtime.errorFor(field.key)"
+        :grid-relevance="isGrid ? runtime.gridRelevanceFor(field.key) : null"
+        :cell-errors="isGrid ? runtime.cellErrorsFor(field.key) : undefined"
+        :read-only="amendMode"
+        read-only-audience="respondent"
         @update:model-value="onUpdate"
+        @cell-touched="(path: string) => runtime.markTouched(`${field.key}.${path}`)"
     />
 </template>

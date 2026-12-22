@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Feedback;
 
 use App\Enums\FeedbackParty;
+use App\Enums\FeedbackSource;
 use App\Enums\FeedbackStatus;
 use App\Enums\FeedbackType;
 use App\Models\Tenant;
@@ -37,7 +38,7 @@ final class FeedbackConsolePresenter
     public function __construct(private readonly SuperAdminService $superAdmin) {}
 
     /**
-     * @param  array{status?: ?string, tenant_id?: ?string, type?: ?string}  $filters
+     * @param  array{status?: ?string, tenant_id?: ?string, type?: ?string, source?: ?string}  $filters
      * @return array<string, mixed>
      */
     public function index(array $filters, int $page): array
@@ -54,17 +55,21 @@ final class FeedbackConsolePresenter
                 'statuses' => FeedbackStatus::options(),
                 'tenants' => $tenants,
                 'types' => FeedbackType::options(),
+                // M265 (`R-08513868`): the From filter `/feedback` has had since M179.
+                'sources' => FeedbackSource::options(),
                 'applied' => [
                     'status' => $filters['status'] ?? null,
                     'tenant_id' => $filters['tenant_id'] ?? null,
                     'type' => $filters['type'] ?? null,
+                    'source' => $filters['source'] ?? null,
                 ],
             ],
             'empty_reason' => match (true) {
                 $rows !== [] => null,
                 ($filters['status'] ?? null) !== null
                     || ($filters['tenant_id'] ?? null) !== null
-                    || ($filters['type'] ?? null) !== null => 'no_matches',
+                    || ($filters['type'] ?? null) !== null
+                    || ($filters['source'] ?? null) !== null => 'no_matches',
                 default => 'no_rows',
             },
         ];

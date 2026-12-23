@@ -16,6 +16,32 @@ Standing Rule 7(b-bis).
 
 ---
 
+## Status: ACTIVE CLAIM — `M302`, `composer-audit-serializable-closure` by `D254` A: laravel/serializable-closure 2.0.13 → 2.0.16, so composer audit passes on main again and #708's 0.46.0 deploys; the merge point's last step (m302-serializable-closure-audit)
+
+Taken 2026-12-24. Branch `m302-serializable-closure-audit`, cut from origin/main at `bc709bfd`, PR into main, merged on green as the last step of the merge point of 2026-12-21 (`D254` A, the user: "Small fix PR now").
+**The number is `M302`:** `state.php` names M301 as free, but `M301` is the heading above this one and PR #710's title. `held-claims.php` reads an active claim only as `## Status: ACTIVE CLAIM — M<n>`, and that heading reads `## ACTIVE — M301`, so it was never counted. Filed by this increment as its own row.
+Rows (filed by this increment): `composer-audit-serializable-closure` (`early-testing`), and the active-heading gap above (`during-testing`). Their ids are the ones `state.php` derives once they are filed.
+
+### Evidence verified
+- Main's trunk run 51405748974 on `bc709bfd` (#708): every job green but the static job, red at step 23 *Composer audit (SCA)* alone; deploy 51414915767 skipped. The audit reports PKSA-tncg-n8t3-8p29 (GHSA-m597-c24f-qfh7), high, laravel/serializable-closure below v2.0.16, *"Insecure deserialization path on empty/leaked APP_KEY"*. #708's own run 51394644850 passed the same step about an hour earlier — **held**.
+- `composer.lock` on main holds v2.0.13, required only by `laravel/framework` v13.46.0 as `^2.0.10` — **held**.
+
+### Premise verified
+- A transitive dependency: `composer.json` does not name it, so the fix is lock-only.
+- Nothing under `app/`, `routes/`, `config/` or `bootstrap/` serializes a closure (no `SerializableClosure`, no `dispatch(function …)`); only Laravel's own queued-closure path uses it.
+- The testers' site stays on 0.45.0 until a run on main is green, and every nightly run fails at this step until then.
+
+### Remedy verdict
+- **Works, measured.** `composer update laravel/serializable-closure --with laravel/serializable-closure:2.0.16 --no-install` in the app container (Composer 2.11.1; this PC's 2.8 rewrites every entry), dry run: one update, v2.0.13 → v2.0.16, nothing else. The patch release, not v2.2.0, also in range: the smallest change that clears the advisory.
+
+Files: `composer.lock`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D254`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D254`. Nothing from the migration or ADR namespaces. **No version bump**: nothing a tester sees changes; #708's 0.46.0 notes are already on main and ship with this deploy.
+Prediction: `composer audit --locked` clean; every CI job green, PHPStan and Pest unmoved. **Least sure:** nothing, short of another advisory landing before the trunk run.
+
+---
+
 ## ACTIVE — `M301`, `R-ed2858db` `explorer-area-and-folder`: the explorer's Responses source groups and filters by area (the form's scope node) and by folder, as `/analytics` groups by area (m301-explorer-response-area)
 
 Taken 2026-12-21. Branch `m301-explorer-response-area`, cut from origin/main at this claim's commit, PR into main, **held for the next merge point** (`D137`, on the user's word), merging LAST, after `M299`'s #708.

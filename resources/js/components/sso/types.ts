@@ -100,6 +100,22 @@ export interface SsoFailureRow {
     occurred_at: string;
 }
 
+/**
+ * One email domain this workspace has claimed for single sign-on (M293, `R-387dd26e` — ADR-0016 §D34). A verified
+ * domain is what lets a NEW person with an address in it join through the identity provider.
+ */
+export interface SsoDomainRow {
+    domain: string;
+    status: 'pending' | 'verified';
+    /** The TXT record to publish — only while pending: nothing checks a verified email domain again. */
+    verification: { type: 'TXT'; name: string; value: string } | null;
+    verified_at: string | null;
+    last_checked_at: string | null;
+    failure_reason: 'not_found' | 'mismatch' | 'lookup_failed' | null;
+    /** What to do about the last check, composed server-side. Null when it found nothing wrong, or none ran. */
+    failure_hint: string | null;
+}
+
 export interface SsoPageProps {
     data: SsoConnectionRow | null;
     sp: SsoServiceProvider;
@@ -109,6 +125,8 @@ export interface SsoPageProps {
      * page rather than an archive.
      */
     failures: SsoFailureRow[];
+    /** The workspace's email domains, newest first — present with or without a connection. */
+    domains: SsoDomainRow[];
     roles: SsoOption[];
     nameIdFormats: SsoOption[];
     attributeKeys: string[];
@@ -121,7 +139,10 @@ export interface SsoPageProps {
     entitled: boolean;
 }
 
-/** The `/settings` signpost prop. `visible` is `entitled OR configured` — wider than the domains card, on purpose. */
+/**
+ * The `/settings` signpost prop. `visible` is `entitled OR configured OR holding an email domain` — wider than the
+ * custom-domains card, on purpose.
+ */
 export interface SsoSettingsCard {
     visible: boolean;
     configured: boolean;

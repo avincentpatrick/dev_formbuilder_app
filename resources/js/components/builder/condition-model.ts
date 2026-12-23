@@ -40,11 +40,19 @@ import {
 /** The six comparison operators the parser can produce. `is_null`/`contains` are lowering-only. */
 export type Comparator = Extract<ComparisonOperator, 'eq' | 'neq' | 'gt' | 'lt' | 'gte' | 'lte'>;
 
-/** One side of a comparison. Both sides are the same shape — see the docblock on why that is load-bearing. */
+/**
+ * One side of a comparison. Both sides are the same shape — see the docblock on why that is load-bearing.
+ *
+ * M298 (`R-dd2779ab`): `today()` is an operand of its own, so "date of birth is on or before today" is a row the
+ * editor can build and read rather than text it cannot touch. It is the one clock function admitted: its value is a
+ * date, which a date or date-time question orders against (the publish gate's own suggestion names it), while
+ * `now()` carries a time zone the gate refuses beside a date (`D89`) and stays opaque.
+ */
 export type Operand =
     | { kind: 'field'; key: string }
     | { kind: 'number'; value: number }
-    | { kind: 'text'; value: string };
+    | { kind: 'text'; value: string }
+    | { kind: 'today' };
 
 export type Condition =
     /** `${a} > 18`, `18 < ${a}`, `${end} > ${start}` — any operand pairing the describer reads. */
@@ -176,6 +184,7 @@ function operandOf(node: Node): Operand | null {
     // M246: a grid cell, or this row's cell, by its whole path — never as its grid's key alone.
     if (node.type === 'cell') return { kind: 'field', key: cellPath(node) };
     if (node.type === 'row_cell') return { kind: 'field', key: `.${node.column}` };
+    if (node.type === 'call') return node.name === 'today' && node.args.length === 0 ? { kind: 'today' } : null;
     if (node.type !== 'literal') return null;
 
     return node.literalKind === 'number'
@@ -297,6 +306,7 @@ export function isComplete(condition: Condition): boolean {
 function completeOperand(operand: Operand): boolean {
     if (operand.kind === 'field') return operand.key !== '';
     if (operand.kind === 'number') return Number.isFinite(operand.value);
+    if (operand.kind === 'today') return true;
 
     return operand.value !== '';
 }
@@ -332,6 +342,8 @@ function operandText(operand: Operand): string {
             return numberText(operand.value);
         case 'text':
             return stringText(operand.value);
+        case 'today':
+            return 'today()';
     }
 }
 
@@ -414,6 +426,7 @@ export function sameCondition(a: Condition, b: Condition): boolean {
 function sameOperand(a: Operand, b: Operand): boolean {
     if (a.kind !== b.kind) return false;
     if (a.kind === 'field') return a.key === (b as Extract<Operand, { kind: 'field' }>).key;
+    if (a.kind === 'today') return true;
 
     return a.value === (b as Extract<Operand, { kind: 'number' | 'text' }>).value;
 }

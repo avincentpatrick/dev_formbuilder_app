@@ -87,7 +87,7 @@ group('the classifier is the describer’s, and refuses the same shapes', () => 
         ['arithmetic in an operand', '${age} + 1 > 18'],
         ['a function that returns a value, not a condition', 'if(${age} > 18, 1, 0) = 1'],
         ['int()', 'int(${age}) > 18'],
-        ['a clock function', "${tier} = today()"],
+        ['a clock function other than today()', "${tier} = now()"],
         ['not() over a whole chain', "not(${age} > 18 and ${tier} = 'gold')"],
         ['count() on the right-hand side', '0 < count(${roster})'],
         ['count() compared to a field rather than a number', '${age} > count(${roster})'],

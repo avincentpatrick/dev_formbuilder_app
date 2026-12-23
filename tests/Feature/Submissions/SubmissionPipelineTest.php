@@ -554,6 +554,35 @@ it('computes count() over repeat-group instances into a calculated field (Increm
     expect($answerDoc->answers['headcount'])->toEqual(3);
 });
 
+it('writes each repeat entry\'s own calculation into that entry (M293)', function (): void {
+    // `R-1c31e7cf`: before M293 neither engine worked out a calculation inside a repeatable section, and the
+    // stored entries carried no value for it — the ODK roster pattern XLSForm import creates.
+    $version = publishRepeatForm($this->tenant, $this->user, [], function (FormVersion $draft, User $user, FormSection $section): void {
+        addFormField($draft, $user, 'qty', FieldType::Integer, 0, ['form_section_id' => $section->id]);
+        addFormField($draft, $user, 'price', FieldType::Integer, 1, ['form_section_id' => $section->id]);
+        addFormField($draft, $user, 'line_total', FieldType::Calculated, 2, [
+            'form_section_id' => $section->id,
+            'config' => ['calculated_formula' => '${qty} * ${price}'],
+        ]);
+    });
+
+    $result = $this->pipeline->submit(new SubmissionPayload(
+        version: $version,
+        // A value sent for the calculation is not an answer: it is dropped and worked out again.
+        answers: ['hh' => [['qty' => '2', 'price' => '3', 'line_total' => '999'], ['qty' => '4', 'price' => '5'], ['qty' => '1']]],
+        source: SubmissionSource::Manual,
+        respondentUserId: $this->user->id,
+    ));
+
+    $answerDoc = SubmissionAnswer::query()->findOrFail($result->submission->id);
+    expect($answerDoc->answers['hh'])->toHaveCount(3)
+        ->and($answerDoc->answers['hh'][0]['line_total'])->toEqual(6)
+        ->and($answerDoc->answers['hh'][1]['line_total'])->toEqual(20)
+        // An entry missing what the calculation reads stores none, exactly as a blank top-level calculation.
+        ->and($answerDoc->answers['hh'][2])->not->toHaveKey('line_total')
+        ->and($answerDoc->answers['hh'][2]['qty'])->toEqual(1);
+});
+
 it('omits a hidden calculated field from the answer document (Increment G3)', function (): void {
     $version = pipelinePublish($this->tenant, $this->user, function (FormVersion $draft, User $user): void {
         addFormField($draft, $user, 'wants_total', FieldType::YesNo, 0);

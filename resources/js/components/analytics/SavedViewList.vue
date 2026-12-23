@@ -39,7 +39,7 @@ const emit = defineEmits<{
             />
         </MdsCard>
 
-        <ul v-else class="analytics__views-list">
+        <ul v-else class="analytics__views-list" role="list">
             <li v-for="view in views" :key="view.id" class="analytics__view">
                 <div class="analytics__view-main">
                     <p class="analytics__view-name">

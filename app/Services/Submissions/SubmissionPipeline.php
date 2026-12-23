@@ -207,8 +207,9 @@ final class SubmissionPipeline
 
         // Write-back (Increment G3): a calculated field's computed value is merged into the persisted answer
         // document alongside the respondent's answers (calc fields never collide — they are dropped in
-        // Stage 1, so they are never in effectiveAnswers), then indexed like any other scalar answer.
-        $answers = array_merge($result->effectiveAnswers, $result->computed);
+        // Stage 1, so they are never in effectiveAnswers), then indexed like any other scalar answer. Since
+        // M293 a repeatable section's calculations are written into each entry the same way.
+        $answers = $result->storedAnswers();
 
         $submission = Submission::create([
             'form_id' => $version->form_id,

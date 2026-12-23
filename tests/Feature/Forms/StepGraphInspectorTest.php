@@ -394,3 +394,55 @@ it('M246: reports a grid row condition that depends on a later question, on the 
         ->and($notices[0]['kind'])->toBe('forward_reference')
         ->and($notices[0]['nodes'])->toBe(['svc', 'later']);
 });
+
+/*
+| M298 (`R-f4e06110`) — a CALCULATION edge: a calculated question depends on every key its formula names. Without
+| it "show Q when the total is over 10", where the total reads Q, is a loop the rail never names; the engines
+| settle it within their bound, and publish refuses only a loop made of calculations alone.
+*/
+
+it('M298: reports a loop that runs through a calculation, naming the calculation whose formula closes it', function (): void {
+    $version = inspectorPublish($this, function ($draft, $user): void {
+        addFormField($draft, $user, 'q', FieldType::Integer, 1, ['relevant_expression' => '${total} > 10']);
+        addFormField($draft, $user, 'total', FieldType::Calculated, 2, ['config' => ['calculated_formula' => '${q} * 2']]);
+    });
+
+    $cycles = array_values(array_filter(
+        $this->inspector->notices($version),
+        fn (GraphNotice $n): bool => $n->kind === GraphNoticeKind::Cycle,
+    ));
+
+    expect($cycles)->toHaveCount(1);
+    expect($cycles[0]->nodes)->toEqualCanonicalizing(['q', 'total']);
+    expect($cycles[0]->message)->toContain('through the formula of “total”');
+    // `q` also reads `total`, which comes after it, so the forward-reference line is there too; the cycle line keeps
+    // H21a's pinned frame, with the calculation named inside it.
+    expect($this->inspector->warnings($version))->toContain(
+        'Circular condition: '.$cycles[0]->fragment.'. These conditions depend on each other, so the result depends on the order they settle in.',
+    );
+    expect($cycles[0]->fragment)->toContain('(through the formula of “total”)');
+});
+
+it('M298: stays silent on a chain that runs through a calculation', function (): void {
+    $version = inspectorPublish($this, function ($draft, $user): void {
+        addFormField($draft, $user, 'a', FieldType::Integer, 1);
+        addFormField($draft, $user, 'total', FieldType::Calculated, 2, ['config' => ['calculated_formula' => '${a} * 2']]);
+        addFormField($draft, $user, 'b', FieldType::ShortText, 3, ['relevant_expression' => '${total} > 10']);
+    });
+
+    expect($this->inspector->warnings($version))->toBe([]);
+});
+
+it('M298: leaves a loop of calculations alone to publish, which refuses it by name', function (): void {
+    // `calculation_cycle` already refuses this at publish, naming every calculation in it; a second notice on the
+    // draft would say the same thing twice. Pinned so that choice is changed deliberately, not by accident.
+    $draft = inspectorDraft($this, function ($draft, $user): void {
+        addFormField($draft, $user, 'x', FieldType::Calculated, 1, ['config' => ['calculated_formula' => '${y} + 1']]);
+        addFormField($draft, $user, 'y', FieldType::Calculated, 2, ['config' => ['calculated_formula' => '${x} + 1']]);
+    });
+
+    expect(array_filter(
+        $this->inspector->notices($draft),
+        fn (GraphNotice $n): bool => $n->kind === GraphNoticeKind::Cycle,
+    ))->toBe([]);
+});

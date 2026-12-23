@@ -109,6 +109,15 @@ export function objectFieldOptions(catalogue: ConditionCatalogue, subjectRow: Op
     });
 }
 
+/**
+ * M298 (`R-dd2779ab`): whether "Today" may be what this subject is compared with — a question that orders against a
+ * date (a date or a date-time), which is exactly where the publish gate accepts `today()`. Null filters nothing, the
+ * module's standing rule for a catalogue with no rows.
+ */
+export function offersToday(row: OperandKindOption | null): boolean {
+    return row === null || row.orders_with.includes('date');
+}
+
 /** The input a fixed value beside this subject uses — a date, time or date-time picker — or null for the default. */
 export function literalInput(row: OperandKindOption | null): OperandKindOption['literal_input'] {
     return row?.literal_input ?? null;

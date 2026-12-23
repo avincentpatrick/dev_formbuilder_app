@@ -512,16 +512,19 @@ it('publishes the in-body authorization 403 through the shared component, not an
     }
 });
 
-it('documents a note image as image bytes, never as the JSON object Scramble infers (M130)', function (): void {
+it('documents a note image as image bytes, never as the JSON object Scramble infers (M130, M297)', function (string $path): void {
     // The controller returns a `Storage::response()` stream, which Scramble documents as a JSON object;
     // AppServiceProvider rewrites the 200, and this holds the rewrite in the committed document.
     /** @var array<string, mixed> $spec */
     $spec = json_decode((string) file_get_contents(base_path('openapi.json')), true, flags: JSON_THROW_ON_ERROR);
-    $ok = $spec['paths']['/public/content-images/{shareToken}/{image}']['get']['responses']['200'];
+    $ok = $spec['paths'][$path]['get']['responses']['200'];
 
     expect(array_keys($ok['content']))->toBe(['image/*'])
         ->and($ok['content']['image/*']['schema']['format'])->toBe('binary');
-});
+})->with([
+    'the guest read' => '/public/content-images/{shareToken}/{image}',
+    'the signed-in read a sync manifest names' => '/forms/{form}/versions/{version}/content-images/{image}',
+]);
 
 it('documents the reference-file read as refusing every request, and serving none (M138, D92)', function (): void {
     /** @var array<string, mixed> $spec */

@@ -68,13 +68,31 @@ function stagingHeadersRun(array $arguments): array
 }
 
 /**
- * Judge one committed fixture scenario.
+ * Judge committed fixture scenarios, each laid over the real capture in `measured`.
+ *
+ * ⛔ M283 (`R-93e358f2`): THE PORTAL AND iCONNECT ANALYTICS ARE CAPTURES 7 TO 14. A scenario holds only the files it
+ * changes, so the Collection scenarios written before it keep their six captures and are judged beside two healthy
+ * hosts, and a scenario for another host holds only that host's changed capture. Later scenarios lay over earlier ones.
  *
  * @return array{0: int, 1: string}
  */
-function stagingHeadersJudge(string $scenario): array
+function stagingHeadersJudge(string ...$scenarios): array
 {
-    return stagingHeadersRun(['--captures='.base_path('tests/fixtures/staging-headers/'.$scenario)]);
+    $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'staging-headers-'.bin2hex(random_bytes(6));
+    mkdir($dir);
+
+    try {
+        foreach (['measured', ...$scenarios] as $scenario) {
+            foreach (glob(base_path('tests/fixtures/staging-headers/'.$scenario).'/*') ?: [] as $file) {
+                copy($file, $dir.DIRECTORY_SEPARATOR.basename($file));
+            }
+        }
+
+        return stagingHeadersRun(['--captures='.$dir]);
+    } finally {
+        array_map('unlink', glob($dir.DIRECTORY_SEPARATOR.'*') ?: []);
+        rmdir($dir);
+    }
 }
 
 /**
@@ -258,6 +276,89 @@ it('keeps a probe list that spans the mechanisms it is there to tell apart', fun
     foreach ($probes as $probe) {
         expect($probe)->toStartWith('https://');
     }
+});
+
+it('probes the portal and iConnect Analytics too, after Collection (M283, R-93e358f2)', function (): void {
+    $probes = stagingHeadersProbes();
+
+    // ⛔ COLLECTION'S SIX STAY FIRST. `ci.yml` numbers each capture by its line here, so a host printed before them would
+    //    shift every Collection fixture by its count and the old scenarios would judge the wrong responses.
+    expect(array_slice($probes, 0, 6))->each->toStartWith('https://collection.iconnect.com.de/');
+
+    // The URL crawlers fetch, an error path and each identity anchor, on both hosts.
+    expect($probes)->toContain('https://iconnect.com.de/');
+    expect($probes)->toContain('https://iconnect.com.de/robots.txt');
+    expect($probes)->toContain('https://iconnect.com.de/sw.js');
+    expect($probes)->toContain('https://iconnect.com.de/nonexistent-static.txt');
+    expect($probes)->toContain('https://analytics.iconnect.com.de/');
+    expect($probes)->toContain('https://analytics.iconnect.com.de/robots.txt');
+    expect($probes)->toContain('https://analytics.iconnect.com.de/nonexistent-static.txt');
+});
+
+it('judges both other hosts present on the real capture, with a floor each', function (): void {
+    [$status, $output] = stagingHeadersJudge('measured');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_OK, $output);
+    expect($output)->toContain('4 probe(s) declared, 4 measured, 2 required header(s) — host iconnect.com.de');
+    expect($output)->toContain('4 probe(s) declared, 4 measured, 2 required header(s) — host analytics.iconnect.com.de');
+    expect($output)->toContain('iconnect.com.de/robots.txt — X-Robots-Tag: noindex, nofollow, noarchive');
+    expect($output)->toContain('analytics.iconnect.com.de/robots.txt — Strict-Transport-Security: max-age=300');
+
+    // ⚠️ nosniff is Collection's alone: `public/.htaccess` sets it, and these vhosts do not.
+    expect($output)->not->toContain('iconnect.com.de/robots.txt — X-Content-Type-Options');
+});
+
+it('blocks when the portal loses the crawl header, and names the portal', function (): void {
+    [$status, $output] = stagingHeadersJudge('portal-header-missing');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_BLOCKED, $output);
+    expect($output)->toContain('iconnect.com.de/robots.txt — X-Robots-Tag is ABSENT (HTTP 200)');
+    expect($output)->not->toContain('analytics.iconnect.com.de/robots.txt — X-Robots-Tag is ABSENT');
+});
+
+it('blocks when iConnect Analytics sends includeSubDomains, which D54 forbids', function (): void {
+    [$status, $output] = stagingHeadersJudge('analytics-hsts-forbidden');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_BLOCKED, $output);
+    expect($output)->toContain('analytics.iconnect.com.de/robots.txt — Strict-Transport-Security is \'max-age=300; includeSubDomains\', FORBIDDEN directive(s) present: includesubdomains');
+});
+
+it('reports a portal whose /sw.js is not ours as NOT MEASURED, never as a finding', function (): void {
+    // ⛔ THE PORTAL'S DISCRIMINATOR. This capture lacks `X-Robots-Tag` on the portal's robots.txt AND serves a /sw.js
+    //    that is not `public/sw-retire.js`. A judge keying on the header alone calls that BLOCKED about a host it cannot
+    //    show is ours; identity first makes it exit 2, while Collection and Analytics are still judged.
+    [$status, $output] = stagingHeadersJudge('portal-foreign-body');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_CANNOT_MEASURE, $output);
+    expect($output)->toContain('iconnect.com.de — the body served at /sw.js is not byte-identical to the tracked public/sw-retire.js');
+    expect($output)->not->toContain('X-Robots-Tag is ABSENT');
+    expect($output)->toContain('4 probe(s) declared, 4 measured, 2 required header(s) — host analytics.iconnect.com.de');
+    expect($output)->toContain('6 probe(s) declared, 6 measured, 3 required header(s) — host collection.iconnect.com.de');
+});
+
+it('reports an Analytics that does not answer its vhost\'s redirect as NOT MEASURED, never as a finding', function (): void {
+    [$status, $output] = stagingHeadersJudge('analytics-not-redirect');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_CANNOT_MEASURE, $output);
+    expect($output)->toContain('analytics.iconnect.com.de — / answered 200 to nowhere, not 302 to https://iconnect.com.de/');
+    expect($output)->not->toContain('X-Robots-Tag is ABSENT');
+});
+
+it('keeps judging Collection when iConnect Analytics is down, and still blocks on Collection', function (): void {
+    // BHW Connect down: its paths answer 5xx through the proxy. That says nothing about the vhost's headers.
+    [$status, $output] = stagingHeadersJudge('analytics-down');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_CANNOT_MEASURE, $output);
+    expect($output)->toContain('analytics.iconnect.com.de — probe 13 (/robots.txt) answered 503');
+    expect($output)->toContain('The hosts above were judged; this one was not.');
+    expect($output)->toContain('/robots.txt — X-Content-Type-Options: nosniff');
+
+    // ⛔ AND AN OUTAGE ON ONE HOST MUST NOT HIDE A FINDING ON ANOTHER: exit 1, not 2.
+    [$status, $output] = stagingHeadersJudge('missing-header', 'analytics-down');
+
+    expect($status)->toBe(STAGING_HEADERS_JUDGE_BLOCKED, $output);
+    expect($output)->toContain('/robots.txt — X-Robots-Tag is ABSENT');
+    expect($output)->toContain('NOT MEASURED, and not judged: analytics.iconnect.com.de');
 });
 
 it('never probes a content-hashed build path', function (): void {

@@ -1,5 +1,6 @@
 import { escapeXml } from "@/lib/exports/render-png";
 import { cellText, TONE_COLORS } from "./format";
+import type { Drawn } from "./chart-svg";
 import type { CardDescriptor, CardFigure, CardReading } from "./types";
 import { sourceDate } from "@/components/catalog/presentation";
 
@@ -73,8 +74,14 @@ export function wrap(text: string, width: number): string[] {
 }
 
 const WIDTH = 1000;
-/** The whole figure as one drawing: question, sentence, every row, notes and source. */
-export function cardSvg(input: CardExport): { svg: string; height: number } {
+/**
+ * The whole figure as one drawing: question, sentence, every row, notes and source. With a chart, the
+ * chart of the page stands in for the rows, which stay complete in the CSV and XLSX files.
+ */
+export function cardSvg(
+  input: CardExport,
+  chart?: { drawn: Drawn; about: string; notes: readonly string[] } | null,
+): { svg: string; height: number } {
   const { card, figure, place } = input;
   const columns = figure.columns.filter((column) => !column.exportOnly);
   const parts: string[] = [];
@@ -91,12 +98,23 @@ export function cardSvg(input: CardExport): { svg: string; height: number } {
     }
   };
   block(figure.question, 54, 28, 600);
-  block(`${card.title} · ${place} · ${figure.caption}`, 110, 14, 400, "#57616a");
+  // A place's own caption starts with its name; beside a chart it is not said twice.
+  const where = chart && figure.caption.startsWith(place) ? "" : `${place} · `;
+  block(`${card.title} · ${where}${figure.caption}`, 110, 14, 400, "#57616a");
   y += 8;
   block(figure.takeaway, 88, 18, 600);
   y += 12;
+  if (chart) {
+    const { svg, width, height } = chart.drawn;
+    block(chart.about, 118, 13, 400, "#57616a");
+    y += 16;
+    parts.push(
+      `<svg x="32" y="${y}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" color="#1a1d1e">${svg.replace(/^<svg[^>]*>/, "")}`,
+    );
+    y += height;
+  }
   let group: string | undefined;
-  for (const row of figure.rows) {
+  for (const row of chart ? [] : figure.rows) {
     if (row.group && row.group !== group) {
       group = row.group;
       y += 8;
@@ -128,7 +146,8 @@ export function cardSvg(input: CardExport): { svg: string; height: number } {
     }
   }
   y += 14;
-  for (const line of [...figure.notes, ...sourceLines(input)]) block(line, 130, 12, 400, "#57616a");
+  for (const line of [...(chart?.notes ?? figure.notes), ...sourceLines(input)])
+    block(line, 130, 12, 400, "#57616a");
   const height = Math.ceil(y + 28);
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" role="img" aria-label="${escapeXml(figure.question)}"><rect width="${WIDTH}" height="${height}" fill="#ffffff"/>${parts.join("")}</svg>`,

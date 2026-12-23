@@ -292,4 +292,20 @@ enum FieldType: string
     {
         return $this === self::MultiSelect;
     }
+
+    /**
+     * Whether a question of this type shows a placeholder (M292, `R-bca8925f`): its control has an empty box to show it
+     * in. `FieldInput` draws one only in its text, long-text, number and dropdown controls. A date, time or date-time is a
+     * text control drawn as the browser's own date and time box, which shows no placeholder (measured in Chromium 149:
+     * `:placeholder-shown` false), and a hidden field's box is a keyer's. Sent to the builder as `placeholder_types`;
+     * the XLSForm export writes a placeholder only for these types, and the import drops one on any other.
+     */
+    public function takesPlaceholder(): bool
+    {
+        return match ($this) {
+            self::ShortText, self::LongText, self::Email, self::Phone, self::Url,
+            self::Integer, self::Decimal, self::Dropdown => true,
+            default => false,
+        };
+    }
 }

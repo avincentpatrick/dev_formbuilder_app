@@ -111,5 +111,45 @@ JOIN (VALUES
 ) AS v(breakdown, no, label, share) ON true
 WHERE NOT EXISTS (SELECT 1 FROM public.liph_item_count);
 
+-- Made-up country and region figures for the two dashboards of docs/DASHBOARD_VISUALS.md. BARMM reports no
+-- FHSIS row (missing is not zero) and NCR has no barangay on the list (a real zero).
+INSERT INTO public.fact_fhsis_indicator (dataset_id, geo_code, geo_level, indicator_key, breakdown, numerator, denominator, rate_pct, over_100)
+SELECT d.dataset_id, v.geo_code, v.geo_level, v.indicator_key, v.breakdown, v.rate * 10, 1000, v.rate, v.rate > 100
+FROM (
+  SELECT g.geo_code, g.geo_level, r.indicator_key, b.breakdown,
+    35 + pg_temp.pick(g.geo_code || r.indicator_key || b.breakdown) * 7 / 10 AS rate
+  FROM public.dim_geo g
+  CROSS JOIN public.ref_fhsis_indicator r
+  CROSS JOIN (VALUES ('total'), ('male'), ('female')) b(breakdown)
+  WHERE g.geo_level IN ('national', 'region') AND g.geo_code <> '19' AND r.unit LIKE 'percent%'
+    AND (b.breakdown = 'total' OR r.indicator_key = 'fic')
+) v
+CROSS JOIN public.dim_dataset d
+WHERE d.slug = 'fhsis-2025' AND NOT EXISTS (
+  SELECT 1 FROM public.fact_fhsis_indicator f
+  WHERE f.dataset_id = d.dataset_id AND f.geo_code = v.geo_code AND f.indicator_key = v.indicator_key AND f.breakdown = v.breakdown);
+
+INSERT INTO public.fact_fhsis_workforce (dataset_id, geo_code, geo_level, cadre, lgu_hired, doh_hired, total)
+SELECT d.dataset_id, g.geo_code, g.geo_level, c.cadre, c.n * 3, c.n, c.n * 4
+FROM public.dim_geo g CROSS JOIN (VALUES ('physician', 20), ('nurse', 90), ('midwife', 110), ('dentist', 9)) c(cadre, n)
+CROSS JOIN public.dim_dataset d
+WHERE d.slug = 'fhsis-2025' AND g.geo_level IN ('national', 'region') AND g.geo_code <> '19' AND NOT EXISTS (
+  SELECT 1 FROM public.fact_fhsis_workforce w
+  WHERE w.dataset_id = d.dataset_id AND w.geo_code = g.geo_code AND w.cadre = c.cadre);
+
+WITH region AS (
+  SELECT g.region_code AS geo_code, count(*)::int AS n,
+    CASE WHEN g.region_code = '13' THEN 0 ELSE (count(*) * (5 + pg_temp.pick('uuc' || g.region_code) / 3) / 100)::int END AS listed
+  FROM public.dim_geo g WHERE g.geo_level = 'barangay' GROUP BY g.region_code
+), place AS (
+  SELECT geo_code, 'region'::public.geo_level_enum AS geo_level, listed, n FROM region
+  UNION ALL SELECT 'PH', 'national', sum(listed)::int, sum(n)::int FROM region
+)
+INSERT INTO public.agg_uuc_phc_counts (dataset_id, geo_code, geo_level, n_listed, n_barangays)
+SELECT d.dataset_id, p.geo_code, p.geo_level, p.listed, p.n
+FROM place p CROSS JOIN public.dim_dataset d
+WHERE d.slug = 'uuc-phc-2025' AND NOT EXISTS (
+  SELECT 1 FROM public.agg_uuc_phc_counts a WHERE a.dataset_id = d.dataset_id AND a.geo_code = p.geo_code);
+
 DROP FUNCTION pg_temp.pick(text);
 DROP TABLE seed_place;

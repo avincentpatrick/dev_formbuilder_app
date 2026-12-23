@@ -858,3 +858,33 @@ function submitForEdit(FormVersion $version, array $answers): Submission
 
     return $result->submission->refresh();
 }
+
+it('works each repeat entry\'s calculation out again when the answers are edited (M293)', function (): void {
+    // `R-1c31e7cf`: an edit stores what SemanticResult::storedAnswers() builds, as submit() does — so a response saved
+    // before M293, whose entries carry no calculation, gains it on its next edit, and an entry the edit adds gets its own.
+    $form = app(FormService::class)->create($this->tenant, $this->owner, 'Orders');
+    $draft = $form->draftVersion;
+    $lines = FormSection::create([
+        'form_version_id' => $draft->id,
+        'key' => 'lines', 'label' => 'Line', 'sequence' => 1,
+        'is_repeatable' => true, 'min_instances' => 0, 'max_instances' => 5,
+    ]);
+    addFormField($draft, $this->owner, 'qty', FieldType::Integer, 0, ['form_section_id' => $lines->id]);
+    addFormField($draft, $this->owner, 'price', FieldType::Integer, 1, ['form_section_id' => $lines->id]);
+    addFormField($draft, $this->owner, 'line_total', FieldType::Calculated, 2, [
+        'form_section_id' => $lines->id,
+        'config' => ['calculated_formula' => '${qty} * ${price}'],
+    ]);
+    app(PublishService::class)->publish($form->refresh(), $this->owner);
+    $version = FormVersion::findOrFail($form->refresh()->current_published_version_id);
+
+    $submission = submitForEdit($version, ['lines' => [['qty' => '2', 'price' => '3']]]);
+    // As a response saved before M293 stored it: the entry without its calculation.
+    SubmissionAnswer::query()->whereKey($submission->id)->update(['answers' => json_encode(['lines' => [['qty' => 2, 'price' => 3]]])]);
+
+    $this->service->edit($submission->refresh(), $version, ['lines' => [['qty' => '2', 'price' => '3'], ['qty' => '4', 'price' => '5']]], $this->owner);
+
+    $doc = SubmissionAnswer::query()->findOrFail($submission->id);
+    expect($doc->answers['lines'][0]['line_total'])->toEqual(6)
+        ->and($doc->answers['lines'][1]['line_total'])->toEqual(20);
+});

@@ -52,6 +52,14 @@ export interface JournalEntry {
      * sent: closing the dialog must not throw the edit away, and neither must a reload.
      */
     conflicted?: boolean;
+    /**
+     * M276 (`R-9511b200`) — the server CONFIRMED this content at `base`, and nothing of the row is on its way. A save that
+     * lands no longer drops the row's entry, it leaves this: measured under a server that answers requests side by side,
+     * the reload's GET read the row BEFORE the save sent as the page went had committed, the old page then got that
+     * save's 200 and dropped the entry, and the new page showed the older content with nothing left to put back. On load
+     * a held entry is used only when the page's row is OLDER than `base` ({@see isOlderToken}); otherwise it goes.
+     */
+    held?: boolean;
     /** When it was last written, so an abandoned entry expires rather than replaying forever. */
     at: number;
 }
@@ -72,6 +80,21 @@ function defaultStorage(): Storage | null {
     }
 }
 
+/** A save token since M276: the row's revision, a string of digits. Before it, a timestamp, which carries no order here. */
+const REVISION = /^\d+$/;
+
+/**
+ * M276 (`R-9511b200`) — true when `token` names an EARLIER revision of the row than `than`. Only two revision tokens are
+ * ordered; anything else (a timestamp token from before M276, a missing one) answers false, so a journal or a page from
+ * before that deploy is read exactly as it was. A page holding a row older than a token this tab has already seen
+ * confirmed read the row before this tab's own save committed: a STALE READ, never someone else's write.
+ */
+export function isOlderToken(token: string | null | undefined, than: string | null | undefined): boolean {
+    if (typeof token !== 'string' || typeof than !== 'string' || !REVISION.test(token) || !REVISION.test(than)) return false;
+
+    return Number(token) < Number(than);
+}
+
 function isEntry(value: unknown): value is JournalEntry {
     if (typeof value !== 'object' || value === null) return false;
     const entry = value as Partial<JournalEntry>;
@@ -85,6 +108,7 @@ function isEntry(value: unknown): value is JournalEntry {
         && entry.snapshot !== null
         && (entry.sent === undefined || Array.isArray(entry.sent))
         && (entry.conflicted === undefined || typeof entry.conflicted === 'boolean')
+        && (entry.held === undefined || typeof entry.held === 'boolean')
         && typeof entry.at === 'number'
     );
 }

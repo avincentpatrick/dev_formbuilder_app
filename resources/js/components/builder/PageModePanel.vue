@@ -77,8 +77,13 @@ function onChange(value: string): void {
         {
             preserveScroll: true,
             preserveState: true,
-            // Revert the optimistic choice if the write is rejected — e.g. editing rights lost mid-session.
+            // Revert the optimistic choice if the write is refused. Editing rights lost mid-session are a 403,
+            // which Inertia hands to `onHttpException` and never to `onError` (measured by M266, `R-b510ae07`),
+            // so both put it back; nothing is returned, so the error dialog still shows.
             onError: () => {
+                mode.value = previous;
+            },
+            onHttpException: () => {
                 mode.value = previous;
             },
         },

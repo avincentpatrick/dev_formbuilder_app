@@ -647,7 +647,17 @@ class AppServiceProvider extends ServiceProvider
                     throw new \LogicException('openapi: the guest content-image read is gone; update AppServiceProvider.');
                 }
 
-                foreach ($imageRead->responses ?? [] as $response) {
+                // M297 (`R-0924ab3b`): the signed-in read each sync-manifest `media_refs` entry names serves the same bytes,
+                // so its 200 is rewritten the same way, and as loudly.
+                $versionImageRead = collect($openApi->paths)
+                    ->first(static fn (Path $path): bool => $path->path === 'forms/{form}/versions/{version}/content-images/{image}')
+                    ?->operations['get'] ?? null;
+
+                if ($versionImageRead === null) {
+                    throw new \LogicException('openapi: the form version content-image read is gone; update AppServiceProvider.');
+                }
+
+                foreach ([...($imageRead->responses ?? []), ...($versionImageRead->responses ?? [])] as $response) {
                     if ($response instanceof OpenApiResponse && (int) $response->code === 200) {
                         $response->content = [
                             'image/*' => Schema::fromType((new StringType)->format('binary')->contentMediaType('image/*')),

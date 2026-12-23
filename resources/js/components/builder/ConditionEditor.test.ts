@@ -464,3 +464,56 @@ group('M134 — what the editor offers is what can hold and publish', () => {
         expect((control(wrapper, 'Condition 1 subject').element as HTMLSelectElement).value).toBe('field:age');
     });
 });
+
+group('M298 (R-dd2779ab) — a date can be compared with today', () => {
+    it('loads a saved today() as a row rather than text it cannot edit', () => {
+        const wrapper = mountClassified('${dob} <= today()');
+
+        expect((control(wrapper, 'Condition 1 compared with').element as HTMLSelectElement).value).toBe('today');
+        expect(wrapper.find('[aria-label="Condition 1 value"]').exists()).toBe(false);
+        expect(wrapper.text()).toContain('Shown when Date of birth is at most today.');
+        expect(wrapper.emitted('update:expression')).toBeUndefined();
+    });
+
+    it('offers Today beside a date or a date-time question, and nowhere else', () => {
+        expect(optionValues(mountClassified("${dob} <= '2026-01-01'"), 'Condition 1 compared with')).toContain('today');
+        expect(optionValues(mountClassified("${visit} > '2026-01-01T08:00'"), 'Condition 1 compared with')).toContain('today');
+        expect(optionValues(mountClassified('${age} > 18'), 'Condition 1 compared with')).not.toContain('today');
+        expect(optionValues(mountClassified("${opens} > '08:00'"), 'Condition 1 compared with')).not.toContain('today');
+        expect(optionValues(mountClassified("${name} = 'x'"), 'Condition 1 compared with')).not.toContain('today');
+    });
+
+    it('writes today() when Today is chosen, and a fixed value again when that is chosen', async () => {
+        const wrapper = mountClassified("${dob} <= '2026-01-01'");
+        await control(wrapper, 'Condition 1 compared with').setValue('today');
+        await control(wrapper, 'Condition 1 compared with').setValue('literal');
+        await control(wrapper, 'Condition 1 value').setValue('2026-02-01');
+
+        expect(emitted(wrapper)).toEqual(['${dob} <= today()', "${dob} <= '2026-02-01'"]);
+    });
+
+    it('keeps today() when the operator changes', async () => {
+        const wrapper = mountClassified('${dob} <= today()');
+        await control(wrapper, 'Condition 1 operator').setValue('gt');
+
+        expect(emitted(wrapper)).toEqual(['${dob} > today()']);
+    });
+
+    it('shows a saved today() beside a question it would not offer it for, disabled, rather than rewriting it', () => {
+        const wrapper = mountClassified('${age} <= today()');
+        const saved = control(wrapper, 'Condition 1 compared with').findAll('option').find((option) => option.attributes('value') === 'today');
+
+        expect((control(wrapper, 'Condition 1 compared with').element as HTMLSelectElement).value).toBe('today');
+        expect(saved?.attributes('disabled')).toBeDefined();
+        expect(saved?.text()).toContain('not available for this question');
+        expect(wrapper.emitted('update:expression')).toBeUndefined();
+    });
+
+    it('loads today() written first, showing Today as what the condition is about', () => {
+        const wrapper = mountClassified('today() > ${visit}');
+
+        expect((control(wrapper, 'Condition 1 subject').element as HTMLSelectElement).value).toBe('today');
+        expect((control(wrapper, 'Condition 1 compared with').element as HTMLSelectElement).value).toBe('field:visit');
+        expect(wrapper.emitted('update:expression')).toBeUndefined();
+    });
+});

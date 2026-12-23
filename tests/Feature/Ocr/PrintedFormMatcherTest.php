@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\FieldType;
+use App\Enums\RequiredMode;
 use App\Models\Form;
 use App\Models\FormFieldValidation;
 use App\Models\FormVersion;
@@ -737,6 +738,109 @@ it('matches a longer line to printed text only on whole words (R-5d7128da)', fun
     $fields = ocrMatchFields($this->matcher, $this->form, $this->version, $this->model, [...ocrMatchAnswers(), 'notes' => 'HIS FORM']);
 
     expect($fields['notes'])->toMatchArray(['state' => 'read', 'value' => 'HIS FORM']);
+});
+
+/**
+ * A published one-off form, its print model, and the matcher's read of one typeset page of it (M285).
+ *
+ * @param  list<array{0: string, 1: FieldType, 2: array<string, mixed>}>  $fields  key, type, extra
+ * @param  array<string, string|list<string>>  $answers
+ * @param  array<string, mixed>  $options
+ * @return array<string, array<string, mixed>>
+ */
+function ocrMatchOneOff(Tenant $tenant, User $user, array $fields, array $answers, array $options = []): array
+{
+    $form = app(FormService::class)->create($tenant, $user, 'One-off');
+    foreach ($fields as $i => [$key, $type, $extra]) {
+        addFormField($form->draftVersion, $user, $key, $type, $i + 1, $extra);
+    }
+    $version = app(PublishService::class)->publish($form->refresh(), $user);
+    $form = $form->refresh();
+    $model = app(BlankFormPrintPresenter::class)->present($form, $version);
+    $page = PrintedPageTypesetter::fromModel($model, $answers, $options)->page();
+
+    return app(PrintedFormMatcher::class)->match($form, $version, [$page])['fields'];
+}
+
+it('reads an answer that repeats a run of the footer below it, because the footer was read there in full (R-23f29a9e)', function (): void {
+    // The row's own example. "this form" is a run of whole words of both footer sentences, so until M285 a written "THIS FORM"
+    // read as printed text and the question as blank — though the footer itself sat on the lines below, read in full.
+    $switchedOff = ocrMatchFields($this->matcher, $this->form, $this->version, $this->model, [...ocrMatchAnswers(), 'notes' => 'THIS FORM']);
+    $accepting = ocrMatchFields($this->matcher, $this->form, $this->version, [...$this->model, 'accepts_scans' => true], [...ocrMatchAnswers(), 'notes' => 'THIS FORM']);
+
+    expect($switchedOff['notes'])->toMatchArray(['state' => 'read', 'value' => 'THIS FORM'])
+        ->and($accepting['notes'])->toMatchArray(['state' => 'read', 'value' => 'THIS FORM']);
+});
+
+it('reads an answer that repeats the end of a footer sentence the sheet did not print (R-23f29a9e)', function (): void {
+    // The footer prints ONE of three sentences, and the matcher knows all three because paper outlives the scanning setting.
+    // Once the sheet's own sentence is found, the other two are not on it: "keyed in" ends both of those.
+    $fields = ocrMatchFields($this->matcher, $this->form, $this->version, [...$this->model, 'accepts_scans' => true], [...ocrMatchAnswers(), 'notes' => 'KEYED IN']);
+
+    expect($fields['notes'])->toMatchArray(['state' => 'read', 'value' => 'KEYED IN']);
+});
+
+it('reads an answer that repeats a run of its own hint, written in the box below it (R-23f29a9e)', function (): void {
+    $fields = ocrMatchOneOff($this->tenant, $this->user, [
+        ['facility', FieldType::ShortText, ['label' => 'Facility attended', 'hint' => 'Write its name, for example the rural health unit']],
+        ['age', FieldType::Integer, ['label' => 'Age']],
+    ], ['facility' => 'RURAL HEALTH UNIT', 'age' => '34']);
+
+    expect($fields['facility'])->toMatchArray(['state' => 'read', 'value' => 'RURAL HEALTH UNIT'])
+        ->and($fields['age'])->toMatchArray(['state' => 'read', 'value' => '34']);
+});
+
+it('reads an answer that repeats a run of the note printed after it, and still drops the note (R-23f29a9e)', function (): void {
+    $fields = ocrMatchOneOff($this->tenant, $this->user, [
+        ['referred_to', FieldType::ShortText, ['label' => 'Referred to']],
+        ['referral_note', FieldType::Note, ['label' => 'A referral to the municipal health office is signed by the head nurse before the patient leaves the unit.']],
+        ['age', FieldType::Integer, ['label' => 'Age']],
+    ], ['referred_to' => 'MUNICIPAL HEALTH OFFICE', 'age' => '34']);
+
+    expect($fields['referred_to'])->toMatchArray(['state' => 'read', 'value' => 'MUNICIPAL HEALTH OFFICE'])
+        ->and($fields['age'])->toMatchArray(['state' => 'read', 'value' => '34']);
+});
+
+it('keeps the old rule for a region the next question was not found in, so that question\'s hint is still printed text (R-23f29a9e)', function (): void {
+    // With `barangay` found by neither its key nor its label, `patient_name`'s region runs on through `barangay`'s hint. Where
+    // each printed line sits is not known there, so every printed string is dropped wherever it is, as before M285.
+    // The question numbers are left off: a question found by neither keeps its printed "2." in the region above, which is
+    // the not-found case itself (measured, M285) and no printed string this rule reads.
+    $fields = ocrMatchOneOff($this->tenant, $this->user, [
+        ['patient_name', FieldType::ShortText, ['label' => 'Patient name']],
+        ['barangay', FieldType::ShortText, ['label' => 'Barangay', 'hint' => 'Write the barangay as it appears on the ID']],
+        ['age', FieldType::Integer, ['label' => 'Age']],
+    ], ['patient_name' => 'JUAN DELA CRUZ', 'age' => '34'], ['omit_keys' => ['barangay'], 'omit_labels' => ['barangay'], 'omit_numbers' => true]);
+
+    expect($fields['barangay']['state'])->toBe('not_found')
+        ->and($fields['patient_name'])->toMatchArray(['state' => 'read', 'value' => 'JUAN DELA CRUZ']);
+});
+
+it('drops the next section\'s heading, "(if applicable)" and all, and its description from the answer above them (M285)', function (): void {
+    // Found building R-23f29a9e. The paper prints a conditional section's heading as "Pregnancy (if applicable)" and a repeat's
+    // with its number, while the matcher knew the label alone, so the heading line was neither near it nor a run of it, and it
+    // read as the end of the answer above. The typesetter printed the label alone too, so no case here had ever seen it.
+    $field = static fn (string $key, string $section, int $sequence, string $label): array => [
+        'key' => $key, 'section_key' => $section, 'field_type' => 'short_text', 'config' => [], 'label' => $label,
+        'label_translations' => null, 'hint' => null, 'hint_translations' => null, 'is_required' => RequiredMode::Optional->value,
+        'relevant_expression' => null, 'sequence' => $sequence, 'section_sequence' => $sequence, 'validations' => [],
+    ];
+    $form = new Form(['title' => 'Visit', 'description' => null, 'default_locale' => 'en']);
+    $version = new FormVersion(['version_number' => 1, 'schema_snapshot' => [
+        'sections' => [
+            ['key' => 'patient', 'label' => 'Patient', 'sequence' => 1, 'is_repeatable' => false, 'relevant_expression' => null],
+            ['key' => 'pregnancy', 'label' => 'Pregnancy', 'description' => 'Ask only a woman aged 15 to 49 about her current pregnancy.', 'sequence' => 2, 'is_repeatable' => false, 'relevant_expression' => '${sex} = "f"'],
+        ],
+        'fields' => [$field('full_name', 'patient', 1, 'Full name'), $field('clinic', 'pregnancy', 2, 'Prenatal clinic')],
+    ]]);
+    $model = app(BlankFormPrintPresenter::class)->present($form, $version);
+    $page = PrintedPageTypesetter::fromModel($model, ['full_name' => 'JUAN DELA CRUZ', 'clinic' => 'SAN JOSE RHU'])->page();
+
+    $fields = $this->matcher->match($form, $version, [$page])['fields'];
+
+    expect(array_column($model['blocks'], 'conditional'))->toBe([false, true])
+        ->and($fields['full_name'])->toMatchArray(['state' => 'read', 'value' => 'JUAN DELA CRUZ'])
+        ->and($fields['clinic'])->toMatchArray(['state' => 'read', 'value' => 'SAN JOSE RHU']);
 });
 
 it('reads a note printed after a question as printed text, never as that question’s answer (M245, R-c083b711)', function (): void {

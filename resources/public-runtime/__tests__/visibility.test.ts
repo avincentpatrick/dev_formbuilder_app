@@ -127,6 +127,45 @@ describe('RuntimeSession — Always and Never (M177)', () => {
         wrapper.unmount();
     });
 
+    // M293 (`R-1c31e7cf`): inside a repeatable section, each entry shows its OWN value — before it, none at all.
+    it('shows a calculation set to Always inside a repeatable section with each entry its own value', async () => {
+        const schema = schemaResponse({
+            sections: [section({ key: 'items', label: 'Items', is_repeatable: true, min_instances: 0, max_instances: 3 })],
+            fields: [
+                field({ key: 'qty', label: 'Quantity', field_type: 'integer', section_key: 'items', section_sequence: 0 }),
+                field({
+                    key: 'line_total',
+                    label: 'Line total',
+                    field_type: 'calculated',
+                    section_key: 'items',
+                    section_sequence: 1,
+                    config: { calculated_formula: '${qty} * 2', visibility: 'shown' },
+                }),
+            ],
+        });
+        const wrapper = mount(RuntimeSession, { props: { schema, bootstrap, client: fakeClient() } });
+        await settle();
+
+        const addButton = () => wrapper.findAll('button').find((b) => b.text().includes('Add Items'))!;
+        await addButton().trigger('click');
+        await settle();
+        await addButton().trigger('click');
+        await settle();
+
+        const inputs = wrapper.findAll('[data-repeat-instance] input');
+        expect(inputs).toHaveLength(2);
+        await inputs[0].setValue('3');
+        await inputs[1].setValue('5');
+        await settle();
+
+        const rows = wrapper.findAll('[data-repeat-instance] [data-computed]');
+        expect(rows).toHaveLength(2);
+        expect(rows[0].text()).toContain('Line total');
+        expect(rows[0].text()).toContain('6');
+        expect(rows[1].text()).toContain('10');
+        wrapper.unmount();
+    });
+
     it('still shows nothing for a calculation left at its default', async () => {
         const schema = schemaResponse({
             sections: [section({ key: 's1', label: 'Totals' })],

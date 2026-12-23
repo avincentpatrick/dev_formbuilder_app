@@ -257,6 +257,9 @@ it('matches the golden semantic vector', function (array $case): void {
     expect($result->effectiveAnswers)->toEqual($expected['effective_answers'] ?? []);
     expect($result->computed)->toEqual($expected['computed'] ?? []);
     expect($result->repeatFieldRelevance)->toEqual($expected['repeat_relevance'] ?? []);
+    // M293 (`R-1c31e7cf`): each repeatable section's calculations, one map per entry — checked in every vector, so a
+    // vector without the key proves no section computed anything.
+    expect($result->repeatComputed)->toEqual($expected['repeat_computed'] ?? []);
     // M246: which of each grid's rows, columns and cells are asked — checked wherever a vector states it.
     if (array_key_exists('grid_relevance', $expected)) {
         expect($result->gridRelevance)->toEqual($expected['grid_relevance']);

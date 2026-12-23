@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CardDetail } from "@/components/cards/card-detail";
 import { readCards } from "@/lib/cards/read";
 import type { CardView } from "@/lib/cards/types";
+import { cardVisualsOn } from "@/lib/cards/visuals";
 import { catalogJourneyHref } from "@/lib/catalog/journey";
 import { getPublicCatalog } from "@/lib/catalog/catalog";
 import { getCatalogGeography } from "@/lib/catalog/geography";
@@ -41,6 +42,7 @@ function CardContent({
       others={cards.filter((other) => other !== view)}
       selection={request.selection}
       locationName={locationName}
+      visuals={cardVisualsOn()}
     />
   );
 }
@@ -156,9 +158,7 @@ export async function CatalogContent({
     (geography.current?.level === "province" || geography.current?.level === "citymun")
       ? [geography.current, ...geography.ancestors].find((place) => place?.level === "province")
       : null;
-  const dataset = request.dataset
-    ? catalog?.datasets.find((d) => d.id === request.dataset)
-    : null;
+  const dataset = request.dataset ? catalog?.datasets.find((d) => d.id === request.dataset) : null;
   return (
     <div className="space-y-6">
       <LocationControls

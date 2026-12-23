@@ -15,14 +15,28 @@
  * upload endpoint, so the pad draws and says the signature is not saved there.
  *
  * Accessibility: a real fieldset and legend, the pad named for what it is, keyboard-operable buttons and a polite status
- * region. Drawing is path-dependent input, which WCAG 2.1.1 exempts; a typed alternative is filed (M187).
+ * region. Drawing is path-dependent input, which WCAG 2.1.1 exempts — and since M264 (`R-82eda4dc`) it is not the only
+ * way: "Type your name instead" swaps the pad for a labelled name box, sets the name in a handwriting face on the pad as
+ * it is typed, and saves it the same way once typing rests. The file it saves is `signature-typed.png`, never the name:
+ * the file name is what the response keeps (`name` in the answer, the export), so it says HOW the signature was given
+ * without copying a person's name into a second place. Switching either way starts the signature again.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { MdsButton } from '@meridian/design-system';
+import { MdsButton, MdsFormField, MdsTextInput } from '@meridian/design-system';
 
 import type { AnswerValue, EncodeField, MediaAttachmentRef, RequiredMarker } from './FieldInput.vue';
 import { uploadMediaFile } from './media-upload';
-import { SETTLE_MS, drawStrokes, exportPng, hasInk, toPadPoint, type PadStroke } from './signature-canvas';
+import {
+    SETTLE_MS,
+    drawStrokes,
+    drawTypedName,
+    exportPng,
+    exportTypedPng,
+    hasInk,
+    loadSignatureFont,
+    toPadPoint,
+    type PadStroke,
+} from './signature-canvas';
 
 const props = defineProps<{
     field: EncodeField;
@@ -44,7 +58,17 @@ const canSave = computed<boolean>(() => props.field.upload !== null && props.fie
 // `signed`: an answer the pad did not draw (shown as text). The rest describe the drawing on the pad.
 type Phase = 'empty' | 'drawing' | 'saving' | 'saved' | 'error' | 'preview' | 'signed';
 
+// `draw` signs on the pad; `type` sets the typed name on it (M264).
+type Mode = 'draw' | 'type';
+
+/** The saved file's name says which way the signature was given — and never carries the name itself. */
+const DRAWN_FILE = 'signature.png';
+const TYPED_FILE = 'signature-typed.png';
+
 const canvas = ref<HTMLCanvasElement | null>(null);
+const nameBox = ref<HTMLElement | null>(null);
+const mode = ref<Mode>('draw');
+const typedName = ref<string>('');
 const phase = ref<Phase>('empty');
 const saveError = ref<string | null>(null);
 const announce = ref<string>('');
@@ -59,6 +83,12 @@ let generation = 0;
 let observer: ResizeObserver | null = null;
 
 const isBlank = computed<boolean>(() => phase.value === 'empty');
+
+const padLabel = computed<string>(() =>
+    mode.value === 'type'
+        ? `Your typed signature for ${props.field.label}.`
+        : `Signature pad for ${props.field.label}. Sign with a finger, a pen or the mouse, or type your name instead.`,
+);
 
 const statusText = computed<string>(() => {
     switch (phase.value) {
@@ -99,6 +129,7 @@ watch(
         cancelSettle();
         generation += 1;
         strokes = [];
+        typedName.value = '';
         phase.value = incoming === null ? 'empty' : 'signed';
         void nextTick(resize);
     },
@@ -112,7 +143,16 @@ function redraw(): void {
     if (el === null || ctx === null) {
         return;
     }
+    if (mode.value === 'type') {
+        drawTypedName(ctx, typedName.value, el.width, el.height);
+        return;
+    }
     drawStrokes(ctx, strokes, el.width, el.height);
+}
+
+/** Whether there is a signature to save: enough ink on the pad, or a name in the box. */
+function hasSignature(): boolean {
+    return mode.value === 'type' ? typedName.value.trim() !== '' : hasInk(strokes);
 }
 
 /** Match the backing store to the pad's drawn size (sharp on a high-density screen), then redraw the strokes. */
@@ -141,7 +181,7 @@ function cancelSettle(): void {
 }
 
 function onPointerDown(event: PointerEvent): void {
-    if (event.pointerType === 'mouse' && event.button !== 0) {
+    if (mode.value === 'type' || (event.pointerType === 'mouse' && event.button !== 0)) {
         return;
     }
     event.preventDefault();
@@ -175,10 +215,10 @@ function onPointerUp(event: PointerEvent): void {
     scheduleSave();
 }
 
-/** Save once the pen has rested — never per stroke, which would upload every letter of a name. */
+/** Save once the pen (or the typing) has rested — never per stroke or key, which would upload every letter of a name. */
 function scheduleSave(): void {
     cancelSettle();
-    if (!hasInk(strokes)) {
+    if (!hasSignature()) {
         return;
     }
     settleTimer = setTimeout(() => {
@@ -188,7 +228,7 @@ function scheduleSave(): void {
 }
 
 async function save(): Promise<void> {
-    if (!hasInk(strokes)) {
+    if (!hasSignature()) {
         return;
     }
     if (!canSave.value) {
@@ -204,8 +244,9 @@ async function save(): Promise<void> {
     announce.value = 'Saving your signature…';
 
     try {
-        const blob = await exportPng(strokes);
-        const file = new File([blob], 'signature.png', { type: 'image/png' });
+        const typed = mode.value === 'type';
+        const blob = typed ? await exportTypedPng(typedName.value) : await exportPng(strokes);
+        const file = new File([blob], typed ? TYPED_FILE : DRAWN_FILE, { type: 'image/png' });
         const saved = await uploadMediaFile(props.field.upload, props.field.key, file, () => undefined);
         if (mine !== generation) {
             return;
@@ -227,24 +268,64 @@ function retry(): void {
     void save();
 }
 
-function clear(): void {
+/** Empty the pad, the name box and the answer, and drop any save still in flight. */
+function reset(): void {
     cancelSettle();
     generation += 1;
     strokes = [];
+    typedName.value = '';
     activeStroke = null;
     activePointer = null;
     phase.value = 'empty';
     saveError.value = null;
-    announce.value = 'Signature cleared.';
     redraw();
     if (lastEmitted.value !== JSON.stringify(null)) {
         emitValue(null);
     }
 }
 
+function clear(): void {
+    reset();
+    announce.value = 'Signature cleared.';
+}
+
+/** A keystroke in the name box: redraw the name on the pad, and save once typing rests; an emptied box clears. */
+function onNameInput(value: string): void {
+    typedName.value = value;
+    cancelSettle();
+    generation += 1; // a save already in flight now describes an older name
+    saveError.value = null;
+    redraw();
+    if (value.trim() === '') {
+        phase.value = 'empty';
+        if (lastEmitted.value !== JSON.stringify(null)) {
+            emitValue(null);
+        }
+        return;
+    }
+    phase.value = 'drawing';
+    scheduleSave();
+}
+
+/** Swap drawing for typing or back. The signature starts again: the pad never shows one kind under the other. */
+function switchMode(): void {
+    reset();
+    mode.value = mode.value === 'draw' ? 'type' : 'draw';
+    if (mode.value === 'type') {
+        announce.value = 'Type your name in the box. It is saved as your signature.';
+        // The face may still be loading; set the name again in it once it is ready.
+        void loadSignatureFont().then(() => redraw());
+        void nextTick(() => nameBox.value?.querySelector('input')?.focus());
+    } else {
+        announce.value = 'Sign on the pad.';
+    }
+    void nextTick(resize);
+}
+
 function signAgain(): void {
     phase.value = 'empty';
-    announce.value = 'Sign on the pad.';
+    typedName.value = '';
+    announce.value = mode.value === 'type' ? 'Type your name in the box.' : 'Sign on the pad.';
     emitValue(null);
     void nextTick(resize);
 }
@@ -285,19 +366,40 @@ onBeforeUnmount(() => {
                     :id="padId"
                     ref="canvas"
                     class="signature__pad"
+                    :class="{ 'signature__pad--typed': mode === 'type' }"
                     role="img"
-                    :aria-label="`Signature pad for ${field.label}. Sign with a finger, a pen or the mouse.`"
+                    :aria-label="padLabel"
                     @pointerdown="onPointerDown"
                     @pointermove="onPointerMove"
                     @pointerup="onPointerUp"
                     @pointercancel="onPointerUp"
                 />
                 <span class="signature__line" aria-hidden="true" />
-                <span v-if="isBlank" class="signature__placeholder" aria-hidden="true">Sign here</span>
+                <span v-if="isBlank && mode === 'draw'" class="signature__placeholder" aria-hidden="true">Sign here</span>
+            </div>
+
+            <div v-if="mode === 'type'" ref="nameBox" class="signature__name">
+                <MdsFormField
+                    label="Your full name"
+                    :input-id="`${padId}-name`"
+                    help="It is saved as a picture of your name in handwriting."
+                    v-slot="{ id, describedby }"
+                >
+                    <MdsTextInput
+                        :id="id"
+                        :model-value="typedName"
+                        autocomplete="name"
+                        :describedby="describedby"
+                        @update:model-value="onNameInput"
+                    />
+                </MdsFormField>
             </div>
 
             <div class="signature__actions">
                 <MdsButton variant="tertiary" size="sm" :disabled="isBlank" @click="clear">Clear</MdsButton>
+                <MdsButton variant="tertiary" size="sm" @click="switchMode">
+                    {{ mode === 'draw' ? 'Type your name instead' : 'Draw instead' }}
+                </MdsButton>
                 <MdsButton v-if="phase === 'error'" variant="tertiary" size="sm" @click="retry">Retry</MdsButton>
                 <span
                     v-if="statusText !== ''"
@@ -367,6 +469,16 @@ onBeforeUnmount(() => {
     cursor: crosshair;
     /* The browser must not scroll or zoom the page while a finger signs. */
     touch-action: none;
+}
+
+/* A typed signature is set by the name box, not drawn: no drawing cursor, and the page scrolls as it normally would. */
+.signature__pad--typed {
+    cursor: default;
+    touch-action: auto;
+}
+
+.signature__name {
+    max-width: 36rem;
 }
 
 /* A guide to sign on, like the printed form's line. Drawn over the pad, never into the saved picture. */

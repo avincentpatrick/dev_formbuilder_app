@@ -21,11 +21,13 @@
  *
  * The describable set itself is UNCHANGED by that move, and `condition-describer.test.ts` passing
  * byte-unchanged is the guarantee. It stays deliberately small and closed:
- *  - a comparison whose operands are each a bare reference or a literal, in either order;
+ *  - a comparison whose operands are each a bare reference, a literal or `today()`, in either order (`today()`
+ *    since M298, `R-dd2779ab`: it reads as "today", and it is the one clock function that is not opaque, because
+ *    the row editor can now build it);
  *  - `selected()` and its `not()` negation — the membership predicates;
  *  - `count(${section})` compared to a number, which is the repeat-group branch H21a made work;
  *  - `and` / `or` chains of the above, at any depth, with grouping preserved rather than flattened.
- * Arithmetic, `if()`, `int()`, the clock functions and a `not()` over a whole chain are opaque BY DECISION
+ * Arithmetic, `if()`, `int()`, `now()` and a `not()` over a whole chain are opaque BY DECISION
  * rather than by omission: each has a reading that is either wrong or longer than the expression it
  * explains, and the author already has the expression.
  *
@@ -185,6 +187,8 @@ function operandOf(operand: Operand, labels: LabelLookup): string {
             return String(operand.value);
         case 'text':
             return `“${operand.value}”`;
+        case 'today':
+            return 'today';
     }
 }
 

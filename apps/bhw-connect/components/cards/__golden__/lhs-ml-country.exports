@@ -1,0 +1,190 @@
+levels.csv
+"How many local health systems are at each level?"\r\n
+"Local health system maturity: All reporting places"\r\n
+"Registered province-wide and city-wide health systems · fiscal year 2025"\r\n
+"The largest group in the country is “Preparatory”, with 2 systems of 7."\r\n
+\r\n
+"Item","Systems","Share of registered systems (%)"\r\n
+"Functional",1,14.285714285714285\r\n
+"Organizational",1,14.285714285714285\r\n
+"Preparatory",2,28.57142857142857\r\n
+"Preparatory level not yet completed",1,14.285714285714285\r\n
+"Level not stated by the source",1,14.285714285714285\r\n
+"No form for 2025",1,14.285714285714285\r\n
+\r\n
+"A system is a whole province, or a highly urbanized or independent component city, registered as a Universal Health Care integration site."\r\n
+"The weakest of ten characteristics decides the level."\r\n
+"“No form” means that no form was recorded for the year, never the lowest level."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+levels.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 714" width="1000" height="714" role="img" aria-label="How many local health systems are at each level?">
+<rect width="1000" height="714" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">How many local health systems are at each level?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local health system maturity · All reporting places · Registered province-wide and city-wide health systems ·</text>
+<text x="32" y="99.60000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">fiscal year 2025</text>
+<text x="32" y="131.9" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">The largest group in the country is “Preparatory”, with 2 systems of 7.</text>
+<text x="32" y="174.15" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Functional</text>
+<text x="32" y="191.70000000000002" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems: 1 · Share of registered systems: 14.3%</text>
+<rect x="32" y="199.70000000000002" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="199.70000000000002" width="133.7142857142857" height="12" fill="#054a49"/>
+<text x="32" y="245.95000000000002" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Organizational</text>
+<text x="32" y="263.5" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems: 1 · Share of registered systems: 14.3%</text>
+<rect x="32" y="271.5" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="271.5" width="133.7142857142857" height="12" fill="#237f7c"/>
+<text x="32" y="317.75" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Preparatory</text>
+<text x="32" y="335.3" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems: 2 · Share of registered systems: 28.6%</text>
+<rect x="32" y="343.3" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="343.3" width="267.4285714285714" height="12" fill="#7fc0be"/>
+<text x="32" y="389.55" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Preparatory level not yet completed</text>
+<text x="32" y="407.1" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems: 1 · Share of registered systems: 14.3%</text>
+<rect x="32" y="415.1" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="415.1" width="133.7142857142857" height="12" fill="#d9a441"/>
+<text x="32" y="461.35" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Level not stated by the source</text>
+<text x="32" y="478.90000000000003" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems: 1 · Share of registered systems: 14.3%</text>
+<rect x="32" y="486.90000000000003" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="486.90000000000003" width="133.7142857142857" height="12" fill="#c3c9cd"/>
+<text x="32" y="533.1500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">No form for 2025</text>
+<text x="32" y="550.7" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems: 1 · Share of registered systems: 14.3%</text>
+<rect x="32" y="558.7" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="558.7" width="133.7142857142857" height="12" fill="#c3c9cd"/>
+<text x="32" y="604.9000000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">A system is a whole province, or a highly urbanized or independent component city, registered as a Universal Health Care</text>
+<text x="32" y="621.1000000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">integration site.</text>
+<text x="32" y="637.3000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">The weakest of ten characteristics decides the level.</text>
+<text x="32" y="653.5000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">“No form” means that no form was recorded for the year, never the lowest level.</text>
+<text x="32" y="669.7000000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="685.9000000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+characteristics.csv
+"Which characteristics are furthest behind?"\r\n
+"Local health system maturity: All reporting places"\r\n
+"Systems that achieved each step, of those with a form · fiscal year 2025"\r\n
+"3 characteristics share the lowest count: functional in 1 of 6 systems."\r\n
+\r\n
+"Group","Item","Preparatory","Organizational","Functional","Systems with a form"\r\n
+"Leadership and governance","Unified governance of the local health system",6,5,1,6\r\n
+"Leadership and governance","Strategic and investment planning",5,4,2,6\r\n
+"Financing","Financial management",6,3,3,6\r\n
+"Health workforce","Human resources for health management and development",5,5,4,6\r\n
+"Information","Information system",6,4,1,6\r\n
+"Information","Epidemiology and surveillance system",5,3,2,6\r\n
+"Medicines, vaccines and technology","Procurement and supply chain management",6,5,3,6\r\n
+"Service delivery","Referral system",5,4,4,6\r\n
+"Service delivery","Disaster risk reduction and management in health",6,3,1,6\r\n
+"Service delivery","Health promotion programs and campaigns",5,5,2,6\r\n
+\r\n
+"The bar shows the share of systems that achieved the functional step."\r\n
+"Steps are recorded one by one, so a later step can be achieved before an earlier one."\r\n
+"Characteristics follow the source’s order and grouping. The source has no result for a whole group."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+characteristics.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1163" width="1000" height="1163" role="img" aria-label="Which characteristics are furthest behind?">
+<rect width="1000" height="1163" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Which characteristics are furthest behind?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local health system maturity · All reporting places · Systems that achieved each step, of those with a form ·</text>
+<text x="32" y="99.60000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">fiscal year 2025</text>
+<text x="32" y="131.9" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">3 characteristics share the lowest count: functional in 1 of 6 systems.</text>
+<text x="32" y="173.5" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Leadership and governance</text>
+<text x="32" y="203.75" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Unified governance of the local health system</text>
+<text x="32" y="221.3" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 6 · Organizational: 5 · Functional: 1 · Systems with a form: 6</text>
+<rect x="32" y="229.3" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="229.3" width="155.99999999999997" height="12" fill="#237f7c"/>
+<text x="32" y="275.55" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Strategic and investment planning</text>
+<text x="32" y="293.1" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 5 · Organizational: 4 · Functional: 2 · Systems with a form: 6</text>
+<rect x="32" y="301.1" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="301.1" width="311.99999999999994" height="12" fill="#237f7c"/>
+<text x="32" y="346.70000000000005" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Financing</text>
+<text x="32" y="376.95000000000005" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Financial management</text>
+<text x="32" y="394.50000000000006" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 6 · Organizational: 3 · Functional: 3 · Systems with a form: 6</text>
+<rect x="32" y="402.50000000000006" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="402.50000000000006" width="468" height="12" fill="#237f7c"/>
+<text x="32" y="448.1000000000001" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Health workforce</text>
+<text x="32" y="478.3500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Human resources for health management and development</text>
+<text x="32" y="495.9000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 5 · Organizational: 5 · Functional: 4 · Systems with a form: 6</text>
+<rect x="32" y="503.9000000000001" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="503.9000000000001" width="623.9999999999999" height="12" fill="#237f7c"/>
+<text x="32" y="549.5000000000001" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Information</text>
+<text x="32" y="579.7500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Information system</text>
+<text x="32" y="597.3000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 6 · Organizational: 4 · Functional: 1 · Systems with a form: 6</text>
+<rect x="32" y="605.3000000000001" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="605.3000000000001" width="155.99999999999997" height="12" fill="#237f7c"/>
+<text x="32" y="651.5500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Epidemiology and surveillance system</text>
+<text x="32" y="669.1" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 5 · Organizational: 3 · Functional: 2 · Systems with a form: 6</text>
+<rect x="32" y="677.1" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="677.1" width="311.99999999999994" height="12" fill="#237f7c"/>
+<text x="32" y="722.7" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Medicines, vaccines and technology</text>
+<text x="32" y="752.95" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Procurement and supply chain management</text>
+<text x="32" y="770.5" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 6 · Organizational: 5 · Functional: 3 · Systems with a form: 6</text>
+<rect x="32" y="778.5" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="778.5" width="468" height="12" fill="#237f7c"/>
+<text x="32" y="824.1" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Service delivery</text>
+<text x="32" y="854.35" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Referral system</text>
+<text x="32" y="871.9" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 5 · Organizational: 4 · Functional: 4 · Systems with a form: 6</text>
+<rect x="32" y="879.9" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="879.9" width="623.9999999999999" height="12" fill="#237f7c"/>
+<text x="32" y="926.15" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Disaster risk reduction and management in health</text>
+<text x="32" y="943.6999999999999" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 6 · Organizational: 3 · Functional: 1 · Systems with a form: 6</text>
+<rect x="32" y="951.6999999999999" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="951.6999999999999" width="155.99999999999997" height="12" fill="#237f7c"/>
+<text x="32" y="997.9499999999999" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Health promotion programs and campaigns</text>
+<text x="32" y="1015.4999999999999" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Preparatory: 5 · Organizational: 5 · Functional: 2 · Systems with a form: 6</text>
+<rect x="32" y="1023.4999999999999" width="936" height="12" fill="#eef0f1"/>
+<rect x="32" y="1023.4999999999999" width="311.99999999999994" height="12" fill="#237f7c"/>
+<text x="32" y="1069.7" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">The bar shows the share of systems that achieved the functional step.</text>
+<text x="32" y="1085.9" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Steps are recorded one by one, so a later step can be achieved before an earlier one.</text>
+<text x="32" y="1102.1000000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Characteristics follow the source’s order and grouping. The source has no result for a whole group.</text>
+<text x="32" y="1118.3000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="1134.5000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>
+systems.csv
+"What level is each system at?"\r\n
+"Local health system maturity: All reporting places"\r\n
+"Listed by region, then name, not by result · fiscal year 2025"\r\n
+"5 of 7 systems have a level for 2025."\r\n
+\r\n
+"Group","Item","System","Level","Note"\r\n
+"Region A","System 1","Province-wide","Functional",""\r\n
+"Region A","System 3","Province-wide","Preparatory",""\r\n
+"Region A","System 5","Province-wide","Preparatory level not yet completed","Recorded before it was divided."\r\n
+"Region A","System 7","Province-wide","No form for 2025",""\r\n
+"Region B","System 2","Province-wide","Organizational",""\r\n
+"Region B","System 6","Province-wide","Level not stated by the source",""\r\n
+"Region B","System 4","City-wide","Preparatory",""\r\n
+\r\n
+"A system is a whole province, or a highly urbanized or independent component city, registered as a Universal Health Care integration site."\r\n
+"Systems are not ranked."\r\n
+"Source: Example office"\r\n
+"Release: Example release. Source date: Dec 31, 2025."\r\n
+
+systems.svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 661" width="1000" height="661" role="img" aria-label="What level is each system at?">
+<rect width="1000" height="661" fill="#ffffff"/>
+<text x="32" y="61.800000000000004" font-size="28" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">What level is each system at?</text>
+<text x="32" y="80.7" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Local health system maturity · All reporting places · Listed by region, then name, not by result · fiscal year</text>
+<text x="32" y="99.60000000000001" font-size="14" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">2025</text>
+<text x="32" y="131.9" font-size="18" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">5 of 7 systems have a level for 2025.</text>
+<text x="32" y="173.5" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Region A</text>
+<text x="32" y="203.75" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 1</text>
+<text x="32" y="221.3" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: Province-wide · Level: Functional</text>
+<text x="32" y="251.55" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 3</text>
+<text x="32" y="269.1" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: Province-wide · Level: Preparatory</text>
+<text x="32" y="299.35" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 5</text>
+<text x="32" y="316.90000000000003" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: Province-wide · Level: Preparatory level not yet completed. Recorded before it was divided.</text>
+<text x="32" y="347.15000000000003" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 7</text>
+<text x="32" y="364.70000000000005" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: Province-wide · Level: No form for 2025</text>
+<text x="32" y="394.30000000000007" font-size="16" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">Region B</text>
+<text x="32" y="424.55000000000007" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 2</text>
+<text x="32" y="442.1000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: Province-wide · Level: Organizational</text>
+<text x="32" y="472.3500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 6</text>
+<text x="32" y="489.9000000000001" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: Province-wide · Level: Level not stated by the source</text>
+<text x="32" y="520.1500000000001" font-size="15" font-weight="600" font-family="system-ui, sans-serif" fill="#1a1d1e">System 4</text>
+<text x="32" y="537.7" font-size="13" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">System: City-wide · Level: Preparatory</text>
+<text x="32" y="567.9000000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">A system is a whole province, or a highly urbanized or independent component city, registered as a Universal Health Care</text>
+<text x="32" y="584.1000000000001" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">integration site.</text>
+<text x="32" y="600.3000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Systems are not ranked.</text>
+<text x="32" y="616.5000000000002" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Source: Example office</text>
+<text x="32" y="632.7000000000003" font-size="12" font-weight="400" font-family="system-ui, sans-serif" fill="#57616a">Release: Example release. Source date: Dec 31, 2025.</text>
+</svg>

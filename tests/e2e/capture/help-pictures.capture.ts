@@ -121,8 +121,8 @@ test('the builder panels, for the Help page', async ({ page }) => {
         { at: right.locator('[data-field-type-control]') }, // 2 Question type / Change type
         { at: right.locator('.mds-field', { has: page.getByLabel('Label', { exact: true }) }) }, // 3 Label
         { at: right.locator('.mds-field', { has: page.getByLabel('Help text', { exact: true }) }) }, // 4 Help text
-        { at: right.locator('.mds-field', { has: page.getByLabel('Placeholder', { exact: true }) }) }, // 5 Placeholder
-        { at: right.locator('.config__group', { hasText: 'Requiredness' }) }, // 6 Requiredness
+        // M292 (`R-bca8925f`): a Single choice offers no Placeholder — round buttons have no box to show one in.
+        { at: right.locator('.config__group', { hasText: 'Requiredness' }) }, // 5 Requiredness
     ]);
     await page.mouse.move(0, 0);
     await settleAnimations(page);

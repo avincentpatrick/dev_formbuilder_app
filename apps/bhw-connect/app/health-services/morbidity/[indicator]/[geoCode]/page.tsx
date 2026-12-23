@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MorbidityAnalytics } from "@/components/health-services/morbidity-analytics";
 import { getGeoByCode } from "@/lib/db/geo";
 import {
   getFhsisDefinitions,
@@ -7,6 +8,8 @@ import {
   fhsisAreaHref,
   fhsisBreakdownLabel,
 } from "@/lib/db/fhsis";
+import { fhsisAnalyticsOn } from "@/lib/health-services/analytics-switch";
+import { fhsisAgePyramid } from "@/lib/health-services/depth-charts";
 
 const BREAKDOWN_ORDER = [
   "male",
@@ -53,6 +56,10 @@ export default async function MorbidityBreakdowns({
     sourceRows?.toSorted(
       (a, b) => BREAKDOWN_ORDER.indexOf(a.breakdown) - BREAKDOWN_ORDER.indexOf(b.breakdown),
     ) ?? null;
+  // A city or municipality has no pyramid, so its page stays as it is (FHSIS_2025_PLAN.md, Decision 4).
+  const pyramid = fhsisAnalyticsOn() && rows ? fhsisAgePyramid(geo, rows) : null;
+  if (rows && pyramid)
+    return <MorbidityAnalytics geo={geo} definition={definition} groups={rows} pyramid={pyramid} />;
   return (
     <div className="flex flex-col gap-6">
       <Link href={fhsisAreaHref(geo.geoLevel, geoCode)} className="underline">

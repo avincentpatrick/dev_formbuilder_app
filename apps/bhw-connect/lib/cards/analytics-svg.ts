@@ -19,10 +19,10 @@ import type { ChartMark } from "./charts";
 import { wrap } from "./export";
 
 /**
- * Six more kinds of chart for the dashboards (docs/ANALYTICS_VISUALS.md), in the drawing of
+ * Eight more kinds of chart for the dashboards (docs/ANALYTICS_VISUALS.md), in the drawing of
  * `chart-svg.ts`: made on the server, one drawing for the page and its files, a narrow layout for phones.
  *
- * The same rules hold in all six. A missing value is hatched or said in words, never drawn at zero. A scale
+ * The same rules hold in all of them. A missing value is hatched or said in words, never drawn at zero. A scale
  * always reaches every value on it, so nothing is cut off or moved to an edge. Colour never carries a
  * meaning alone. Rows keep the order they are given.
  */
@@ -31,6 +31,11 @@ export type AnalyticsMark = Omit<ChartMark, "shape"> & {
 };
 type Row = { label: string; tip: string };
 type Value = number | null;
+/** A larger area, or this one, on a scale. */
+type PlaceMark = Pick<AnalyticsMark, "fill"> & {
+  value: number;
+  shape: "diamond" | "tick" | "ring";
+};
 /** Where a scale starts and ends at least. It grows to hold every value it is given. */
 type Scale = { min: number; max: number; unit?: "%" | "" };
 /** One shade: values from `from` up to the next bin's. */
@@ -87,10 +92,27 @@ export type AnalyticsChart = {
       /** Many places on one line. `text` is the row's own number, at the end of it. */
       rows: readonly (Row & {
         values: readonly number[];
-        marks: readonly (Pick<AnalyticsMark, "fill"> & {
-          value: number;
-          shape: "diamond" | "tick" | "ring";
-        })[];
+        marks: readonly PlaceMark[];
+        text: string;
+      })[];
+    }
+  | {
+      kind: "bars";
+      scale: Scale;
+      /** `heading` starts a group of rows. A row without a value says why in its `text`. */
+      rows: readonly (Row & {
+        heading?: string;
+        value: Value;
+        text: string;
+        fill: string;
+        marks?: readonly PlaceMark[];
+      })[];
+    }
+  | {
+      kind: "stacked";
+      /** `text` is the source's own total: the parts are never added up here. */
+      rows: readonly (Row & {
+        parts: readonly { value: number; fill: string | "hatch" }[];
         text: string;
       })[];
     }
@@ -304,6 +326,8 @@ export function drawAnalytics(chart: AnalyticsChart, width: number): Drawn {
   else if (chart.kind === "dumbbell") dumbbell(chart);
   else if (chart.kind === "pyramid") pyramid(chart);
   else if (chart.kind === "strip") strip(chart);
+  else if (chart.kind === "bars") bars(chart);
+  else if (chart.kind === "stacked") stacked(chart);
   else interval(chart);
 
   function heatmap({ bins, columns, rows, missing }: Kind<"heatmap">) {
@@ -482,15 +506,7 @@ export function drawAnalytics(chart: AnalyticsChart, width: number): Drawn {
                 const size = Math.max(2, (n / most) * 26);
                 return rect(spot - 1.5, middle - size / 2, 3, size, PLACE_GREY);
               }),
-              ...item.marks
-                .filter((m) => known(m.value))
-                .map((m) =>
-                  m.shape === "ring"
-                    ? ring(at(m.value), middle, m.fill)
-                    : m.shape === "tick"
-                      ? rect(at(m.value) - 1.5, middle - 13, 3, 26, m.fill)
-                      : mark("diamond", at(m.value), middle, m.fill),
-                ),
+              ...placeMarks(item.marks, at, middle),
               words(item.text, right + 14, middle + 4.5),
             ].join("");
           },
@@ -498,6 +514,79 @@ export function drawAnalytics(chart: AnalyticsChart, width: number): Drawn {
         );
       }
     });
+  }
+
+  function bars({ scale, rows }: Kind<"bars">) {
+    const right = width - space(rows.flatMap((r) => (known(r.value) ? [r.text] : []))) - 8;
+    const marksOf = (item: (typeof rows)[number]) =>
+      (item.marks ?? []).filter((m) => known(m.value));
+    const numbers = rows.flatMap((item) => [item.value, ...marksOf(item).map((m) => m.value)]);
+    onAxis(scale, numbers.filter(known), gutter, right, (at, lines) => {
+      for (const item of rows) {
+        if (item.heading) {
+          parts.push(words(item.heading, 0, y + 13, { weight: 600 }));
+          y += LINE + 8;
+        }
+        row(item, (top, middle, grid) => {
+          const { value } = item;
+          if (!known(value)) return words(clip(item.text, width - gutter), gutter, middle + 4.5);
+          const marks = marksOf(item);
+          const end = Math.max(at(value), ...marks.map((m) => at(m.value) + 6));
+          return [
+            grid(at, lines),
+            bar(at(0), top, at(value) - at(0), BAR, item.fill),
+            ...placeMarks(marks, at, middle),
+            words(item.text, end + 7, middle + 4.5),
+          ].join("");
+        });
+      }
+    });
+  }
+
+  function stacked({ rows }: Kind<"stacked">) {
+    const sizes = rows.map((item) => item.parts.reduce((all, part) => all + part.value, 0));
+    const most = Math.max(1, ...sizes);
+    const plot = width - gutter - space(rows.map((item) => item.text)) - 8;
+    for (const item of rows)
+      row(item, (top, middle) => {
+        const drawn: string[] = [];
+        let from = gutter;
+        for (const { value, fill } of item.parts) {
+          if (value <= 0) continue;
+          const size = (value / most) * plot;
+          const block = Math.max(2, size - GAP);
+          const text = count(value);
+          if (fill === "hatch") drawn.push(hatch(from, top, block, BAR));
+          else {
+            drawn.push(area(from, top, block, BAR, fill));
+            if (block >= text.length * CHAR + 6)
+              drawn.push(
+                words(text, from + block / 2, middle + 4.5, {
+                  anchor: "middle",
+                  fill: inkOn(fill),
+                }),
+              );
+          }
+          from += Math.max(size, block + GAP);
+        }
+        return drawn.join("") + words(item.text, from + (from > gutter ? 6 : 0), middle + 4.5);
+      });
+  }
+
+  function placeMarks(
+    marks: readonly PlaceMark[],
+    at: (value: number) => number,
+    middle: number,
+  ): string[] {
+    return marks
+      .filter((m) => known(m.value))
+      .map((m) =>
+        m.shape === "ring"
+          ? ring(at(m.value), middle, m.fill)
+          : m.shape === "tick"
+            ? rect(at(m.value) - 1.5, middle - 13, 3, 26, m.fill)
+            : mark("diamond", at(m.value), middle, m.fill),
+      );
   }
 
   function interval({ scale, fill, rows }: Kind<"interval">) {

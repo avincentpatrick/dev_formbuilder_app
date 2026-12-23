@@ -372,6 +372,96 @@ export const getFhsisScorecard = cache(
   },
 );
 
+/** Every area inside a place at one level, for one indicator. */
+export type FhsisSpreadLevel = { level: GeoLevel; areas: FhsisChild[] };
+/** An indicator that is itself about mothers or children of 10 to 14, or younger mothers. */
+export function isAboutAge10to14(d: Pick<IndicatorDefinition, "indicator_key" | "label">): boolean {
+  return (
+    /(^|_)(10_14|under_?10)(_|$)/.test(d.indicator_key) ||
+    /\b10\s*(-|–|to)\s*14\b|younger than 10\b/i.test(d.label)
+  );
+}
+/**
+ * All the areas inside a place, not only the ones directly under it, for one indicator: totals only. An
+ * indicator about ages 10 to 14 has none. Its counts for cities and municipalities must not be put
+ * together in one place (FHSIS_2025_PLAN.md, Decision 4). `null`: not available now.
+ */
+export const getFhsisSpread = cache(
+  async (code: string, level: GeoLevel, key: string): Promise<FhsisSpreadLevel[] | null> => {
+    const all: GeoLevel[] = ["region", "province", "citymun"];
+    const levels = all.slice(all.indexOf(level) + 1);
+    if (level === "citymun" || level === "barangay") return [];
+    try {
+      const [id, definitions] = await Promise.all([
+        getDatasetIdBySlug(DATASET_SLUGS.fhsis),
+        getFhsisDefinitions(),
+      ]);
+      const definition = definitions?.find((d) => d.indicator_key === key);
+      if (id === null || !definition) return null;
+      if (isAboutAge10to14(definition)) return [];
+      const client = createSupabaseServerClient();
+      const readPlaces = everyRow((from, to) => {
+        const query = client
+          .from("dim_geo")
+          .select("geo_code, geo_level, geo_name, income_class")
+          .in("geo_level", levels);
+        const inside =
+          level === "region"
+            ? query.eq("region_code", code)
+            : level === "province"
+              ? query.eq("province_code", code)
+              : query;
+        return inside.order("geo_code").range(from, to);
+      });
+      // A region has some 150 areas, which fit in an address. The country's are all of them.
+      const inside = level === "national" ? null : (await readPlaces)?.map((g) => g.geo_code);
+      const readFacts = everyRow((from, to) => {
+        const query = client
+          .from("fact_fhsis_indicator")
+          .select("*")
+          .eq("dataset_id", id)
+          .eq("indicator_key", key)
+          .eq("breakdown", "total")
+          .in("geo_level", levels);
+        return (inside ? query.in("geo_code", inside) : query)
+          .order("geo_level")
+          .order("geo_code")
+          .range(from, to);
+      });
+      const [places, facts] = await Promise.all([readPlaces, readFacts]);
+      if (!places || !facts) return null;
+      // A city can stand at two levels under one code, so a row belongs to a level and a code.
+      const rows = new Map(facts.map((row) => [`${row.geo_level} ${row.geo_code}`, row]));
+      return levels.flatMap((at) => {
+        const areas = places
+          .filter((g) => g.geo_level === at)
+          .map((g) => ({
+            geoCode: g.geo_code,
+            geoLevel: at,
+            geoName: g.geo_name,
+            incomeClass: g.income_class,
+            indicator: toFhsisIndicator(definition, rows.get(`${at} ${g.geo_code}`)),
+          }));
+        return areas.length ? [{ level: at, areas }] : [];
+      });
+    } catch {
+      return null;
+    }
+  },
+);
+/** Pages of 500: a longer answer could be cut by PostgREST without a word. */
+async function everyRow<T>(
+  read: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[] | null> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await read(from, from + 499);
+    if (error || !data) return null;
+    rows.push(...data);
+    if (data.length < 500) return rows;
+  }
+}
+
 export const getFhsisReconciliation = cache(async (code: string) => {
   try {
     const id = await getDatasetIdBySlug(DATASET_SLUGS.fhsis);

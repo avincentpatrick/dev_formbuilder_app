@@ -25,8 +25,8 @@ type Strip = Extract<AnalyticsChart, { kind: "strip" }>;
 type StripMark = Strip["rows"][number]["marks"][number];
 type Heatmap = Extract<AnalyticsChart, { kind: "heatmap" }>;
 
-const THIS_AREA = "#237f7c";
-const COUNTRY = "#b8741a";
+export const THIS_AREA = "#237f7c";
+export const COUNTRY = "#b8741a";
 
 /** Names short enough for a column or a tile. The table beside every chart has the source's own. */
 const SHORT: Record<string, string> = {
@@ -69,7 +69,7 @@ export function plotted(i: FhsisIndicator | undefined): number | null {
 const isNumber = (value: number | null): value is number => value !== null;
 
 /** The larger areas as marks, and this area over them. */
-function marksOf(i: FhsisIndicator | undefined, key: string, { larger }: FhsisStanding) {
+export function marksOf(i: FhsisIndicator | undefined, key: string, { larger }: FhsisStanding) {
   const at = (value: number | null, shape: StripMark["shape"], fill: string): StripMark[] =>
     value === null ? [] : [{ value, shape, fill }];
   const parent = larger.length > 1 ? larger[0] : null;
@@ -80,7 +80,11 @@ function marksOf(i: FhsisIndicator | undefined, key: string, { larger }: FhsisSt
     ...at(plotted(i), "diamond", THIS_AREA),
   ];
 }
-function legendOf(geo: GeoOption, { larger }: FhsisStanding, dots?: GeoLevel): AnalyticsMark[] {
+export function legendOf(
+  geo: GeoOption,
+  { larger }: FhsisStanding,
+  dots?: GeoLevel,
+): AnalyticsMark[] {
   return [
     { label: shortPlace(geo.geoName), fill: THIS_AREA, shape: "diamond" },
     ...(larger.length > 1
@@ -107,7 +111,7 @@ function legendOf(geo: GeoOption, { larger }: FhsisStanding, dots?: GeoLevel): A
   ];
 }
 /** "REGION I 62%, Philippines 48%": what the marks say, for the pointer. */
-function tipOf(geo: GeoOption, i: FhsisIndicator, standing: FhsisStanding, show: Show) {
+export function tipOf(geo: GeoOption, i: FhsisIndicator, standing: FhsisStanding, show?: Show) {
   return [
     `${shortPlace(geo.geoName)} ${fhsisRateLabel(i, show)}`,
     ...standing.larger.map((g) => {

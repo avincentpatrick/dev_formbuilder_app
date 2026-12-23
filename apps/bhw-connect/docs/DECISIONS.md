@@ -10108,3 +10108,26 @@ Judgment calls:
 - **`/api/export/dashboard` answers while either switch is on**, each with its own figures.
 
 No migration, data load, dependency, shared `ops/` or workflow change.
+
+## 2026-12-24 — Health services, one step deeper, behind the same switch
+
+`BHW_ANALYTICS_FHSIS` now also brings the leading reported causes of illness, an age and sex pyramid on each
+disease's page, charts of the headline measures' age and sex groups, staff split by who hired them, and every
+area inside a place on one scale (`ANALYTICS_VISUALS.md`). Off is still the old pages; the disease page was
+frozen before it changed.
+
+Judgment calls:
+
+- **The highly urbanised cities and Pateros count as cities and municipalities** for the ages 10 to 14, though
+  the source files them among the provinces. Their groups stay closed and their disease pages stay as they were.
+- **No chart puts every municipality's births to mothers of 10 to 14 together.** The comparison table that
+  already shows one province's municipalities did not change.
+- **Areas over 100% are counted beside the scale, not on it.** Their coverage is not known, and one of them
+  would press all the others together. The table and the files give their values with †.
+- **The Diseases program lost its chart of 25 rates**, which showed the same rates as the leading causes. Its
+  table still has every disease.
+- **A leading cause is the highest reported rate among the source's own categories**, which overlap. The chart
+  says so, and nothing is added up.
+
+`supabase/seed-cards.sql` gained made-up rows for the browser tests. No migration, data load, dependency,
+shared `ops/` or workflow change.

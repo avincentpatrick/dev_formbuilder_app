@@ -16,7 +16,12 @@ export type FhsisAnalyticsRef =
   | { figure: "fhsis-headlines"; geoLevel: GeoLevel; geoCode: string }
   | { figure: "fhsis-scorecard"; geoLevel: GeoLevel; geoCode: string; indicator: string }
   | { figure: "fhsis-dots"; geoLevel: GeoLevel; geoCode: string; program: string }
-  | { figure: "fhsis-counts"; geoLevel: GeoLevel; geoCode: string; program: string };
+  | { figure: "fhsis-counts"; geoLevel: GeoLevel; geoCode: string; program: string }
+  | { figure: "fhsis-causes"; geoLevel: GeoLevel; geoCode: string }
+  | { figure: "fhsis-ages"; geoLevel: GeoLevel; geoCode: string; indicator: string }
+  | { figure: "fhsis-groups"; geoLevel: GeoLevel; geoCode: string; indicator: string }
+  | { figure: "fhsis-spread"; geoLevel: GeoLevel; geoCode: string; indicator: string }
+  | { figure: "fhsis-staff"; geoLevel: GeoLevel; geoCode: string };
 
 export const dashboardExportPath = (ref: DashboardFigureRef, format: DashboardFormat) =>
   `/api/export/dashboard?${new URLSearchParams({ ...ref, format })}`;

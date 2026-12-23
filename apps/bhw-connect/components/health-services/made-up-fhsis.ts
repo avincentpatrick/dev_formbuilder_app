@@ -139,6 +139,17 @@ export const ROWS: IndicatorRow[] = PLACES.filter((p) => p.geoCode !== "03").fla
   }),
 );
 const TABLES: Record<string, object[]> = {
+  /** Read when asked for, so a test can add a place. */
+  get dim_geo() {
+    return PLACES.map((p) => ({
+      geo_code: p.geoCode,
+      geo_level: p.geoLevel,
+      geo_name: p.geoName,
+      income_class: p.incomeClass,
+      region_code: p.geoCode.slice(0, 2),
+      province_code: p.geoCode.slice(0, 5),
+    }));
+  },
   ref_fhsis_indicator: DEFINITIONS,
   fact_fhsis_indicator: ROWS,
   fact_fhsis_workforce: PLACES.flatMap((p) =>

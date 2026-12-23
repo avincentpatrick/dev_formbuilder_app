@@ -1,8 +1,56 @@
 # Charts on the analytics pages
 
 The dashboards say much in words that a chart says faster. They get charts one page group at a time, each
-behind a switch that is off by default. This page holds what those charts share. **Nothing here is on a page
-yet:** the first increment only adds the drawings, the file support and the frozen pages below.
+behind a switch that is off by default. This page holds what those charts share, and what each switch turns on.
+
+| Switch                | Pages                                         | Default |
+| --------------------- | --------------------------------------------- | ------- |
+| `BHW_ANALYTICS_FHSIS` | Health services, at every level it reports on | off     |
+
+## Health services (`BHW_ANALYTICS_FHSIS`)
+
+`components/health-services/analytics-dashboard.tsx` takes the place of `area-dashboard.tsx`, which is
+untouched and is what the switch goes back to. From the top:
+
+1. **Headline measures.** Eight tiles: the rate, its counts, and a strip with this area, its region or
+   province, the Philippines, and a grey dot for each area beside it. A tile links to its row in the table.
+2. **Program scorecard** (not on a city or municipality). The areas below this one by fifteen measures, one
+   for each program with a percentage and a few more. Read in one query (`getFhsisScorecard`), totals only.
+3. **One program.** Its percentages as dots against the larger areas, its counts in a figure of their own,
+   and other rates as the bars they were. The definitions table is closed under them.
+4. **Area comparison, age and sex breakdowns, workforce.** As they were.
+5. **About these figures.** Every caution of the old page, word for word (`lib/health-services/caveats.ts`),
+   closed. The small "i" beside a figure opens it at the caution that governs it.
+
+What stays in view: † and its meaning, the release label, the period of each headline, what is missing, "This
+is not a ranking", and "These counts can overlap; do not add them".
+
+What it never does: average a rate, put two units on one scale, add overlapping groups, or show an age group
+outside the closed breakdowns. The population summary has no counts figure, because people and health
+stations are not one scale. The small "Program indicators" table of the old page is gone: the scorecard and
+the program tables hold its numbers.
+
+### The switch
+
+Only `on` turns it on. It is read at request time (`lib/health-services/analytics-switch.ts`), so a restart is
+enough and no build is needed. On the server, from an admin PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\meridian\test-app\apps\bhw-connect\scripts\fhsis-analytics-switch.ps1 -Turn on
+```
+
+`-Turn off` turns it off. The script backs `.env` up, changes one line, restarts `bhw-connect`, checks the
+real page, and puts `.env` back if anything fails.
+
+It does not need `BHW_VISUALS_DASHBOARDS`: the new layout brings its own files and deck. With both on, the new
+layout wins on the Health services pages.
+
+### Tests
+
+- `fhsis-analytics-off-golden` (off): the area pages against output frozen before the layout was written.
+- `caveats`: every sentence of the old page is in the new one, for every program, at three levels.
+- `analytics-dashboard` (on): order, missing values, †, no age group in the open, every file in six formats.
+- `e2e/fhsis-analytics.spec.ts`: CI runs it against a copy of the built server with the switch on.
 
 ## The six kinds
 
@@ -39,8 +87,9 @@ The rules of each source (FHSIS, UUC for PHC, official statistics) still hold an
 ## Files
 
 `DashboardFigure` in `lib/exports/dashboard-file.ts` takes either the bars it always took or a drawing, and
-`/api/export/dashboard` gives both in all six formats. The route has no new figure names yet, and answers 404
-while `BHW_VISUALS_DASHBOARDS` is off, as before.
+`/api/export/dashboard` gives both in all six formats. Each switch brings its own figure names; the area,
+program, breakdown and workforce figures of Health services come with either. The route answers 404 while
+both `BHW_VISUALS_DASHBOARDS` and `BHW_ANALYTICS_FHSIS` are off.
 
 ## The frozen pages
 
@@ -53,6 +102,7 @@ the pull request.
 `/uuc-phc/methodology` and the wording of published disagreements are left out: they are being reworded in
 another pull request.
 
-## Rollback
+## Rollback, smallest first
 
-Revert the one pull request. It has no migration, data, switch or page change in it.
+1. Turn the switch off. The pages are what they were.
+2. Revert the pull request of that page group. None has a migration or data in it.

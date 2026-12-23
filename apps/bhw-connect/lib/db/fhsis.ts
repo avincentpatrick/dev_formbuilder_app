@@ -293,6 +293,85 @@ export const getFhsisChildren = cache(
   },
 );
 
+/** The headline measures, in the page's reading order. All are percentages. */
+export const FHSIS_HEADLINE_KEYS = [
+  "fic",
+  "anc4",
+  "anc8",
+  "ncd_20_59_assessed",
+  "ncd_60plus_assessed",
+  "water_basic",
+  "sanitation_basic",
+  "tb_tsr_dstb",
+] as const;
+/** The scorecard's measures: the headlines, then a percentage from each program they leave out. */
+export const FHSIS_SCORECARD_KEYS = [
+  ...FHSIS_HEADLINE_KEYS,
+  "fp_demand_q4",
+  "birth_shp",
+  "pnc2",
+  "nutrition_early_bf",
+  "nutrition_mam_enrolled",
+  "child_pneumonia_abx",
+  "oral_infant_first",
+] as const;
+/** An area and its scorecard measures, one per key the dictionary has, in the order above. */
+export type FhsisAreaRow = GeoOption & { indicators: FhsisIndicator[] };
+
+/**
+ * The child areas of a place with every scorecard measure, by name. One read of areas by indicators, not
+ * one per indicator; totals only, so an age or sex group can never reach it. `null`: not available now.
+ */
+export const getFhsisScorecard = cache(
+  async (code: string, level: GeoLevel): Promise<FhsisAreaRow[] | null> => {
+    if (level === "citymun" || level === "barangay") return [];
+    try {
+      const [id, definitions, children] = await Promise.all([
+        getDatasetIdBySlug(DATASET_SLUGS.fhsis),
+        getFhsisDefinitions(),
+        getChildGeos(code, level),
+      ]);
+      if (id === null || !definitions) return null;
+      if (!children.length) return [];
+      const byArea = new Map<string, Map<string, IndicatorRow>>();
+      // Pages of 500, as for the breakdowns: a longer answer could be cut by PostgREST without a word.
+      for (let offset = 0; ; offset += 500) {
+        const { data, error } = await createSupabaseServerClient()
+          .from("fact_fhsis_indicator")
+          .select("*")
+          .eq("dataset_id", id)
+          .eq("breakdown", "total")
+          .eq("geo_level", children[0].geoLevel)
+          .in("indicator_key", [...FHSIS_SCORECARD_KEYS])
+          .in(
+            "geo_code",
+            children.map((g) => g.geoCode),
+          )
+          .order("geo_code")
+          .order("indicator_key")
+          .range(offset, offset + 499);
+        if (error || !data) return null;
+        for (const row of data) {
+          const rows = byArea.get(row.geo_code) ?? new Map<string, IndicatorRow>();
+          byArea.set(row.geo_code, rows.set(row.indicator_key, row));
+        }
+        if (data.length < 500) break;
+      }
+      const measures = FHSIS_SCORECARD_KEYS.flatMap(
+        (key) => definitions.find((d) => d.indicator_key === key) ?? [],
+      );
+      return children.map((g) => ({
+        ...g,
+        indicators: measures.map((d) =>
+          toFhsisIndicator(d, byArea.get(g.geoCode)?.get(d.indicator_key)),
+        ),
+      }));
+    } catch {
+      return null;
+    }
+  },
+);
+
 export const getFhsisReconciliation = cache(async (code: string) => {
   try {
     const id = await getDatasetIdBySlug(DATASET_SLUGS.fhsis);

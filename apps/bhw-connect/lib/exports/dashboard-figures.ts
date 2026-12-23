@@ -1,4 +1,6 @@
 import "server-only";
+import { drawAnalytics, type AnalyticsChart } from "@/lib/cards/analytics-svg";
+import { WIDE } from "@/lib/cards/chart-svg";
 import {
   fhsisBreakdownBars,
   fhsisChildBars,
@@ -8,6 +10,7 @@ import {
   isPercentUnit,
 } from "@/lib/charts/fhsis";
 import {
+  FHSIS_HEADLINE_KEYS,
   FHSIS_OVER_100_NOTE,
   FHSIS_RELEASE_LABEL,
   fhsisBreakdownLabel,
@@ -18,16 +21,24 @@ import {
   getFhsisBreakdowns,
   getFhsisChildren,
   getFhsisDefinitions,
+  getFhsisScorecard,
   type FhsisIndicator,
 } from "@/lib/db/fhsis";
-import { getGeoByCode } from "@/lib/db/geo";
+import { getGeoByCode, type GeoOption } from "@/lib/db/geo";
 import { getUucPhcChildren, type UucPhcChild } from "@/lib/db/uuc-phc";
 import { FHSIS_CADRES } from "@/lib/fhsis/cadres";
 import { NATIONAL_GEO_CODE } from "@/lib/filters/schema";
+import {
+  fhsisCountBars,
+  fhsisHeadlines,
+  fhsisProgramDots,
+  fhsisScorecard,
+} from "@/lib/health-services/charts";
+import { getFhsisStanding, measureOf } from "@/lib/health-services/standing";
 import { editionIssuanceLine, type UucEdition } from "@/lib/uuc-phc/editions";
 import { sortUucChildren } from "@/lib/uuc-phc/order";
 import type { DashboardBarFigure, DashboardFigure } from "./dashboard-file";
-import type { DashboardFigureRef } from "./dashboard-links";
+import type { DashboardFigureRef, FhsisAnalyticsRef } from "./dashboard-links";
 import { slugify } from "./query";
 
 const FHSIS_SOURCE = `Department of Health, ${FHSIS_RELEASE_LABEL}`;
@@ -80,6 +91,155 @@ export function uucRegionsFigure(children: UucPhcChild[], edition: UucEdition): 
   };
 }
 
+const drawnFigure = (chart: AnalyticsChart) => ({
+  drawn: drawAnalytics(chart, WIDE),
+  about: chart.about,
+});
+const over100Of = (areas: { indicators: FhsisIndicator[] }[]) =>
+  over100(areas.flatMap((area) => area.indicators));
+/** One row for each measure of each area: a sheet a person can filter. */
+const longTable = (areas: { geoName: string; indicators: FhsisIndicator[] }[]) => [
+  ["Area", "Measure", "Period", "Rate (%)", "Numerator", "Denominator", "Note"],
+  ...areas.flatMap((area) =>
+    area.indicators.map((i) => {
+      const [label, ...values] = measureRow(i.label, i);
+      return [area.geoName, label, fhsisPeriodLabel(i.indicator_key), ...values];
+    }),
+  ),
+];
+
+/** The figures of the layout behind BHW_ANALYTICS_FHSIS. */
+async function readAnalyticsFigure(
+  ref: FhsisAnalyticsRef,
+  geo: GeoOption,
+  filename: (...parts: string[]) => string,
+): Promise<DashboardFigure | "failed" | null> {
+  const shared = { source: FHSIS_SOURCE, caption: `${geo.geoName} · ${FHSIS_RELEASE_LABEL}` };
+  if (ref.figure === "fhsis-scorecard") {
+    const [rows, order] = await Promise.all([
+      getFhsisScorecard(geo.geoCode, geo.geoLevel),
+      getFhsisChildren(geo.geoCode, geo.geoLevel, ref.indicator),
+    ]);
+    if (rows === null || order === null) return "failed";
+    const { chart, areas, empty } = fhsisScorecard(
+      rows,
+      order.map((area) => area.geoCode),
+    );
+    if (!chart) return null;
+    return {
+      ...shared,
+      ...drawnFigure(chart),
+      title: `Program scorecard · ${geo.geoName}`,
+      caption: `${shared.caption}. Periods differ by measure. Not a ranking of areas.`,
+      table: longTable(areas),
+      notes: [
+        ...(empty.length ? [`No area reported a rate: ${empty.join(", ")}.`] : []),
+        ...over100Of(areas),
+      ],
+      filename: filename("scorecard"),
+    };
+  }
+
+  const [area, standing] = await Promise.all([
+    getFhsisArea(geo.geoCode, geo.geoLevel),
+    getFhsisStanding(geo.geoCode, geo.geoLevel),
+  ]);
+  if (!area) return "failed";
+  if (ref.figure === "fhsis-headlines") {
+    const headlines = fhsisHeadlines(geo, area.indicators, standing);
+    if (!headlines) return null;
+    const only = (indicators: FhsisIndicator[]) =>
+      FHSIS_HEADLINE_KEYS.flatMap((key) => measureOf({ indicators }, key) ?? []);
+    const areas = [
+      { geoName: geo.geoName, indicators: only(area.indicators) },
+      ...standing.larger.flatMap((larger) =>
+        larger.area ? [{ geoName: larger.geoName, indicators: only(larger.area.indicators) }] : [],
+      ),
+      ...(standing.siblings ?? [])
+        .filter((sibling) => sibling.geoCode !== geo.geoCode)
+        .map((sibling) => ({ ...sibling, indicators: only(sibling.indicators) })),
+    ];
+    return {
+      ...shared,
+      ...drawnFigure(headlines.chart),
+      title: `Health services delivered · ${geo.geoName}`,
+      caption: `${shared.caption}. Periods differ by measure.`,
+      table: longTable(areas),
+      notes: [
+        ...(standing.siblings === null ? ["The areas beside this one could not be read."] : []),
+        ...over100Of(areas),
+      ],
+      filename: filename("headlines"),
+    };
+  }
+
+  const members = area.indicators.filter((i) => i.program_area === ref.program);
+  const program = fhsisPrograms(area.indicators).find((p) => p.key === ref.program)?.label;
+  const caption = `${shared.caption}. Periods differ by indicator.`;
+  if (ref.figure === "fhsis-counts") {
+    const bars = fhsisCountBars(ref.program, members);
+    if (!bars) return null;
+    const rows = members.filter((i) => i.unit === "count");
+    return {
+      ...shared,
+      title: `${program}: counts · ${geo.geoName}`,
+      caption,
+      data: bars.data,
+      xLabel: "Count",
+      yLabel: "Indicator",
+      table: [
+        ["Indicator", "Count", "Period"],
+        ...rows.map((i) => [i.label, cell(i.numerator), fhsisPeriodLabel(i.indicator_key)]),
+      ],
+      notes: [
+        "These counts can overlap; do not add them.",
+        ...cut(bars.data.length, bars.available),
+      ],
+      filename: filename(ref.program, "counts"),
+    };
+  }
+  const dots = fhsisProgramDots(geo, members, standing);
+  if (!dots) return null;
+  const rows = members.filter((i) => isPercentUnit(i.unit));
+  return {
+    ...shared,
+    ...drawnFigure(dots.chart),
+    title: `${program}: coverage (%) · ${geo.geoName}`,
+    caption,
+    table: [
+      [
+        ...measureHead("Indicator", "percent"),
+        "Period",
+        ...standing.larger.map((larger) => `${larger.geoName} (%)`),
+      ],
+      ...rows.map((i) => [
+        ...measureRow(i.label, i),
+        fhsisPeriodLabel(i.indicator_key),
+        ...standing.larger.map((larger) => {
+          const other = measureOf(larger.area, i.indicator_key);
+          return other ? rateCell(other) : "Not available";
+        }),
+      ]),
+    ],
+    notes: [
+      ...cut(dots.shown, dots.available),
+      ...over100([
+        ...rows,
+        ...standing.larger.flatMap((larger) =>
+          rows.flatMap((i) => measureOf(larger.area, i.indicator_key) ?? []),
+        ),
+      ]),
+    ],
+    filename: filename(ref.program, "coverage"),
+  };
+}
+const cut = (shown: number, available: number) =>
+  available > shown
+    ? [
+        `The chart shows the highest ${shown} of ${available}. The CSV and XLSX files hold them all.`,
+      ]
+    : [];
+
 /**
  * The figure an address names, built from the readers and chart rules its page uses. `null`: there is no
  * such figure (the page shows none either). `"failed"`: the data could not be read.
@@ -100,6 +260,18 @@ export async function readDashboardFigure(
     return null;
   const place = geo?.geoName ?? "Philippines";
   const filename = (...parts: string[]) => slugify("fhsis-2025", geoCode, ...parts);
+
+  if (
+    ref.figure === "fhsis-headlines" ||
+    ref.figure === "fhsis-scorecard" ||
+    ref.figure === "fhsis-dots" ||
+    ref.figure === "fhsis-counts"
+  )
+    return readAnalyticsFigure(
+      ref,
+      geo ?? { geoCode, geoLevel, geoName: place, incomeClass: null },
+      filename,
+    );
 
   if (ref.figure === "fhsis-workforce") {
     const area = await getFhsisArea(geoCode, geoLevel);

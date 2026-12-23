@@ -9,7 +9,14 @@ export type DashboardFigureRef =
   | { figure: "fhsis-breakdown"; geoLevel: GeoLevel; geoCode: string; indicator: string }
   | { figure: "fhsis-program"; geoLevel: GeoLevel; geoCode: string; program: string; unit: string }
   | { figure: "fhsis-workforce"; geoLevel: GeoLevel; geoCode: string }
-  | { figure: "uuc-regions"; edition: string };
+  | { figure: "uuc-regions"; edition: string }
+  | FhsisAnalyticsRef;
+/** The figures of the Health services layout behind BHW_ANALYTICS_FHSIS (docs/ANALYTICS_VISUALS.md). */
+export type FhsisAnalyticsRef =
+  | { figure: "fhsis-headlines"; geoLevel: GeoLevel; geoCode: string }
+  | { figure: "fhsis-scorecard"; geoLevel: GeoLevel; geoCode: string; indicator: string }
+  | { figure: "fhsis-dots"; geoLevel: GeoLevel; geoCode: string; program: string }
+  | { figure: "fhsis-counts"; geoLevel: GeoLevel; geoCode: string; program: string };
 
 export const dashboardExportPath = (ref: DashboardFigureRef, format: DashboardFormat) =>
   `/api/export/dashboard?${new URLSearchParams({ ...ref, format })}`;

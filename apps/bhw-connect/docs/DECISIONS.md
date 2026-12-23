@@ -10088,3 +10088,23 @@ They are drawn on the server with the marks of the three newer cards' charts, fo
 averages or clamps, and hatching is drawn line by line because a pattern needs an id, which breaks when the
 wide and narrow drawings share a page. No migration, data load, dependency, switch, shared `ops/` or
 workflow change.
+
+## 2026-12-24 — Health services as charts, behind `BHW_ANALYTICS_FHSIS`
+
+The page said much in words: a paragraph of cautions for each program, and tables longer than a screen. With
+the switch on it opens with eight headline measures beside their neighbours, a scorecard of the areas below by
+fifteen measures, and dots that set a program's percentages against the region and the country
+(`ANALYTICS_VISUALS.md`). It is off by default, and off gives the old component, which did not change.
+
+Judgment calls:
+
+- **The cautions moved, they were not cut.** All of them are in one closed panel, word for word, and a test
+  compares the two pages sentence by sentence. What a reader needs to read a number correctly stays beside it.
+- **The scorecard follows the order of the comparison below it**, coverage lowest first, and says it is not a
+  ranking. It has no average row: an average of rates is wrong.
+- **It is one query for all areas and measures, of totals only.** The small age 10–14 counts of cities and
+  municipalities are therefore no easier to reach than before.
+- **No map.** The release has no approved map indicators.
+- **`/api/export/dashboard` answers while either switch is on**, each with its own figures.
+
+No migration, data load, dependency, shared `ops/` or workflow change.

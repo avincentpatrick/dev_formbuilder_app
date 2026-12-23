@@ -17,7 +17,7 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('on', 'off')][string]$Turn,
     [string]$BhwRoot = 'C:\meridian\bhw',
     [string]$BhwService = 'bhw-connect',
-    [string]$App = 'http://127.0.0.1:3100/bhw-connect',
+    [string]$App = 'http://127.0.0.1:3100',
     [int]$Seconds = 90
 )
 

@@ -122,7 +122,7 @@ async function remove(row: GlossaryRow): Promise<void> {
         </p>
 
         <p v-if="loadError" class="glossary-panel__error" role="alert">{{ loadError }}</p>
-        <ul v-if="rows.length > 0" class="glossary-panel__list">
+        <ul v-if="rows.length > 0" class="glossary-panel__list" role="list">
             <li v-for="row in rows" :key="row.id" class="glossary-panel__item" data-glossary-row>
                 <template v-if="editingId === row.id">
                     <MdsFormField v-slot="{ id, describedby, invalid }" label="Term">

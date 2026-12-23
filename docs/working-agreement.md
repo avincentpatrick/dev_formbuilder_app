@@ -37,9 +37,12 @@ Never push to `main` directly, and never force-push a branch someone else works 
 
 Every merge to `main` deploys to the testing server, `https://iconnect.com.de` (`staging.pitahc.gov.ph` until `D216`).
 
-- **A BHW-only merge** — only files under `apps/bhw-connect/` — rebuilds and restarts **only BHW**, about
-  30–60 minutes later, once `main`'s checks have run. Meridian is not touched and its testers notice nothing. jongsky25 may merge one **whenever its
-  checks are green**.
+- **A BHW-only merge** — only files under `apps/bhw-connect/` — rebuilds and restarts **only BHW**, once `main`'s
+  checks have run. When nothing of Meridian has changed since `main`'s last green run, Meridian's checks skip
+  themselves on `main` as they do on the pull request, and it is live in about 10–15 minutes (predicted from
+  the pull-request runs; measured on the first such merge after `M284`). When Meridian has changed since, they
+  run first, and it takes 30–60 minutes. Meridian is not touched and its testers notice nothing. jongsky25 may
+  merge one **whenever its checks are green**.
 - ⚠️ **Except after a failed deploy.** If the last Deploy run on GitHub is red, the next merge of any kind
   takes Meridian's full path, with a short maintenance window. Look at the last Deploy run first; if it is
   red, tell avincentpatrick before merging.
@@ -54,8 +57,8 @@ Every merge to `main` deploys to the testing server, `https://iconnect.com.de` (
    show as passed, and the secret scan still runs, so it takes minutes. A change under `ops/` is shared, so it
    runs them all and takes about 30–40 minutes.
 3. Green → merge it.
-4. Look at it on `https://iconnect.com.de/bhw-connect` about 30–60 minutes later. **Staging is BHW's
-   preview.**
+4. Look at it on `https://iconnect.com.de/bhw-connect` about 10–15 minutes later, or 30–60 when Meridian has
+   changed since `main`'s last green run (§3). **Staging is BHW's preview.**
 5. Broken? Either open a revert pull request (one more CI run), or ask avincentpatrick to roll back on
    the server — seconds, no rebuild.
 

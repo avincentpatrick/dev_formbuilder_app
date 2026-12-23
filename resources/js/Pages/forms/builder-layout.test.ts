@@ -167,8 +167,46 @@ describe('forms/Builder — the compact-layout threshold', () => {
             const text = button.match(/class="builder__label">([^<]+)</)?.[1];
 
             expect(label, button.slice(0, 90)).toBe(text);
-            expect(button, button.slice(0, 90)).toContain(`title="${label}"`);
+
+            // M271 (`R-7b52d58b`, `D241` A) — Undo and Redo, and only they, name on hover what a press would reverse. Their
+            // title is `historyTitle('<label>', …)`, which STARTS with the visible text (`history-title.test.ts`), so the
+            // reason this pin exists — a mouse user's word for a bare glyph — still holds. Named, so a third bound title is
+            // a deliberate act rather than drift.
+            if (label === 'Undo' || label === 'Redo') {
+                expect(button, button.slice(0, 90)).toContain(`:title="historyTitle('${label}', ${label.toLowerCase()}Label)"`);
+                expect(button, 'no static title beside the bound one').not.toMatch(/\stitle="/);
+            } else {
+                expect(button, button.slice(0, 90)).toContain(`title="${label}"`);
+            }
         }
+
+        const bound = compacted.filter((b) => b.includes(':title=')).map((b) => b.match(/aria-label="([^"]+)"/)?.[1]);
+        expect(bound, 'the toolbar buttons whose title is not their visible text').toEqual(['Undo', 'Redo']);
+    });
+
+    it('tells a screen reader what Undo and Redo would reverse, and what the last press did (M271)', () => {
+        // `R-7b52d58b`: every history entry carries a label, and until M271 the toolbar read none. The NAME stays the
+        // visible text (above); the label is each button's DESCRIPTION, through `aria-describedby` to a `hidden` span —
+        // measured in Chromium's accessibility tree: without it, the hover title becomes the description and Undo is said
+        // twice. `tests/e2e/builder-undo-redo.spec.ts` proves the computed name and description in a browser.
+        const buttons = source.match(/<MdsButton[\s\S]*?<\/MdsButton>/g) ?? [];
+
+        for (const [label, store] of [['Undo', 'undoLabel'], ['Redo', 'redoLabel']] as const) {
+            const button = buttons.find((b) => b.includes(`aria-label="${label}"`));
+            const id = `builder-${label.toLowerCase()}-what`;
+
+            expect(button, `the ${label} button`).toBeDefined();
+            expect(button).toContain(`:aria-describedby="${store} === null ? undefined : '${id}'"`);
+            expect(source).toContain(`<span id="${id}" hidden>{{ ${store} }}</span>`);
+        }
+
+        // The polite line after a press: present from the first paint (a region inserted with its content already in it is
+        // not reliably announced), and its inner node KEYED by a number new on every press — a live region speaks a change,
+        // so undoing two "Edit Age" entries in turn would otherwise say nothing the second time.
+        expect(source).toContain(
+            '<span class="builder__history-status" role="status" aria-live="polite"><span v-if="historyNotice" :key="historyNotice.seq">{{ historyNotice.text }}</span></span>',
+        );
+        expect(source).toMatch(/\.builder__history-status\s*\{[^}]*clip:\s*rect\(0 0 0 0\)/);
     });
 
     it('opens the settings modal from the toolbar and mounts no dialog the modal now owns', () => {

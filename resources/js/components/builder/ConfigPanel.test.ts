@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { computed, reactive, ref } from 'vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ConfigPanel from './ConfigPanel.vue';
@@ -251,10 +251,10 @@ describe('ConfigPanel — the tab set it hands the shared widget', () => {
         expect(touch).toHaveBeenLastCalledWith('f1', 'field');
     });
 
-    it('offers a section only Basics and Advanced', () => {
+    it('offers a section Basics, Advanced and History (M281)', () => {
         const wrapper = mountPanel(makeStore({ section: section() }));
 
-        expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Basics', 'Advanced']);
+        expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Basics', 'Advanced', 'History']);
     });
 
     it('M247: ticks a section’s page wide on its Advanced tab, and unticks it back to the reading width', async () => {
@@ -380,6 +380,23 @@ describe('ConfigPanel — the choice layout that replaced the free-text appearan
         expect(wrapper.text()).not.toContain('Appearance hint');
         expect(wrapper.find('[data-kept-appearance]').exists()).toBe(false);
         expect(wrapper.findAll('label').some((node) => node.text().includes('Choice layout'))).toBe(false);
+    });
+});
+
+describe('ConfigPanel — a section’s History tab (M281, R-ed3b1699)', () => {
+    it('reads the section’s own history when its History tab opens', async () => {
+        const sectionHistoryFor = vi.fn(() => Promise.resolve({ data: [], next: null }));
+        const historyFor = vi.fn();
+        const store = Object.assign(makeStore({ section: section() }), { sectionHistoryFor, historyFor }) as BuilderStore;
+        const wrapper = mountPanel(store);
+
+        await wrapper.findAll('[role="tab"]').find((tab) => tab.text() === 'History')!.trigger('click');
+        await flushPromises();
+
+        expect(wrapper.find('[data-section-history]').exists()).toBe(true);
+        expect(wrapper.text()).toContain('Changes to this section');
+        expect(sectionHistoryFor).toHaveBeenCalledWith('s1', null);
+        expect(historyFor).not.toHaveBeenCalled();
     });
 });
 

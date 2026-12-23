@@ -68,15 +68,20 @@ watch(
 
 function onToggle(value: boolean): void {
     enabled.value = value;
+    // A refused value comes back as errors (`onError`); a 403 — editing rights lost mid-session — is handed to
+    // `onHttpException` and never to `onError` (M266, `R-b510ae07`). Both put the switch back, and nothing is
+    // returned, so Inertia still shows its error dialog.
+    const revert = (): void => {
+        enabled.value = !value;
+    };
     router.patch(
         `/forms/${props.formId}/ocr-scanning`,
         { allow_ocr_single: value },
         {
             preserveScroll: true,
             preserveState: true,
-            onError: () => {
-                enabled.value = !value;
-            },
+            onError: revert,
+            onHttpException: revert,
         },
     );
 }

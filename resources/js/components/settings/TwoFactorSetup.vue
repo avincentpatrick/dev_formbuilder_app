@@ -226,7 +226,7 @@ function regenerate(): void {
                 </div>
                 <div class="tfa__codes" aria-label="Recovery codes">
                     <p class="tfa__codes-label">Recovery codes</p>
-                    <ul class="tfa__codes-list">
+                    <ul class="tfa__codes-list" role="list">
                         <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
                     </ul>
                 </div>
@@ -291,7 +291,7 @@ function regenerate(): void {
             </div>
             <div v-if="recoveryCodes.length" class="tfa__codes" aria-label="Recovery codes">
                 <p class="tfa__codes-label">New recovery codes</p>
-                <ul class="tfa__codes-list">
+                <ul class="tfa__codes-list" role="list">
                     <li v-for="code in recoveryCodes" :key="code">{{ code }}</li>
                 </ul>
             </div>

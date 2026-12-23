@@ -257,7 +257,7 @@ final class XlsformExporter
 
         $row['type'] = $typeToken;
 
-        // Calculation vs literal default (§2). A geo default is serialised through the wire converter.
+        // A default, or a calculate's formula (§2), after the type cell, which decides how ODK reads a default.
         $this->applyDefault($type, $field, $config, $row);
 
         $survey[] = $row;
@@ -531,8 +531,8 @@ final class XlsformExporter
 
     /**
      * Resolve `default` vs `calculation` (§2): a `calculated` field's formula, or any field's
-     * expression-valued default, goes to `calculation`; a literal default goes to `default` (geo defaults
-     * are serialised through the wire converter).
+     * default, goes to its own column: the formula to `calculation`, a default of either kind (M273) to `default`,
+     * shaped by {@see XlsformDynamicDefault} so ODK reads it as this product does (geo: the wire converter).
      *
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $config
@@ -552,7 +552,7 @@ final class XlsformExporter
         }
 
         if (($field['default_value_is_expression'] ?? false) === true) {
-            $row['calculation'] = (string) $default;
+            $row['default'] = XlsformDynamicDefault::forExport((string) $default, true, (string) ($row['type'] ?? ''));
 
             return;
         }
@@ -564,7 +564,7 @@ final class XlsformExporter
             return;
         }
 
-        $row['default'] = (string) $default;
+        $row['default'] = XlsformDynamicDefault::forExport((string) $default, false, (string) ($row['type'] ?? ''));
     }
 
     /**
@@ -588,7 +588,7 @@ final class XlsformExporter
             $expression = $validation['expression'] ?? null;
             $rendered = is_string($expression) && $expression !== ''
                 ? $expression
-                : $this->renderStructured($validation);
+                : $this->blankGuarded($validation, $this->renderStructured($validation));
 
             if ($rendered !== null && $rendered !== '') {
                 $parts[] = $rendered;
@@ -600,6 +600,26 @@ final class XlsformExporter
         }
 
         return [implode(' and ', $parts), $message, $messageTranslations];
+    }
+
+    /**
+     * A comparison with another question lets the answer through here while that question is blank
+     * (`StructuredRuleEvaluator::passesFieldComparison()`). ODK reads a blank as '' and an ordered comparison
+     * with it as false, so `. > ${k}` alone refuses every answer there until `k` is answered (M270, `R-95dffd45`). Written `(${k} = '' or . > ${k})`: bracketed, because {@see self::constraint()}
+     * joins a question's rules with `and`, which binds tighter than `or`. Every other rendering passes unchanged.
+     *
+     * @param  array<string, mixed>  $validation
+     */
+    private function blankGuarded(array $validation, ?string $rendered): ?string
+    {
+        $relatedKey = $validation['related_field_key'] ?? null;
+
+        return match ($validation['rule_type'] ?? null) {
+            'greater_than_field', 'less_than_field', 'at_least_field', 'at_most_field' => $rendered !== null && is_string($relatedKey)
+                ? '(${'.$relatedKey.'} = \'\' or '.$rendered.')'
+                : $rendered,
+            default => $rendered,
+        };
     }
 
     /**

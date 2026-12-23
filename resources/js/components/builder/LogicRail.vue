@@ -176,7 +176,7 @@ function summary(reading: ConditionReading): string {
                                 </p>
                                 <code v-if="field.expression.trim() !== ''" class="rail__expression">{{ field.expression }}</code>
                                 <!-- M246: a grid's own row and column conditions. -->
-                                <ul v-if="field.gridRules.length > 0" class="rail__grid-rules">
+                                <ul v-if="field.gridRules.length > 0" class="rail__grid-rules" role="list">
                                     <li v-for="(rule, i) in field.gridRules" :key="i" class="rail__grid-rule">
                                         <p class="rail__summary" :class="`rail__summary--${rule.reading.status}`">
                                             <strong>{{ rule.target }}</strong> — {{ summary(rule.reading) }}

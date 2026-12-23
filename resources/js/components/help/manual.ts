@@ -386,7 +386,7 @@ const guide: ChapterDraft[] = [
                     list(
                         [ui('Label', CONFIG), ' — the question itself, as respondents read it.'],
                         [ui('Help text', CONFIG), ' — a short hint shown under the question.'],
-                        [ui('Placeholder', CONFIG), ' — sample text shown in an empty box, such as “09XX XXX XXXX”.'],
+                        [ui('Placeholder', CONFIG), ' — sample text shown in an empty box, such as “09XX XXX XXXX”. Only a question with a box to type in, or a ', ui('Dropdown', FIELD_TYPES), ', has one.'],
                         [
                             ui('Requiredness', CONFIG), ' — ', ui('Optional', PRESENTER), ' (may be left blank), ', ui('Required', PRESENTER),
                             ' (must be answered) or ', ui('Conditional', PRESENTER), ' (required only when something else is true — set it under ',
@@ -729,7 +729,7 @@ const DEFAULT_RULES = 'app/Support/Forms/DefaultFieldRules.php';
 
 // The two pictures' CSS sizes — half their pixels (captured at a device scale of 2). `manual.test.ts` checks them
 // against the files, so re-running the capture script and changing a picture's size reddens it until these follow.
-const LEFT_PICTURE = { width: 290, height: 813 };
+const LEFT_PICTURE = { width: 290, height: 741 };
 const RIGHT_PICTURE = { width: 370, height: 498 };
 
 /** "Not available for manual entry yet (Phase 2)." — what a respondent sees for a type the form cannot ask yet. */
@@ -810,7 +810,7 @@ const reference: ChapterDraft[] = [
                 blocks: [
                     figure(
                         '/images/help/right-panel.png',
-                        'The builder’s right panel for a Single choice question: the tabs Basics, Options, Validation and Advanced at the top, then the Question type row with its Change type button, and the Label, Help text, Placeholder and Requiredness settings. Numbered badges mark the parts described below.',
+                        'The builder’s right panel for a Single choice question: the tabs Basics, Options, Validation and Advanced at the top, then the Question type row with its Change type button, and the Label, Help text and Requiredness settings. Numbered badges mark the parts described below.',
                         'The right panel of the builder, showing the Basics tab of a Single choice question.',
                         RIGHT_PICTURE.width,
                         RIGHT_PICTURE.height,
@@ -820,7 +820,6 @@ const reference: ChapterDraft[] = [
                         [ui('Question type', TYPE_CONTROL), ' — the kind of question, with ', ui('Change type', TYPE_CONTROL), ' to turn it into another kind.'],
                         [ui('Label', CONFIG), ' — the question as respondents read it.'],
                         [ui('Help text', CONFIG), ' — a hint shown under the question.'],
-                        [ui('Placeholder', CONFIG), ' — sample text shown in an empty box.'],
                         [ui('Requiredness', CONFIG), ' — whether the question must be answered.'],
                     ),
                     p('With nothing selected, the right panel says “', ui('Select a field or section to configure it.', CONFIG), '” On a phone or a narrow window, it is the ', ui('Settings', BUILDER), ' view.'),

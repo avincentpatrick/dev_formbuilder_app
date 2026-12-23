@@ -65,6 +65,8 @@ const ENUMS: BuilderEnums = {
         { value: 'eq', label: 'equals (=)', shapes: ['text', 'choice'] },
         { value: 'is_null', label: 'is blank', shapes: ['text', 'choice'] },
     ],
+    // M292: as `FieldType::takesPlaceholder()` sends it.
+    placeholder_types: ['short_text', 'long_text', 'email', 'phone', 'url', 'integer', 'decimal', 'dropdown'],
 };
 
 /**
@@ -967,5 +969,44 @@ describe('ConfigPanel — answer limits on the Validation tab (M243)', () => {
         await openValidation(wrapper);
 
         expect(wrapper.find('[data-answer-limits]').exists()).toBe(false);
+    });
+});
+
+/**
+ * M292 (`R-bca8925f`): Placeholder is offered only on the types whose control shows one — the server's
+ * `placeholder_types`, never a list kept in the panel — and on any question that already stores one, so an old one can
+ * still be cleared. A single choice is round buttons and a multiple choice tick boxes: neither has a box to show it in.
+ */
+describe('ConfigPanel — Placeholder only where the question shows one (M292)', () => {
+    function placeholderLabel(wrapper: ReturnType<typeof mountPanel>) {
+        return wrapper.findAll('label').find((node) => node.text().trim().startsWith('Placeholder'));
+    }
+
+    it('offers Placeholder on a short text and a dropdown, the types the server lists', () => {
+        expect(placeholderLabel(mountPanel(makeStore({ field: field() })))).toBeDefined();
+        expect(placeholderLabel(mountPanel(makeStore({ field: field({ field_type: 'dropdown' }) })))).toBeDefined();
+    });
+
+    it('offers none on a single choice, a multiple choice or a date, which show none', () => {
+        for (const type of ['single_select', 'multi_select', 'date']) {
+            expect(placeholderLabel(mountPanel(makeStore({ field: field({ field_type: type }) }))), type).toBeUndefined();
+        }
+    });
+
+    it('keeps the box on a single choice that already stores one, and clearing it writes null', async () => {
+        const target = field({ field_type: 'single_select', placeholder: 'Pick one' });
+        const wrapper = mountPanel(makeStore({ field: target }));
+        const label = placeholderLabel(wrapper);
+        expect(label).toBeDefined();
+
+        await wrapper.get(`[id="${label!.attributes('for')}"]`).setValue('');
+        expect(target.placeholder).toBeNull();
+    });
+
+    it('offers none when the server lists no type, unless one is stored', () => {
+        const bare = (target: LocalField) => ({ ...makeStore({ field: target }), enums: { ...ENUMS, placeholder_types: undefined } }) as unknown as BuilderStore;
+
+        expect(placeholderLabel(mountPanel(bare(field())))).toBeUndefined();
+        expect(placeholderLabel(mountPanel(bare(field({ placeholder: 'e.g. Ana' }))))).toBeDefined();
     });
 });

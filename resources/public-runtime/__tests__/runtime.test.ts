@@ -422,6 +422,52 @@ describe('createFormRuntime — repeat groups: submit body + banner + steps', ()
     });
 });
 
+// M293 (`R-1c31e7cf`) — a calculation inside a repeatable section, worked out for each entry.
+describe('createFormRuntime — repeat groups: a calculation per entry', () => {
+    function lineSchema() {
+        return schemaResponse({
+            sections: [section({ key: 'items', label: 'Items', is_repeatable: true, min_instances: 0, max_instances: 4 })],
+            fields: [
+                field({ key: 'qty', section_key: 'items', field_type: 'integer', sequence: 0, section_sequence: 0 }),
+                field({ key: 'price', section_key: 'items', field_type: 'integer', sequence: 1, section_sequence: 1 }),
+                field({
+                    key: 'line_total',
+                    section_key: 'items',
+                    field_type: 'calculated',
+                    sequence: 2,
+                    section_sequence: 2,
+                    config: { calculated_formula: '${qty} * ${price}' },
+                }),
+            ],
+        });
+    }
+
+    it('works each entry out from its own answers', () => {
+        const rt = createFormRuntime(lineSchema());
+        rt.addInstance('items');
+        rt.addInstance('items');
+        rt.setInstanceAnswer('items', 0, 'qty', 2);
+        rt.setInstanceAnswer('items', 0, 'price', 3);
+        rt.setInstanceAnswer('items', 1, 'qty', 4);
+        rt.setInstanceAnswer('items', 1, 'price', 5);
+
+        expect(rt.instanceComputed('items', 0, 'line_total')).toBe(6);
+        expect(rt.instanceComputed('items', 1, 'line_total')).toBe(20);
+    });
+
+    it('is blank until the answers it reads are given, and never in what the form sends', () => {
+        const rt = createFormRuntime(lineSchema());
+        rt.addInstance('items');
+        rt.setInstanceAnswer('items', 0, 'qty', 2);
+        expect(rt.instanceComputed('items', 0, 'line_total')).toBeNull();
+
+        rt.setInstanceAnswer('items', 0, 'price', 3);
+        expect(rt.instanceComputed('items', 0, 'line_total')).toBe(6);
+        // The server works it out again and stores it; the form sends only what was typed.
+        expect(rt.effectiveAnswers.value).toEqual({ items: [{ qty: 2, price: 3 }] });
+    });
+});
+
 describe('createFormRuntime — H10 resume seed (client_submission_uuid)', () => {
     it('mints a fresh uuid per session by default', () => {
         const a = createFormRuntime(schemaResponse({ fields: [field({ key: 'x', sequence: 0 })] }));

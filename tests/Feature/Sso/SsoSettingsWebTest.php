@@ -113,6 +113,45 @@ it('offers the four assignable roles and never owner', function (): void {
             ->where('roles', fn ($roles) => ! in_array('owner', array_column($roles->toArray(), 'value'), true)));
 });
 
+it('lists the workspace’s email domains with the record to publish for a pending one, and none for a verified one', function (): void {
+    // M293 (`R-387dd26e`): the card on this page reads `domains`. A pending row carries the TXT record an admin
+    // publishes; a verified row carries none, because there is nothing left to publish.
+    $this->withoutVite();
+    enterTenant($this->tenant->id, $this->admin->id);
+    $pending = SsoVerifiedDomain::factory()->forDomain('pending.test')->create();
+    SsoVerifiedDomain::factory()->verified()->forDomain('verified.test')->create();
+
+    $response = $this->actingAs($this->admin)->get(ssoUrl())->assertOk();
+
+    $response->assertInertia(fn ($page) => $page
+        ->has('domains', 2)
+        ->where('domains', function ($domains) use ($pending): bool {
+            $byName = collect($domains)->keyBy('domain');
+            $p = $byName['pending.test'];
+            $v = $byName['verified.test'];
+
+            return $p['status'] === 'pending'
+                && $p['verification'] === [
+                    'type' => 'TXT',
+                    'name' => '_meridian-sso.pending.test',
+                    'value' => 'meridian-sso-domain-verification='.$pending->verification_token,
+                ]
+                && $p['verified_at'] === null
+                && $v['status'] === 'verified'
+                && $v['verification'] === null
+                && $v['verified_at'] !== null;
+        }));
+});
+
+it('lists no domains for a workspace that has claimed none', function (): void {
+    $this->withoutVite();
+
+    $this->actingAs($this->admin)
+        ->get(ssoUrl())
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('domains', 0));
+});
+
 /*
 |--------------------------------------------------------------------------
 | Import

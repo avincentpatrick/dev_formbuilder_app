@@ -50,6 +50,8 @@ const encodeField = computed<EncodeField>(() => ({
     // M130 — the author's choice layout and a note's content blocks, as FieldControl carries them.
     appearance: props.field.appearance,
     content: props.field.content,
+    // M293 (`R-1c31e7cf`) — a calculation set to Always shows each entry's value by its Type, as FieldControl does.
+    calculation: props.field.calculation,
     // M184 (`R-596d6afd`) — a Short text inside a repeat offers its suggestions in every instance.
     suggestions: props.field.suggestions,
     // M186 (`R-ed7f3127`) — what narrows the choices shown, as the flat adapter carries it.
@@ -60,6 +62,10 @@ const encodeField = computed<EncodeField>(() => ({
 }));
 
 const value = computed<AnswerValue>(() => {
+    // M293 (`R-1c31e7cf`): a calculation shows what the engine worked out for THIS entry; it is never an answer typed.
+    if (props.field.fieldType === 'calculated') {
+        return runtime.instanceComputed(props.sectionKey, props.index, props.field.key) as AnswerValue;
+    }
     const current = runtime.instanceValue(props.sectionKey, props.index, props.field.key);
     if (current === undefined || current === null) {
         return null;

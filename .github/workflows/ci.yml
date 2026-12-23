@@ -94,7 +94,16 @@ jobs:
   # ── M214 (`bhw-ci-fast-path`, ADR-0024, D210): does this pull request change only BHW Connect? ──
   # A pull request that changes nothing of Meridian's used to run all six of its jobs, about 30 minutes,
   # before BHW's owner could merge. scripts/ci-scope.php answers, and its controls are in
-  # scripts/boundary-check-controls.php. On a push, a schedule or a dispatch the answer is always no.
+  # scripts/boundary-check-controls.php. On a schedule or a dispatch the answer is always no.
+  #
+  # ── M284 (`R-f0663272`): and a push to `main`, under a stricter rule. ──
+  # The same merge then waited 30 to 60 minutes on `main` before deploy.yml fired. A push skips only on top of
+  # a commit a GREEN run on `main` judged: every path changed since must be BHW's own or in `paths-ignore`.
+  # ⛔ Never judged on the push's own diff: deploy.ps1 ships the trunk's tip, so a BHW-only push on top of a
+  # Meridian commit whose run failed, or is still running, would deploy that commit. The list of green runs is
+  # read first; a list that cannot be read is empty, and an empty list runs everything. On a push every doubt
+  # answers `false` and still exits 0, because a failed scope job turns a trunk that judged everything red, and
+  # a red run skips its deploy. The nightly schedule run is always in full, so it judges what a fast run skipped.
   #
   # ⛔ THE CONDITIONS BELOW ARE WHAT KEEP THIS FROM PASSING WHAT IT NEVER CHECKED, AND BOTH HALVES MATTER.
   # A job skipped by its condition reports success on a required check, and so does a job whose `needs:`
@@ -113,21 +122,44 @@ jobs:
     name: Scope (BHW Connect only, or Meridian too)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # `actions: read` lists main's green runs (M284). The repository's default token is read-only already; this
+    # says which reads the job needs, and grants nothing else.
+    permissions:
+      contents: read
+      actions: read
     outputs:
       bhw_only: ${{ steps.scope.outputs.bhw_only }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # The diff is taken from the merge base, as the boundary check's is.
+          # The diff is taken from the merge base, as the boundary check's is, and on a push from a green
+          # commit that may be many commits back.
           fetch-depth: 0
+
+      # M284: the commits green CI runs on `main` judged, newest first. Pull-request runs are left out: they
+      # judged a merge with a branch, not a commit on the trunk. ⛔ This step never fails the job: when the list
+      # cannot be read it writes an empty one, and an empty list runs everything.
+      - name: Which commits on main did a green run judge? (a push only)
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          list="$RUNNER_TEMP/green-runs.txt"
+          if ! gh api "repos/$REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=30" \
+               --jq '.workflow_runs[] | select(.event != "pull_request") | .head_sha' > "$list"; then
+            : > "$list"
+            echo "::warning title=Scope::could not list main's green runs, so this push runs every job"
+          fi
+          echo "$(wc -l < "$list") green run(s) listed"
 
       - name: Does every changed path belong to BHW Connect alone?
         id: scope
         env:
           EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: php scripts/ci-scope.php --event="$EVENT" --base="$BASE_SHA" --head="$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: php scripts/ci-scope.php --event="$EVENT" --base="$BASE_SHA" --head="$HEAD_SHA" --verified-file="$RUNNER_TEMP/green-runs.txt" >> "$GITHUB_OUTPUT"
 
   # ── Stage 1: static analysis, style & security (fail-fast, cheapest first) ──────────────
   static-analysis:
@@ -399,6 +431,8 @@ jobs:
         if: needs.scope.outputs.bhw_only != 'true'
         # npm install (not ci): the lockfile is generated on Windows and npm can omit
         # Linux-only transitive optional deps (e.g. @emnapi); install reconciles them.
+        # The deploy runs `npm ci`, which does not reconcile them, so the frontend job's
+        # "Lock installs with npm ci" step refuses such a lock (M290).
         run: npm install --no-audit --no-fund
 
       # ⛔ FETCH AND JUDGE ARE TWO STEPS, AND A RETRY LOOP IS THE WRONG FIX (M72).
@@ -630,6 +664,26 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+      # ── M290 (`R-3a3add3c`): the root lock must install with `npm ci`, the command deploy.ps1 runs on the box ──
+      # Every job in this file installs with `npm install`, which quietly repairs a lock that is out of step with
+      # package.json. The box's deploy runs `npm ci`, which refuses such a lock. So `M288`'s lock, which lacked
+      # two `@emnapi` entries that npm 11.16 requires, passed every required check and failed only at the deploy:
+      # Deploy 50034568502, `EUSAGE`, "Missing: @emnapi/core@ from lock file".
+      #
+      # ⛔ THIS STEP MUST STAY BEFORE THE JOB'S FIRST `npm install`. That command rewrites the lock it reads, so a
+      # check placed after it would read the repaired file and pass whatever was committed.
+      #
+      # `--dry-run` installs nothing, and `--offline` reads no registry. The check compares package.json with the
+      # lock and nothing else, so a registry outage can neither redden it nor hide a fault. M290's claim measured
+      # it with an empty cache.
+      #
+      # It checks the ROOT lock only, because that is the one the deploy installs with `npm ci`. The design
+      # system's lock is installed with `npm install` (`ds:install`), which accepts a lock out of step.
+      # tests/Feature/Docs/NpmCiLockGateTest.php pins both deploy commands, so this scope moves if either does.
+      - name: Lock installs with npm ci (the deploy's command)
+        run: |
+          echo "node $(node --version), npm $(npm --version)"
+          npm ci --dry-run --ignore-scripts --no-audit --no-fund --offline
       - run: npm install --no-audit --no-fund
       - name: Install design-system deps
         run: npm --prefix packages/design-system install --no-audit --no-fund
@@ -885,6 +939,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run responsive + axe gate
+        # M276: a backstop, about twice the step's measured length (33 min on run 48624801426, before the
+        # `desktop-workers` case). #645's step sat two hours after its last test while server workers outlived the
+        # teardown; a hang now fails here instead of holding a runner for the job's six-hour default.
+        timeout-minutes: 75
         run: npx playwright test
 
       - name: Upload Playwright report on failure

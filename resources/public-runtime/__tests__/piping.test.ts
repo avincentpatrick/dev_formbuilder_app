@@ -219,6 +219,39 @@ describe('piping — repeat scope (§3.3 rule 2)', () => {
 
         expect(runtime.labelFor(memberAge, { sectionKey: 'roster', index: 7 })).toBe('Age of ');
     });
+
+    // M293 (`R-1c31e7cf`): an entry's own calculation is worked out per entry and fills that entry's hole — before it,
+    // neither engine worked out a calculation inside a repeat, so this hole read blank in every entry.
+    it('fills a hole from the SAME entry\'s calculation', () => {
+        const runtime = createFormRuntime(
+            schemaResponse({
+                sections: [{ ...section({ key: 'lines', label: 'Line', sequence: 0 }), is_repeatable: true, min_instances: 0, max_instances: 5 }],
+                fields: [
+                    field({ key: 'qty', field_type: 'integer', section_key: 'lines', sequence: 0 }),
+                    field({ key: 'price', field_type: 'integer', section_key: 'lines', sequence: 1 }),
+                    field({
+                        key: 'line_total',
+                        field_type: 'calculated',
+                        section_key: 'lines',
+                        sequence: 2,
+                        config: { calculated_formula: '${qty} * ${price}' },
+                    }),
+                    field({ key: 'confirm', section_key: 'lines', sequence: 3, label: 'Line total is ${line_total}. Correct?' }),
+                ],
+            }),
+        );
+        const confirm = runtime.membersOf('lines')[3];
+
+        runtime.addInstance('lines');
+        runtime.addInstance('lines');
+        runtime.setInstanceAnswer('lines', 0, 'qty', 2);
+        runtime.setInstanceAnswer('lines', 0, 'price', 3);
+        runtime.setInstanceAnswer('lines', 1, 'qty', 4);
+        runtime.setInstanceAnswer('lines', 1, 'price', 5);
+
+        expect(runtime.labelFor(confirm, { sectionKey: 'lines', index: 0 })).toBe('Line total is 6. Correct?');
+        expect(runtime.labelFor(confirm, { sectionKey: 'lines', index: 1 })).toBe('Line total is 20. Correct?');
+    });
 });
 
 describe('piping — the zero-cost promise for hole-free forms', () => {

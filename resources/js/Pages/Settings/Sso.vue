@@ -29,6 +29,7 @@ import IdpMetadataCard from '@/components/sso/IdpMetadataCard.vue';
 import SsoPolicyCard from '@/components/sso/SsoPolicyCard.vue';
 import SsoStatusCard from '@/components/sso/SsoStatusCard.vue';
 import SsoFailuresCard from '@/components/sso/SsoFailuresCard.vue';
+import SsoDomainsCard from '@/components/sso/SsoDomainsCard.vue';
 import type { SsoPageProps } from '@/components/sso/types';
 
 const props = defineProps<SsoPageProps>();
@@ -37,6 +38,11 @@ const busy = ref(false);
 const removeOpen = ref(false);
 
 const isConfigured = computed<boolean>(() => props.data !== null);
+/**
+ * M293 (`R-387dd26e`): a workspace holding an email domain sees the page even when neither entitled nor configured —
+ * a downgrade must leave a way to give the domain up, and the domains card is that way.
+ */
+const hasDomains = computed<boolean>(() => props.domains.length > 0);
 
 function toggle(enabled: boolean): void {
     busy.value = true;
@@ -71,13 +77,13 @@ function remove(): void {
              `actions` slot, because this states a fact and is deliberately not an upsell — see the plan-gate
              copy rule this page has followed since H12. -->
         <MdsAlert
-            v-if="!entitled && isConfigured"
+            v-if="!entitled && (isConfigured || hasDomains)"
             class="sso__notice"
             tone="info"
             message="Single sign-on isn’t part of your current plan, so you can’t change how it’s configured. What you have set up keeps working, and you can switch it off or remove it here at any time."
         />
 
-        <div v-if="entitled || isConfigured" class="sso__stack">
+        <div v-if="entitled || isConfigured || hasDomains" class="sso__stack">
             <SsoStatusCard
                 v-if="data"
                 :connection="data"
@@ -88,9 +94,9 @@ function remove(): void {
                 @remove="removeOpen = true"
             />
 
-            <SpDetailsCard :sp="sp" />
+            <SpDetailsCard v-if="entitled || isConfigured" :sp="sp" />
 
-            <IdpMetadataCard :connection="data" :can-configure="can.configure" />
+            <IdpMetadataCard v-if="entitled || isConfigured" :connection="data" :can-configure="can.configure" />
 
             <SsoPolicyCard
                 v-if="data"
@@ -100,6 +106,10 @@ function remove(): void {
                 :attribute-keys="attributeKeys"
                 :can-configure="can.configure"
             />
+
+            <!-- M293 (`R-387dd26e`): the email domains single sign-on may bring new people in from. Before the
+                 failures card, which names this card in its "domain not verified" hint. -->
+            <SsoDomainsCard :domains="domains" :can-configure="can.configure" :can-manage="can.manage" />
 
             <!-- P1c. LAST in the stack deliberately: it is a diagnostic an admin comes looking for, not
                  something to walk past on the way to configuring the connection. It is also the one card

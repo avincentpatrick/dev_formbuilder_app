@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Sso;
 
+use App\Enums\DomainVerificationFailure;
 use App\Enums\SsoFailureReason;
 use App\Http\Controllers\Tenant\Sso\SsoMetadataController;
 use App\Models\SsoAuthFailure;
 use App\Models\SsoConnection;
+use App\Models\SsoVerifiedDomain;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\DomainPresenter;
@@ -49,6 +51,7 @@ final class SsoConnectionPresenter
         private readonly SsoConnectionService $connections,
         private readonly SsoCertificateInspector $inspector,
         private readonly SsoGate $gate,
+        private readonly SsoDomainService $domains,
     ) {}
 
     /**
@@ -67,6 +70,9 @@ final class SsoConnectionPresenter
             // P1c. Discharges §D19's owed work: until now a member whose IdP clock had drifted saw a bare
             // 404 and their admin had no in-app view of why.
             'failures' => $connection === null ? [] : $this->failures(),
+            // M293 (`R-387dd26e`). Not tied to the connection: a domain is proven before, after or without one,
+            // and a downgraded workspace keeps its rows until it gives them up.
+            'domains' => $this->domains($tenant),
             'sp' => [
                 'entity_id' => SsoMetadataController::entityId($tenant),
                 'acs_url' => SsoMetadataController::assertionConsumerServiceUrl($tenant),
@@ -97,6 +103,9 @@ final class SsoConnectionPresenter
     /**
      * The `/settings` signpost prop.
      *
+     * M293 (`R-387dd26e`): `visible` also holds while the workspace has an email domain, so a downgraded workspace
+     * with domains and no connection still has a way to the page that releases them.
+     *
      * ⚠️ `visible` IS `entitled OR configured`, WHICH IS STRICTLY WIDER THAN THE CUSTOM-DOMAINS CARD'S
      * `count > 0`, and the difference is the whole point. That card can be narrow because `/domains` also
      * has a sidebar entry for the entitled-but-empty case; SSO has no nav entry at all (§D6), so if this
@@ -121,7 +130,8 @@ final class SsoConnectionPresenter
         $entitled = $this->gate->isEntitled();
 
         return [
-            'visible' => $entitled || $connection !== null,
+            'visible' => $entitled || $connection !== null
+                || SsoVerifiedDomain::query()->where('tenant_id', $tenant->getKey())->exists(),
             'configured' => $connection !== null,
             'entitled' => $entitled,
             'status' => $connection?->status->value,
@@ -177,6 +187,53 @@ final class SsoConnectionPresenter
         }
 
         return $rows;
+    }
+
+    /**
+     * The workspace's email domains, newest first (M293, `R-387dd26e`) — the `/domains` row shape, less what does not
+     * apply: nothing is served from an email domain, so there is no activation and no primary.
+     *
+     * The TXT record travels only while a domain is pending. Unlike a custom host, which a sweep re-reads, a
+     * verified email domain is never checked again, so the record has done its work once it verifies.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function domains(Tenant $tenant): array
+    {
+        $rows = [];
+
+        foreach ($this->domains->forTenant($tenant) as $row) {
+            $rows[] = [
+                'domain' => $row->domain,
+                'status' => $row->isVerified() ? 'verified' : 'pending',
+                'verification' => $row->isVerified() ? null : [
+                    'type' => 'TXT',
+                    'name' => $this->domains->challengeName($row->domain),
+                    'value' => $this->domains->expectedValue($row->verification_token),
+                ],
+                'verified_at' => $row->verified_at?->toIso8601String(),
+                'last_checked_at' => $row->verification_checked_at?->toIso8601String(),
+                'failure_reason' => $row->verification_failure_reason?->value,
+                'failure_hint' => self::domainHint($row->verification_failure_reason),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The last check's outcome as an instruction. Written for this card rather than borrowed from
+     * `DomainPresenter`, whose lookup-failed sentence promises "we will keep trying": a sweep re-checks a custom
+     * host, and nothing re-checks an email domain.
+     */
+    private static function domainHint(?DomainVerificationFailure $reason): ?string
+    {
+        return match ($reason) {
+            DomainVerificationFailure::NotFound => 'No TXT record found at that name yet. DNS changes can take up to an hour to show — publish the record, then check again.',
+            DomainVerificationFailure::Mismatch => 'A TXT record exists at that name, but none of its values match. Check for a typo, and remove any older record you published for this.',
+            DomainVerificationFailure::LookupFailed => 'We could not reach your domain’s nameservers. Nothing is wrong with your record — check again in a few minutes.',
+            null => null,
+        };
     }
 
     /**

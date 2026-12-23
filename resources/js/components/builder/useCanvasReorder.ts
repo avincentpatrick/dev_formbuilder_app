@@ -13,10 +13,13 @@
 //     section is a new element) or move its node, and either takes focus with it — so after each step focus is
 //     put back on the item's grip (M150): before, the drop key landed on the page, the move was never saved, and
 //     the grab stayed on and refused every later drag.
+//     A grab belongs to the item that was grabbed (M267, `R-987239b6`): a key reaching any other grip is ignored, and
+//     focus landing anywhere but the grabbed item's grip cancels the grab. Before, the keys acted on whichever grip
+//     received them, so grabbing one question, moving focus to another's grip and pressing an arrow moved the second.
 // A drag/grab is ONE reorder session on the store → one persist + one undo entry (or a clean restore).
 // The glide itself is useFlipReorder's; this file only decides where things go.
 
-import { computed, nextTick, ref } from 'vue';
+import { computed, getCurrentScope, nextTick, onScopeDispose, ref } from 'vue';
 import type { BuilderStore } from './useBuilderStore';
 
 /** How far, in CSS pixels, a pointer must travel from a grip before a press becomes a drag. */
@@ -31,12 +34,55 @@ export function useCanvasReorder(
 ) {
     const draggingUid = ref<string | null>(null);
     const grabbedUid = ref<string | null>(null);
+    /** A question's uid and a section's never meet, but a key on a section's grip must not act on a question's grab. */
+    let grabbedKind: Kind | null = null;
     const announcement = ref('');
 
     const isReordering = computed(() => draggingUid.value !== null || grabbedUid.value !== null);
 
     function announce(message: string): void {
         announcement.value = message;
+    }
+
+    // ── A grab belongs to the grabbed item (M267) ─────────────────────────────
+    /** Is this the grabbed item's own grip — the one the keys and `refocusGrip()` act on? */
+    function isGrabbedGrip(target: EventTarget | null): boolean {
+        if (!(target instanceof HTMLElement) || !target.classList.contains('canvas__grip')) return false;
+        const owner = target.closest('[data-field-uid],[data-section-uid]');
+        const uid = owner?.getAttribute(grabbedKind === 'field' ? 'data-field-uid' : 'data-section-uid');
+
+        return uid !== undefined && uid === grabbedUid.value;
+    }
+
+    /**
+     * Focus landing anywhere but the grabbed item's grip ends the grab, as the Preview's grip blur does.
+     *
+     * ⚠️ ON `focusin` ELSEWHERE, NOT ON THE GRIP'S BLUR. A step can rebuild the grabbed row or move its node, and either
+     * takes focus off the grip until `refocusGrip()` puts it back on the next tick — a blur rule would cancel every step
+     * that crosses a section. Measured in Chromium: after a step the only `focusin` is the grabbed item's own grip.
+     */
+    function onFocusIn(event: FocusEvent): void {
+        if (grabbedUid.value === null || isGrabbedGrip(event.target)) return;
+        endGrab();
+        store.cancelReorder();
+        announce('Reorder cancelled.');
+    }
+
+    function beginGrab(uid: string, kind: Kind): void {
+        grabbedUid.value = uid;
+        grabbedKind = kind;
+        document.addEventListener('focusin', onFocusIn, true);
+        store.beginReorder();
+    }
+
+    function endGrab(): void {
+        grabbedUid.value = null;
+        grabbedKind = null;
+        document.removeEventListener('focusin', onFocusIn, true);
+    }
+
+    if (getCurrentScope()) {
+        onScopeDispose(() => document.removeEventListener('focusin', onFocusIn, true));
     }
 
     function fieldLabel(uid: string): string {
@@ -176,8 +222,7 @@ export function useCanvasReorder(
         if (grabbedUid.value === null) {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                grabbedUid.value = uid;
-                store.beginReorder();
+                beginGrab(uid, 'field');
                 announce(
                     `Grabbed ${fieldLabel(uid)}, ${describeFieldPosition(uid)}. ` +
                         'Use up and down arrows to move, Enter to drop, Escape to cancel.',
@@ -185,6 +230,8 @@ export function useCanvasReorder(
             }
             return;
         }
+        // M267: only the grabbed question's own grip moves it.
+        if (grabbedKind !== 'field' || grabbedUid.value !== uid) return;
 
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
@@ -193,12 +240,12 @@ export function useCanvasReorder(
             if (moved) refocusGrip(uid, 'field');
         } else if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            grabbedUid.value = null;
+            endGrab();
             void store.commitReorder('Move field');
             announce(`Dropped ${fieldLabel(uid)}, ${describeFieldPosition(uid)}.`);
         } else if (event.key === 'Escape') {
             event.preventDefault();
-            grabbedUid.value = null;
+            endGrab();
             store.cancelReorder();
             announce('Reorder cancelled.');
         }
@@ -224,8 +271,7 @@ export function useCanvasReorder(
         if (grabbedUid.value === null) {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                grabbedUid.value = uid;
-                store.beginReorder();
+                beginGrab(uid, 'section');
                 announce(
                     `Grabbed ${sectionName(uid)}, ${describeSectionPosition(uid)}. ` +
                         'Use up and down arrows to move, Enter to drop, Escape to cancel.',
@@ -233,6 +279,8 @@ export function useCanvasReorder(
             }
             return;
         }
+        // M267: only the grabbed section's own grip moves it.
+        if (grabbedKind !== 'section' || grabbedUid.value !== uid) return;
 
         if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
@@ -241,12 +289,12 @@ export function useCanvasReorder(
             if (moved) refocusGrip(uid, 'section');
         } else if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            grabbedUid.value = null;
+            endGrab();
             void store.commitReorder('Move section');
             announce(`Dropped ${sectionName(uid)}, ${describeSectionPosition(uid)}.`);
         } else if (event.key === 'Escape') {
             event.preventDefault();
-            grabbedUid.value = null;
+            endGrab();
             store.cancelReorder();
             announce('Reorder cancelled.');
         }

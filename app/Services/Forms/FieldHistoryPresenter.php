@@ -8,7 +8,6 @@ use App\Enums\FieldRevisionKind;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormFieldRevision;
-use App\Models\User;
 use App\Support\Forms\OtherSpecify;
 use Illuminate\Support\Carbon;
 
@@ -17,7 +16,8 @@ use Illuminate\Support\Carbon;
  *
  * Newest first, {@see self::PAGE} entries at a time. **One person's saves to the same settings, under
  * {@see self::MERGE_SECONDS} apart, read as one change** (`D167`: typing a label in bursts is one change), from the first
- * value to the last; a Put back, a type change and a move are never merged. Each entry says whether it can be put back,
+ * value to the last ({@see HistoryMerge}, shared with a section's history since M281); a Put back, a type change and a
+ * move are never merged. Each entry says whether it can be put back,
  * and when not, why — a reason code the builder words:
  *
  * - `type_changed` / `moved` — `D168`: listed, never put back (change the type again; drag the question back);
@@ -30,7 +30,7 @@ final class FieldHistoryPresenter
 {
     public const int PAGE = 50;
 
-    public const int MERGE_SECONDS = 120;
+    public const int MERGE_SECONDS = HistoryMerge::MERGE_SECONDS;
 
     /** Raw entries read for one page; a page of merged changes can hold many saves. */
     private const int READ = 500;
@@ -64,8 +64,8 @@ final class FieldHistoryPresenter
             $next = (string) $last['oldest']->id;
         }
 
-        $names = $this->names($page);
-        $putBackTimes = $this->putBackTimes($form, $page);
+        $names = HistoryMerge::names($page);
+        $putBackTimes = HistoryMerge::putBackTimes(FormFieldRevision::class, $form, $page);
 
         return [
             'data' => array_map(fn (array $group): array => $this->entry($field, $group, $names, $putBackTimes), $page),
@@ -74,97 +74,18 @@ final class FieldHistoryPresenter
     }
 
     /**
-     * Newest-first rows into changes: a run of one person's `edited` saves touching the same settings, each under
-     * {@see self::MERGE_SECONDS} older than the one after it, is one change.
+     * Newest-first rows into changes ({@see HistoryMerge::merge()}): a run of one person's `edited` saves touching the same
+     * settings, while the question kept one type, each under {@see self::MERGE_SECONDS} older than the one after it, is one
+     * change.
      *
      * @param  list<FormFieldRevision>  $rows  newest first
      * @return list<array{newest: FormFieldRevision, oldest: FormFieldRevision, changes: list<array<string, mixed>>}>
      */
     private function merge(array $rows): array
     {
-        $groups = [];
-        $current = null;
-
-        foreach ($rows as $row) {
-            if ($current !== null && $this->joins($current['oldest'], $row)) {
-                $current = self::group($current['newest'], $row, $this->combine($row->changes, $current['changes']));
-
-                continue;
-            }
-            if ($current !== null) {
-                $groups[] = $current;
-            }
-            $current = self::group($row, $row, $row->changes);
-        }
-        if ($current !== null) {
-            $groups[] = $current;
-        }
-
-        // A run whose settings came back to where they started is no change at all.
-        return array_values(array_filter($groups, static fn (array $group): bool => $group['changes'] !== []));
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $changes
-     * @return array{newest: FormFieldRevision, oldest: FormFieldRevision, changes: list<array<string, mixed>>}
-     */
-    private static function group(FormFieldRevision $newest, FormFieldRevision $oldest, array $changes): array
-    {
-        return ['newest' => $newest, 'oldest' => $oldest, 'changes' => $changes];
-    }
-
-    /** Whether an older row continues the change a newer one belongs to. */
-    private function joins(FormFieldRevision $newer, FormFieldRevision $older): bool
-    {
-        return $newer->kind === FieldRevisionKind::Edited
+        return HistoryMerge::merge($rows, static fn (FormFieldRevision $newer, FormFieldRevision $older): bool => $newer->kind === FieldRevisionKind::Edited
             && $older->kind === FieldRevisionKind::Edited
-            && $newer->user_id !== null
-            && $newer->user_id === $older->user_id
-            && $newer->field_type === $older->field_type
-            && self::settings($newer->changes) === self::settings($older->changes)
-            && $newer->created_at->diffInSeconds($older->created_at, true) < self::MERGE_SECONDS;
-    }
-
-    /**
-     * An older change followed by a newer one, setting by setting: the older's before, the newer's after; a setting that
-     * ends where it began drops out.
-     *
-     * @param  list<array<string, mixed>>  $older
-     * @param  list<array<string, mixed>>  $newer
-     * @return list<array<string, mixed>>
-     */
-    private function combine(array $older, array $newer): array
-    {
-        $byOlder = [];
-        foreach ($older as $change) {
-            $byOlder[(string) $change['setting']] = $change;
-        }
-
-        $combined = [];
-        foreach ($newer as $change) {
-            $was = $byOlder[(string) $change['setting']] ?? $change;
-            $tooLarge = ($was['too_large'] ?? false) || ($change['too_large'] ?? false);
-            if (! $tooLarge && json_encode($was['before']) === json_encode($change['after'])) {
-                continue;
-            }
-            $combined[] = $tooLarge
-                ? ['setting' => $change['setting'], 'before' => null, 'after' => null, 'too_large' => true]
-                : ['setting' => $change['setting'], 'before' => $was['before'], 'after' => $change['after']];
-        }
-
-        return $combined;
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $changes
-     * @return list<string>
-     */
-    private static function settings(array $changes): array
-    {
-        $settings = array_map(static fn (array $change): string => (string) $change['setting'], $changes);
-        sort($settings);
-
-        return $settings;
+            && $newer->field_type === $older->field_type);
     }
 
     /**
@@ -217,43 +138,5 @@ final class FieldHistoryPresenter
         }
 
         return null;
-    }
-
-    /**
-     * Who made each change, by the name a member sees — none for an account that is gone, or one this workspace can no
-     * longer see (the builder says "A former member").
-     *
-     * @param  list<array{newest: FormFieldRevision, oldest: FormFieldRevision, changes: list<array<string, mixed>>}>  $groups
-     * @return array<string, string>
-     */
-    private function names(array $groups): array
-    {
-        $ids = array_values(array_unique(array_filter(array_map(static fn (array $g): ?string => $g['newest']->user_id, $groups))));
-
-        /** @var array<string, string> $names */
-        $names = $ids === [] ? [] : User::query()->whereIn('id', $ids)->pluck('name', 'id')->all();
-
-        return $names;
-    }
-
-    /**
-     * When each entry a Put back names was made, so the entry can say which change it put back.
-     *
-     * @param  list<array{newest: FormFieldRevision, oldest: FormFieldRevision, changes: list<array<string, mixed>>}>  $groups
-     * @return array<string, Carbon>
-     */
-    private function putBackTimes(Form $form, array $groups): array
-    {
-        $ids = array_values(array_unique(array_filter(array_map(static fn (array $g): ?string => $g['newest']->put_back_of, $groups))));
-        if ($ids === []) {
-            return [];
-        }
-
-        $times = [];
-        foreach (FormFieldRevision::query()->where('form_id', $form->id)->whereIn('id', $ids)->get(['id', 'created_at']) as $row) {
-            $times[(string) $row->id] = $row->created_at;
-        }
-
-        return $times;
     }
 }

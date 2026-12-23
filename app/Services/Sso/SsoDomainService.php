@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services\Sso;
 
+use App\Enums\AuditEvent;
 use App\Enums\DomainVerificationFailure;
 use App\Models\SsoVerifiedDomain;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Tenancy\CustomDomainService;
+use App\Support\Audit\AuditLogger;
 use App\Support\Tenancy\DnsTxtResolver;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -44,18 +47,33 @@ use Illuminate\Support\Str;
  * because putting respondents on a host needs a certificate installed by hand; nothing is served from an
  * email domain, so a workspace may finish this flow alone.
  *
- * ── ⚠️ NO AUDIT ROWS, AND THAT IS THE OPPOSITE OF {@see CustomDomainService}'s ANSWER ───────────────
- * That class audits `claim`, `makePrimary` and `release`. This one audits nothing YET, and the reason is
- * mechanical rather than principled: every verb here is reachable only from an artisan command, which has no
- * tenant context and — decisively — no actor, and `AuditLogger`'s contract calls a row with `user_id = null`
- * beside `is_system_action = false` malformed. That is verbatim the argument `CustomDomainService::activate()`
- * already makes for the artisan-only half of ITS surface. **When the tenant-facing card lands (filed as a
- * Lane A row), it brings an authenticated actor and the audit rows become both possible and owed** — this
- * paragraph is here so that increment does not have to rediscover why they are missing.
+ * ── AUDIT ROWS ONLY WITH AN ACTOR (M293, `R-387dd26e`) ─────────────────────────────────────────────
+ * Until M293 this class audited nothing, because every verb was reachable only from `sso:domains`, which has no
+ * actor, and `AuditLogger`'s contract calls a row with `user_id = null` beside `is_system_action = false`
+ * malformed. The card on `/settings/sso` brings an authenticated actor, so each verb now takes a `?User` and
+ * writes an `sso_domain` row when it has one ({@see self::auditDomain()}); the command passes none and still
+ * writes none — the argument `CustomDomainService::activate()` makes for the artisan-only half of its surface.
+ *
+ *   claim()    `created` for a new row; `updated` when a pending row's challenge is issued again.
+ *   verify()   `updated` ONLY when this attempt turns a pending domain verified. A check that changes nothing
+ *              is not an accountability event, the reasoning `CustomDomainService::verify()` records for
+ *              leaving verification out of the ledger altogether (audit spec §1's noise rule).
+ *   release()  `deleted`, always, with whether the domain was verified: the row is hard-deleted, so the
+ *              entry is the only surviving record that the workspace ever proved it.
+ *
+ * Keyed on the TENANT id, the `sso_connection` rule (audit spec §1): the domain travels in the payload, and the
+ * challenge token never does — it is published in public DNS and is no credential, but it is not
+ * accountability-relevant either (the `domain` row's reasoning).
  */
 final class SsoDomainService
 {
-    public function __construct(private readonly DnsTxtResolver $dns) {}
+    /** The audit alias (audit spec §1). */
+    public const string AUDIT_TYPE = 'sso_domain';
+
+    public function __construct(
+        private readonly DnsTxtResolver $dns,
+        private readonly AuditLogger $audit,
+    ) {}
 
     /**
      * Reserve a domain for a workspace and mint its challenge token. The row grants nothing until
@@ -100,6 +118,12 @@ final class SsoDomainService
                 'verification_failure_reason' => null,
             ])->save();
 
+            if ($existing === null) {
+                $this->auditDomain(AuditEvent::Created, $row, $actor, null, self::snapshot($row));
+            } else {
+                $this->auditDomain(AuditEvent::Updated, $row, $actor, self::snapshot($row), self::snapshot($row) + ['challenge' => 'issued again']);
+            }
+
             return $row;
         });
     }
@@ -117,10 +141,11 @@ final class SsoDomainService
      * at that workspace. The null-versus-empty-array contract on {@see DnsTxtResolver::txt()} is what makes
      * the distinction expressible at all.
      */
-    public function verify(SsoVerifiedDomain $row): bool
+    public function verify(SsoVerifiedDomain $row, ?User $actor = null): bool
     {
         $records = $this->dns->txt($this->challengeName($row->domain));
         $now = Carbon::now();
+        $wasVerified = $row->isVerified();
 
         if ($records === null) {
             // "Could not ask" — evidence about us, not about the tenant.
@@ -134,27 +159,49 @@ final class SsoDomainService
 
         $matched = in_array($this->expectedValue($row->verification_token), $records, true);
 
-        $row->forceFill([
-            'verification_checked_at' => $now,
-            'verified_at' => $matched ? ($row->verified_at ?? $now) : $row->verified_at,
-            // ⚠️ THE `$row->isVerified()` ARM IS WHAT KEEPS `sso_verified_domains_verified_has_no_failure_chk`
-            // SATISFIABLE. A re-check of a verified domain that now reads NotFound must not write a failure
-            // beside a live `verified_at` — the constraint would refuse the UPDATE and the re-check would
-            // become an exception on a path whose whole contract is that it never throws.
-            'verification_failure_reason' => match (true) {
-                $matched, $row->isVerified() => null,
-                $records === [] => DomainVerificationFailure::NotFound,
-                default => DomainVerificationFailure::Mismatch,
-            },
-        ])->save();
+        // The write and its audit row in ONE transaction; the lookup above stays outside it, so no database
+        // transaction is held open across a DNS round trip.
+        DB::transaction(function () use ($row, $now, $matched, $records, $wasVerified, $actor): void {
+            $row->forceFill([
+                'verification_checked_at' => $now,
+                'verified_at' => $matched ? ($row->verified_at ?? $now) : $row->verified_at,
+                // ⚠️ THE `$row->isVerified()` ARM IS WHAT KEEPS `sso_verified_domains_verified_has_no_failure_chk`
+                // SATISFIABLE. A re-check of a verified domain that now reads NotFound must not write a failure
+                // beside a live `verified_at` — the constraint would refuse the UPDATE and the re-check would
+                // become an exception on a path whose whole contract is that it never throws.
+                'verification_failure_reason' => match (true) {
+                    $matched, $row->isVerified() => null,
+                    $records === [] => DomainVerificationFailure::NotFound,
+                    default => DomainVerificationFailure::Mismatch,
+                },
+            ])->save();
+
+            if (! $wasVerified && $row->isVerified()) {
+                $this->auditDomain(AuditEvent::Updated, $row, $actor, ['domain' => $row->domain, 'status' => 'pending'], self::snapshot($row));
+            }
+        });
 
         return $row->isVerified();
     }
 
-    /** Delete the row. The proof goes with it, which is the point: this is how a workspace gives a domain up. */
-    public function release(SsoVerifiedDomain $row): bool
+    /**
+     * Delete the row. The proof goes with it, which is the point: this is how a workspace gives a domain up.
+     *
+     * Snapshot BEFORE the delete, and audit and delete in one transaction — `CustomDomainService::release()`'s
+     * shape: the row is hard-deleted, so the audit entry is all that remains of it.
+     */
+    public function release(SsoVerifiedDomain $row, ?User $actor = null): bool
     {
-        return (bool) $row->delete();
+        return DB::transaction(function () use ($row, $actor): bool {
+            $old = self::snapshot($row);
+            $deleted = (bool) $row->delete();
+
+            if ($deleted) {
+                $this->auditDomain(AuditEvent::Deleted, $row, $actor, $old, null);
+            }
+
+            return $deleted;
+        });
     }
 
     /**
@@ -252,6 +299,43 @@ final class SsoDomainService
     public function expectedValue(string $token): string
     {
         return (string) config('saml.verified_domains.txt_value_prefix', 'meridian-sso-domain-verification=').$token;
+    }
+
+    /**
+     * Emit one `sso_domain` audit row, or nothing at all.
+     *
+     * NOTHING WITHOUT AN ACTOR — see the class docblock: the console passes none, and a row with no user beside
+     * `is_system_action = false` is malformed by {@see AuditLogger}'s contract. And nothing outside the row's own
+     * tenant: `sso_verified_domains` is under strict RLS, so this cannot be handed another workspace's row the way
+     * `CustomDomainService::auditDomain()` can, but the equality costs one comparison and states the rule here
+     * rather than leaving it to a policy in another file.
+     *
+     * @param  ?array<string, mixed>  $old
+     * @param  ?array<string, mixed>  $new
+     */
+    private function auditDomain(AuditEvent $event, SsoVerifiedDomain $row, ?User $actor, ?array $old, ?array $new): void
+    {
+        $tenantId = TenantContext::currentTenantId();
+
+        if ($actor === null || $tenantId === null || $tenantId !== (string) $row->tenant_id) {
+            return;
+        }
+
+        $this->audit->record($event, self::AUDIT_TYPE, $tenantId, old: $old, new: $new, actorId: (string) $actor->getKey());
+    }
+
+    /**
+     * What an audit row says about a domain: its name and where it stands. Never the challenge token.
+     *
+     * @return array<string, mixed>
+     */
+    private static function snapshot(SsoVerifiedDomain $row): array
+    {
+        return [
+            'domain' => $row->domain,
+            'status' => $row->isVerified() ? 'verified' : 'pending',
+            'verified_at' => $row->verified_at?->toIso8601String(),
+        ];
     }
 
     /**

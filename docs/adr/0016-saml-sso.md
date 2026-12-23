@@ -479,11 +479,18 @@ because every verb is reachable only from a console process with no actor, and `
 `user_id = null` beside `is_system_action = false` malformed — verbatim `CustomDomainService::activate()`'s
 argument. The card brings an authenticated actor, and the audit rows become both possible and owed with it.
 
+✅ **DISCHARGED BY M293 (`R-387dd26e`).** The Email domains card on `/settings/sso` claims, checks and releases a
+workspace's own domain over `SsoDomainService`, with claim and check gated on `feature:sso_saml` and the release left
+open, the asymmetry §D5 gives the connection. Each verb now takes the admin as its actor and writes an `sso_domain`
+audit row (audit spec §1): claim, a check that turns the domain verified, and release; a check that changes nothing
+writes none. `php artisan sso:domains` still passes no actor and still writes none, for the reason above. The
+refusal's hint now names the card.
+
 **Revisit trigger:** periodic re-verification (a verified domain is trusted indefinitely today, where
 `CustomDomainService::sweep()` re-reads a host on a cadence as its dangling-DNS control — filed, because
 `routes/console.php` records that nothing runs the scheduler on the production box, and because how long a
-proof of control should outlive the proving is a product call); the tenant-facing card, which brings the
-audit rows with it; and `MemberController::invite()`, which validates `['required', 'email', 'max:255']` with
+proof of control should outlive the proving is a product call); ~~the tenant-facing card, which brings the
+audit rows with it~~ (✅ M293, above); and `MemberController::invite()`, which validates `['required', 'email', 'max:255']` with
 no domain check and is the same root on the invitation door.
 
 ## Consequences
@@ -526,4 +533,4 @@ no domain check and is the same root on the invitation door.
 - **Anything that gives `TenantUserStatus::Suspended` a producer.** P1c added the refusal in `attachMember()` as a latent guard; the day an admin can actually suspend a member, that guard becomes live and both doors (self-registration and SSO JIT) need a test that exercises the real surface rather than the service directly.
 - **A workspace asking for "our IdP already performs MFA", or for its opposite.** §D32 is a constant today: the identity provider is the authentication authority at this door and a member's own TOTP is not challenged. A tenant that wants either half configurable turns it into a per-workspace setting — the same trigger ADR-0019 §D11 names from the other side, so the two doors would become one policy with two defaults rather than two decisions.
 - **A verified SSO domain that has silently changed hands (§D34).** `sso_verified_domains` is checked once and trusted indefinitely, where `CustomDomainService::sweep()` re-reads a host on a cadence as its dangling-DNS control. Two reasons it is not built: `routes/console.php` records that nothing runs the scheduler on the production box, so a sweep would be a control that exists in the repository and not on the machine; and how long a proof of control should outlive the proving is a product call, not a defect. **Filed in `docs/feature-backlog.md`.** ⚠️ Whoever builds it: the demotion rule is the hard half, not the lookup — `verified_at` is what stands between an assertion and an account, so an over-eager sweep turns somebody else's DNS outage into a sign-in outage, and `verify()`'s "a lookup failure never demotes" arm is the floor rather than the whole answer. *(Queued — `R-a9498444`)*
-- **The tenant-facing domains card on `/settings/sso` (§D34).** It brings an authenticated actor, and with it the audit rows `SsoDomainService` deliberately does not emit today — see §D34's closing paragraph for why they are absent rather than forgotten.
+- ~~**The tenant-facing domains card on `/settings/sso` (§D34).** It brings an authenticated actor, and with it the audit rows `SsoDomainService` deliberately does not emit today — see §D34's closing paragraph for why they are absent rather than forgotten.~~ ✅ **BUILT BY M293** — the Email domains card, with `sso_domain` audit rows written only when there is an actor (§D34).

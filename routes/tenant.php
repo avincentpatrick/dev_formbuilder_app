@@ -54,6 +54,7 @@ use App\Http\Controllers\Tenant\PreferencesController;
 use App\Http\Controllers\Tenant\ResourceGrantController;
 use App\Http\Controllers\Tenant\ScopeNodeController;
 use App\Http\Controllers\Tenant\SearchController;
+use App\Http\Controllers\Tenant\SignOutPageController;
 use App\Http\Controllers\Tenant\Sso\SsoAcsController;
 use App\Http\Controllers\Tenant\Sso\SsoLoginCompletionController;
 use App\Http\Controllers\Tenant\Sso\SsoLoginController;
@@ -379,6 +380,21 @@ Route::middleware([
     Route::delete('/settings/sso', [SsoSettingsController::class, 'destroy'])
         ->middleware('can:tenant.settings.manage')->name('settings.sso.destroy');
 
+    // M293 (`R-387dd26e`, ADR-0016 §D34) — the workspace's own email domains, which the `sso:domains` command alone
+    // could manage before. The same asymmetry as above: claiming and checking CREATE or WIDEN what single sign-on
+    // may admit, so they carry `feature:sso_saml`; the release does not, so a downgraded workspace can give a
+    // domain up. No `step-up`: that guards the import alone, which replaces the identity provider outright. A
+    // domain is proven by a DNS record only its controller can publish, and is a policy change like the one above.
+    // `{domain}` is a string the controller looks up in this workspace, never a bound model.
+    Route::post('/settings/sso/domains', [SsoSettingsController::class, 'claimDomain'])
+        ->middleware(['can:tenant.settings.manage', 'feature:sso_saml'])->name('settings.sso.domains.store');
+    Route::post('/settings/sso/domains/{domain}/verify', [SsoSettingsController::class, 'verifyDomain'])
+        ->where('domain', '[A-Za-z0-9.-]+')
+        ->middleware(['can:tenant.settings.manage', 'feature:sso_saml'])->name('settings.sso.domains.verify');
+    Route::delete('/settings/sso/domains/{domain}', [SsoSettingsController::class, 'releaseDomain'])
+        ->where('domain', '[A-Za-z0-9.-]+')
+        ->middleware('can:tenant.settings.manage')->name('settings.sso.domains.destroy');
+
     /*
     | SSO STEP-UP (Phase 4, P1c, ADR-0016 §D22–§D24) — the protocol answer to `step-up`, and the reason two
     | SAML routes live in the AUTHENTICATED group while the other three sit in the unauthenticated protocol
@@ -650,6 +666,9 @@ Route::middleware([
         ->middleware('can:update,form')->name('forms.fields.answers');
     Route::get('/forms/{form}/fields/{field}/history', [FormBuilderController::class, 'history'])
         ->middleware('can:update,form')->name('forms.fields.history');
+    // M281 (`R-ed3b1699`): a section's history. A read, as a question's is.
+    Route::get('/forms/{form}/sections/{section}/history', [FormBuilderController::class, 'sectionHistory'])
+        ->middleware('can:update,form')->name('forms.sections.history');
     Route::post('/forms/{form}/fields/{field}/duplicate', [FormBuilderController::class, 'duplicateField'])
         ->middleware(['can:update,form', 'builder.draft'])->name('forms.fields.duplicate');
     // M240 (`builder-copy-section`, `D224`): copy ticked questions, or a section with its questions, every link inside the
@@ -1267,6 +1286,12 @@ Route::middleware([
     AppSecurityHeaders::class,
 ])->group(function (): void {
     Route::get('/two-factor/required', TwoFactorRequiredController::class)->name('two-factor.required');
+
+    // M277 (`R-57dc6d64`, `D242` A): the log-out page iConnect Analytics links to, since a POST from its own host
+    // carries no Collection CSRF token. The GET only asks; its button sends Fortify's `POST /logout`. Here, not in
+    // the main group, for the reason above: a member held at the email or two-factor gate must still be able to
+    // leave. `SignOutPageTest` asserts both, by request and by the route table.
+    Route::get('/logout', SignOutPageController::class)->name('logout.page');
 });
 
 /*

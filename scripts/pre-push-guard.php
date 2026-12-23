@@ -68,9 +68,13 @@ const MAX_DIRECT_TRUNK_COMMITS = 1;
 //    It is deliberately NOT in paths-ignore — pipeline-lint has to see it — so the superset assertion
 //    below could never have pulled it into this list the way it would catch a new ignore entry. But
 //    CLAUDE.md requires it regenerated in the SAME push as any change to a row's tier, awaits or
-//    liveness, and as any recorded decision answer. Every close-out and every answered decision
-//    therefore carries it, and without this entry that push holds one unlisted path, so rule A
-//    reclassifies the whole thing as work. M94 hit exactly that. Filed as R-c24216c5, closed by M104.
+//    liveness, and as any recorded decision answer. A close-out at a merge point carries it, and
+//    without this entry that push holds one unlisted path, so rule A reclassifies the whole thing as
+//    work. M94 hit exactly that. Filed as R-c24216c5, closed by M104.
+// ⚠️ M283 (`R-27ec4043`): ADMITTED HERE, NOT ASKED FOR. Between merge points CLAUDE.md now keeps a direct
+//    trunk push to `paths-ignore` files, because this path and the backlog run CI and a deploy: an answer
+//    recorded there leaves the line to the increment's pull request. This guard cannot tell a merge point
+//    from the days between, so it keeps admitting the path rather than refusing the close-out that needs it.
 const PROTOCOL_PATHS = [
     'PROGRESS.md',
     'PROGRESS_ARCHIVE.md',

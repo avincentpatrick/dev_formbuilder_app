@@ -20,6 +20,8 @@
 /packages/*/node_modules
 /packages/*/dist
 /packages/*/storybook-static
+# Storybook 8.6.20 writes a first-run record here (version, time, checksum); one per machine, read by nothing in this repo (M292).
+/packages/*/.storybook/storybook.lock
 /storybook-static
 /test-results
 /playwright-report

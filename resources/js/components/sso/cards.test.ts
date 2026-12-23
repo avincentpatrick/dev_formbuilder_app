@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
  * ships as a blank page with every gate green. These cases do the one thing that catches that: render each
  * card in each state the presenter can produce.
  */
-const mocks = vi.hoisted(() => ({ put: vi.fn(), patch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ put: vi.fn(), patch: vi.fn(), post: vi.fn(), routerPost: vi.fn(), routerDelete: vi.fn() }));
 
 vi.mock('@inertiajs/vue3', () => ({
     useForm: (initial: Record<string, unknown>) =>
@@ -23,16 +23,20 @@ vi.mock('@inertiajs/vue3', () => ({
             recentlySuccessful: false,
             put: mocks.put,
             patch: mocks.patch,
+            post: mocks.post,
             reset: vi.fn(),
             defaults: vi.fn(),
             clearErrors: vi.fn(),
         }),
+    // M293: the email-domains card checks and removes a domain with a plain visit.
+    router: { post: mocks.routerPost, delete: mocks.routerDelete },
 }));
 
 const SpDetailsCard = (await import('./SpDetailsCard.vue')).default;
 const IdpMetadataCard = (await import('./IdpMetadataCard.vue')).default;
 const SsoStatusCard = (await import('./SsoStatusCard.vue')).default;
 const SsoFailuresCard = (await import('./SsoFailuresCard.vue')).default;
+const SsoDomainsCard = (await import('./SsoDomainsCard.vue')).default;
 
 const stubs = { MdsCard: { template: '<div><slot name="header" /><slot /></div>' } };
 
@@ -290,5 +294,97 @@ describe('SsoFailuresCard', () => {
 
         expect(wrapper.text()).toContain('ada@acme.test');
         expect(wrapper.text()).toContain('_0123456789abcdef0123456789abcdef');
+    });
+});
+
+// M293 (`R-387dd26e`) — the workspace's email domains, in each state the presenter can send.
+describe('SsoDomainsCard', () => {
+    function domain(overrides: Record<string, unknown> = {}) {
+        return {
+            domain: 'acme.test',
+            status: 'pending',
+            verification: { type: 'TXT', name: '_meridian-sso.acme.test', value: 'meridian-sso-domain-verification=abc123' },
+            verified_at: null,
+            last_checked_at: null,
+            failure_reason: null,
+            failure_hint: null,
+            ...overrides,
+        };
+    }
+
+    it('says plainly that no domain means nobody new can join, and offers to add one', () => {
+        const wrapper = mount(SsoDomainsCard, {
+            props: { domains: [], canConfigure: true, canManage: true },
+            global: { stubs },
+        });
+
+        expect(wrapper.find('[data-sso-domains-empty]').exists()).toBe(true);
+        expect(wrapper.find('[data-sso-domains-form] input[name="domain"]').exists()).toBe(true);
+    });
+
+    it('shows a waiting domain its TXT record and its last check, with Check DNS and Remove', async () => {
+        const wrapper = mount(SsoDomainsCard, {
+            props: {
+                domains: [
+                    domain({
+                        failure_reason: 'not_found',
+                        failure_hint: 'No TXT record found at that name yet.',
+                        last_checked_at: '2026-12-20T09:00:00+00:00',
+                    }),
+                ],
+                canConfigure: true,
+                canManage: true,
+            },
+            global: { stubs },
+        });
+
+        const row = wrapper.get('[data-sso-domain="acme.test"]');
+        expect(row.text()).toContain('Waiting for DNS');
+        expect(row.text()).toContain('_meridian-sso.acme.test');
+        expect(row.text()).toContain('meridian-sso-domain-verification=abc123');
+        expect(row.text()).toContain('No TXT record found at that name yet.');
+        expect(row.text()).toContain('Last checked');
+
+        await row.findAll('button').find((b) => b.text().includes('Check DNS'))!.trigger('click');
+        expect(mocks.routerPost).toHaveBeenCalledWith('/settings/sso/domains/acme.test/verify', {}, expect.anything());
+    });
+
+    it('shows a verified domain without its record, since nothing checks it again', () => {
+        const wrapper = mount(SsoDomainsCard, {
+            props: {
+                domains: [domain({ status: 'verified', verification: null, verified_at: '2026-12-19T09:00:00+00:00' })],
+                canConfigure: true,
+                canManage: true,
+            },
+            global: { stubs },
+        });
+
+        const row = wrapper.get('[data-sso-domain="acme.test"]');
+        expect(row.text()).toContain('Verified');
+        expect(row.text()).not.toContain('_meridian-sso.acme.test');
+        expect(row.findAll('button').some((b) => b.text().includes('Check DNS'))).toBe(false);
+        expect(row.findAll('button').some((b) => b.text().includes('Remove'))).toBe(true);
+    });
+
+    it('keeps Remove, and drops Add and Check DNS, once the plan no longer includes single sign-on', () => {
+        const wrapper = mount(SsoDomainsCard, {
+            props: { domains: [domain()], canConfigure: false, canManage: true },
+            global: { stubs },
+        });
+
+        expect(wrapper.find('[data-sso-domains-form]').exists()).toBe(false);
+        const buttons = wrapper.get('[data-sso-domain="acme.test"]').findAll('button');
+        expect(buttons.some((b) => b.text().includes('Check DNS'))).toBe(false);
+        expect(buttons.some((b) => b.text().includes('Remove'))).toBe(true);
+    });
+
+    it('posts the typed domain to the claim route', async () => {
+        const wrapper = mount(SsoDomainsCard, {
+            props: { domains: [], canConfigure: true, canManage: true },
+            global: { stubs },
+        });
+
+        await wrapper.get('[data-sso-domains-form]').trigger('submit');
+        expect(mocks.post).toHaveBeenCalledWith('/settings/sso/domains', expect.anything());
     });
 });

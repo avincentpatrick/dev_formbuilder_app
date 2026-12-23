@@ -229,7 +229,7 @@ final class SubmissionDraftService
         // Stage 3.5 — the DB-backed media check, against the relevance-pruned effective answers.
         $this->attachmentRefs->validate($version, $fields, $semantic->effectiveAnswers);
 
-        $final = array_merge($semantic->effectiveAnswers, $semantic->computed);
+        $final = $semantic->storedAnswers();
         // Re-arm: the stored content checksum is taken over the NORMALIZED draft answers — identical to what
         // submit() would store for an equivalent raw submission (submit() hashes its Stage-1 output).
         $checksum = AnswersContentChecksum::of($answers);

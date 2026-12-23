@@ -434,6 +434,45 @@ it('emits the repeat fallbacks server-side, where the inbox leaves them to Vue',
         ->and($blocks[0]['notice'])->toBeNull();
 });
 
+it('prints each repeat entry\'s own calculation, and replays a condition that reads it (M293)', function (): void {
+    // `R-1c31e7cf`: an entry's calculation is stored in that entry. The PDF prints it where the respondent saw it, and
+    // the relevance replay works it out again per entry — the stored copy is never read back as an answer — so a
+    // question whose condition reads it is kept or dropped exactly as it was on the form.
+    $form = app(FormService::class)->create($this->tenant, $this->owner, 'Children');
+    $version = $form->draftVersion;
+    $kids = FormSection::create([
+        'form_version_id' => $version->id,
+        'key' => 'kids', 'label' => 'Child', 'sequence' => 1,
+        'is_repeatable' => true, 'min_instances' => 0, 'max_instances' => 5,
+    ]);
+    addFormField($version, $this->owner, 'age', FieldType::Integer, 2, ['form_section_id' => $kids->id]);
+    addFormField($version, $this->owner, 'months', FieldType::Calculated, 3, [
+        'form_section_id' => $kids->id,
+        'config' => ['calculated_formula' => '${age} * 12', 'visibility' => 'shown'],
+    ]);
+    addFormField($version, $this->owner, 'school', FieldType::ShortText, 4, [
+        'form_section_id' => $kids->id,
+        'label' => 'School at ${months} months',
+        'relevant_expression' => '${months} > 60',
+    ]);
+    app(PublishService::class)->publish($form->refresh(), $this->owner);
+
+    $submission = seedPdfSubmission($form->refresh(), $this->owner, [
+        'kids' => [['age' => 3, 'months' => 36], ['age' => 7, 'months' => 84, 'school' => 'Rizal']],
+    ]);
+
+    $model = app(SubmissionPdfPresenter::class)->present($submission);
+    $blocks = array_values(array_filter($model['blocks'], fn (array $b): bool => str_starts_with((string) $b['label'], 'Child')));
+    $rowsOf = fn (array $block): array => array_column($block['fields'], null, 'key');
+
+    expect($blocks)->toHaveCount(2)
+        ->and(array_keys($rowsOf($blocks[0])))->toBe(['age', 'months'])
+        ->and($rowsOf($blocks[0])['months']['value'])->toBe('36')
+        ->and(array_keys($rowsOf($blocks[1])))->toBe(['age', 'months', 'school'])
+        ->and($rowsOf($blocks[1])['months']['value'])->toBe('84')
+        ->and($rowsOf($blocks[1])['school']['label'])->toBe('School at 84 months');
+});
+
 it('carries a calculated value into the PDF through the label the respondent read it in', function (): void {
     // The consequence of omitting `calculated` rows, made explicit. The value is NOT lost — it reaches
     // the document through any label that pipes it, which is exactly where the respondent saw it.

@@ -752,6 +752,52 @@ describe('encode page — repeat groups', () => {
         expect(wrapper.find('[data-repeat-table]').exists()).toBe(false);
         expect(wrapper.text()).toContain('Members 1');
     });
+
+    // M293 (`R-1c31e7cf`): a calculation set to Always inside a repeat shows each entry its own value, read-only.
+    it('shows each entry its own calculated value, read-only (M293)', async () => {
+        const wrapper = mountEncode(
+            payload({
+                singlePage: true,
+                sections: [section({ key: 'lines', label: 'Lines', sequence: 1, is_repeatable: true, min_instances: 2, max_instances: 3 })],
+                fields: [
+                    field({ key: 'qty', section_key: 'lines', label: 'Quantity', sequence: 1, field_type: 'integer' }),
+                    field({
+                        key: 'line_total',
+                        section_key: 'lines',
+                        label: 'Line total',
+                        sequence: 2,
+                        field_type: 'calculated',
+                        config: { calculated_formula: '${qty} * 2', visibility: 'shown' },
+                    }),
+                ],
+                blocks: [
+                    {
+                        key: 'lines',
+                        label: 'Lines',
+                        repeatable: true,
+                        min_instances: 2,
+                        max_instances: 3,
+                        fields: [
+                            blockField({ key: 'qty', label: 'Quantity', field_type: 'integer' }),
+                            blockField({ key: 'line_total', label: 'Line total', field_type: 'calculated' }),
+                        ],
+                    },
+                ],
+            }),
+        );
+        await nextTick();
+
+        const inputs = wrapper.findAll('.encode__instance input');
+        expect(inputs).toHaveLength(2);
+        await inputs[0].setValue('3');
+        await inputs[1].setValue('5');
+        await nextTick();
+
+        const worked = wrapper.findAll('.encode__instance [data-computed]');
+        expect(worked).toHaveLength(2);
+        expect(worked[0].text()).toContain('6');
+        expect(worked[1].text()).toContain('10');
+    });
 });
 
 /**

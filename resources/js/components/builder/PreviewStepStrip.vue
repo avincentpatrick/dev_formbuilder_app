@@ -133,11 +133,22 @@ function onChange(value: string): void {
     flex-wrap: wrap;
 }
 
-/* M151: the pages as drop targets, wrapping like the segments they stand in for so no section name can spill. */
+/*
+ * M151: the pages as drop targets, wrapping like the segments they stand in for so no section name can spill.
+ *
+ * ⚠️ M263 (`R-9121ee82`): ONE ROW, THE HINT BESIDE THE PAGES, AND THE SEGMENTED CONTROL'S OWN HEIGHT AS ITS FLOOR. The hint
+ * used to sit on a line of its own above the list, so the strip grew 24px (46 → 70, measured at 1440) the moment a drag
+ * began and every question below it moved down under the pointer. The floor is the compact control's outer height — a
+ * 32px segment, `--mds-space-0-5` of padding above and below, a 1px border — so the strip is the height it was at rest
+ * whenever the hint and the pages fit on one line. Where they do not, the row wraps rather than spills, and grows.
+ * No `position` rule: `clipped-node-containment.test.ts` scans this tree.
+ */
 .preview__strip-drop {
     display: flex;
-    flex-direction: column;
-    gap: var(--mds-space-1);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mds-space-1) var(--mds-space-2);
+    min-height: calc(32px + 2 * var(--mds-space-0-5) + 2px);
 }
 
 .preview__strip-drop-hint {
@@ -151,6 +162,7 @@ function onChange(value: string): void {
     display: flex;
     flex-wrap: wrap;
     gap: var(--mds-space-2);
+    min-width: 0;
     margin: 0;
     padding: 0;
     list-style: none;

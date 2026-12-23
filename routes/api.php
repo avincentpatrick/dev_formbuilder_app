@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\FieldLibraryApiController;
 use App\Http\Controllers\Api\V1\FormApiController;
 use App\Http\Controllers\Api\V1\FormTemplateApiController;
 use App\Http\Controllers\Api\V1\FormVersionApiController;
+use App\Http\Controllers\Api\V1\FormVersionContentImageController;
 use App\Http\Controllers\Api\V1\FormXlsformApiController;
 use App\Http\Controllers\Api\V1\GamificationController;
 use App\Http\Controllers\Api\V1\ResourceGrantApiController;
@@ -214,6 +215,14 @@ Route::prefix('api/v1')
             ->scopeBindings()
             ->middleware(['ability:'.ApiAbilities::READ_FORMS, 'can:view,form'])
             ->name('forms.versions.show');
+
+        // A note's image in this version (M297, `R-0924ab3b`) — the address each sync-manifest `media_refs` entry names,
+        // read with the manifest's own token (the guest route needs a share token a sync client does not hold). Served
+        // only when `VersionContentImages` lists it. Regenerate openapi.json after touching this route.
+        Route::get('forms/{form}/versions/{version}/content-images/{image}', [FormVersionContentImageController::class, 'show'])
+            ->scopeBindings()
+            ->middleware(['ability:'.ApiAbilities::READ_FORMS, 'can:view,form'])
+            ->name('forms.versions.content-images.show');
 
         // XLSForm export (Increment G7a / docs/xlsform-interop-spec.md) — stream a version as an .xlsx
         // workbook for the Kobo/ODK migration path. Scope-bound {version}; read ability + can:view,form.

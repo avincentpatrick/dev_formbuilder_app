@@ -20,6 +20,7 @@ use App\Support\Forms\ConversionPlan;
 use App\Support\Forms\DefaultFieldRules;
 use App\Support\Forms\FieldTypeConversion;
 use App\Support\Forms\OtherSpecify;
+use App\Support\Migrations\BuilderRevisionTriggers;
 use App\Support\Tenancy\PlatformRowCounter;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,8 +38,8 @@ use Ramsey\Uuid\Uuid;
  * has mapped it to 422 since it was written).
  *
  * Concurrency model (§8):
- *  - CONTENT edits (updateField/updateSection) are optimistic: the client MUST echo the `updated_at` token it
- *    last read (required since M196, `D189`), and the token is compared with the row re-read UNDER ITS ROW LOCK,
+ *  - CONTENT edits (updateField/updateSection) are optimistic: the client MUST echo the token it last read
+ *    ({@see self::rowVersion()}, the row's `revision` since M276; required since M196, `D189`), and the token is compared with the row re-read UNDER ITS ROW LOCK,
  *    never with the copy route binding loaded; a drift throws {@see BuilderConflictException} (→ 409) carrying
  *    the fresh row. Until M196 the check ran before the transaction against the bound copy, so two saves that
  *    both bound the row before either wrote both passed — the lost update the token exists to stop.
@@ -52,24 +53,41 @@ use Ramsey\Uuid\Uuid;
  */
 final class FormBuilderService
 {
-    /** Optimistic-concurrency token format. The client always echoes back the exact string. */
-    private const VERSION_FORMAT = 'Y-m-d\TH:i:s.uP';
+    /** The token's format before M276: `updated_at`, which a page open across that deploy still holds. */
+    private const LEGACY_VERSION_FORMAT = 'Y-m-d\TH:i:s.uP';
 
     /**
-     * The optimistic-concurrency token for a content row — its `updated_at`, at SECOND precision.
+     * The optimistic-concurrency token for a content row: its REVISION, as a string of digits (M276, `R-9511b200`,
+     * `R-4b2ff279`). Database triggers move it on every content write — a rules-only save and a mass update included,
+     * a move excepted ({@see BuilderRevisionTriggers}). The client echoes it back exactly, and
+     * compares two of them as numbers: a page that rendered a row OLDER than a token it has already seen confirmed read
+     * the row before its own save committed, which the builder must not take for someone else's write.
      *
-     * The format string carries `.u`, but the underlying column does not: Laravel's
-     * `Schema\Builder::$defaultTimePrecision` is 0 and this repo never overrides it, so `timestampsTz()`
-     * emits `timestamp(0) with time zone` and the sub-second digits are always zeroes. Corrected here in
-     * H25 (it read "microsecond precision", which was never true). The consequence is real and is NOT
-     * fixed here because it is not R5: two builder edits landing inside the same second produce the same
-     * token, so the second one is an undetectable lost update.
+     * Until M276 it was `updated_at` at SECOND precision (`timestampsTz()` is `timestamp(0)`), so two edits inside one
+     * second carried one token, and a rules-only save, which issues no UPDATE on `form_fields`, did not move it at all.
      */
     public static function rowVersion(Model $row): ?string
     {
+        $revision = $row->getAttribute('revision');
+
+        // A row created in this request never loaded the column's default, and a rule inserted after it moves it: read
+        // the stored value rather than guess one. Every other path hands the presenter a row read after its write.
+        if (! is_int($revision) && $row->exists) {
+            $stored = $row->newQuery()->whereKey($row->getKey())->value('revision');
+            $revision = $stored === null ? null : (int) $stored;
+            $row->setAttribute('revision', $revision);
+            $row->syncOriginalAttribute('revision');
+        }
+
+        return is_int($revision) ? (string) $revision : null;
+    }
+
+    /** The pre-M276 token, kept only so a page open across that deploy can still save ({@see assertNoDrift()}). */
+    private static function legacyRowVersion(Model $row): ?string
+    {
         $updatedAt = $row->getAttribute('updated_at');
 
-        return $updatedAt instanceof Carbon ? $updatedAt->format(self::VERSION_FORMAT) : null;
+        return $updatedAt instanceof Carbon ? $updatedAt->format(self::LEGACY_VERSION_FORMAT) : null;
     }
 
     // ── Sections ────────────────────────────────────────────────────────────────
@@ -93,17 +111,21 @@ final class FormBuilderService
     }
 
     /**
+     * M281 (`R-ed3b1699`): a save that changes a setting writes the section's history, inside this transaction and after
+     * the section row's lock ({@see SectionRevisionRecorder}); `$data['put_back_of']` names the entry a Put back restores.
+     * `$user` is who the history names — null only for a caller with no member behind it.
+     *
      * @param  array<string, mixed>  $data
      */
-    public function updateSection(Form $form, FormSection $section, array $data, string $expectedVersion): FormSection
+    public function updateSection(Form $form, FormSection $section, array $data, string $expectedVersion, ?User $user = null): FormSection
     {
-        return $this->updateSectionCarrying($form, $section, $data, $expectedVersion, null)[0];
+        return $this->updateSectionCarrying($form, $section, $data, $expectedVersion, $user)[0];
     }
 
     /**
      * M242 (`R-ade0b598`) — {@see updateSection()}, and what a rename of the section's key carried into the rest of the
      * draft (`count(${roster})`, a repeat's piped answers); null when the key did not change. `$user` is who the
-     * rewritten questions' history names.
+     * rewritten questions' and sections' history names, and this section's own (M281).
      *
      * @param  array<string, mixed>  $data
      * @return array{0: FormSection, 1: ?CarriedReferences}
@@ -133,6 +155,10 @@ final class FormBuilderService
 
             $this->assertNoDrift($locked, $expectedVersion);
 
+            // M281: the section as it was, read from the row this save holds the lock on.
+            $recorder = app(SectionRevisionRecorder::class);
+            $before = $recorder->snapshot($locked);
+
             $section->fill([
                 'key' => $this->freeKey(FormSection::query(), $section, (string) $data['key']),
                 'label' => $data['label'],
@@ -154,11 +180,17 @@ final class FormBuilderService
             }
             $section->save();
 
+            // M242 then M281: the carry runs first, so this section's own entry below holds its whole change, any text of
+            // its own the carry rewrote included — the order updateFieldCarrying() keeps for a question.
             $carried = $renaming && $locked->key !== $section->key
-                ? app(KeyRenameCarrier::class)->carry($form, $section->form_version_id, $locked->key, $section->key, null, $user)
+                ? app(KeyRenameCarrier::class)->carry($form, $section->form_version_id, $locked->key, $section->key, null, $user, $section->id)
                 : null;
 
-            return [$section->refresh(), $carried];
+            $section->refresh();
+            $putBackOf = $data['put_back_of'] ?? null;
+            $recorder->recordEdit($form, $section, $user, $before, $recorder->snapshot($section), is_string($putBackOf) ? $putBackOf : null);
+
+            return [$section, $carried];
         });
     }
 
@@ -755,9 +787,11 @@ final class FormBuilderService
      * change is the one edit that must never land on a row the author did not see. This method's lock-then-check
      * order is the one those two adopted.
      *
-     * ⛔ AND THE TOKEN IS NOT ENOUGH, WHICH IS WHY THE FINGERPRINT EXISTS. The token is `updated_at` at
-     * second precision, and an edit to validation rows alone never bumps it — so the plan is RECOMPUTED
-     * under the lock and must hash to what the author confirmed. A null $fingerprint is accepted only for
+     * ⛔ AND THE TOKEN WAS NOT ENOUGH, WHICH IS WHY THE FINGERPRINT EXISTS. Until M276 the token was `updated_at`
+     * at second precision, and an edit to validation rows alone never bumped it — so the plan is RECOMPUTED
+     * under the lock and must hash to what the author confirmed. The revision token sees a rule edit now; the
+     * fingerprint stays, because a page can hold a token newer than the plan it shows (a save of its own
+     * landed after the plan was read), and only the plan's own hash refuses that. A null $fingerprint is accepted only for
      * a plan that needs no confirmation (a lossless flip such as short text to long text); anything else
      * refuses with the same 409 a stale token gets, because the remedy is the same: read the plans again.
      *
@@ -1091,7 +1125,15 @@ final class FormBuilderService
      */
     private function assertNoDrift(FormSection|FormField $row, string $expectedVersion): void
     {
-        if (self::rowVersion($row) !== $expectedVersion) {
+        if (self::rowVersion($row) === $expectedVersion) {
+            return;
+        }
+
+        // M276: a page loaded before the deploy holds the old timestamp token. It passes while it still equals the row's
+        // own — exactly the check every save had before M276, no weaker — and the reply hands that page a revision.
+        $legacy = ! ctype_digit($expectedVersion) && self::legacyRowVersion($row) === $expectedVersion;
+
+        if (! $legacy) {
             throw new BuilderConflictException($row);
         }
     }

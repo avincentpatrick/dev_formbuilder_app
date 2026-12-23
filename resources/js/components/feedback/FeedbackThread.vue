@@ -56,7 +56,7 @@ function send(): void {
 
 <template>
     <div class="fbt" data-feedback-thread>
-        <ol v-if="comments.length" class="fbt__list">
+        <ol v-if="comments.length" class="fbt__list" role="list">
             <li v-for="comment in comments" :key="comment.id" class="fbt__item" :data-author-kind="comment.author_kind">
                 <p class="fbt__meta">
                     <strong class="fbt__author">{{ comment.author }}</strong>

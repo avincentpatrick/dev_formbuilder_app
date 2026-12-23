@@ -245,7 +245,12 @@ function countLabel(count: number): string {
     flex: 1 1 100%;
 }
 
+/* M266 (`R-b1b2b33d`): each hidden folder name is already held by its own button — `MdsButton` positions its root,
+   measured as the containing block — but that is inside another component, where the tree-wide guard cannot see it.
+   This is the same containment one level out, in the file that owns the hidden node, so it holds even if the button
+   ever stops positioning itself. */
 .folders__row-actions {
+    position: relative;
     display: inline-flex;
     flex-wrap: wrap;
     gap: var(--mds-space-1);

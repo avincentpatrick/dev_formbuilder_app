@@ -83,6 +83,12 @@ it('hides a plan-gated destination until the tenant holds the feature, then show
     expect(searchedDestinationUrls($this->owner, 'dns'))->toContain('/domains');
 });
 
+it("finds What's new by its name and by the words for a release, for every member (M265, R-b7c64c3e, D239)", function (string $query): void {
+    // The sidebar shows What's new only at its foot, beside the version; a member who types for it must still arrive.
+    expect(searchedDestinationUrls($this->owner, $query))->toContain('/whats-new')
+        ->and(searchedDestinationUrls($this->viewer, $query))->toContain('/whats-new');
+})->with(["what's new", 'whats new', 'release', 'release notes', 'version', 'changelog', 'updates']);
+
 it('narrows on both words rather than widening', function (): void {
     $both = searchedDestinationUrls($this->owner, 'audit history');
     expect($both)->toContain('/audit-log')->and($both)->not->toContain('/members');

@@ -16,7 +16,135 @@ Standing Rule 7(b-bis).
 
 ---
 
-## Status: ACTIVE CLAIM — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop)
+## ACTIVE — `M301`, `R-ed2858db` `explorer-area-and-folder`: the explorer's Responses source groups and filters by area (the form's scope node) and by folder, as `/analytics` groups by area (m301-explorer-response-area)
+
+Taken 2026-12-21. Branch `m301-explorer-response-area`, cut from origin/main at this claim's commit, PR into main, **held for the next merge point** (`D137`, on the user's word), merging LAST, after `M299`'s #708.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M301`:** `state.php` on main names M290, but `M290`–`M300` are this file's HELD and ACTIVE headings and no open or closed PR names M301.
+**Why this row:** the line's three early-testing rows are built and held (#675, #693, #676). Each open PR's line at its merge base was compared with the line on its branch: 75 rows are closed on held branches (`M299` counted 73; #708 closes two more). `M299` recorded why every ready during-testing row above row 76 was skipped; `R-ed2858db` is the next ready row, and no live held PR edits its files.
+- `R-ed2858db` *"The explorer cannot group responses by area (scope node), which `/analytics` offers."*
+
+Held files were read with `git diff --name-only origin/main...origin/<branch>` for every open PR. Only #504 edits `ResponsesSource.php`, `ExplorerLabels.php` and the other explorer files: it is the November draft of the explorer (titled `M235`, a number since spent on the server move), CONFLICTING, and superseded by the explorer `M236` merged, so it is not a held PR. No other open PR edits a file below.
+
+### Evidence verified
+- *"`ResponsesSource` offers form, status, channel, language, reviewer and dates as group-bys"* — **held**: `fields()` lists form, status, channel, language, reviewed by, submitted, reviewed and completeness; no area, no folder.
+- *"The area a response belongs to is one of `/analytics`' five axes"* — **held**: `AnalyticsAxis::ScopeNode`, resolved through `forms.scope_node_id`.
+
+### Premise verified
+- *"narrowed by the member's own scope grants, as the analytics axis is"* — **false as worded.** The analytics axis is narrowed by node REACHABILITY, not by the member's grants: `AnalyticsMetricsService::grouped()` left-joins `scope_nodes` on `ResourceGrantResolver::reachableNodeIdsQuery()` (active, not under a deactivated branch), so a form on an unreachable node falls into the unassigned bucket. Which responses a member sees is already narrowed by form reach (`ExplorerFormReach`), which this source applies. The remedy follows the analytics rule, called rather than copied.
+- `forms.scope_node_id` is single-valued and NULL until assigned (ADR-0011 §D6): on the dev database 3 forms carry one, so most responses land in the empty group, which the explorer prints as `(empty)`.
+- **A carve-out the row's body omits:** its name says *area-and-folder*. Folder is on the Forms source already (`forms.folder_id`), not on Responses; it comes from the same join, so it is taken here too.
+- `MembersSource` already left-joins in `query()`, so a join in a source is the established shape; `ExplorerField` expressions stay `literal-string`.
+
+### Remedy verdict
+- **Works, measured.** A derived table `response_form` (each form's id, its folder, and its scope node only where the node is reachable) left-joined on `submissions.form_id`: on the dev database, 1,063 countable responses before the join and 1,063 after (one row per response), grouped by area into four groups. Two fields, `area` (lookup `scope_nodes`) and `folder` (lookup `folders`); `ExplorerLabels` names a node by its name and offers the reachable nodes in path order as a filter's choices.
+
+Files: `app/Services/Explorer/Sources/ResponsesSource.php`, `app/Services/Explorer/ExplorerLabels.php`, `app/Support/Explorer/ExplorerField.php` (its docblock's list of lookups), `tests/Feature/Explorer/ExplorerQueryRunnerTest.php`; `VERSION`, `database/data/releases.json`.
+**Changed before any file was opened for editing (2026-12-21):** the cases go into `ExplorerQueryRunnerTest.php`, not a new file: its `explore()`, `explorerForm()` and `explorerResponse()` helpers are global functions declared in that file, so a second file could neither run alone nor redeclare them.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/adr/0025-data-explorer.md` (a dated note under D5), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.42.0**: grouping responses by area is a new feature a tester sees.
+Prediction: the new Pest cases red on the unfixed source, green after; `ExplorerQueryRunnerTest`, `ExplorerPageTest` and `ExplorerChartWebTest` unmoved; PHPStan run (the source is in `app`) and unmoved; no E2E spec reached except `explore-axe.spec.ts`, which reads the page and not the field list. **Least sure:** whether a test pins the Responses source's exact field list or the lookup directories the page receives, and moves.
+
+---
+
+## RELEASED — `M300`, `R-1053bbd0` `composer-audit-phpseclib-fortify` by `D250` A: phpseclib 3.0.59 → 3.0.60 and laravel/fortify 1.36.2 → 1.45.0, so composer audit passes again; merges FIRST at the next merge point (m300-phpseclib-fortify-audit) (merged as PR #709, `699a934f`, first at the merge point of 2026-12-21, with `M295` folded in; PR CI 50799659574 every job green with real step counts, Boundary 50799693138; trunk CI 50806202043 green; deploy 50814882106 live)
+
+**RELEASED 2026-12-21, FIRST AT THE MERGE POINT (`D250` A), WITH `M295` (#703) FOLDED IN ON THE USER'S WORD.** No version bump; the live notes stay at 0.38.0.
+- **Why folded:** #709's Pest went red twice on `ReadOcrScanJobTest`'s ink-memory guard (538968064, then 536870912, not below 536870912), which #703 fixes, while #703's audit stayed red without #709's lock. Merge commit `f5314a8c` joined them; #703 was closed, pointing here.
+- **PR CI 50799659574 on `f5314a8c`:** Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5, every job green (the audit step and the ink guard both). Boundary 50799693138: 5 steps, green.
+- **Trunk CI 50806202043 on `699a934f`:** every job green, BHW Connect 23 steps. **Deploy 50814882106:** backup 1,438,943 bytes; 72 tables, 55,448 rows counted; nothing to migrate; every table holds at least as many rows; releases 35 unchanged (newest 0.38.0); complete at `699a934f`; `/up` 200.
+- **How the prediction fared:** the lock bump cleared the audit as predicted. The prediction that the ink guard was memory noise #703 alone would fix held, but it could not land alone: the fold was the merge point's first unplanned step.
+
+**BUILT AND HELD (2026-12-21): PR #709, cut from main at `1ade377f`, carrying this claim (`93b4a5d3`, extended `4ad27ca8`). Held for the next merge point (`D137`) and merging FIRST there, by `D250` A; #703 (`M295`) merges right after it. No version bump. Closes `R-1053bbd0`.**
+- **CI:** run 50778884134 on `3823042d`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Pest. Boundary 50778884048: 5 steps, green.
+  - Static analysis: the audit step is green (no advisories), the step #708's run 50771621151 failed on.
+  - Pest, first attempt and its re-run of the failed job: each 1 failed, the same `ReadOcrScanJobTest` ink-memory guard ("this process already uses too much memory to sit below the limit of the ink step"); the re-run 8,171 passed, 1 skipped. Not this diff: it is the memory-dependent guard `M295` (#703) clears, recorded red on #701 and #706 and green on #707 and #708.
+  - E2E: 952 passed; the console specs that post the confirm-password form are green.
+- **Red first:** `FortifyRateLimitTest`'s "bounds every Fortify write route exactly once" went red on the update alone ("throttled twice").
+- **Local gates:** `composer audit --locked`: no advisories. Container Pest: Auth 191, Sso 230, Security 3, OpenAPI contract and Group B gate 23. Host: PHPStan 0, bare Pint, pipeline-lint, tracker-lint.
+- **How the prediction fared:** the auth, two-factor, SSO and route-inventory suites unmoved, PHPStan unmoved, CI's audit green — as predicted. Least sure, did not happen: no route or OpenAPI inventory noticed anything Fortify 1.45 registers. Not predicted: Fortify 1.45 throttles `POST /user/confirm-password` itself, so the claim was extended to `config/fortify.php` and `ThrottleFortifyEndpoints.php` before either was opened (`4ad27ca8`).
+
+Taken 2026-12-21. Branch `m300-phpseclib-fortify-audit`, cut from origin/main at `1ade377f`, PR into main, **held for the next merge point** (`D137`) and merging **FIRST** there, by `D250` A (the user, 2026-12-21: "Both, merge first").
+**The number is `M300`:** `M290`–`M299` are this file's HELD and ACTIVE headings, and no PR names M300.
+Row (filed by this increment, `early-testing`): `R-1053bbd0` *"phpseclib 3.0.59 and laravel/fortify 1.36.2 carry seven advisories published on 2026-12-21, so composer audit fails every Meridian CI run."* Found on #708's run 50771621151.
+
+### Evidence verified
+- *"composer audit fails"* — **held**: the static job's audit step lists seven advisories in two packages and exits 1; `composer audit --locked` on main's lock reports the same seven.
+- *"phpseclib up to 3.0.59, fixed in 3.0.60; Fortify below 1.45.0"* — **held**: the advisories' affected ranges, and Packagist lists 3.0.60 and v1.45.0.
+
+### Premise verified
+- Both fixes sit inside `composer.json`'s ranges (`laravel/fortify ^1.36`; phpseclib is indirect, `^3.0` / `^3.0.57`), so only the lock changes.
+- Fortify 1.44 and 1.45 both require `laravel/passkeys`: there is no Fortify fix without its eleven packages (the reason `D250` was asked). Passkeys stay OFF: `config/fortify.php` lists no `Features::passkeys()`, the package only offers its migration for publishing (nothing runs on deploy), and no passkey route is registered (`route:list`, measured).
+- The lock must be written by Composer 2.11 (the app container's): this PC's 2.8.12 drops every package's `published-time` and rewrites the whole file.
+
+### Remedy verdict
+- **Works.** `composer update phpseclib/phpseclib laravel/fortify` in the app container. Package by package: those two move; eleven runtime packages are added; six move from `packages-dev` to `packages` at the same versions (`doctrine/deprecations`, `phpdocumentor/*`, `phpstan/phpdoc-parser`, `webmozart/assert`); nothing else changes. `composer audit`: no advisories.
+
+Files: `composer.lock`.
+**Extended mid-build (2026-12-21), pushed before either file was edited:** `config/fortify.php` and `app/Http/Middleware/ThrottleFortifyEndpoints.php`. Measured: Fortify 1.45 puts its own `throttle:<fortify.limiters.confirm-password>` (default `6,1`) on `POST /user/confirm-password`, which our map already bounds with `password-confirm` (10/min, per user), so `FortifyRateLimitTest` reds it as throttled twice and the vendor's six would undercut our ten. The fix names our limiter in `fortify.limiters.confirm-password` and takes the route out of the map, so it is bounded once, by alias, at ten.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `docs/claims/decisions.md` (`D250`), `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: `D250`. Nothing from the migration or ADR namespaces. **No version bump**: nothing a tester sees changes.
+Prediction: the auth, two-factor, SSO and route-inventory Pest suites unmoved; PHPStan unmoved; CI's audit green. **Least sure:** whether a route or OpenAPI inventory test notices something Fortify 1.45 registers.
+
+---
+
+## HELD — `M299`, `R-ef0d47d7` `integrations-client-failure-sentences` and `R-ceb7c76e`: the integrations client says what the server said when it refused, and stops spinning when the connection drops; the response page shows a photo as a picture, a video as a still and any other file as a link (m299-integrations-failures-media-answers) — BUILT AND HELD: PR #708, CI 50771621151 every job green with real step counts but the static job's composer audit (cleared by `M300`, which merges first), Boundary 50771621251
+
+**BUILT AND HELD (2026-12-21): PR #708, cut from main at `c66c1861`, carrying this claim (`1ade377f`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #707. 0.41.0. Closes `R-ef0d47d7` and `R-ceb7c76e`; files the audio-player row (`nit`, during-testing).**
+- **CI:** run 50771621151 on `1f94b2f1`, step counts read per job: Static analysis 32 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green but Static analysis. Boundary 50771621251: 5 steps, green.
+  - Static analysis: PHPStan `[OK] No errors`; the audit step exits 1 on seven advisories published 2026-12-21 (phpseclib ≤ 3.0.59, Fortify 1.36.2). Not this diff: main's lock carries them, `R-1053bbd0` was filed for them, and `M300` (#709) clears them and merges FIRST.
+  - Pest: 8,177 passed, 1 skipped, 0 failed. The OCR ink-memory guard passed this run; it is memory-dependent, so `M295` (#703) still merges FIRST.
+  - E2E: 952 passed; `signature.spec.ts` and the integrations specs reach this diff and are green.
+- **Red first:** 14 new `integrationsClient.test.ts` cases, the `show.test.ts` page case and 5 Pest cases (`ResponsePageMediaTest`). The `RuleFormModal` case was green on the old modal too; it pins how the sentence is shown, not a red-first proof.
+- **Mutants, 2 caught** through `scripts/mutate.php`: an SVG drawn as a picture; an unscanned file given an address.
+- **Local gates:** container Vitest (`--pool=forks --maxWorkers=2`), 312 files and 5,028 tests, type-check clean; container Pest, the new file, `G6FieldTypesTest` and the release notes. Host: PHPStan 0, bare Pint, `preflight --with-gates --with-pint`. E2E not run locally; CI's run covers the specs named above.
+- **How the prediction fared:** the new Vitest cases and the new Pest file red then green, `G6FieldTypesTest`'s signature cases unmoved, PHPStan run and unmoved, `signature.spec.ts` green — all as predicted. Least sure, did not happen: neither `AirtableRuleFields.test.ts` nor `RuleFormModal.test.ts` pinned the null branch; `AirtableRuleFields.test.ts` was not edited, and `RuleFormModal.test.ts` only gained a case. Not predicted: CI's audit went red on advisories published the same day, which became `M300`; an SVG needed its own branch (the route forces it to download), and audio was left a link and filed as its own row.
+
+Taken 2026-12-21. Branch `m299-integrations-failures-media-answers`, cut from origin/main at `c66c1861`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging LAST, after `M298`'s #707.
+Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage.
+**The number is `M299`:** `state.php` on main names M290, but `M290`–`M298` are this file's HELD headings (#693, #694, #696, #701, #702, #703, #705, #706, #707) and no open or closed PR names M299.
+**Why these rows:** the line's three early-testing rows are built and held (`R-9511b200` #675, `R-3a3add3c` #693, `R-57dc6d64` #676). For every open PR, the line at its merge base was compared with the line on its branch: 73 rows are closed on held branches. Of the ready during-testing rows left, in line order, `M298`'s plan skipped `R-6f7cc72f` (#701 owns it), and `R-157257e5`, `R-8f5d178d`, `R-5bd493cf`, `R-0da15930`, `R-d4653a0c`, `R-6e807a0e`, `R-6ba88492`, `R-5ec49f06` (held files or feature-sized); then `R-80a26ecb` (`ConfigPanel.vue`: #681, #694, #696), `R-ebe4f09c` and `R-92a5855c` (`XlsformExporter.php`: #668, #671, #696, #705), `R-2b8537a5` (`useBuilderStore.ts`: four held PRs), `R-8e4acd2d` (`FieldHistoryPresenter.php`/`FieldHistory.vue`: #681), `R-92cc81d2` and `R-49337f53` (`VersionComparison.php`: #661), `R-ef72bb36` (`technical-architecture.md`: #653). The two taken are the first left.
+- `R-ef0d47d7` *"The integrations client says "check your connection" when the server refused, and throws past its callers when the connection really failed."*
+- `R-ceb7c76e` *"A photo, video or file answer on the response page is its file name; only a signature is shown as a picture."*
+
+Held files were re-read with `git diff --name-only origin/main...origin/<branch>` for every open PR. None edits `integrationsClient.ts`, `RuleFormModal.vue`, `AirtableRuleFields.vue`, `SubmissionInboxPresenter.php` or `submissions/Show.vue`. #665 edits `SheetsRuleFields.vue`, #661 `SubmissionInboxController.php`, #653 `AttachmentController.php`: this batch edits none of the three.
+
+### Evidence verified
+- `R-ef0d47d7` *"`integrationsClient.ts` turns every `BuilderRequestError` into `null` or `transportFailure()`"* — **held**: `fetchChannels()` and `fetchMappableColumns()` answer null, `inspectDestination()` and `createDestination()` answer `transportFailure()`'s one sentence, and each re-throws anything else.
+- *"`AirtableRuleFields`' `loadBases()` turns the same `null` into an empty base list with no message"* — **held**: `problem.value = payload?.error ?? null`.
+- *"`fetch` rejects with a `TypeError` … `builderClient` does not catch it … no `finally`"* — **held**: `request()` awaits `fetch` bare; `RuleFormModal`'s channel load and `AirtableRuleFields`' `loadBases()`/`inspect()` set their loading flag false only after the await.
+- `R-ceb7c76e` *"`M187` draws a signature on the response page from the attachment route … every other media answer stays the text `SchemaValueFormatter::formatMedia()` writes"* — **held**: `SubmissionInboxPresenter::fieldRows()` sets `image` for `FieldType::Signature` only, and `Show.vue` renders `field.image` or `field.value`.
+
+### Premise verified
+- `R-ef0d47d7`: *"since `M90` the server's refusal is readable JSON"* — **holds** on these web routes: `$isApi` keys on the `api/v1` path, so a 403 is Laravel's own `{"message": …}`, the `feature:native_connectors` gate answers through `$webJson` with its message, and `builderClient` already words 419/401 as signed out. So `BuilderRequestError.message` is always a sentence a person can read, and passing it through is enough.
+- *"The consumers already render `error`"* — **holds** for the destination calls and Airtable's bases; `RuleFormModal` writes its own sentence on null. Its manual channel id box shows whenever the list is empty, with its own help, so the fallback sentence's "enter a channel id" is not lost when the error becomes the server's.
+- `SheetsRuleFields.vue` is held by #665: the remedy stays in the client so that file need not change.
+- `R-ceb7c76e`: the attachment route already serves image, audio and video inline (not SVG), behind `AttachmentPolicy`, only once the scan allows it; a browser draws a video's first frame with `preload="metadata"`, so "a still" needs no server-side thumbnail. A `local:` reference names no row.
+
+### Remedy verdict
+- `R-ef0d47d7`: **works as prescribed, in the client.** One `requestFailure(error)`: a `BuilderRequestError` gives its own message, a network failure (`TypeError`) gives the connection sentence, anything else is re-thrown. `fetchChannels()` answers a payload with that `error` and no channels instead of null; `fetchMappableColumns()` answers null on either failure; the two destination calls answer `{destination: null, error}`. `RuleFormModal` reads `payload.error`. A new `integrationsClient.test.ts` pins all four calls against 403, 402, 419 and a rejected `fetch`.
+- `R-ceb7c76e`: **works.** `fieldRows()` gains `files` for File upload, Photo, Audio and Video questions: each file's name, and, once its scan allows it, its address and kind (`image` for a raster image, `video`, else `file`). `Show.vue` draws a picture, a video with its first frame and controls, or a link, and the name as text for a file not yet servable.
+
+Files: `resources/js/components/integrations/integrationsClient.ts`, `integrationsClient.test.ts` (new), `RuleFormModal.vue`, `RuleFormModal.test.ts`, `AirtableRuleFields.test.ts`; `app/Services/Submissions/SubmissionInboxPresenter.php`, `resources/js/Pages/submissions/Show.vue`, `show.test.ts`, `tests/Feature/Submissions/ResponsePageMediaTest.php` (new); `VERSION`, `database/data/releases.json`.
+Shared artefacts taken: `docs/feature-backlog.md`, `docs/pipeline.md`, `PROGRESS.md` (own block).
+Paired files taken: none.
+Namespaces spent: nothing from the migration, ADR or decision namespaces. **0.41.0**: pictures on the response page are a new feature a tester sees.
+Prediction: the new Vitest cases red on the unfixed client and page, green after; the new Pest file red first, `G6FieldTypesTest`'s signature cases unmoved; PHPStan run (the presenter is in `app`) and unmoved; no E2E spec reached except `signature.spec.ts`, which reads only the signature picture. **Least sure:** whether `AirtableRuleFields.test.ts` or `RuleFormModal.test.ts` pins the null branch and moves.
+
+---
+
+## HELD — `M298`, `R-dd2779ab` and `R-f4e06110`: the condition editor writes and reads `today()`; the Logic rail's loop notice sees a loop that runs through a calculation's formula (m298-condition-today-calc-loop) — BUILT AND HELD: PR #707, CI 50728629008 every job green with real step counts, Boundary 50728629037
+
+**BUILT AND HELD (2026-12-21): PR #707, cut from main at `4a2114dd`, carrying this claim (`65023e46`, extended `b4126622`). Held for the next merge point (`D137`, on the user's word) and merging LAST there, after #706. 0.40.0. Closes `R-dd2779ab` and `R-f4e06110`.**
+- **CI:** run 50728629008 on `0fec00d6`, step counts read per job: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Every job green. Boundary 50728629037: 5 steps, green.
+  - Pest: 8,178 passed, 1 skipped, 0 failed. `ReadOcrScanJobTest` passed this time, including the ink-memory guard that #701 and #706 recorded red. That guard depends on how much memory the process has used by then, so one pass does not clear it: `M295` (#703) still merges FIRST.
+  - E2E: 952 passed, 86 skipped; no spec reaches this diff.
+- **Red first:** 18 Vitest cases across the four condition test files, and the inspector's new loop case.
+- **Mutants, 3 caught:** `operandOf` without `today` (16 red); through `scripts/mutate.php`, the calculation edge removed and the calculations-only skip removed.
+- **Local gates:** container Vitest (`--pool=forks`), builder, 81 files and 1,187 tests, type-check clean; container Pest, Forms and Expressions 860 passed, the suites that reach the inspector 177, the release notes 5. Host: PHPStan 0, bare Pint, `preflight --with-gates --with-pint`.
+- **How the prediction fared:** the new Vitest cases red then green, `ConditionSerializerParityTest` green on the new fixtures with the PHP parser unchanged, the new inspector case red first and the existing ones unmoved, PHPStan run and unmoved, no E2E spec reached — all as predicted. Least sure, did not happen: no rail test (`logic-rail`, `useGraphNotices`) pinned `today()` as opaque. Not predicted: `docs/workflow-branching-design.md`'s H21d1 note still listed the clock functions as opaque (the claim was extended for it before the file was opened), and one backlog citation into `ConditionRow.vue` cited lines this change moved, so it now names symbols (`0fec00d6`).
 
 Taken 2026-12-21. Branch `m298-condition-today-calc-loop`, cut from origin/main at `4a2114dd`, PR into main, **held for the next merge point** (`D137`, on the user's word), merging last, after `M297`'s #706.
 Session start: the feedback pull found 0 New, 0 Ongoing, nothing reopened and no new comments (31 relayed: 25 Resolved, 6 Confirmed working), so there was nothing to triage. `M297`'s HELD record was pushed first (`4a2114dd`).
@@ -141,7 +269,11 @@ Paired files taken: none.
 Namespaces spent: `D249`; nothing from the migration or ADR namespaces.
 Prediction: each row's new cases red on the unfixed code and green after; the P7f mutants caught; `pipeline-lint` green on the tree, with no open decision naming a row; PHPStan unmoved but for the publish step's typing; no E2E spec reached. **Least sure:** whether writing `supported_locales` at publish moves any existing test that pins a form's column after a publish (a seeded `['en','fil']` form whose version has no `fil` text would narrow to `['en']`).
 
-## HELD — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) — BUILT AND HELD: PR #703, CI 50633390361 every job green with real step counts, Boundary 50633387831
+## RELEASED — `M295`, `R-c92dd426`: the OCR ink step reads its memory ceiling from `config/ocr.php`, so its test sets both limits from what the process already uses and stops going red as the suite grows (m295-ocr-ink-memory-config) (merged inside PR #709, `699a934f`, folded into `M300` at the merge point on the user's word; PR #703 closed unmerged, pointing there; trunk CI 50806202043 green; deploy 50814882106 live)
+
+**RELEASED 2026-12-21 INSIDE #709 (`M300`), FOLDED IN AT THE MERGE POINT ON THE USER'S WORD ("Fold #703 into #709").** Its own PR #703 was closed, not merged. `R-c92dd426` closes with it. No version bump.
+- **The proof it works:** #709's Pest, red twice on the ink guard before the fold, went green on `f5314a8c` (run 50799659574, 11 steps), and stayed green on the trunk (run 50806202043).
+- **How the prediction fared:** the setting `ocr.ink.memory` and a case that sets both limits from the process's own use held the guard on every runner, as predicted. The plan to merge it second, after #709, was wrong: neither PR could pass without the other.
 
 **BUILT AND HELD (2026-12-20): PR #703, cut from main at `cbf3d2c2`, carrying this claim. Held for the next merge point (`D137`) and merging FIRST there: `D248` A, the user, in chat the same day ("First at next merge point"), recorded on this branch. No `VERSION` bump: nothing a person sees changes. Files and closes `R-c92dd426`. #701 (`M293`) re-runs its Pest on top of it at the merge point.**
 - **CI:** run 50633390361 on `aee9a910`, 8 jobs green with real step counts: Static analysis 33 · BHW Connect 22 · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5. Boundary 50633387831: 5 steps, green. An earlier run on `c09a4021` (50631089383) was cancelled by that push mid-Pest, so it proves nothing.
@@ -1590,6 +1722,8 @@ Prediction:
 ## HELD — `M268`, `R-91237328` `nightly-backup-silent-failure` by `D240`: the nightly backup tells someone when it fails — a daily check reads the backup's own log and emails one address set on the box when the last night did not end with a checked copy off the box, when no night has finished in 26 hours, or when the log cannot be read (m268-nightly-backup-alert) — BUILT AND HELD: PR #666, CI 48246746549 every job green with real step counts, Boundary 48246746577
 
 **BUILT AND HELD (2026-12-09): PR #666, cut from main at `ef1b9a34` and fast-forwarded to this claim, `2a64e596`; main unmoved since. Held for the next merge point and merged last, after #665. The row stays open until the box half below is done.**
+
+**Extended at the merge point (2026-12-22), by `D251` A, pushed before the change was committed:** `composer.lock` (`league/commonmark` 2.10.12 → 2.11.1, lock only, nothing else moves), `docs/claims/decisions.md` (`D251`) and `docs/feature-backlog.md` (`R-e5f0345f`, filed and closed here). Measured: advisory PKSA-pfdn-kcbw-n4m7 (GHSA-3jp3-hwvj-8g9p, medium: `max_autocompleted_cells` and `max_placeholder_entries` can be sidestepped, so about 32 KB of Markdown exhausts a 128M `memory_limit`; affects >=2.6.0,<2.11.1) was reported at 01:50:11 UTC. It failed the Composer audit on main's own trunk run for #665 (50948538744, so #665 merged but did not deploy) and on #666's run 50948744372. `composer update league/commonmark --no-install` in the app container (Composer 2.11.1; this PC's 2.8 rewrites every entry) moves that one package; `composer audit --locked` then finds no advisory. `app/Services/Xlsform/XlsformMarkdown.php` is the one direct user in `app/`. #666's merge deploys #665 with it.
 - **CI:** run 48246746549 on `b242b668`, every job green with real step counts:
   - Static analysis 33 · BHW Connect 22 (its own steps skipped, as on any PR that leaves its folder alone) · E2E 20 · Contract 16 · Frontend 12 · Pest 11 · axe 11 · Scope 5.
   - Boundary 48246746577 green, 5 steps.

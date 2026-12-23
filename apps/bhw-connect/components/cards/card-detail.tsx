@@ -1,23 +1,28 @@
 import Link from "next/link";
 import { catalogHref } from "@/lib/catalog/navigation";
 import type { CatalogSelection } from "@/lib/catalog/types";
-import { cardHref } from "@/lib/cards/links";
+import { cardFullMapHref, cardHref } from "@/lib/cards/links";
 import type { CardView } from "@/lib/cards/types";
+import { drawCard } from "@/lib/cards/draw";
 import { CardFigureView } from "./card-figure";
 import { CardMapView } from "./card-map";
 import { CardSources } from "./card-sources";
+import { CardVisuals } from "./card-visuals";
 
 export function CardDetail({
   view,
   others,
   selection,
   locationName,
+  visuals = false,
 }: {
   view: CardView;
   /** The other released cards, so a link is offered only to one that exists. */
   others: readonly CardView[];
   selection: CatalogSelection;
   locationName: string;
+  /** Charts, the deck and the full map (docs/CARD_VISUALS.md). Off draws the page as before. */
+  visuals?: boolean;
 }) {
   const { card, reading } = view;
   const related = card.related.flatMap((link) => {
@@ -61,10 +66,29 @@ export function CardDetail({
           ))}
         </dl>
       )}
-      {reading.figures.map((figure) => (
-        <CardFigureView key={figure.id} figure={figure} card={card.id} selection={selection} />
-      ))}
-      {reading.map && <CardMapView map={reading.map} />}
+      {visuals ? (
+        <CardVisuals
+          key={cardHref(selection, card.id)}
+          title={card.title}
+          place={locationName}
+          sentence={reading.sentence}
+          headlines={reading.headlines}
+          figures={reading.figures}
+          charts={drawCard(card.id, reading.figures)}
+          card={card.id}
+          selection={selection}
+        />
+      ) : (
+        reading.figures.map((figure) => (
+          <CardFigureView key={figure.id} figure={figure} card={card.id} selection={selection} />
+        ))
+      )}
+      {reading.map && (
+        <CardMapView
+          map={reading.map}
+          fullMapHref={visuals ? cardFullMapHref(selection, card.id) : undefined}
+        />
+      )}
       {related.length > 0 && (
         <nav aria-label={`Other datasets for ${locationName}`} className="space-y-2 text-sm">
           {related.map((link) => (

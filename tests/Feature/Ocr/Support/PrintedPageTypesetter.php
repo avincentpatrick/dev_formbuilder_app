@@ -152,9 +152,15 @@ final class PrintedPageTypesetter
         $page->advance(1.6);
 
         foreach ($model['blocks'] as $block) {
+            // The heading as the template prints it (M285): the label, a repeat's instance number, and "(if applicable)" on a
+            // conditional section; then the section's description. Until M285 this set the label alone and no description.
             if (is_string($block['label'] ?? null) && $block['label'] !== '') {
-                $page->text($block['label'], self::LEFT);
+                $instance = $block['instance'] ?? null;
+                $page->text($block['label'].($instance !== null ? ' '.$instance : '').(($block['conditional'] ?? false) === true ? ' (if applicable)' : ''), self::LEFT);
                 $page->advance();
+            }
+            if (is_string($block['description'] ?? null) && $block['description'] !== '') {
+                $page->paragraph($block['description'], self::LEFT);
             }
 
             foreach ($block['fields'] as $row) {

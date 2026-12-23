@@ -794,3 +794,46 @@ unamended and still binds everything else.
 
 ---
 
+
+## #16 — A handwriting face for a typed signature, bundled into the pad's chunk (`resources/js/components/submissions/fonts/`, `signature-canvas.ts`)
+
+**Introduced:** testers' during-testing tier · Increment M264 (`R-82eda4dc`, a Signature can be typed).
+
+**What deviates.** DSR §2.4: none of the font roles "requires a webfont license or a data-URI font embed". This is a
+second webfont after **#5**, and it IS a data-URI embed: Caveat's Latin subset, inlined by Vite (`?inline`) into the
+JavaScript of the Signature pad and registered at run time through the `FontFace` API under a private family name,
+`Meridian Signature`. **#5** says any future webfont needs its own entry; this is that entry.
+
+**Why.** "Type your name instead" saves the typed name as the same 900 × 300 picture a drawn signature is, so the
+response, its PDF and its export treat both alike. The picture is a record, and it must look like a signature and look
+the same whoever made it. The browser's own `cursive` cannot promise either: it is Comic Sans MS on Windows, Apple
+Chancery on a Mac, and on many Android phones no handwriting face at all, so the same name would be saved as three
+different pictures, one of them in a plain sans. A face we ship is the only way to make the saved picture the same on
+every device. It is not used for any text a person reads on the page; it exists to be drawn into that picture.
+
+**Why it costs nothing elsewhere.**
+
+- **Only a form with a Signature question loads it.** The pad is a lazy chunk (`FieldInput.vue` loads it on demand),
+  and measured on the production build the face's bytes sit in that chunk and no other: `SignaturePad-*.js` is
+  73.8 KB, 53.7 KB gzipped, almost all of it the face.
+- **It makes no request.** The face is built from its bytes (`new FontFace(name, bytes)`), not from a URL, so no
+  page's Content-Security-Policy needs a `font-src` for it. Neither `AppSecurityHeaders` nor
+  `PublicRuntimeSecurityHeaders` sets one today, and if a future hardening adds `default-src`, this face still loads,
+  because nothing is fetched. **#5**'s tripwire is untouched.
+- **It works offline.** A guest who opened the form online carries the face in the chunk already loaded, so a typed
+  signature made offline is set in the same face; the service worker needs no new entry.
+- **It adds no stylesheet.** There is no `@font-face` rule anywhere, so the guest runtime's CSS, which **#5** keeps
+  free of font references, is unchanged, and the private family name cannot collide with a face a page already has.
+- **It degrades rather than fails.** A browser without `FontFace`, or a face that will not load, sets the name in the
+  browser's `cursive`: a less consistent picture, never a lost signature.
+
+**Provenance.** Caveat, version 2.000, the Latin subset Google Fonts serves (unicode-range `U+0000-00FF` and the usual
+punctuation): 226 glyphs, every Latin-1 letter, `ñ` and `Ñ` among them, which Filipino names need. 48,836 bytes, sha256
+`d0b7b931b8980049327e8f8f9ac264617c8200b8422d62e886473d3d9527bad3`, embedding flag (`fsType`) 0. © 2014 The Caveat
+Project Authors, **SIL Open Font License 1.1**, no Reserved Font Name. The licence is vendored verbatim beside the
+face at `resources/js/components/submissions/fonts/OFL.txt`, as OFL §2 requires it to ship with the font.
+
+**Disposition:** accepted, and scoped to drawing a typed signature into its picture. It is not a display face for the
+interface; using it for any text a person reads on a page needs its own entry here.
+
+---

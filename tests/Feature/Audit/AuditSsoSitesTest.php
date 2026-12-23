@@ -10,6 +10,7 @@ use App\Models\SsoConnection;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\Sso\SsoConnectionService;
+use App\Services\Sso\SsoDomainService;
 use App\Support\Audit\AuditableTypes;
 use App\Support\Audit\AuditRedactor;
 use App\Support\Tenancy\TenantContext;
@@ -164,4 +165,10 @@ it('registers the alias so the audit-log filter can offer it', function (): void
     // ledger while silently missing from the dropdown — visible only to someone looking for it.
     expect(AuditableTypes::label(SsoConnectionService::AUDIT_TYPE))->toBe('Single sign-on')
         ->and(array_column(AuditableTypes::options(), 'value'))->toContain(SsoConnectionService::AUDIT_TYPE);
+});
+
+it('registers the email-domain alias beside it', function (): void {
+    // M293 (`R-387dd26e`): the card on /settings/sso writes `sso_domain` rows, so the filter must offer them.
+    expect(AuditableTypes::label(SsoDomainService::AUDIT_TYPE))->toBe('Single sign-on email domain')
+        ->and(array_column(AuditableTypes::options(), 'value'))->toContain(SsoDomainService::AUDIT_TYPE);
 });

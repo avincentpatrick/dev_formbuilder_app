@@ -29,7 +29,7 @@
     "ipaddr.js": "2.5.0",
     "linkedom": "^0.18.13",
     "maplibre-gl": "^6.16.0",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "nuqs": "^2.9.1",
     "pdf-lib": "^1.17.1",
     "pptxgenjs": "^4.0.1",
@@ -51,7 +51,7 @@
     "@types/shapefile": "0.6.4",
     "esbuild": "0.28.2",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.3",
     "pg": "8.23.1",
     "prettier": "^3",
     "tailwindcss": "^4",
@@ -59,6 +59,10 @@
     "vitest": "^3"
   },
   "overrides": {
+    "linkedom": {
+      "htmlparser2": "^11.0.0",
+      "domutils": "^4.1.2"
+    },
     "image-size": "^2.0.4",
     "exceljs": {
       "unzipper": "0.12.5"

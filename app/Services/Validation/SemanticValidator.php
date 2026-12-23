@@ -168,8 +168,12 @@ final class SemanticValidator
         $computed = $this->computeCalculated($plan, $effectiveAnswers, $fieldRelevance, $now);
         $calculated = ['keys' => $plan['keys'], 'values' => $computed];
 
+        // M293 (`R-1c31e7cf`): a calculation inside a repeatable section is worked out for each entry, over the final
+        // outside values and that entry's pruned answers, and every member rule of the entry reads it.
+        $repeatComputed = $this->computeRepeatCalculated($settledRepeats, $this->layered($flatEffective, $calculated), $effectiveAnswers, $fieldKeys, $now);
+
         $errors = $this->collectErrors($topLevelFields, $ruleSets, $fieldRelevance, $flatEffective, $this->layered($flatEffective, $calculated), $fieldKeyById, $input->locale, $now);
-        $repeatErrors = $this->checkRepeats($input, $settledRepeats, $ruleSets, $this->layered($flatEffective, $calculated), $fieldKeyById);
+        $repeatErrors = $this->checkRepeats($input, $settledRepeats, $ruleSets, $this->layered($flatEffective, $calculated), $fieldKeyById, $repeatComputed);
 
         // Composite (grid) fields (Increment G4b) are validated + pruned in their own pass, never routed
         // through the scalar collectFieldErrors path (Coercion::isEmpty diverges on an empty object between
@@ -198,6 +202,7 @@ final class SemanticValidator
             $computed,
             $repeatRelevance,
             $gridRelevance,
+            $repeatComputed,
         );
     }
 
@@ -1372,7 +1377,7 @@ final class SemanticValidator
      *                                               calculations' values at the relevance fixed point
      * @param  array<string, string>  $fieldKeyById
      * @param  array<string, true>  $fieldKeys  every field key in the version (the section-collision guard)
-     * @return list<array{section: FormSection, members: list<FormField>, count: int, instances: list<array{0: array<string, bool>, 1: array<string, mixed>}>}>
+     * @return list<array{section: FormSection, members: list<FormField>, plan: array{order: array<string, string>, keys: array<string, true>, fields: list<string>}, count: int, instances: list<array{0: array<string, bool>, 1: array<string, mixed>}>}>
      */
     private function settleRepeats(
         SemanticInput $input,
@@ -1397,6 +1402,8 @@ final class SemanticValidator
             }
 
             $members = $repeatMembersBySectionId[$section->id] ?? [];
+            // M293 (`R-1c31e7cf`): the section's own calculations, ordered as the top-level ones are.
+            $plan = $this->calculationPlan(new Collection($members));
             $rawInstances = $input->answers[$sectionKey] ?? [];
             $instances = is_array($rawInstances)
                 ? array_values(array_filter($rawInstances, static fn (mixed $instance): bool => is_array($instance)))
@@ -1414,11 +1421,12 @@ final class SemanticValidator
                     $fieldKeys,
                     $sectionKey,
                     $instances,
+                    $plan,
                     $now,
                 );
             }
 
-            $settled[] = ['section' => $section, 'members' => $members, 'count' => count($instances), 'instances' => $results];
+            $settled[] = ['section' => $section, 'members' => $members, 'plan' => $plan, 'count' => count($instances), 'instances' => $results];
         }
 
         return $settled;
@@ -1428,15 +1436,16 @@ final class SemanticValidator
      * The errors of every settled repeatable section ({@see settleRepeats()}): the instance count against min/max
      * and each instance's members, each checked in its own scope — the outside scope (now with the calculations'
      * final values, M180) merged over that instance, so a member constraint may reference an outside field, a
-     * calculation and a same-instance sibling.
+     * calculation and a same-instance sibling. Since M293 the entry's own calculations are laid over it too.
      *
-     * @param  list<array{section: FormSection, members: list<FormField>, count: int, instances: list<array{0: array<string, bool>, 1: array<string, mixed>}>}>  $settledRepeats
+     * @param  list<array{section: FormSection, members: list<FormField>, plan: array{order: array<string, string>, keys: array<string, true>, fields: list<string>}, count: int, instances: list<array{0: array<string, bool>, 1: array<string, mixed>}>}>  $settledRepeats
      * @param  array<string, array{constraint: list<list<FormFieldValidation>>, required: list<list<FormFieldValidation>>, skip: list<list<FormFieldValidation>>}>  $ruleSets
      * @param  array<string, mixed>  $baseEffective  the top-level effective answers with the calculations' values
      * @param  array<string, string>  $fieldKeyById
+     * @param  array<string, list<array<string, mixed>>>  $repeatComputed  section key => each entry's calculations
      * @return list<SemanticError>
      */
-    private function checkRepeats(SemanticInput $input, array $settledRepeats, array $ruleSets, array $baseEffective, array $fieldKeyById): array
+    private function checkRepeats(SemanticInput $input, array $settledRepeats, array $ruleSets, array $baseEffective, array $fieldKeyById, array $repeatComputed): array
     {
         /** @var list<SemanticError> $errors */
         $errors = [];
@@ -1458,7 +1467,7 @@ final class SemanticValidator
             $instanceMasks = [];
 
             foreach ($settled['instances'] as $index => [$instanceRelevance, $instanceEffective]) {
-                $contextAnswers = array_merge($baseEffective, $instanceEffective);
+                $contextAnswers = array_merge($baseEffective, $instanceEffective, $repeatComputed[$sectionKey][$index] ?? []);
                 foreach ($settled['members'] as $field) {
                     if (($instanceRelevance[$field->key] ?? false) !== true) {
                         continue;
@@ -1539,6 +1548,7 @@ final class SemanticValidator
      * @param  array<string, string>  $fieldKeyById
      * @param  array<string, true>  $fieldKeys
      * @param  list<array<string, mixed>>  $groupInstances  the whole group, so count(${section}) resolves here too
+     * @param  array{order: array<string, string>, keys: array<string, true>, fields: list<string>}  $plan  the section's own calculations (M293)
      * @return array{0: array<string, bool>, 1: array<string, mixed>}
      */
     private function settleInstanceRelevance(
@@ -1550,8 +1560,13 @@ final class SemanticValidator
         array $fieldKeys,
         string $sectionKey,
         array $groupInstances,
+        array $plan,
         ?string $now,
     ): array {
+        // M293 (`R-1c31e7cf`): a calculation is never an answer. A stored document (the PDF's replay) carries each
+        // entry's worked-out values, and they must not come back as if the respondent had typed them.
+        $instanceAnswers = array_diff_key($instanceAnswers, $plan['keys']);
+
         /** @var array<string, bool> $relevant */
         $relevant = [];
         foreach ($members as $field) {
@@ -1570,8 +1585,10 @@ final class SemanticValidator
         for ($iteration = 0; $iteration < $maxIterations; $iteration++) {
             $prunedInstance = array_intersect_key($instanceAnswers, $relevant);
             // The group scope sits BENEATH the instance's own answers so a member key that collides with
-            // the section key still shadows it, exactly as it does without this seed.
-            $context = new EvaluationContext(array_merge($baseAnswers, $groupScope, $prunedInstance), now: $now);
+            // the section key still shadows it, exactly as it does without this seed. M293: the entry's relevant
+            // calculations are worked out over that context, so a member's condition may read one, as at the top level.
+            [$contextAnswers] = $this->withCalculations(array_merge($baseAnswers, $groupScope, $prunedInstance), $plan, $relevant, $now);
+            $context = new EvaluationContext($contextAnswers, now: $now);
 
             /** @var array<string, bool> $next */
             $next = [];
@@ -1602,8 +1619,8 @@ final class SemanticValidator
      * Evaluate every relevant top-level calculated field's formula over the full effective answers
      * (technical-architecture.md §4.3, grammar v2.0). A calc's formula lives in `config.calculated_formula`;
      * a hidden calc (fieldRelevance false), a non-calc field, and a blank formula contribute nothing, and a
-     * blank/NaN result (missing operands, division by zero) is omitted rather than stored as null. Calculated
-     * fields inside a repeatable section are NOT computed in G3 (they are repeat members, not top-level).
+     * blank/NaN result (missing operands, division by zero) is omitted rather than stored as null. A calculated
+     * field inside a repeatable section is a repeat member, worked out per entry by {@see computeRepeatCalculated()}.
      *
      * Since M180 (`D149`) a calculation reads an earlier one: they are worked out in the plan's dependency order,
      * and a calculation never worked out (a cycle, or downstream of one) reads as blank. The map is returned in
@@ -1629,13 +1646,62 @@ final class SemanticValidator
     }
 
     /**
-     * The top-level calculations: the keys to work out in dependency order with their formulas ({@see CalculationOrder}),
-     * every calculation's key (none of them may read a raw answer), and those keys in field order (M180).
+     * M293 (`R-1c31e7cf`): each repeatable section's calculations, worked out for each settled entry — index-aligned
+     * with the stored instances — over the outside scope with the top-level calculations' FINAL values, the group's
+     * pruned entries (so `count(${roster})` reads here as it does at the top level), and the entry's pruned answers,
+     * which shadow both. Only a calculation the entry's mask holds relevant is worked out, and a blank result is
+     * omitted, as at the top level. A section with no calculation of its own is absent from the map.
+     *
+     * A top-level formula never reads these: a member's key is not an outside answer, so `${member}` stays blank there
+     * and `sum(${roster})` still reads the group's answers alone. Nothing computed here can move a top-level value.
+     *
+     * @param  list<array{section: FormSection, members: list<FormField>, plan: array{order: array<string, string>, keys: array<string, true>, fields: list<string>}, count: int, instances: list<array{0: array<string, bool>, 1: array<string, mixed>}>}>  $settledRepeats
+     * @param  array<string, mixed>  $baseEffective  the top-level effective answers with the calculations' final values
+     * @param  array<string, mixed>  $effectiveAnswers  flat effective answers + repeat instance arrays
+     * @param  array<string, true>  $fieldKeys  every field key in the version (the section-collision guard)
+     * @return array<string, list<array<string, mixed>>> section key => one map of calculation key => value per entry
+     */
+    private function computeRepeatCalculated(array $settledRepeats, array $baseEffective, array $effectiveAnswers, array $fieldKeys, ?string $now): array
+    {
+        $out = [];
+
+        foreach ($settledRepeats as $settled) {
+            $plan = $settled['plan'];
+            if ($plan['keys'] === []) {
+                continue;
+            }
+
+            $sectionKey = $settled['section']->key;
+            $groupScope = isset($fieldKeys[$sectionKey]) ? [] : [$sectionKey => $effectiveAnswers[$sectionKey] ?? []];
+            $entries = [];
+
+            foreach ($settled['instances'] as [$mask, $instanceEffective]) {
+                [, $values] = $this->withCalculations(array_merge($baseEffective, $groupScope, $instanceEffective), $plan, $mask, $now);
+
+                $entry = [];
+                foreach ($plan['fields'] as $key) {
+                    if (array_key_exists($key, $values)) {
+                        $entry[$key] = $values[$key];
+                    }
+                }
+                $entries[] = $entry;
+            }
+
+            $out[$sectionKey] = $entries;
+        }
+
+        return $out;
+    }
+
+    /**
+     * A set of fields' calculations — the top level's, or since M293 one repeatable section's: the keys to work out in
+     * dependency order with their formulas ({@see CalculationOrder}), every calculation's key (none of them may read a
+     * raw answer), and those keys in field order (M180).
      *
      * A formula the parser refuses names nothing here, so it is evaluated — and throws — exactly when it was before:
      * only when its calculation is relevant.
      *
-     * @param  Collection<int, FormField>  $fields  the top-level fields
+     * @param  Collection<int, FormField>  $fields  the top-level fields, or one repeatable section's members
      * @return array{order: array<string, string>, keys: array<string, true>, fields: list<string>}
      */
     private function calculationPlan(Collection $fields): array

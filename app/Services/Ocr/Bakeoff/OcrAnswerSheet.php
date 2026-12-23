@@ -176,14 +176,9 @@ final class OcrAnswerSheet
 
         // Empty rows are kept so a row number in the report is the one the spreadsheet shows.
         if ($isCsv) {
-            $options = new CsvOptions;
-            $options->FIELD_DELIMITER = self::delimiter($path);
-            $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-            $reader = new CsvReader($options);
+            $reader = new CsvReader(new CsvOptions(SHOULD_PRESERVE_EMPTY_ROWS: true, FIELD_DELIMITER: self::delimiter($path)));
         } else {
-            $options = new XlsxOptions;
-            $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-            $reader = new XlsxReader($options);
+            $reader = new XlsxReader(new XlsxOptions(SHOULD_PRESERVE_EMPTY_ROWS: true));
         }
 
         $reader->open($path);
@@ -191,7 +186,7 @@ final class OcrAnswerSheet
         try {
             foreach ($reader->getSheetIterator() as $sheet) {
                 foreach ($sheet->getRowIterator() as $row) {
-                    $table[] = $row->toArray();
+                    $table[] = array_values($row->toArray()); // openspout 5 types a row by column index; it is dense from 0
                 }
                 break; // the first sheet only
             }

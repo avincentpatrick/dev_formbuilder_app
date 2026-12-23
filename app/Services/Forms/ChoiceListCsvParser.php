@@ -149,10 +149,7 @@ final class ChoiceListCsvParser
      */
     private function readWorkbook(string $path): array
     {
-        $options = new XlsxOptions;
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-
-        return $this->rows(new XlsxReader($options), $path);
+        return $this->rows(new XlsxReader(new XlsxOptions(SHOULD_PRESERVE_EMPTY_ROWS: true)), $path);
     }
 
     /**
@@ -175,9 +172,7 @@ final class ChoiceListCsvParser
         $counts = [',' => substr_count($firstLine, ','), ';' => substr_count($firstLine, ';'), "\t" => substr_count($firstLine, "\t")];
         arsort($counts);
 
-        $options = new CsvOptions;
-        $options->FIELD_DELIMITER = (string) array_key_first($counts);
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
+        $options = new CsvOptions(SHOULD_PRESERVE_EMPTY_ROWS: true, FIELD_DELIMITER: (string) array_key_first($counts));
 
         $path = tempnam(sys_get_temp_dir(), 'choice-list-');
 

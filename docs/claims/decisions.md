@@ -24,10 +24,23 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D252`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M291` (`D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D247` with `M293`, `D249` with `M296`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D253`, the last filed, was asked and answered on 2026-12-24 at the merge point and arrives with `M299` (`D252` arrived with `M291`, `D237` with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D247` with `M293`, `D249` with `M296`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D253 — An advisory published at 06:37 UTC on 2026-12-23 against openspout/openspout >=3.4.0,<=5.16.0 (high: a crafted XLSX or ODS file exhausts memory while it is read) fails the Composer audit on every Meridian CI run, mid-way through the merge point: main's nightly run 51301158839 on #707's merge went red, so it did not deploy, and #708, the last pull request in the order, would go red too (`R-4e3e4e4a`). We require `^4` (4.32.0); the first fixed release is 5.16.1, so the fix is a major upgrade that changes how the readers set their options. How does it go in? **A — upgraded to 5.16.2 inside #708.**
+
+**Asked and answered 2026-12-24 (user decision, in chat: "Upgrade inside #708"), at the merge point, before #708 merged.**
+
+It was asked because a major upgrade of a library that reads uploaded workbooks and writes every export is a code change, not a lock bump, and because the last pull request in the order would otherwise carry a red gate.
+
+- **A — upgrade inside #708 (chosen, the session's recommendation).** One more CI cycle on the pull request already waiting; the merge point ends green. The `D251` and `D252` precedent.
+- **B — the upgrade as its own increment, with its own claim and CI, merged before #708.** Keeps #708's scope clean, at the cost of one more trunk run and deploy, about an hour.
+- **C — the advisory added to `composer.json`'s audit ignore list with a reason, and a row filed to upgrade later.** The quickest, but uploaded workbooks (an XLSForm import, a choice list) are exactly the vulnerable path.
+
+**What the answer files:**
+- `R-4e3e4e4a` (`early-testing`), filed and closed by `M299` at the merge point: openspout v4.32.0 → v5.16.2, and the four readers' options passed to their constructors. The writers needed no change: `Row::fromValues()` is still in 5.x.
 
 ### D252 — Advisories published on 2026-12-22 (about 20:00 UTC) fail the npm audit on every run on main, mid-way through the merge point: #693's trunk run 51163446900 went red, so it did not deploy. Meridian's own lock holds axios 1.20.0 and es-toolkit 1.49.0, two high advisories with in-range fixes (`R-610e8b8b`); BHW Connect's lock holds linkedom, htmlparser2 and domutils, three high advisories with no fixed linkedom release. How do the two fixes go in? **A — Meridian's lock-only bump folded into #694, the next pull request in the order; BHW's half fixed by the user's own BHW session as a BHW-only pull request, the merge point paused until main is green.**
 

@@ -56,9 +56,8 @@ final class PsgcWorkbookReader
             throw new InvalidArgumentException("The workbook '{$path}' does not exist.");
         }
 
-        $options = new XlsxOptions;
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true; // so a refusal's row number is the sheet's
-        $reader = new XlsxReader($options);
+        // Empty rows are kept so a refusal's row number is the sheet's.
+        $reader = new XlsxReader(new XlsxOptions(SHOULD_PRESERVE_EMPTY_ROWS: true));
         $read = null;
         $summary = [];
         $summarySheet = null;

@@ -1,5 +1,15 @@
 [
     {
+        "version": "0.43.4",
+        "title": "A data name a section uses is flagged as you type",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "Typing a section’s data name into a question’s Field key (on the Advanced tab) now warns you as you type, names the section, and offers the name the question will be saved with. Before, the builder said nothing until after the save had added a number to it. The same goes for typing a question’s data name into a section’s Section key."
+            }
+        ]
+    },
+    {
         "version": "0.43.3",
         "title": "Numbers on a scanned paper form: commas are read, and a letter read as a digit is shown",
         "items": [

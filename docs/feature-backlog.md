@@ -672,7 +672,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   👤 **What is left is a decision, and it is filed rather than guessed**, because the component-level fix
   touches 13 call sites and the only instrument that can settle it is an e2e run in the container. ⚠️ **A
   fourth option nobody had raised**: `Settings/Index.vue` already solves this at the HOST, with a comment
-  saying so, and three call sites are guarded by it today. Corrected by `M87`. ✅ **CLOSED BY `M109` (2026-09-25), BESIDE `R-6c429d4e` UNDER RECORDED `D13` EXCEPTION #2** — `flex-wrap: wrap` on the hosted control, declared at each of the four stretch-clamped hosts, which is `D28`'s chosen option 3 with the illustration its own row corrects. Every CSS claim above verified against the source. ⚠️ **Two citations had drifted and are repaired here:** the Requiredness control is at `ConfigPanel.vue:327-335` (cited `307-312`) and `.config` at `:599-606` (cited `546-553`). ⛔ **THE 30px IS UN-STRUCK, AND IT IS EXACTLY 30.** This row struck the figure as unprovenanced and `D28:1603` agreed — *"no test, fixture or snapshot records it"*. The new element-level assertion on `.config` measured the spill at **30px** on the first run that could see it, which is the first provenance the number has ever had. ⛔ **AND THE ASSERTION IS LIVE AT ONE PROJECT OF THREE — MEASURED, NOT ASSUMED.** With the `.config__group` rule deliberately disarmed and the build regenerated, the case is **CAUGHT at `mobile` (30px)** and **SURVIVES at `desktop` and `tablet`**, where the pane is wide enough that the control fits. A green run on the two wide projects proves nothing about this defect, which is exactly the property `assertNoHorizontalOverflow` lacks here: `.config` is `overflow-y: auto`, so `overflow-x` computes to `auto`, and the document-level gate files the spill as `absorbed` — `axe.ts:183-191` already named this control as that case. ⚠️ **The first version of the assertion was vacuous and its own guard caught it:** the builder is compact at `extra_large` even on the desktop project, so after `forcePersonalization` the config pane was no longer on screen, where `.config` is still in the DOM and `scrollWidth - clientWidth` reads 0. The guard is now `toBeVisible`, not `toHaveCount(1)`. ➕ **Filed rather than fixed:** three of the four host rules — `.mds-field`, `.sheets-fields`, `.encode-field` — ship with no assertion of their own.
+  saying so, and three call sites are guarded by it today. Corrected by `M87`. ✅ **CLOSED BY `M109` (2026-09-25), BESIDE `R-6c429d4e` UNDER RECORDED `D13` EXCEPTION #2** — `flex-wrap: wrap` on the hosted control, declared at each of the four stretch-clamped hosts, which is `D28`'s chosen option 3 with the illustration its own row corrects. Every CSS claim above verified against the source. ⚠️ **Two citations had drifted and are repaired here:** the Requiredness control is at `ConfigPanel.vue:322-330` (cited `307-312`) and `.config` at `:599-606` (cited `546-553`). ⛔ **THE 30px IS UN-STRUCK, AND IT IS EXACTLY 30.** This row struck the figure as unprovenanced and `D28:1603` agreed — *"no test, fixture or snapshot records it"*. The new element-level assertion on `.config` measured the spill at **30px** on the first run that could see it, which is the first provenance the number has ever had. ⛔ **AND THE ASSERTION IS LIVE AT ONE PROJECT OF THREE — MEASURED, NOT ASSUMED.** With the `.config__group` rule deliberately disarmed and the build regenerated, the case is **CAUGHT at `mobile` (30px)** and **SURVIVES at `desktop` and `tablet`**, where the pane is wide enough that the control fits. A green run on the two wide projects proves nothing about this defect, which is exactly the property `assertNoHorizontalOverflow` lacks here: `.config` is `overflow-y: auto`, so `overflow-x` computes to `auto`, and the document-level gate files the spill as `absorbed` — `axe.ts:183-191` already named this control as that case. ⚠️ **The first version of the assertion was vacuous and its own guard caught it:** the builder is compact at `extra_large` even on the desktop project, so after `forcePersonalization` the config pane was no longer on screen, where `.config` is still in the DOM and `scrollWidth - clientWidth` reads 0. The guard is now `toBeVisible`, not `toHaveCount(1)`. ➕ **Filed rather than fixed:** three of the four host rules — `.mds-field`, `.sheets-fields`, `.encode-field` — ship with no assertion of their own.
 
 ### Connectors & webhooks
 
@@ -11463,7 +11463,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   should open writes the wrong thing.~~** Filed 2026-09-25 by `M110`, from the report *"can we make that a radio
   button and then show the condition settings when the user selected the conditional instead of going to the
   validation tab and creating rules"*. Requiredness is an `MdsSegmentedControl` in the **Basics** tab
-  (`ConfigPanel.vue:327-335`); the condition editor is in **Advanced** (`:468-474`), with no path between them.
+  (`ConfigPanel.vue:322-330`); the condition editor is in **Advanced** (`:468-474`), with no path between them.
   ⛔ **BUT THE LITERAL READING OF THE REQUEST BUILDS THE WRONG FEATURE.** The Advanced editor writes
   `relevant_expression`, which **hides** a field; `RequiredMode::Conditional` **requires** it. Confirmed at
   `SemanticValidator::requiredState()` (`:1403-1420`): `Conditional` is honoured only where a `required_*` unit
@@ -11672,7 +11672,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M130` (2026-10-04) — `minor` · The "Appearance hint" field is a free-text box in the builder that changes nothing about how any
   form renders.** Filed 2026-09-25 by `M110`, answering the report *"can you also clarify to me what the
-  appearance hint do?"* — measured answer: at render time, nothing. `ConfigPanel.vue:493-499` writes
+  appearance hint do?"* — measured answer: at render time, nothing. `ConfigPanel.vue:488-494` writes
   `form_fields.appearance` as unguided free text with no help and no vocabulary; `public-runtime/lib/types.ts:67`
   declares it on the render model and `toRenderField()` (in `schema-mapping.ts`) never reads it, so it
   reaches neither `FieldRow.vue` nor `FieldControl.vue` nor the encode channel. An author who types `vertical` or
@@ -14698,7 +14698,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   undo or the journal's put-back (both in `resources/js/components/builder/useBuilderStore.ts`) re-sends a key freed
   and retaken meanwhile. The server's own keys never clash (`app/Services/Forms/FormBuilderService.php:1280-1290`, `uniqueKey()` and
   `copyKey()`); the client never creates one. The refusal is shown under Field key on the Advanced tab only
-  (`resources/js/components/builder/ConfigPanel.vue:645-652`), while selecting a question always opens Basics (`:168-173`); the
+  (`resources/js/components/builder/ConfigPanel.vue:640-647`), while selecting a question always opens Basics (`:168-173`); the
   alert names every other refused question as "has a change that was not saved. Select it to see why" (`:80`) with no reason and
   no badge on the tab; a validation refusal is not counted as unsaved, so there is no Retry (`useBuilderStore.ts`, `settled()`; cited by name since `M240`, whose additions moved the lines).
   `docs/form-versioning-schema-migration.md:129` says a key is never renamed, and nothing enforces it. `D132` (the user,
@@ -14783,7 +14783,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M184` (2026-10-23) — ****`minor` · Only a Single choice or Dropdown can take its choices from another form's answers; a Multiple choice cannot.**
   `app/Services/Forms/LinkedChoiceService.php:39` limits a link to single choice and dropdown, and
   `app/Http/Requests/Forms/UpdateFieldRequest.php:338-350` accepts `config.options_source` for those two only; the Options tab
-  offers the link through `resources/js/components/builder/LinkedChoicesEditor.vue` (`ConfigPanel.vue:550-566`). The testers'
+  offers the link through `resources/js/components/builder/LinkedChoicesEditor.vue` (`ConfigPanel.vue:545-561`). The testers'
   comment (2026-10-15): *"All input forms that has options like radio button, checkboxes, select options … must have an option to
   populate options thru the connection to responses from other forms"*. Split out of `R-5fdbc47c`, which named multi-select as
   the remainder's. The remedy: `multi_select` joins `LINKABLE_TYPES`, the request accepts the source for it, and the link is
@@ -14900,11 +14900,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M187` (2026-10-25) — ****`nit` · The palette's "Adv" tooltip promises an advanced editor "coming with the form engine", and the settings panel carries a baseline note no type can reach any more.**
   `resources/js/components/builder/FieldPalette.vue:102` titles every advanced type "baseline settings (advanced editor coming
-  with the form engine)" beside the badge at `:106`; `resources/js/components/builder/ConfigPanel.vue:486-489` shows "Baseline
+  with the form engine)" beside the badge at `:106`; `resources/js/components/builder/ConfigPanel.vue:481-484` shows "Baseline
   settings for this advanced field type" only when an advanced type has no editor, and every one has had its editor since the
   form engine landed; `app/Enums/FieldType.php:122-124` says the same. The testers asked whether the Adv types are ready
   (2026-10-15); they are, and the tooltip says otherwise. The remedy: the tooltip says what the Help page says
-  (`resources/js/components/help/manual.ts:650`), the note and the docblock go. **Live.** Filed by `M172`. **Tier: early-testing.** ✅ **CLOSED BY `M187` (2026-10-25):** the citations had moved (the title to `FieldPalette.vue:92`, the note to `ConfigPanel.vue:607-609`, reworded to "only its basic settings here for now"). The tooltip now reads "<type> — an advanced type: it works like any other, and its settings are more technical", as Help says; the never-shown note went with its now-unread `advanced` flag; `FieldType.php`'s two docblocks and `FieldPalette.vue`'s say what Adv means now; the store fixtures' `calculated` and `hidden` no longer claim to be advanced (PHP says neither). `builder-voice.test.ts` now reads every bound `:title` in the builder and bans "form engine" — red first on the old tooltip, and the mutant restoring it is caught. **Live** on the trunk since `M187` merged at merge point 6 (`4f321bd5`, 2026-10-26). Released at merge point 6 as PR #380 (`4f321bd5`), live on staging since 2026-10-26.
+  (`resources/js/components/help/manual.ts:650`), the note and the docblock go. **Live.** Filed by `M172`. **Tier: early-testing.** ✅ **CLOSED BY `M187` (2026-10-25):** the citations had moved (the title to `FieldPalette.vue:92`, the note to `ConfigPanel.vue:602-604`, reworded to "only its basic settings here for now"). The tooltip now reads "<type> — an advanced type: it works like any other, and its settings are more technical", as Help says; the never-shown note went with its now-unread `advanced` flag; `FieldType.php`'s two docblocks and `FieldPalette.vue`'s say what Adv means now; the store fixtures' `calculated` and `hidden` no longer claim to be advanced (PHP says neither). `builder-voice.test.ts` now reads every bound `:title` in the builder and bans "form engine" — red first on the old tooltip, and the mutant restoring it is caught. **Live** on the trunk since `M187` merged at merge point 6 (`4f321bd5`, 2026-10-26). Released at merge point 6 as PR #380 (`4f321bd5`), live on staging since 2026-10-26.
 
 - ✅ **CLOSED BY `M187` (2026-10-25) — ****`minor` · Nothing tells an author what each question type can do on each surface, and the testers asked whether the advanced types are ready to use.**
   The testers' question (2026-10-15): *"are the adv questions ready to use?"*. The answer lives only in code: the eleven badged
@@ -15054,7 +15054,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   *"This item changed elsewhere — Someone else edited this field since you opened it"* showed the same text on both sides. Measured
   by reading: `app/Services/Forms/FormBuilderService.php`'s `reorder()` (cited by name since `M240` moved the lines) writes each position through Eloquent's query builder
   (`:603`, `:612`), whose `update()` adds `updated_at`, so every question and section of the draft gets a new token; the token is that
-  timestamp, compared exactly by `assertNoDrift()` (`:740`); `persistOrder()` (`resources/js/components/builder/useBuilderStore.ts:422`)
+  timestamp, compared exactly by `assertNoDrift()` (`:740`); `persistOrder()` (`resources/js/components/builder/useBuilderStore.ts:424`)
   ignores the reply, so the page keeps the old tokens. A drag or keyboard move, the Advanced tab's Section choice, an undo of a
   delete or a section move therefore makes the next ordinary edit of any question 409 once a second has passed — a single author
   meets "someone else". The comments at `FormBuilderService.php:45` and `:582` say the opposite. The remedy: `reorder()` writes
@@ -15083,7 +15083,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M176` (2026-10-18) — ****`minor` · A refused question save shows its first error twice — as the lead line and again as the first bullet — and numbers its rules by their place in the request, not on screen.**
   The testers' comment (2026-10-11, comment 2): *"Instructions repeat"* — *"A validation rule must be either a structured rule or an
-  expression — not both, not neither."* above *"Rule 1: A validation rule must be …"*. `resources/js/components/builder/ConfigPanel.vue:529`
+  expression — not both, not neither."* above *"Rule 1: A validation rule must be …"*. `resources/js/components/builder/ConfigPanel.vue:524`
   prints the reply's `message`, which Laravel fills with the first error, and `:489` lists every error including that one;
   `resources/js/components/builder/field-save-errors.ts:86` names `validations.N` by its position in the request after unfinished
   rows are withheld, so "Rule 1" can point at the wrong row. The message itself (`app/Http/Requests/Forms/UpdateFieldRequest.php:392`)
@@ -15187,8 +15187,8 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`minor` · The builder's help text and messages use words a first-time author does not know.**
   The testers' comment (2026-10-11, comment 1) asks for wording a smart high-schooler understands, and its screenshot is one dialog
-  of many: `resources/js/components/builder/ConfigPanel.vue:578` (*"Evaluated on the server. Use ${field} references …"*) and `:722`
-  (*"Referenced in expressions and exports"*), the help texts of the builder's other editors, the store's messages and the preview's
+  of many: `resources/js/components/builder/ConfigPanel.vue`'s *"Evaluated on the server. Use ${field} references …"* and its
+  *"Referenced in expressions and exports"*, the help texts of the builder's other editors, the store's messages and the preview's
   list of limits all speak of keys, expressions and references. The remedy: the voice rule that the type-dialog row writes into
   `docs/ux/design-system-reference.md`, applied to every builder help text and message; `manual.ts` follows.
   **Live.** Filed by `M174`. **Tier: early-testing.** ✅ **CLOSED BY `M177` (2026-10-19):** the Calculated formula, field key, section key, advanced-type note, thank-you, location accuracy, file types and size, URL value and condition help, the preview's limits list, a failed request's fallback and the type change blocked by a conflict, all in the DSR §1.5 voice; `builder-voice.test.ts` refuses the developer words in every builder help, hint and note. Red first: 3. Mutant caught: "Evaluated on the server" put back. Live on staging since merge point 2 (PR #370, `a5b718bb`).
@@ -15238,7 +15238,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
 - ✅ **CLOSED BY `M177` (2026-10-19) — ****`nit` · The builder's draft check looks for a calculation's formula under the wrong key, so every calculated question would read "no formula yet".**
   `resources/js/components/builder/draft-snapshot.ts:402` reads `config.formula`, but the formula lives in
-  `config.calculated_formula` (`resources/js/components/builder/ConfigPanel.vue:288`); `resources/js/components/builder/draft-snapshot.test.ts`
+  `config.calculated_formula` (`resources/js/components/builder/ConfigPanel.vue:286`); `resources/js/components/builder/draft-snapshot.test.ts`
   pins the wrong key. Nothing shows it today only because the preview never draws a calculated question; it will once a calculation
   can be shown. The remedy: read `calculated_formula`, and the test with it. **Latent.** It surfaces once a calculated question can be
   shown. Filed by `M174`. **Tier: early-testing.** ✅ **CLOSED BY `M177` (2026-10-19):** taken by `M177` because `R-f44e9d00` made it live — `draft-snapshot.ts` reads `calculated_formula`, and the preview rebuilds on visibility and the formula. Red first: 2. Mutant caught. Live on staging since merge point 2 (PR #370, `a5b718bb`).
@@ -15381,7 +15381,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 - ✅ **CLOSED BY `M180` (2026-10-20) — ****`minor` · A condition or a rule can name a calculated question, but always reads it as blank.**
   Both engines work out calculations last and never feed them back into relevance or constraints
   (the M180 comment in `SemanticValidator::evaluate()` and in its twin `evaluate()` in `resources/public-runtime/engine/semantic-validator.ts`), yet the condition
-  editor offers every calculated question (`resources/js/components/builder/ConfigPanel.vue:367`) and the compared-question lists do too,
+  editor offers every calculated question (`resources/js/components/builder/ConfigPanel.vue:362`) and the compared-question lists do too,
   because a calculation's value shape is a number (`app/Enums/ValueShape.php:109`) — so "show when the total is over 10" never shows,
   and a rule against a total never checks. The remedy (`D149` A, taken by R4 with its dependency order): conditions and rules read a
   calculation's value, the calculations worked out before what reads them, cycles refused at publish. Until then R3's lists leave
@@ -17013,12 +17013,16 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
 
   **Live** on every published form whose thank-you message shows an answer. Filed by `M242`. **Tier: after-launch.**
 
-- **`nit` · The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number.**
+- ✅ **CLOSED BY `M291` (2026-12-19) — `nit` · The Field key's as-you-type warning names only questions, so a key a section holds is announced only after the save keeps it with a number.**
   Found by `M242` (2026-11-16). Since `M242` a key that changes is free only when no question and no section holds it (`FormBuilderService::freeKey()`). `ConfigPanel.vue`'s `keyClash` still looks only at the store's questions, and `sectionKeyClash` only at its sections, so typing a section's key into Field key warns of nothing, and the kept-key notice after the save is the first the author hears of it.
 
   Folding the other table into the warning needs the panel to know the row's saved key: a question that already shares a section's key keeps it when it is saved unchanged, and must not be warned.
 
-  **Live.** Filed by `M242`. **Tier: during-testing.**
+  **Live.** Filed by `M242`. **Tier: during-testing.** ✅ **CLOSED BY `M291` (2026-12-19):** both warnings come from `keyClashFor()` in `field-save-errors.ts`, which applies the save's own rule: the other kind's keys are counted only when the typed key differs from the row's saved one. A section's key typed into Field key now says *"Used by the section “Roster”. It will be saved as roster_2."* as it is typed, and a question's key typed into Section key names the question.
+  - **The saved key:** the store's `baselines` map, the last copy the server confirmed, is exposed as `savedKey(uid)` and is now shallow-reactive, so the warning follows a save that lands after the author typed on.
+  - **The key it offers counts both kinds, as the save does.** Before, a question typed to `age` beside a section `age_2` was told `age_2`, and the save kept `age_3`.
+  - **The section half of the server's rule is now pinned too.** `BuilderKeyRenameTest` covered only a question renamed to a section's key.
+  - **Proved red:** three mutants, each caught by the case meant for it. A plain `Map` broke the in-flight case, and ignoring the saved key broke the shared-key case. Server-side, applying the rule to questions only broke the new section case.
 
 - ✅ **CLOSED BY `M252` (2026-11-26) — `minor` · The product still calls itself Meridian everywhere a person sees it, though the user renamed it iConnect Collection.**
   Found by `M252` (2026-11-26), from the user's request in chat, decided as `D236`.
@@ -17130,6 +17134,14 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Found by jongsky25 on his #654 (run 47253295525, job 144774293056, step 30, the secret scan alone), and reproduced by `M254` (2026-12-04) with gitleaks v8.21.2 on a fresh full clone: 3,221 commits, one leak, `2ddb03a3…:tests/Feature/Deploy/HtaccessUnprovedTest.php:generic-api-key:28`. The value is `HTACCESS_DIRECTIVES_SHA256`, the sha256 of `public/.htaccess`'s directive lines, recomputed from the file and equal. It is not a secret. The commit is only on the M261 branch, but a full-history checkout fetches every branch, so every pull request's scan reaches it. Our own runs stopped earlier, at the Composer audit, which hid it. jongsky25 left both files alone because they are Meridian's.
 
   **Live** — every pull request's secret scan since the M261 branch was pushed (2026-12-03). Filed by `M254`. **Tier: during-testing.** ✅ **CLOSED BY `M254` (2026-12-04):** one fingerprint in `.gitleaksignore`, naming that commit, file, rule and line and nothing else, with the reason beside it. Measured both ways on the full clone: 1 leak without it, none with it. The M261 branch also takes `// gitleaks:allow` on the line, so its own squash merge, a new commit the fingerprint does not name, stays clean.
+
+- ✅ **CLOSED BY `M291` (2026-12-22) — ****`minor` · `npm-audit-axios-es-toolkit` — axios 1.20.0 and es-toolkit 1.49.0 carry two high advisories published on 2026-12-22, so the npm audit fails every Meridian CI run, main's own included.**
+  Found at the merge point of 2026-12-21, on 2026-12-22: main's trunk run 51163446900 for #693 (static job, step *npm audit (SCA)*: `npm-audit-judge: BLOCKED — 2 high in PRODUCTION dependencies`), then #694's run 51164688858 at the same step. #693's own run 51153982421 had passed it about 19:50 UTC. GHSA-6746-99mh-37fc, high, axios >=1.7.6 <1.21.0: a prototype-polluted unsubscribe causes an uncaught exception in fetch signal cleanup. GHSA-mc5p-3gj7-h877, high, es-toolkit >=1.26.0 <1.53.1: `compat`'s `template` compiles attacker-controlled options into executable source. Both are production dependencies, through `@inertiajs/core`, `@inertiajs/vue3`, `laravel-precognition` and `wait-on`, whose ranges all admit the fixes.
+  **Live** — the lock on main holds both versions, and #693 merged without deploying because of them. Filed by `M291` at the merge point (`D252`). **Tier: early-testing.**
+  ✅ **CLOSED BY `M291` (2026-12-22), folded into #694 at the merge point (`D252` A).**
+  - `npm update axios es-toolkit --package-lock-only` in `node:24-alpine` (npm 11.16.0, the box's): axios 1.20.0 → 1.23.0, es-toolkit 1.49.0 → 1.54.0, and `proxy-from-env` dropped, which nothing else requires. Three blocks change; `package.json` is unchanged.
+  - With the same npm, `npm ci --dry-run --ignore-scripts` accepts the lock, and `npm audit --omit=dev` reads 0 at every level.
+  - BHW Connect's lock carries three more (linkedom, htmlparser2, domutils), which redden its own job on main; they are its own (`D252`, `D210`).
 
 - ✅ **CLOSED BY `M268` (2026-12-22) — ****`minor` · `composer-audit-commonmark-2-11` — league/commonmark 2.10.12 carries an advisory published on 2026-12-22, so composer audit fails every Meridian CI run, main's own included.**
   Found at the merge point of 2026-12-21, on 2026-12-22 at 01:55 UTC: main's trunk run 50948538744 for #665 and #666's run 50948744372, both red at the static job's audit step and nowhere else. PKSA-pfdn-kcbw-n4m7 (GHSA-3jp3-hwvj-8g9p), medium, reported 01:50:11 UTC: `max_autocompleted_cells` and `max_placeholder_entries` can be sidestepped, so about 32 KB of Markdown exhausts a 128M `memory_limit`. Affects >=2.6.0,<2.11.1. `app/Services/Xlsform/XlsformMarkdown.php` is its one direct user in `app/`.

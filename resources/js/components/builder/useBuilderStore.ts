@@ -9,7 +9,7 @@
 // token; a 409 opens the ConflictDialog with BOTH sides (the in-flight edit is never silently discarded).
 // Structural edits (add/delete/move) are serialized server-side by the form-row lock and carry no token.
 
-import { computed, reactive, ref, type Ref } from 'vue';
+import { computed, reactive, ref, shallowReactive, type Ref } from 'vue';
 import { builderFor, BuilderRequestError, DraftSupersededError, type BuilderResult, type SupersedingDraft } from './builderClient';
 import { editJournal, isOlderToken } from './edit-journal';
 import { canonical } from './row-compare';
@@ -149,8 +149,10 @@ export function useBuilderStore(props: BuilderPageProps) {
     const librarySaved = ref<string | null>(null);
 
     // Last-persisted content per uid — the "before" for the next edit's history entry + the equality base
-    // that keeps a no-op blur from recording an empty command.
-    const baselines = new Map<Uid, FieldSnapshot | SectionSnapshot>();
+    // that keeps a no-op blur from recording an empty command. M291 (`R-0109d166`): shallow-reactive, so the panel's
+    // key warning, which reads the saved key (`savedKey()`), follows a save that lands after the author typed on.
+    // The map is tracked, never its snapshots; nothing else in the store reads it inside a computed or a watcher.
+    const baselines = shallowReactive(new Map<Uid, FieldSnapshot | SectionSnapshot>());
     fields.value.forEach((f) => baselines.set(f.uid, fieldSnapshot(f)));
     sections.value.forEach((s) => baselines.set(s.uid, sectionSnapshot(s)));
 
@@ -2154,6 +2156,8 @@ export function useBuilderStore(props: BuilderPageProps) {
         superseded: computed(() => superseded.value),
         // M172 (`R-733eff09`): a key the server kept instead of the one typed, per row; and one per failure (`R-d85d51d2`)
         keyNotices: computed(() => keyNotices.value),
+        // M291 (`R-0109d166`): the key the server holds for a row — a save that leaves it as it is keeps it (`freeKey()`)
+        savedKey: (uid: Uid): string | undefined => baselines.get(uid)?.key,
         // M242 (`R-ade0b598`): what a rename carried into the rest of the draft, per row; and a bump when it rewrote the
         // thank-you message, for the page to reload the settings it holds (`D227`)
         carryNotices: computed(() => carryNotices.value),

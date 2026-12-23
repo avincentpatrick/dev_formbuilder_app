@@ -24,7 +24,7 @@ import type { AnswerMap, RawSchemaSnapshot } from './types';
 
 export const DB_NAME = 'meridian-offline';
 
-/** A pinned form version's manifest (choice_lists/media_refs are forward-compatible; empty in G8b). */
+/** A pinned form version's manifest (choice_lists is empty; media_refs lists the version's note images since M297). */
 export interface CachedManifest {
     form_version_id: string;
     checksum: string;

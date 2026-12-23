@@ -13106,12 +13106,15 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `write:forms` on a plan with the `field_library` feature. Filed by `M262`. **Tier: before-launch.** No tester uses the API, and the contract (`openapi.json`) is
   edited by three held PRs (#625, #644, #645).
 
-- **`minor` · The sync manifest's `media_refs` stays empty although a form can now carry images that must be cached
+- ✅ **CLOSED BY `M297` (2026-12-21) — ****`minor` · The sync manifest's `media_refs` stays empty although a form can now carry images that must be cached
   to render offline.** Found by `M130` while verifying `R-c9f50df2`. `SyncManifestResource` emits `media_refs` as
   an empty list because "there is no static form-level media feature yet", and `docs/offline-first-sync-design.md`
   defines it as exactly the static media a schema needs offline. Note images are that media. `M130` caches them
   for the guest page through its own warm-up and corrects both sentences, but a client of the sync API still
   receives nothing. **Live.** Filed by `M130`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M297` (2026-12-21), on its branch, held for the merge point.**
+  - The premise was worse than the row said: no signed-in route served a content image at all, only the guest route, which needs a share token a sync client does not hold.
+  - `media_refs` now lists `{ field_key, url, checksum }` for each image a note of the version shows (a details block's included) that the form still owns and whose virus check passed. `url` is a new `GET /api/v1/forms/{form}/versions/{version}/content-images/{image}` (`read:forms`, `can:view,form`, scope-bound), and both read `App\Support\Forms\VersionContentImages`, so the list never names an address that refuses. `openapi.json` documents its 200 as image bytes. Pinned by `SyncManifestMediaRefsTest` (13 cases, each red on the unfixed code).
 
 - ✅ **CLOSED BY `M245` (2026-11-18) — ****`minor` · The printed blank form shows a note's label, while every screen now shows its content blocks.** Found
   by `M130` while verifying `R-c9f50df2`. `D69` makes a note's label author-only once it has blocks, and `M130`

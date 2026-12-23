@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { defaultOperator, firstSeedableField, objectFieldOptions, offeredOperators, offers, seedRow, subjectFieldOptions, UNAVAILABLE } from './condition-operands';
+import { defaultOperator, firstSeedableField, objectFieldOptions, offeredOperators, offers, offersToday, seedRow, subjectFieldOptions, UNAVAILABLE } from './condition-operands';
 import type { ConditionCatalogue, OperandKindOption } from './types';
 
 const LIST: OperandKindOption = { value: 'list', offered: true, orders: false, equals: false, includes: true, orders_with: [], literal_input: null };
@@ -62,5 +62,12 @@ describe('condition-operands', () => {
         expect(seedRow(catalogue, 'dob')).toEqual({ kind: 'compare', op: 'eq', left: { kind: 'field', key: 'dob' }, right: { kind: 'text', value: '' } });
         expect(defaultOperator(LIST)).toBe('includes');
         expect(defaultOperator(null)).toBe('eq');
+    });
+
+    it('offers today beside what orders against a date, and filters nothing without a row (M298)', () => {
+        expect(offersToday(DATE)).toBe(true);
+        expect(offersToday(LIST)).toBe(false);
+        expect(offersToday(NONE)).toBe(false);
+        expect(offersToday(null)).toBe(true);
     });
 });

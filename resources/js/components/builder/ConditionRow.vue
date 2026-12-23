@@ -18,7 +18,7 @@
  */
 import { MdsIconButton, MdsNumberInput, MdsSelect, MdsTextInput } from '@meridian/design-system';
 import { computed } from 'vue';
-import { defaultOperator, literalInput, objectFieldOptions, offeredOperators, offers, orderingWantsNumber, subjectFieldOptions, subjectKindRow } from './condition-operands';
+import { defaultOperator, literalInput, objectFieldOptions, offeredOperators, offers, offersToday, orderingWantsNumber, subjectFieldOptions, subjectKindRow, UNAVAILABLE } from './condition-operands';
 import type { Comparator, Condition, Operand } from './condition-model';
 import type { ConditionCatalogue, ConditionFieldOption, EnumOption } from './types';
 
@@ -106,6 +106,13 @@ function patch(change: Partial<RowParts>): void {
 // ── the controls ────────────────────────────────────────────────────────────────────────────────────
 
 const LITERAL = 'literal';
+/** M298 (`R-dd2779ab`): `today()`, offered beside a date or date-time question. */
+const TODAY = 'today';
+
+/** A fixed value the author already typed, kept across a switch; anything else starts an empty one. */
+function typedOr(previous: Subject): Operand {
+    return previous.kind === 'number' || previous.kind === 'text' ? previous : { ...TEXT };
+}
 
 const subjectGroups = computed(() => {
     const groups = [
@@ -119,23 +126,37 @@ const subjectGroups = computed(() => {
         });
     }
 
-    groups.push({ label: 'Other', options: [{ value: LITERAL, label: 'A fixed value' }] });
+    // "Today" is a subject only when a condition was saved that way (`today() > ${visit}`), so it loads as written;
+    // it is offered as the thing a date is compared WITH, below.
+    const other = [{ value: LITERAL, label: 'A fixed value' }];
+    if (parts.value.subject.kind === 'today') other.push({ value: TODAY, label: 'Today' });
+    groups.push({ label: 'Other', options: other });
 
     return groups;
 });
 
 /** The right-hand side of a comparison is a question or a fixed value — never a count, per `countClause`. */
 const objectGroups = computed(() => [
-    { label: 'Other', options: [{ value: LITERAL, label: 'A fixed value' }] },
+    { label: 'Other', options: [{ value: LITERAL, label: 'A fixed value' }, ...todayOption.value] },
     { label: 'Questions', options: objectFieldOptions(props.catalogue, subjectRow.value, parts.value.op, parts.value.right.kind === 'field' ? parts.value.right.key : null) },
 ]);
 
-const subjectValue = computed<string>(() => {
-    const subject = parts.value.subject;
-    if (subject.kind === 'count') return `count:${subject.section}`;
+/** "Today", where the subject orders against a date; a saved one it would not offer stays, disabled — the module's rule. */
+const todayOption = computed<{ value: string; label: string; disabled?: boolean }[]>(() => {
+    if (offersToday(subjectRow.value)) return [{ value: TODAY, label: 'Today' }];
 
-    return subject.kind === 'field' ? `field:${subject.key}` : LITERAL;
+    return parts.value.right.kind === 'today' ? [{ value: TODAY, label: `Today${UNAVAILABLE}`, disabled: true }] : [];
 });
+
+/** The value of a side's picker: a question, today, or a fixed value. */
+function pickerValue(side: Subject): string {
+    if (side.kind === 'count') return `count:${side.section}`;
+    if (side.kind === 'field') return `field:${side.key}`;
+
+    return side.kind === 'today' ? TODAY : LITERAL;
+}
+
+const subjectValue = computed<string>(() => pickerValue(parts.value.subject));
 
 function setSubject(value: string): void {
     const previous = parts.value.subject;
@@ -151,18 +172,24 @@ function setSubject(value: string): void {
         return;
     }
 
+    if (value === TODAY) {
+        patch({ subject: { kind: 'today' } });
+
+        return;
+    }
+
     // Switching to a fixed value keeps whatever literal was already there, so flipping between a question
     // and a value does not silently discard what the author typed.
-    patch({ subject: previous.kind === 'field' || previous.kind === 'count' ? { ...TEXT } : previous });
+    patch({ subject: typedOr(previous) });
 }
 
 function setObject(value: string): void {
     const previous = parts.value.right;
     const next: Operand = value.startsWith('field:')
         ? { kind: 'field', key: value.slice(6) }
-        : previous.kind === 'field'
-          ? { ...TEXT }
-          : previous;
+        : value === TODAY
+          ? { kind: 'today' }
+          : typedOr(previous);
 
     patch({ right: retype(next, parts.value) });
 }
@@ -227,7 +254,7 @@ function fieldFor(key: string): ConditionFieldOption | undefined {
  * A LOADED operand never passes through here — its kind is preserved exactly as parsed.
  */
 function retype(operand: Operand, next: RowParts): Operand {
-    if (operand.kind === 'field') return operand;
+    if (operand.kind === 'field' || operand.kind === 'today') return operand;
 
     const wantsNumber =
         (orderingWantsNumber(subjectKindRow(props.catalogue, next.subject)) && (next.op === 'gt' ||
@@ -326,7 +353,7 @@ function repointed(subject: Subject): Partial<RowParts> {
 
         <template v-if="row.kind === 'compare'">
             <MdsSelect
-                :model-value="parts.right.kind === 'field' ? `field:${parts.right.key}` : LITERAL"
+                :model-value="pickerValue(parts.right)"
                 :groups="objectGroups"
                 :disabled="disabled"
                 :aria-label="name('compared with')"

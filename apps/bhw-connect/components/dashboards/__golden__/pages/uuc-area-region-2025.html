@@ -1,0 +1,126 @@
+<div class="flex flex-col gap-8">
+<nav aria-label="Breadcrumb" class="text-sm text-muted ">
+<ol class="flex flex-wrap items-center gap-1">
+<li class="flex items-center gap-1">
+<a class="hover:text-accent hover:underline" href="/">iconnect</a>
+</li>
+<li class="flex items-center gap-1">
+<span aria-hidden="true">›</span>
+<a class="hover:text-accent hover:underline" href="/uuc-phc?edition=2025">UUC for PHC</a>
+</li>
+<li class="flex items-center gap-1">
+<span aria-hidden="true">›</span>
+<span aria-current="page" class="font-medium text-foreground">Region A &amp; B</span>
+</li>
+</ol>
+</nav>
+<div class="flex flex-wrap items-center justify-between gap-3">
+<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Region A &amp; B</h1>
+</div>
+<div>
+<div>
+<section class="rounded-lg border border-border bg-background p-5 sm:p-6">
+<div>
+<p class="text-base text-muted">Unserved &amp; underserved barangays</p>
+<p class="mt-1 text-[3rem] font-semibold leading-none tracking-tight sm:text-[3.5rem]">110</p>
+<p class="mt-3 text-sm">
+<span class="text-muted">of</span> <span class="font-semibold text-foreground">1,000</span> <span class="text-muted">barangays in <!-- -->Region A &amp; B</span> <span aria-hidden="true" class="text-muted">·</span> <span class="font-semibold text-foreground">11%</span>
+</p>
+</div>
+<div class="mt-6">
+<div>
+<div class="flex h-3 w-full overflow-hidden rounded-full bg-surface" role="img" aria-label="110 of 1,000 barangays on the list (11%)">
+<div class="h-full bg-accent" style="width:11%">
+</div>
+</div>
+<dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+<div class="flex items-center gap-2">
+<span aria-hidden="true" class="h-2.5 w-2.5 rounded-full bg-accent">
+</span>
+<dt class="text-muted">On the list</dt>
+<dd class="font-semibold tabular-nums">110<span class="text-muted"> · <!-- -->11%</span>
+</dd>
+</div>
+<div class="flex items-center gap-2">
+<span aria-hidden="true" class="h-2.5 w-2.5 rounded-full bg-surface ring-1 ring-border">
+</span>
+<dt class="text-muted">Not on the list</dt>
+<dd class="font-semibold tabular-nums">890<span class="text-muted"> · <!-- -->89%</span>
+</dd>
+</div>
+</dl>
+</div>
+</div>
+<div class="mt-5 flex flex-col gap-3 border-t border-border pt-4">
+<p class="text-xs text-muted">Issued under DC No. 2025-0549 · criteria per DOH AO No. 2020-0023<!-- --> · <a class="underline hover:text-accent" href="/uuc-phc/criteria/region/01?edition=2025">Why these <!-- -->110<!-- --> qualified</a> · <a class="underline hover:text-accent" href="/uuc-phc/indicators/region/01?edition=2025">The indicators behind them</a>
+</p>
+<div class="flex flex-wrap items-center gap-2">
+<a href="/api/export/uuc-phc?geoLevel=region&amp;geoCode=01&amp;edition=2025" class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium transition-colors hover:border-accent">Summary (PNG)</a>
+<a href="/api/export/uuc-phc/data?geoLevel=region&amp;geoCode=01&amp;edition=2025&amp;format=csv" class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium transition-colors hover:border-accent">Listed barangays (CSV)</a>
+<a href="/api/export/uuc-phc/data?geoLevel=region&amp;geoCode=01&amp;edition=2025&amp;format=xlsx" class="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium transition-colors hover:border-accent">Listed barangays (XLSX)</a>
+<p class="w-full text-xs text-muted sm:w-auto">110 rows<!-- -->, one per listed barangay, with the indicator values and a<!-- --> <code class="rounded bg-surface px-1 py-0.5 text-[0.95em]">capped_indicators</code> <!-- -->column marking the values that were bounded during cleaning. The PNG carries no indicator values — it cannot carry that marker.</p>
+</div>
+</div>
+</section>
+</div>
+</div>
+<div>
+<div>
+<div class="rounded-lg border border-border bg-background p-5 sm:p-6">
+<section aria-label="Provinces">
+<div class="flex items-center justify-between">
+<h2 class="text-sm font-semibold">Provinces</h2>
+<span class="text-xs text-muted">Most affected first</span>
+</div>
+<div class="mt-2 overflow-x-auto">
+<table class="w-full border-collapse text-sm">
+<thead>
+<tr class="border-b border-border text-left text-xs text-muted">
+<th scope="col" class="py-2 pr-3 font-medium">Area</th>
+<th scope="col" class="py-2 pr-3 text-right font-medium">On the list</th>
+<th scope="col" class="py-2 pr-3 text-right font-medium">All barangays</th>
+<th scope="col" class="py-2 text-right font-medium">Share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="font-medium hover:text-accent hover:underline" href="/uuc-phc/province/02">Area Two &amp; Co</a>
+</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">100</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">500</td>
+<td class="py-2 text-right tabular-nums">20%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="font-medium hover:text-accent hover:underline" href="/uuc-phc/province/01">Area One</a>
+</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">20</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">400</td>
+<td class="py-2 text-right tabular-nums">5%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="font-medium hover:text-accent hover:underline" href="/uuc-phc/province/03">Area &lt;Three&gt;</a>
+</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">0</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">100</td>
+<td class="py-2 text-right tabular-nums">0%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="font-medium hover:text-accent hover:underline" href="/uuc-phc/province/04">Area Four</a>
+</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">0</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">0</td>
+<td class="py-2 text-right tabular-nums">—</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</div>
+</div>
+<a class="fixed bottom-24 right-4 z-30 rounded-full bg-accent px-4 py-3 text-sm font-medium text-accent-foreground shadow-lg hover:opacity-90" href="/ask-the-data?dataset=uuc-phc&amp;geoCode=01&amp;geoLevel=region">Ask the Data · approved users</a>
+</div>

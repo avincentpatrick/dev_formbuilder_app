@@ -1,0 +1,1191 @@
+<div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+<header class="space-y-4">
+<h1 class="text-2xl font-semibold tracking-tight sm:text-4xl">Barangay Health Workers</h1>
+<p class="max-w-3xl text-muted">Workforce, qualifications and support. <!-- -->Region A &amp; B<!-- --> · 2025.</p>
+<a class="inline-block underline" href="/bhw">View Philippines dashboard</a>
+<form role="search" class="space-y-2" action="/bhw/search">
+<label for="id-1-search" class="block font-medium">Search BHW places and topics</label>
+<div class="flex gap-2">
+<input id="id-1-search" type="search" role="combobox" autoComplete="off" maxLength="100" placeholder="Cebu accreditation" aria-describedby="id-1-help" aria-autocomplete="list" aria-expanded="false" class="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-3" name="q" value=""/>
+<button class="rounded-md bg-accent px-4 py-3 font-medium text-white">Search</button>
+</div>
+<p id="id-1-help" class="text-sm text-muted">Place, topic, or official place code (PSGC).</p>
+</form>
+</header>
+<!--$?-->
+<template id="B:0">
+</template>
+<p role="status">Loading public BHW figures…</p>
+<!--/$-->
+<div>
+<a class="inline-block rounded-full bg-accent px-4 py-3 text-sm font-medium text-accent-foreground shadow-lg hover:opacity-90" href="/ask-the-data?dataset=bhw&amp;geoCode=01&amp;geoLevel=region">Ask the Data · approved users</a>
+<p class="mt-2 text-sm text-muted">Sign-in and access approval are required for Ask the Data. Public figures above are available without signing in.</p>
+</div>
+</div>
+<script>requestAnimationFrame(function(){$RT=performance.now()});</script>
+<div hidden id="S:0">
+<div class="space-y-8" data-testid="bhw-overview">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<nav aria-label="BHW analysis" class="flex max-w-full gap-3 overflow-x-auto whitespace-nowrap pb-2 text-sm underline underline-offset-4 md:flex-wrap md:whitespace-normal">
+<a href="#workforce">Workforce distribution</a>
+<a href="#qualifications">Qualifications and training</a>
+<a href="#demographics">Demographics</a>
+<a href="#service-history">Service history and workload</a>
+<a href="#training-topics">Training topics and years</a>
+<a href="#support">Support and compensation</a>
+<a href="/compare?measure=bhw.total&amp;geos=01">Compare places</a>
+<a href="/bhw/context?level=region&amp;code=01&amp;context=households">Workforce and context</a>
+<a href="/map?dataset=bhw-stepzero-2026&amp;indicator=bhw.total&amp;period=2025&amp;level=region&amp;code=01">Map explorer</a>
+<a href="#methodology">Data and methodology</a>
+</nav>
+</div>
+<section id="workforce" aria-labelledby="workforce-heading" class="scroll-mt-20 space-y-4">
+<h2 id="workforce-heading" class="text-2xl font-semibold">Workforce in Region A &amp; B</h2>
+<p class="text-sm text-muted">Local-government headcounts and checked individual profiles describe different groups. Do not add the totals or interpret their difference as change over time.</p>
+<div>
+<div>
+<div class="grid gap-4 sm:grid-cols-2" data-testid="bhw-first-visual">
+<div class="rounded-lg border border-border bg-background p-5 sm:col-span-2 sm:p-6">
+<p class="text-base text-muted">LGU-reported BHW headcount</p>
+<div class="min-w-0" style="container-type:inline-size">
+<p class="mt-1 font-semibold tracking-tight tabular-nums whitespace-nowrap" style="font-size:min(3.5rem, 13.440860215053764cqw)">1,200 (100%)</p>
+</div>
+<p class="mt-3 text-xs text-muted">Region A &amp; B · BHW Headcount 2025 · % of area headcount</p>
+<p class="mt-2 text-sm text-muted">A low count alone does not establish a staffing shortage.</p>
+</div>
+<div class="rounded-lg border border-border bg-background p-4 sm:p-5">
+<p class="text-base text-muted">Validated profiles</p>
+<div class="min-w-0" style="container-type:inline-size">
+<p class="mt-1 font-semibold tracking-tight tabular-nums whitespace-nowrap" style="font-size:min(2.25rem, 14.662756598240469cqw)">1,000 (83%)</p>
+</div>
+<p class="mt-2 text-xs text-muted">Region A &amp; B · 2025 · % of LGU-reported headcount (distinct sources)</p>
+<p class="mt-2 text-sm text-muted">Individual records included after data checks. The percentage compares two source totals; it does not show matched registration coverage.</p>
+</div>
+<details class="rounded-lg border border-border p-3">
+<summary class="cursor-pointer">Accreditation within the reported headcount</summary>
+<div class="rounded-lg border border-border bg-background p-4 sm:p-5">
+<p class="text-base text-muted">LGU-reported accreditation</p>
+<div class="min-w-0" style="container-type:inline-size">
+<p class="mt-1 font-semibold tracking-tight tabular-nums text-4xl">Count unavailable (percentage unavailable)</p>
+</div>
+<p class="mt-2 text-xs text-muted">Registered and accredited / LGU-reported headcount · 2025</p>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</div>
+</details>
+</div>
+</div>
+</div>
+<section aria-label="Workforce distribution preview" class="space-y-3">
+<h3 class="text-xl font-semibold">Where are BHWs reported?</h3>
+<p class="text-sm text-muted">Explore LGU-reported headcount within <!-- -->Region A &amp; B<!-- -->. Circles show area totals, not worker locations. Use Areas and data for ranked counts and exact values. Select an area on the map or in Areas and data to update all dashboard figures. Changing the locality above also updates this map.</p>Map</section>
+<div class="flex flex-wrap items-center gap-4">
+<a class="inline-block text-sm font-semibold text-accent underline" href="/map?dataset=bhw-stepzero-2026&amp;indicator=bhw.total&amp;period=2025&amp;level=region&amp;code=01">Explore <!-- -->headcount for Region A &amp; B<!-- --> on the BHW map →</a>
+</div>
+</section>
+<section id="qualifications" aria-labelledby="qualifications-heading" class="scroll-mt-20 space-y-4">
+<h2 id="qualifications-heading" class="text-2xl font-semibold">Qualifications and training</h2>
+<div class="rounded-lg border border-border bg-background p-4 sm:p-5">
+<p class="text-base text-muted">Accreditation among validated profiles</p>
+<div class="min-w-0" style="container-type:inline-size">
+<p class="mt-1 font-semibold tracking-tight tabular-nums whitespace-nowrap" style="font-size:min(2.25rem, 17.921146953405017cqw)">625 (63%)</p>
+</div>
+<div class="mt-3">
+<svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="Accreditation among validated profiles: 625 (63%)">
+<circle cx="28" cy="28" r="24" fill="none" stroke="var(--border)" stroke-width="8">
+</circle>
+<circle cx="28" cy="28" r="24" fill="none" stroke="var(--accent)" stroke-width="8" stroke-dasharray="94.24777960769379 56.54866776461628" stroke-linecap="round" transform="rotate(-90 28 28)">
+</circle>
+</svg>
+</div>
+<p class="mt-2 text-xs text-muted">Accredited profiles / validated profiles · Region A &amp; B · 2025</p>
+</div>
+<div>
+<div>
+<section class="rounded-lg border border-border bg-background p-4 sm:p-6">
+<div class="flex items-start justify-between gap-3">
+<div>
+<h2 class="text-lg font-semibold tracking-tight">Training and certification</h2>
+<p class="text-xs text-muted">Region A &amp; B · 2025 · validated profiles</p>
+</div>
+</div>
+<div class="mt-4">
+<p>No accepted training or certification observations are available.</p>
+<p class="text-sm text-muted">TESDA is the Technical Education and Skills Development Authority. BHS means Barangay Health Services; NC II means National Certificate II. A recorded training course is separate from an earned certificate.</p>
+<div>
+<span class="sr-only">BHW Reference Manual training<!-- -->: </span>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</div>
+<div>
+<span class="sr-only">TESDA BHS NC II training<!-- -->: </span>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</div>
+<div>
+<span class="sr-only">TESDA BHS NC II certification<!-- -->: </span>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</div>
+</div>
+<p class="mt-4 text-sm font-medium">These qualifications overlap: a person can have more than one. Do not add the percentages.</p>
+</section>
+</div>
+</div>
+<div>
+<div>
+<section class="rounded-lg border border-border bg-background p-4 sm:p-6">
+<div class="flex items-start justify-between gap-3">
+<div>
+<h2 class="text-lg font-semibold tracking-tight">Educational attainment</h2>
+<p class="text-xs text-muted">Region A &amp; B · 2025 · validated profiles</p>
+</div>
+</div>
+<div class="mt-4">
+<div>
+<div class="mb-2 flex items-center justify-between gap-3">
+<div role="tablist" aria-label="View" class="inline-flex rounded-md border border-border p-0.5 text-xs">
+<button type="button" role="tab" aria-selected="true" class="rounded px-2 py-1 font-medium bg-accent text-accent-foreground">Chart</button>
+<button type="button" role="tab" aria-selected="false" class="rounded px-2 py-1 text-muted hover:text-foreground">Table</button>
+</div>
+<button type="button" class="text-xs text-muted underline-offset-2 hover:text-accent hover:underline">Enlarge ⤢</button>
+</div>
+<div role="img" aria-label="Validated profiles: College &amp; above 700, None 0" class="w-full overflow-x-auto text-foreground">
+</div>
+<dialog aria-labelledby="id-2" aria-describedby="id-3" class="fixed inset-0 m-auto hidden border border-border bg-background p-0 text-foreground shadow-xl backdrop:bg-foreground/40 open:flex open:flex-col max-h-[92vh] min-h-[40vh] w-[96vw] max-w-6xl rounded-lg">
+<div class="flex shrink-0 items-start justify-between gap-3 border-b border-border p-3 sm:p-5">
+<div>
+<h2 id="id-2" class="text-base font-semibold tracking-tight sm:text-lg">Educational attainment</h2>
+<p id="id-3" class="mt-0.5 text-xs text-muted">Region A &amp; B · 2025 · validated profiles</p>
+</div>
+<button type="button" aria-label="Close" class="shrink-0 rounded-md px-2 py-1 text-muted hover:bg-surface">✕</button>
+</div>
+<div role="region" aria-label="Figure content" tabindex="0" class="flex flex-1 flex-col overflow-x-hidden overflow-y-auto p-3 sm:p-5">
+<div class="mb-3 flex shrink-0 items-center justify-between gap-3">
+<div role="tablist" aria-label="View" class="inline-flex rounded-md border border-border p-0.5 text-xs">
+<button type="button" role="tab" aria-selected="true" class="rounded px-2 py-1 font-medium bg-accent text-accent-foreground">Chart</button>
+<button type="button" role="tab" aria-selected="false" class="rounded px-2 py-1 text-muted hover:text-foreground">Table</button>
+</div>
+<div role="group" aria-label="Chart color" class="inline-flex items-center gap-1">
+<button type="button" aria-label="Teal (default)" aria-pressed="true" class="h-5 w-5 rounded-full ring-2 ring-offset-1 ring-accent" style="background-color:#0a6e6e">
+</button>
+<button type="button" aria-label="Light teal" aria-pressed="false" class="h-5 w-5 rounded-full ring-1 ring-border hover:ring-2 hover:ring-accent" style="background-color:#7fc0be">
+</button>
+<button type="button" aria-label="Dark teal" aria-pressed="false" class="h-5 w-5 rounded-full ring-1 ring-border hover:ring-2 hover:ring-accent" style="background-color:#054a49">
+</button>
+<button type="button" aria-label="Amber" aria-pressed="false" class="h-5 w-5 rounded-full ring-1 ring-border hover:ring-2 hover:ring-accent" style="background-color:#8a5a00">
+</button>
+<button type="button" aria-label="Red" aria-pressed="false" class="h-5 w-5 rounded-full ring-1 ring-border hover:ring-2 hover:ring-accent" style="background-color:#b3261e">
+</button>
+</div>
+</div>
+<div class="flex flex-1 items-center justify-center">
+<div role="img" aria-label="Validated profiles: College &amp; above 700, None 0" class="w-full overflow-x-auto text-foreground">
+</div>
+</div>
+</div>
+</dialog>
+</div>
+<details class="mt-3 text-sm text-muted">
+<summary class="cursor-pointer">Original education labels explained</summary>
+<p class="mt-2">The original source labels “Elementary Level”, “High School Level” and “College Level” mean the person attended that stage but did not graduate. Graduate categories remain separate.</p>
+</details>
+<div class="mt-3 flex flex-wrap gap-4 text-sm underline">
+<a href="/bhw/measure?indicator=bhw.demographics.education&amp;location=region%3A01">Full data and definition</a>
+<a href="/compare?measure=bhw.demographics.education&amp;geos=01">Compare education</a>
+</div>
+</div>
+<p class="mt-4 text-sm font-medium">Highest education level recorded in the profiles. Missing source information is not counted as zero.</p>
+</section>
+</div>
+</div>
+</section>
+<section id="demographics" aria-labelledby="demographics-heading" class="scroll-mt-20 space-y-4">
+<h2 id="demographics-heading" class="text-2xl font-semibold">Demographics</h2>
+<p class="text-sm text-muted">Recorded characteristics of BHWs in the checked profiles. Education is shown above under Qualifications and training.</p>
+<div class="grid gap-4 md:grid-cols-2">
+<details class="rounded-lg border border-border p-3 md:col-span-2">
+<summary class="cursor-pointer font-medium">More recorded characteristics (<!-- -->1<!-- -->)</summary>
+<p class="my-3 text-sm text-muted">Civil status, Indigenous Peoples identification and blood type use the categories recorded in the source. Blood-type “U” is shown as “Unknown”. Other unexplained codes retain their original wording; do not infer their meaning.</p>
+<div class="grid gap-4 md:grid-cols-2">
+<details class="rounded-lg border border-border p-3">
+<summary class="cursor-pointer font-medium">Blood type</summary>
+<div class="mt-3">
+<article aria-label="Blood type" class="space-y-3">
+<p class="text-xs text-muted">Region A &amp; B<!-- --> · BHW Profiles 2025 · validated profiles</p>
+<p role="status" class="text-sm text-muted">No accepted observation is available.</p>
+<p class="text-sm text-muted">Counts of checked profiles in each recorded category. Categories may not add up to the profile total when source information is missing. All stored category counts are shown, including zero. Values missing from the source stay unavailable; they are not treated as zero. The original source code “U” means “Unknown”: the blood type is unknown, not a separate blood group.</p>
+<div class="flex flex-wrap gap-4 text-sm underline">
+<a href="/bhw/measure?indicator=bhw.demographics.bloodtype&amp;location=region%3A01">Full data and definition</a>
+<a href="/compare?measure=bhw.demographics.bloodtype&amp;geos=01">Compare places</a>
+</div>
+</article>
+</div>
+</details>
+</div>
+</details>
+</div>
+</section>
+<section id="service-history" aria-labelledby="service-history-heading" class="scroll-mt-20 space-y-4">
+<h2 id="service-history-heading" class="text-2xl font-semibold">Service history and household workload</h2>
+<p class="text-sm text-muted">Joining years describe workers in the 2025 profiles, not the size of the workforce in each past year.</p>
+<div class="rounded-lg border border-border bg-surface p-4 space-y-2">
+<p>The middle recorded assignment (median) is<!-- --> <strong>40 households<!-- --> per worker</strong>.</p>
+<p>The middle half runs from <!-- -->20 households<!-- --> to<!-- --> <!-- -->80 households<!-- -->. These are the 25th and 75th percentile boundaries; ties can put more than half of records within them.</p>
+<p class="text-sm text-muted">BHW Profiles 2025, using positive recorded household assignments. Missing and zero assignments are excluded. This describes recorded assignments, not actual visits, staffing needs, or the area’s total households divided by its workforce.</p>
+</div>
+<details class="rounded-lg border border-border p-4">
+<summary class="cursor-pointer font-medium">Explore service years, joining years and workload statistics<!-- --> (<!-- -->3<!-- -->)</summary>
+<div class="mt-4">
+<div class="grid gap-4 md:grid-cols-2">
+<details class="rounded-lg border border-border p-3">
+<summary class="cursor-pointer font-medium">Workload, 25th percentile<!-- --> · 20 households</summary>
+<div class="mt-3">
+<article aria-label="Workload, 25th percentile" class="space-y-3">
+<p class="text-xs text-muted">Region A &amp; B<!-- --> · BHW Profiles 2025 · validated profiles</p>
+<p class="text-2xl font-semibold">20 households</p>
+<p class="text-sm text-muted">25th percentile: roughly 25 in 100 recorded values are at or below this point. Tied values can increase that share. Uses checked profiles with more than zero assigned households recorded; zero and missing assignments are excluded. These are assignments reported by individual BHWs, not total households in an area divided by its worker count. Household assignments do not measure every part of a BHW’s work.</p>
+<div class="flex flex-wrap gap-4 text-sm underline">
+<a href="/bhw/measure?indicator=bhw.workload.p25&amp;location=region%3A01">Full data and definition</a>
+<a href="/compare?measure=bhw.workload.p25&amp;geos=01">Compare places</a>
+</div>
+</article>
+</div>
+</details>
+<details class="rounded-lg border border-border p-3">
+<summary class="cursor-pointer font-medium">Workload, median<!-- --> · 40 households</summary>
+<div class="mt-3">
+<article aria-label="Workload, median" class="space-y-3">
+<p class="text-xs text-muted">Region A &amp; B<!-- --> · BHW Profiles 2025 · validated profiles</p>
+<p class="text-2xl font-semibold">40 households</p>
+<p class="text-sm text-muted">Middle value (median): half the recorded values are at or below it and half are at or above it. Uses checked profiles with more than zero assigned households recorded; zero and missing assignments are excluded. These are assignments reported by individual BHWs, not total households in an area divided by its worker count. Household assignments do not measure every part of a BHW’s work.</p>
+<div class="flex flex-wrap gap-4 text-sm underline">
+<a href="/bhw/measure?indicator=bhw.workload.median&amp;location=region%3A01">Full data and definition</a>
+<a href="/compare?measure=bhw.workload.median&amp;geos=01">Compare places</a>
+</div>
+</article>
+</div>
+</details>
+<details class="rounded-lg border border-border p-3">
+<summary class="cursor-pointer font-medium">Workload, 75th percentile<!-- --> · 80 households</summary>
+<div class="mt-3">
+<article aria-label="Workload, 75th percentile" class="space-y-3">
+<p class="text-xs text-muted">Region A &amp; B<!-- --> · BHW Profiles 2025 · validated profiles</p>
+<p class="text-2xl font-semibold">80 households</p>
+<p class="text-sm text-muted">75th percentile: roughly 75 in 100 recorded values are at or below this point. Tied values can increase that share. Uses checked profiles with more than zero assigned households recorded; zero and missing assignments are excluded. These are assignments reported by individual BHWs, not total households in an area divided by its worker count. Household assignments do not measure every part of a BHW’s work.</p>
+<div class="flex flex-wrap gap-4 text-sm underline">
+<a href="/bhw/measure?indicator=bhw.workload.p75&amp;location=region%3A01">Full data and definition</a>
+<a href="/compare?measure=bhw.workload.p75&amp;geos=01">Compare places</a>
+</div>
+</article>
+</div>
+</details>
+</div>
+</div>
+</details>
+</section>
+<section id="training-topics" aria-labelledby="training-topics-heading" class="scroll-mt-20 space-y-4">
+<h2 id="training-topics-heading" class="text-2xl font-semibold">Training topics and years</h2>
+<p class="text-sm text-muted">See the percentage recorded as trained in each topic and the middle training year (median). A BHW may have training in several topics; do not add the percentages. The median year does not mean everyone trained that year or that their training is up to date.</p>
+<details class="rounded-lg border border-border p-4">
+<summary class="cursor-pointer font-medium">Browse training topics and recorded years<!-- --> (<!-- -->44 topics<!-- -->)</summary>
+<div class="mt-4">
+<div class="space-y-3">
+<div class="grid gap-3 sm:grid-cols-2">
+<label>Find a training topic<input class="mt-1 block w-full rounded border border-border bg-background p-2" placeholder="For example, blood pressure or TB" type="search" value=""/>
+</label>
+<div>
+<label for="id-4">Sort topics</label>
+<select id="id-4" class="mt-1 block w-full rounded border border-border bg-background p-2">
+<option value="topic" selected="">Topic name</option>
+<option value="coverage">Highest recorded training percentage</option>
+</select>
+</div>
+</div>
+<p role="status" class="text-sm text-muted">44<!-- --> of <!-- -->44<!-- --> topics shown.</p>
+<p class="text-sm text-muted">Percentages use all checked profiles. Counts and bases are shown when supplied. The training year uses profiles recorded as trained in that topic, with a recorded year. Missing records do not prove that a worker has never been trained.</p>
+<p class="text-xs text-muted">Scroll sideways to see the recorded year beside each topic.</p>
+<div role="region" aria-label="Training topics table, scroll horizontally for all columns" tabindex="0" class="max-w-full overflow-x-auto rounded border border-border focus-visible:outline-2">
+<table class="w-full text-left text-sm">
+<caption class="sr-only">Recorded training percentage and median training year by topic</caption>
+<thead>
+<tr class="border-b border-border bg-surface">
+<th scope="col" class="min-w-56 p-3">Training topic</th>
+<th scope="col" class="min-w-48 p-3">Recorded as trained</th>
+<th scope="col" class="min-w-48 p-3">Training year (median)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.disaster_risk_assessment_disaster_risk_preparedness&amp;location=region%3A01">Assessing disaster risks and preparing for disasters</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Disaster Risk Assessment/Disaster Risk Preparedness</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.disaster_risk_assessment_disaster_risk_preparedness&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.disaster_risk_assessment_disaster_risk_preparedness&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.basic_life_support&amp;location=region%3A01">Basic Life Support</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.basic_life_support&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.basic_life_support&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.breastfeeding_lactation&amp;location=region%3A01">Breastfeeding and lactation</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Breastfeeding/Lactation</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.breastfeeding_lactation&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.breastfeeding_lactation&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.burns_choking_neck_head_spinal_injuries_poisoning&amp;location=region%3A01">Burns, choking, head/neck/spinal injuries and poisoning</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Burns/Choking/Neck-Head-Spinal Injuries/Poisoning</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.burns_choking_neck_head_spinal_injuries_poisoning&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.burns_choking_neck_head_spinal_injuries_poisoning&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.cancer&amp;location=region%3A01">Cancer</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.cancer&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.cancer&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.cardio_pulmonary_resuscitation_cpr&amp;location=region%3A01">Cardiopulmonary resuscitation (CPR)</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Cardio Pulmonary Resuscitation (CPR)</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.cardio_pulmonary_resuscitation_cpr&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.cardio_pulmonary_resuscitation_cpr&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.child_growth_standard_growth_development&amp;location=region%3A01">Child growth and development</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Child Growth Standard/Growth Development</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.child_growth_standard_growth_development&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.child_growth_standard_growth_development&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.dengue&amp;location=region%3A01">Dengue</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.dengue&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.dengue&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.diabetes&amp;location=region%3A01">Diabetes</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.diabetes&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.diabetes&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.early_childhood_care_and_development&amp;location=region%3A01">Early Childhood Care and Development</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.early_childhood_care_and_development&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.early_childhood_care_and_development&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.emergency_reponse_rescue&amp;location=region%3A01">Emergency response and rescue</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Emergency Reponse/Rescue</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.emergency_reponse_rescue&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.emergency_reponse_rescue&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.zero_open_defecation_zod&amp;location=region%3A01">Ending open defecation (ZOD)</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Zero Open Defecation (ZOD)</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.zero_open_defecation_zod&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.zero_open_defecation_zod&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.environment_sanitation_solid_ecologic_waste_management&amp;location=region%3A01">Environmental sanitation and waste management</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Environment Sanitation, Solid/Ecologic Waste Management</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.environment_sanitation_solid_ecologic_waste_management&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.environment_sanitation_solid_ecologic_waste_management&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.family_planning_responsible_parenthood&amp;location=region%3A01">Family planning and responsible parenthood</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Family Planning/Responsible Parenthood</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.family_planning_responsible_parenthood&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.family_planning_responsible_parenthood&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.infant_and_young_child_feeding_practices&amp;location=region%3A01">Feeding babies and young children</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Infant and Young Child Feeding Practices</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.infant_and_young_child_feeding_practices&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.infant_and_young_child_feeding_practices&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.filariasis&amp;location=region%3A01">Filariasis</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.filariasis&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.filariasis&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.fire_safety&amp;location=region%3A01">Fire Safety</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.fire_safety&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.fire_safety&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.first_1000_days&amp;location=region%3A01">First 1,000 days</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>First 1000 Days</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.first_1000_days&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.first_1000_days&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.flu&amp;location=region%3A01">Flu</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.flu&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.flu&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.uhc_phc_f1_plus_for_health_sdn&amp;location=region%3A01">Health-system programs: UHC, PHC, F1 Plus for Health and SDN</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>UHC, PHC, F1 Plus for Health, SDN</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.uhc_phc_f1_plus_for_health_sdn&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.uhc_phc_f1_plus_for_health_sdn&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.healthy_lifestyle&amp;location=region%3A01">Healthy Lifestyle</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.healthy_lifestyle&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.healthy_lifestyle&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.cardiovascular_diseases_heart_attack_stroke&amp;location=region%3A01">Heart disease, heart attack and stroke</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Cardiovascular Diseases/Heart Attack/Stroke</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.cardiovascular_diseases_heart_attack_stroke&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.cardiovascular_diseases_heart_attack_stroke&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.hepatitis&amp;location=region%3A01">Hepatitis</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.hepatitis&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.hepatitis&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.hiv_aids&amp;location=region%3A01">HIV/AIDS</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.hiv_aids&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.hiv_aids&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.leprosy&amp;location=region%3A01">Leprosy</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.leprosy&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.leprosy&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.chronic_respiratory_diseases_chronic_obstructive_pulmonary_disease_copd_asthma&amp;location=region%3A01">Long-term lung conditions, including COPD and asthma</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Chronic Respiratory Diseases/Chronic Obstructive Pulmonary Disease(COPD)/Asthma</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.chronic_respiratory_diseases_chronic_obstructive_pulmonary_disease_copd_asthma&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.chronic_respiratory_diseases_chronic_obstructive_pulmonary_disease_copd_asthma&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.malaria&amp;location=region%3A01">Malaria</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.malaria&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.malaria&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.maternal_care&amp;location=region%3A01">Maternal care</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Maternal Care</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.maternal_care&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.maternal_care&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.measles&amp;location=region%3A01">Measles</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.measles&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.measles&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.blood_pressure_bp_apparatus_measurement&amp;location=region%3A01">Measuring blood pressure</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Blood Pressure (BP) Apparatus Measurement</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.blood_pressure_bp_apparatus_measurement&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.blood_pressure_bp_apparatus_measurement&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.mental_health&amp;location=region%3A01">Mental Health</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.mental_health&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.mental_health&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.emerging_and_re_emerging_infectious_diseases&amp;location=region%3A01">New and returning infectious diseases</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Emerging and Re-emerging Infectious Diseases</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.emerging_and_re_emerging_infectious_diseases&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.emerging_and_re_emerging_infectious_diseases&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.basic_nutrition_malnutrition_nutrition_in_emergencies_and_disasters&amp;location=region%3A01">Nutrition and malnutrition, including emergencies and disasters</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Basic Nutrition/Malnutrition, Nutrition in Emergencies and Disasters</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.basic_nutrition_malnutrition_nutrition_in_emergencies_and_disasters&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.basic_nutrition_malnutrition_nutrition_in_emergencies_and_disasters&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.others_please_specify&amp;location=region%3A01">Other training topics</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Others please specify</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.others_please_specify&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.others_please_specify&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.pneumonia&amp;location=region%3A01">Pneumonia</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.pneumonia&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.pneumonia&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.polio&amp;location=region%3A01">Polio</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.polio&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.polio&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.rabies&amp;location=region%3A01">Rabies</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.rabies&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.rabies&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.food_preparation_food_safety&amp;location=region%3A01">Safe food preparation and handling</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Food Preparation/Food Safety</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.food_preparation_food_safety&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.food_preparation_food_safety&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.sexually_transmitted_disease&amp;location=region%3A01">Sexually transmitted diseases</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Sexually Transmitted Disease</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.sexually_transmitted_disease&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.sexually_transmitted_disease&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.standard_first_aid_training&amp;location=region%3A01">Standard First Aid Training</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.standard_first_aid_training&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.standard_first_aid_training&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.traditional_alternative_herbal_medicine&amp;location=region%3A01">Traditional, alternative and herbal medicine</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Traditional/Alternative/Herbal Medicine</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.traditional_alternative_herbal_medicine&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.traditional_alternative_herbal_medicine&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.tuberculosis&amp;location=region%3A01">Tuberculosis (TB)</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Tuberculosis</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.tuberculosis&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.tuberculosis&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.water_sanitation_and_hygiene_wash&amp;location=region%3A01">Water, sanitation and hygiene (WASH)</a>
+<details class="mt-2 text-xs font-normal">
+<summary class="cursor-pointer">Original topic name</summary>
+<p>Water Sanitation and Hygiene (WASH)</p>
+</details>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.water_sanitation_and_hygiene_wash&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.water_sanitation_and_hygiene_wash&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+<tr class="border-b border-border align-top">
+<th scope="row" class="p-3 font-medium">
+<a class="underline" href="/bhw/measure?indicator=bhw.training.women_s_health&amp;location=region%3A01">Women’s Health</a>
+<a class="mt-2 block text-xs font-normal underline" href="/compare?measure=bhw.training.women_s_health&amp;geos=01">Compare this topic</a>
+</th>
+<td class="p-3">No accepted observation is available.</td>
+<td class="p-3">No accepted observation is available.<a class="mt-2 block underline" href="/bhw/measure?indicator=bhw.training-recency.women_s_health&amp;location=region%3A01">Year details</a>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</details>
+</section>
+<section id="support" aria-labelledby="support-heading" class="scroll-mt-20 space-y-4">
+<h2 id="support-heading" class="text-2xl font-semibold">Support and compensation</h2>
+<p>Follow the payment story for <!-- -->Region A &amp; B<!-- -->: who reports receiving an allowance, which government levels pay, and how the recorded amounts vary. These are 2025 profile records, not current payroll or a legal pay standard.</p>
+<nav aria-label="Compensation story" class="flex flex-wrap gap-4 text-sm underline">
+<a href="#payer-receipt">1. Receipt and paying levels</a>
+<a href="#honorarium-amounts">2. Amounts among each payer’s recipients</a>
+<a href="#combined-honorarium">3. Combined amounts and their population</a>
+</nav>
+<div id="payer-receipt" class="scroll-mt-20 space-y-4">
+<div class="rounded-lg border border-border bg-background p-4 sm:p-5">
+<p class="text-base text-muted">Receiving any honorarium</p>
+<div class="min-w-0" style="container-type:inline-size">
+<p class="mt-1 font-semibold tracking-tight tabular-nums text-4xl">Count unavailable (percentage unavailable)</p>
+</div>
+<p class="mt-2 text-xs text-muted">Share of validated profiles · Region A &amp; B · 2025</p>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</div>
+<div>
+<div>
+<section class="rounded-lg border border-border bg-background p-4 sm:p-6">
+<div class="flex items-start justify-between gap-3">
+<div>
+<h2 class="text-lg font-semibold tracking-tight">Honorarium receipt by paying level</h2>
+<p class="text-xs text-muted">Region A &amp; B · 2025 · validated profiles</p>
+</div>
+</div>
+<div class="mt-4">
+<ul class="mt-3 space-y-2 text-sm">
+<li>
+<strong>Paying level</strong>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</li>
+<li>
+<strong>Paying level</strong>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</li>
+<li>
+<strong>Paying level</strong>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</li>
+<li>
+<strong>Paying level</strong>
+<p class="mt-2 text-sm text-muted">No accepted observation is available.</p>
+</li>
+</ul>
+</div>
+<p class="mt-4 text-sm font-medium">Payers overlap. Receipt does not establish the amount paid or whether it is sufficient.</p>
+</section>
+</div>
+</div>
+</div>
+<section id="honorarium-amounts" aria-labelledby="honorarium-amounts-heading" class="scroll-mt-20 space-y-4">
+<h2 id="honorarium-amounts-heading" class="text-2xl font-semibold">Honorarium amounts and payment spread</h2>
+<section class="rounded-lg border border-border bg-background p-4 sm:p-6">
+<div class="flex items-start justify-between gap-3">
+<div>
+<h2 class="text-lg font-semibold tracking-tight">How honorarium amounts vary within each paying level</h2>
+<p class="text-xs text-muted">Region A &amp; B · BHW Profiles 2025 · recipients at each paying level · PHP/month</p>
+</div>
+</div>
+<div class="mt-4">
+<p class="mb-3 text-sm text-muted">These are distributions among recipients at each level, not percentages of all profiles. The same person can receive payment from several levels. Do not add these medians, percentiles or payer ranges to estimate combined pay; use the combined-profile figures below.</p>
+<p role="status">No complete public payment distributions are available for this locality.</p>
+<details class="mt-3">
+<summary class="cursor-pointer underline">Values used in this chart</summary>
+<div role="region" aria-label="Honorarium distribution values, scroll horizontally for all statistics" tabindex="0" class="mt-4 max-w-full overflow-x-auto rounded border border-border">
+<table class="w-full text-left text-sm">
+<caption class="sr-only">Exact monthly payment distributions and availability by paying level</caption>
+<thead>
+<tr>
+<th scope="col" class="p-3">Paying level</th>
+<th scope="col" class="p-3">Minimum</th>
+<th scope="col" class="p-3">25th percentile</th>
+<th scope="col" class="p-3">Median</th>
+<th scope="col" class="p-3">75th percentile</th>
+<th scope="col" class="p-3">Maximum</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-t border-border">
+<th scope="row" class="p-3 font-medium">Region</th>
+<td colSpan="5" class="p-3">Not plotted. <!-- -->Minimum: No accepted observation is available.</td>
+</tr>
+<tr class="border-t border-border">
+<th scope="row" class="p-3 font-medium">Province</th>
+<td colSpan="5" class="p-3">Not plotted. <!-- -->Minimum: No accepted observation is available.</td>
+</tr>
+<tr class="border-t border-border">
+<th scope="row" class="p-3 font-medium">City/municipality</th>
+<td colSpan="5" class="p-3">Not plotted. <!-- -->Minimum: No accepted observation is available.</td>
+</tr>
+<tr class="border-t border-border">
+<th scope="row" class="p-3 font-medium">Barangay</th>
+<td colSpan="5" class="p-3">Not plotted. <!-- -->Minimum: No accepted observation is available.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<p class="mt-3 text-sm text-muted">Only complete, ordered published quantiles are plotted. No missing value is estimated. Individual approved statistics and their statuses remain available below.</p>
+<ul class="mt-4 space-y-2 text-xs text-muted">
+<li>
+<span class="block font-medium">Made-up publisher</span>
+<span class="block">Accepted release: <!-- -->Made-up profiles<!-- --> (<!-- -->bhw-2025<!-- -->)</span>Source date: <!-- -->Dec 31, 2025<!-- --> · Updated: <!-- -->Oct 1, 2026<span class="block">License: <!-- -->Made-up licence</span>
+</li>
+</ul>
+</div>
+<p class="mt-4 text-sm font-medium">The box covers the middle half of recorded amounts; its mark is the median. The line spans the minimum to maximum.</p>
+</section>
+<details class="rounded-lg border border-border p-4">
+<summary class="cursor-pointer font-medium">View all payment statistics by source<!-- --> (<!-- -->0<!-- -->)</summary>
+<div class="mt-4">
+<div class="space-y-3">
+<p class="text-sm text-muted">Monthly allowances among recipients of each government source. The median is the middle amount; the average adds amounts and divides by the number of recipients. The lower and upper quarters bound the middle half. The same worker may receive allowances from several sources, so do not add these statistics.</p>
+<p class="text-xs text-muted">Scroll sideways to see all six statistics. Open a statistic’s details for its definition and data links.</p>
+<div role="region" aria-label="Payment statistics, scroll horizontally for all columns" tabindex="0" class="max-w-full overflow-x-auto rounded border border-border">
+<table class="w-full text-left text-sm">
+<caption class="sr-only">Monthly allowance statistics by government source</caption>
+<thead>
+<tr>
+<th scope="col" class="sticky left-0 bg-surface p-3">Government source</th>
+<th scope="col" class="min-w-40 p-3">Middle amount (median)</th>
+<th scope="col" class="min-w-40 p-3">Average (mean)</th>
+<th scope="col" class="min-w-40 p-3">Lower quarter (25th percentile)</th>
+<th scope="col" class="min-w-40 p-3">Upper quarter (75th percentile)</th>
+<th scope="col" class="min-w-40 p-3">Lowest</th>
+<th scope="col" class="min-w-40 p-3">Highest</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-t border-border align-top">
+<th scope="row" class="sticky left-0 bg-surface p-3">Region</th>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Middle amount (median)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.region.median&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.region.median&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Average (mean)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.region.mean&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.region.mean&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lower quarter (25th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.region.p25&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.region.p25&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Upper quarter (75th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.region.p75&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.region.p75&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lowest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.region.min&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.region.min&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Highest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.region.max&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.region.max&amp;geos=01">Compare places</a>
+</details>
+</td>
+</tr>
+<tr class="border-t border-border align-top">
+<th scope="row" class="sticky left-0 bg-surface p-3">Province</th>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Middle amount (median)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.province.median&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.province.median&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Average (mean)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.province.mean&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.province.mean&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lower quarter (25th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.province.p25&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.province.p25&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Upper quarter (75th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.province.p75&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.province.p75&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lowest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.province.min&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.province.min&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Highest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.province.max&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.province.max&amp;geos=01">Compare places</a>
+</details>
+</td>
+</tr>
+<tr class="border-t border-border align-top">
+<th scope="row" class="sticky left-0 bg-surface p-3">City/municipality</th>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Middle amount (median)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.citymun.median&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.citymun.median&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Average (mean)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.citymun.mean&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.citymun.mean&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lower quarter (25th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.citymun.p25&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.citymun.p25&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Upper quarter (75th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.citymun.p75&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.citymun.p75&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lowest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.citymun.min&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.citymun.min&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Highest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.citymun.max&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.citymun.max&amp;geos=01">Compare places</a>
+</details>
+</td>
+</tr>
+<tr class="border-t border-border align-top">
+<th scope="row" class="sticky left-0 bg-surface p-3">Barangay</th>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Middle amount (median)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.barangay.median&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.barangay.median&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Average (mean)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.barangay.mean&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.barangay.mean&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lower quarter (25th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.barangay.p25&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.barangay.p25&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Upper quarter (75th percentile)<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.barangay.p75&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.barangay.p75&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Lowest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.barangay.min&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.barangay.min&amp;geos=01">Compare places</a>
+</details>
+</td>
+<td class="p-3">
+<p>No accepted observation is available.</p>
+<details class="mt-2">
+<summary class="cursor-pointer underline">Highest<!-- --> details</summary>
+<a class="block underline" href="/bhw/measure?indicator=bhw.honorarium-amount.barangay.max&amp;location=region%3A01">Full data and definition</a>
+<a class="block underline" href="/compare?measure=bhw.honorarium-amount.barangay.max&amp;geos=01">Compare places</a>
+</details>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</details>
+</section>
+<section id="combined-honorarium" aria-labelledby="combined-honorarium-heading" class="scroll-mt-20 space-y-4">
+<h2 id="combined-honorarium-heading" class="text-2xl font-semibold">Combined honorarium and payment inequality</h2>
+<div class="space-y-3 rounded-lg border border-border bg-surface p-4">
+<p class="font-semibold">Region A &amp; B<!-- --> · recorded payment insights</p>
+<p>Payment insights are unavailable for this location. Check individual measure statuses below.</p>
+<p class="text-sm text-muted">BHW Profiles 2025. These records describe reported allowances, not current payroll or a legal pay standard.</p>
+</div>
+<details class="rounded-lg border border-border p-4">
+<summary class="cursor-pointer font-medium">View combined payment measures and inequality statistics<!-- --> (<!-- -->0<!-- -->)</summary>
+<div class="mt-4">
+<div class="grid gap-4 md:grid-cols-2">
+</div>
+</div>
+</details>
+</section>
+</section>
+<section aria-labelledby="examine-heading" class="space-y-3">
+<h2 id="examine-heading" class="text-2xl font-semibold">Places to examine more closely</h2>
+<p class="text-sm text-muted">Start with the map and compare places using the same measure and period. Check reporting coverage before interpreting differences; this overview does not assign a staffing-need score.</p>
+<a class="text-sm font-semibold text-accent underline" href="/compare?measure=bhw.total&amp;geos=01">Compare places →</a>
+</section>
+<details id="methodology" class="scroll-mt-20 rounded-lg border border-border p-5">
+<summary class="cursor-pointer font-semibold">Sources, coverage and detailed data</summary>
+<p class="mt-3 text-sm">Figures use the accepted record for <!-- -->Region A &amp; B<!-- -->, not the sum of overlapping location records. Headcount is never replaced with profile counts. Missing and failed reads are not zero.</p>
+<p class="mt-3 text-sm">Demographic counts and honorarium receipt shares show all stored aggregate values. Values absent from the accepted source remain unavailable. Individual records are not included.</p>
+<ul class="mt-4 space-y-2 text-xs text-muted">
+<li>
+<span class="block font-medium">Made-up publisher</span>
+<span class="block">Accepted release: <!-- -->Made-up profiles<!-- --> (<!-- -->bhw-2025<!-- -->)</span>Source date: <!-- -->Dec 31, 2025<!-- --> · Updated: <!-- -->Oct 1, 2026<span class="block">License: <!-- -->Made-up licence</span>
+</li>
+</ul>
+<a class="mt-4 inline-block text-sm underline" href="/catalog?mode=psgc&amp;location=region%3A01&amp;dataset=bhw">View<!-- --> <!-- -->indicators and availability for Region A &amp; B<!-- --> <!-- -->→</a>
+</details>
+</div>
+</div>
+<script>$RB=[];$RV=function(a){$RT=performance.now();for(var b=0;b<a.length;b+=2){var c=a[b],e=a[b+1];null!==e.parentNode&&e.parentNode.removeChild(e);var f=c.parentNode;if(f){var g=c.previousSibling,h=0;do{if(c&&8===c.nodeType){var d=c.data;if("/$"===d||"/&"===d)if(0===h)break;else h--;else"$"!==d&&"$?"!==d&&"$~"!==d&&"$!"!==d&&"&"!==d||h++}d=c.nextSibling;f.removeChild(c);c=d}while(c);for(;e.firstChild;)f.insertBefore(e.firstChild,c);g.data="$";g._reactRetry&&requestAnimationFrame(g._reactRetry)}}a.length=0};
+$RC=function(a,b){if(b=document.getElementById(b))(a=document.getElementById(a))?(a.previousSibling.data="$~",$RB.push(a,b),2===$RB.length&&("number"!==typeof $RT?requestAnimationFrame($RV.bind(null,$RB)):(a=performance.now(),setTimeout($RV.bind(null,$RB),2300>a&&2E3<a?2300-a:$RT+300-a)))):b.parentNode.removeChild(b)};$RC("B:0","S:0")</script>

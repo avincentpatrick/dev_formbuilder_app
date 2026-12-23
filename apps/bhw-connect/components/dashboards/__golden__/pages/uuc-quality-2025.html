@@ -1,0 +1,157 @@
+<div class="flex flex-col gap-8">
+<section class="flex flex-col gap-3">
+<h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Data quality</h1>
+<p class="max-w-2xl text-muted">This dashboard publishes the <!-- -->2025<!-- --> list as issued, and what is wrong with the data behind it is published alongside rather than left in a file nobody reads. Everything on this page is recomputed from the data itself each time it renders — including the figures that make this dashboard look worse — so it cannot quietly drift away from what the data actually says.</p>
+</section>
+<section class="rounded-lg border border-border bg-background p-5 sm:p-6">
+<h2 class="text-lg font-semibold tracking-tight">What was bounded</h2>
+<p class="mt-2 max-w-2xl text-sm text-muted">The source recorded values outside any possible range — Water as high as 9,594%, FIC 18,088. Cleaning bounded each to what its indicator can take: 100 for a coverage percentage, 1,000 for a rate per 1,000.<!-- --> <strong>Bounding contains the symptom; it does not validate the value.</strong> A bounded figure is a ceiling the source overshot, and its true figure is not known.</p>
+<div class="mt-5 overflow-x-auto">
+<table class="w-full border-collapse text-left text-sm">
+<thead>
+<tr class="border-b border-border text-xs text-muted">
+<th scope="col" class="py-2 pr-3 font-medium">Indicator</th>
+<th scope="col" class="py-2 pr-3 text-right font-medium">Bounded to</th>
+<th scope="col" class="py-2 pr-3 text-right font-medium">Values bounded</th>
+<th scope="col" class="py-2 text-right font-medium">Share of the list</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">Infant mortality</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">1,000</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">Under-five mortality</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">1,000</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">Adolescent birth rate</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">1,000</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">Fully immunised children</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">100<!-- -->%</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">4+ pre-natal visits</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">100<!-- -->%</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">Skilled birth attendance</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">100<!-- -->%</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">
+<a class="underline decoration-border hover:text-accent" href="/uuc-phc/indicators">Improved water supply</a>
+</td>
+<td class="py-2 pr-3 text-right tabular-nums text-muted">100<!-- -->%</td>
+<td class="py-2 pr-3 text-right font-medium tabular-nums">12</td>
+<td class="py-2 text-right tabular-nums text-muted">10%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="mt-4 rounded-md bg-surface px-4 py-3 text-sm">
+<strong class="tabular-nums">45</strong> values were bounded, across<!-- --> <strong class="tabular-nums">30</strong> of the list’s <!-- -->120<!-- --> barangays —<!-- --> <strong>25%</strong>. The two counts differ because <!-- -->9<!-- --> barangays carry more than one bounded value, so the number of affected <em>barangays</em> is the smaller of the two and the one a share should be taken against.</p>
+<p class="mt-3 text-xs text-muted">Which barangays they are is recorded per row, so a bounded value never renders without its marker.<!-- --> <a class="underline hover:text-accent" href="/uuc-phc/indicators">The distributions</a> <!-- -->draw them as their own segment of the top bar.</p>
+</section>
+<section class="rounded-lg border border-border bg-background p-5 sm:p-6">
+<h2 class="text-lg font-semibold tracking-tight">Where the comparison cannot be made</h2>
+<p class="mt-2 max-w-2xl text-sm text-muted">Criterion (d) asks whether a barangay performs worse than <em>its province</em>, so it needs a usable provincial benchmark. Two different things go wrong with those benchmarks, and they are kept apart here because they have different consequences and different fixes.</p>
+<div class="mt-6">
+<h3 class="text-sm font-medium">Benchmarks that cannot carry criterion (d) at all —<!-- --> <span class="tabular-nums">20</span> barangays in<!-- --> <!-- -->1<!-- --> province</h3>
+<p class="mt-1 max-w-2xl text-xs text-muted">These figures compare perfectly well and mean nothing, which is why they need naming rather than filtering. The barangays’ place on the list is not in doubt — the socio-economic test passes on any one of four routes — but they are excluded from the health route’s denominator everywhere this section reports it.</p>
+<div class="mt-4 overflow-x-auto">
+<table class="w-full border-collapse text-left text-sm">
+<thead>
+<tr class="border-b border-border text-xs text-muted">
+<th scope="col" class="py-2 pr-3 font-medium">Province</th>
+<th scope="col" class="py-2 pr-3 font-medium">What the source supplied</th>
+<th scope="col" class="py-2 text-right font-medium">Barangays affected</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">Province &lt;C&gt;</td>
+<td class="py-2 pr-3 text-muted">every benchmark is 1</td>
+<td class="py-2 text-right tabular-nums">
+<span class="font-medium">20</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="mt-6 border-t border-border pt-5">
+<h3 class="text-sm font-medium">An immunisation benchmark no barangay can reach —<!-- --> <span class="tabular-nums">11</span> barangays in<!-- --> <!-- -->1<!-- --> province</h3>
+<p class="mt-1 max-w-2xl text-xs text-muted">Barangay immunisation coverage was bounded to 100 during cleaning; these provinces’ benchmarks were not. Every barangay there would read as worse than its province on that one indicator by construction — an artefact of the cleaning, not a finding. Unlike the group above, these barangays still support criterion (d) on the other six indicators. Capping the reference to 100 would close it, and was outside the instruction given.</p>
+<div class="mt-4 overflow-x-auto">
+<table class="w-full border-collapse text-left text-sm">
+<thead>
+<tr class="border-b border-border text-xs text-muted">
+<th scope="col" class="py-2 pr-3 font-medium">Province</th>
+<th scope="col" class="py-2 pr-3 font-medium">What the source supplied</th>
+<th scope="col" class="py-2 text-right font-medium">Barangays affected</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border last:border-0">
+<td class="py-2 pr-3">Province E</td>
+<td class="py-2 pr-3 text-muted">benchmark above 100<span class="tabular-nums"> <!-- -->(<!-- -->102.5<!-- -->%<!-- -->)</span>
+</td>
+<td class="py-2 text-right tabular-nums">
+<span class="font-medium">11</span>
+<span class="text-muted"> of <!-- -->12</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section class="rounded-lg border border-border bg-background p-5 sm:p-6">
+<h2 class="text-lg font-semibold tracking-tight">Against the published total</h2>
+<p class="mt-2 max-w-2xl text-sm text-muted">The 2027 Budget Cue Cards publish their own distribution of UUC for PHC barangays by region (p37, citing DC No. 2025-0549). This dashboard renders the source office’s final list, and the two agree — the national total and all 17 regions match to the unit, checked against the cue cards’ own table rather than asserted.</p>
+<p class="mt-4 border-t border-border pt-4 text-xs text-muted">
+<strong class="font-medium text-foreground">This gap was open until recently.</strong> <!-- -->The dashboard was first built from the reconciled submission workbook, which listed 5,991 barangays against the cue cards’ 5,987 — five in Cavite the final list does not carry, and one in Basilan it does. The final list settles both.</p>
+</section>
+<section class="rounded-lg border border-border bg-background p-5 sm:p-6">
+<h2 class="text-lg font-semibold tracking-tight">What is still unresolved</h2>
+<div class="mt-4 border-t border-border pt-4">
+<h3 class="text-sm font-medium">The encoding error behind the bounding</h3>
+<p class="mt-1 max-w-2xl text-sm text-muted">A water-coverage figure recorded as 9,594% is not a percentage by any reading. Something went wrong at entry — a denominator error, a count where a percentage was wanted, or a units mismatch — and bounding contains that symptom without diagnosing it. It is a question for the source office, not something this dashboard can resolve. If a corrected extract ever arrives, the right response is to regenerate rather than patch: every figure on this page recomputes, so the page would simply start reporting the corrected data.</p>
+</div>
+<div class="mt-5 border-t border-border pt-4">
+<h3 class="text-sm font-medium">The criterion (d) score cannot be re-derived from the published columns</h3>
+<p class="mt-1 max-w-2xl text-sm text-muted">The source office recorded its own criterion (d) result for each barangay, and this dashboard reports that recorded classification rather than deriving one. The reason is measurable: the source scored the values <em>before</em> cleaning bounded them, so recomputing the score from the published columns disagrees on<!-- --> <strong class="tabular-nums">7</strong> of the<!-- --> <!-- -->120<!-- --> barangays<!-- -->.</p>
+<p class="mt-2 max-w-2xl text-sm text-muted">That recomputation is not merely different, it is wrong as a statement about qualification: it would leave<!-- --> <strong class="tabular-nums">2</strong> <!-- -->listed barangays meeting no qualifying route at all, which DOH AO No. 2020-0023 makes impossible — a barangay reaches this list only with a socio-economic factor present. The source’s own score leaves <!-- -->0<!-- -->. The column is therefore auditable against the source office, and not against the columns beside it.</p>
+</div>
+<p class="mt-5 border-t border-border pt-4 text-xs text-muted">Two more things are known and need no reporting: the published total is<!-- --> <!-- -->120<!-- -->, and one source row could not be resolved to a single barangay.<!-- --> <a class="underline hover:text-accent" href="/uuc-phc/methodology">The methodology page</a> <!-- -->covers both.</p>
+</section>
+<a class="fixed bottom-24 right-4 z-30 rounded-full bg-accent px-4 py-3 text-sm font-medium text-accent-foreground shadow-lg hover:opacity-90" href="/ask-the-data?dataset=uuc-phc&amp;geoCode=PH&amp;geoLevel=national">Ask the Data · approved users</a>
+</div>

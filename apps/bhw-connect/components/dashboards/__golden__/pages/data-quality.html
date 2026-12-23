@@ -1,0 +1,40 @@
+<div class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+<div>
+<h1 class="text-2xl font-semibold tracking-tight">Data quality</h1>
+<p class="mt-2 text-muted">BHW Connect publishes what the source dataset actually contains, gaps included. This page shows what&#x27;s complete and what isn&#x27;t, so a missing number reads as a known finding rather than a hidden one.</p>
+</div>
+<div class="overflow-x-auto rounded-lg border border-border">
+<table class="w-full text-left text-sm">
+<thead class="border-b border-border bg-surface">
+<tr>
+<th class="px-4 py-3 font-medium">Field</th>
+<th class="px-4 py-3 font-medium">Records missing</th>
+<th class="px-4 py-3 font-medium">% missing</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3">Blood type</td>
+<td class="px-4 py-3">12,345</td>
+<td class="px-4 py-3">45.6%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3">birthdate</td>
+<td class="px-4 py-3">1</td>
+<td class="px-4 py-3">&lt;0.01%</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3">a_field_without_a_label</td>
+<td class="px-4 py-3">—</td>
+<td class="px-4 py-3">—</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3">Sex</td>
+<td class="px-4 py-3">0</td>
+<td class="px-4 py-3">0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="text-xs text-muted">Computed from the <!-- -->2025-12-31<!-- --> snapshot across all 270,917 validated profiles (the individually-profiled subset of the country&#x27;s ~278,240 registered BHWs). Fields not listed here had no missingness worth tracking separately.</p>
+</div>

@@ -1,0 +1,180 @@
+<div class="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+<div>
+<h1 class="text-2xl font-semibold tracking-tight">Legislative districts</h1>
+<p class="mt-2 max-w-3xl text-muted">This mapping of cities, municipalities, and barangays to Philippine legislative districts is<!-- --> <strong class="text-foreground">derived from public sources — Wikipedia and Wikidata — not published by PSA or COMELEC</strong>. It rests on a single source rather than the usual two, because the intended second opinion (COMELEC&#x27;s precinct returns) is no longer reachable by anyone. Every row below carries the source page and revision it came from. If you know your own city, municipality, or barangay is placed wrong, open its district below and use the “Propose a correction” form there — that correction is the second source this mapping is missing. Every proposal, accepted or not, is published with its reason on the<!-- --> <a class="underline hover:text-accent" href="/districts/corrections">correction ledger</a>.</p>
+<p class="mt-2 text-sm">
+<a class="underline hover:text-accent" href="/map?dataset=ph-legislative-districts&amp;level=national&amp;code=PH">See districts on the map, through their cities and municipalities →</a>
+</p>
+</div>
+<section aria-label="Find a legislative district" class="flex flex-col gap-2">
+<div class="relative w-full max-w-md">
+<label for="geo-search-input" class="sr-only">Find a district or member city, municipality, or barangay</label>
+<div class="relative">
+<svg aria-hidden="true" viewBox="0 0 24 24" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="11" cy="11" r="7">
+</circle>
+<path d="m21 21-4.3-4.3">
+</path>
+</svg>
+<input id="geo-search-input" type="search" role="combobox" aria-expanded="false" aria-controls="id-1" aria-autocomplete="list" autoComplete="off" placeholder="Find a district or member city, municipality, or barangay" maxLength="100" class="w-full rounded-md border border-border bg-background pl-9 pr-4 shadow-sm focus:border-accent py-2.5 text-sm" value=""/>
+</div>
+<p class="sr-only" role="status">
+</p>
+</div>
+<p class="text-sm text-muted">Find a district by name or a member city, municipality, or barangay. Use the region filter below to browse.</p>
+</section>
+<div class="flex flex-wrap gap-4 rounded-lg border border-border bg-surface px-4 py-3 text-sm">
+<div>
+<span class="font-semibold">5</span> <span class="text-muted">districts</span>
+</div>
+<div>
+<span class="font-semibold">10</span> <span class="text-muted">member cities/municipalities/barangays</span>
+</div>
+<div>
+<span class="font-semibold">2,400</span> <span class="text-muted">BHWs covered by a mapped district</span>
+</div>
+<div>
+<span class="font-semibold text-danger">2</span> <span class="text-muted">district<!-- -->s<!-- --> with a known gap</span>
+</div>
+</div>
+<div class="flex flex-col gap-4">
+<div class="flex flex-wrap items-end gap-3">
+<div>
+<label class="block text-xs font-medium text-muted" for="district-region-filter">Region</label>
+<select id="district-region-filter" class="mt-1 w-full min-w-48 rounded-md border border-border bg-background px-3 py-2 text-sm">
+<option value="all" selected="">All regions</option>
+<option value="01">Region 1</option>
+<option value="02">Region 2</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-muted" for="district-quality-filter">Match quality</label>
+<select id="district-quality-filter" class="mt-1 w-full min-w-44 rounded-md border border-border bg-background px-3 py-2 text-sm">
+<option value="all" selected="">Any match quality</option>
+<option value="all_exact">All exact</option>
+<option value="resolved">Rule-resolved</option>
+<option value="has_overrides">Has corrections</option>
+<option value="has_unresolved">Known gap</option>
+</select>
+</div>
+<div class="flex-1 basis-56">
+<label class="block text-xs font-medium text-muted" for="district-search">Find a district</label>
+<input id="district-search" type="text" placeholder="e.g. Leyte&#x27;s 1st" class="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" value=""/>
+</div>
+</div>
+<p class="text-xs text-muted" role="status">Showing <!-- -->5<!-- --> of <!-- -->5<!-- --> districts.</p>
+<div class="overflow-x-auto rounded-lg border border-border">
+<table class="w-full text-left text-sm">
+<thead class="border-b border-border bg-surface">
+<tr>
+<th class="px-4 py-3 font-medium">District</th>
+<th class="px-4 py-3 font-medium">Region</th>
+<th class="px-4 py-3 font-medium">Seat</th>
+<th class="px-4 py-3 text-right font-medium">Member LGUs</th>
+<th class="px-4 py-3 text-right font-medium">Total BHWs</th>
+<th class="px-4 py-3 text-right font-medium">Population</th>
+<th class="px-4 py-3 font-medium">Match quality</th>
+</tr>
+</thead>
+<tbody>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3 font-medium">
+<a class="underline hover:text-accent" href="/districts/D-01">District 1 &amp; Co</a>
+</td>
+<td class="px-4 py-3 text-muted">Region 1</td>
+<td class="px-4 py-3 text-muted">1st district</td>
+<td class="px-4 py-3 text-right">4</td>
+<td class="px-4 py-3 text-right">900</td>
+<td class="px-4 py-3 text-right">100,000</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-accent/10 text-accent border-accent/30">All exact</span>
+</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3 font-medium">
+<a class="underline hover:text-accent" href="/districts/D-02">District 2 &amp; Co</a>
+</td>
+<td class="px-4 py-3 text-muted">Region 2</td>
+<td class="px-4 py-3 text-muted">2nd district</td>
+<td class="px-4 py-3 text-right">3</td>
+<td class="px-4 py-3 text-right">1,200</td>
+<td class="px-4 py-3 text-right">200,000</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-warning/10 text-warning border-warning/40">Has corrections</span>
+</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3 font-medium">
+<a class="underline hover:text-accent" href="/districts/D-03">District 3 &amp; Co</a>
+</td>
+<td class="px-4 py-3 text-muted">Region 1</td>
+<td class="px-4 py-3 text-muted">Lone district</td>
+<td class="px-4 py-3 text-right">2</td>
+<td class="px-4 py-3 text-right">300</td>
+<td class="px-4 py-3 text-right">300,000</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-danger/10 text-danger border-danger/40">Known gap</span>
+</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3 font-medium">
+<a class="underline hover:text-accent" href="/districts/D-04">District 4 &amp; Co</a>
+</td>
+<td class="px-4 py-3 text-muted">Region 2</td>
+<td class="px-4 py-3 text-muted">4th district</td>
+<td class="px-4 py-3 text-right">1</td>
+<td class="px-4 py-3 text-right">0</td>
+<td class="px-4 py-3 text-right">—</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-surface text-muted border-border">Rule-resolved</span>
+</td>
+</tr>
+<tr class="border-b border-border last:border-0">
+<td class="px-4 py-3 font-medium">
+<a class="underline hover:text-accent" href="/districts/D-05">District 5 &amp; Co</a>
+</td>
+<td class="px-4 py-3 text-muted">—</td>
+<td class="px-4 py-3 text-muted">5th district</td>
+<td class="px-4 py-3 text-right">0</td>
+<td class="px-4 py-3 text-right">0</td>
+<td class="px-4 py-3 text-right">500,000</td>
+<td class="px-4 py-3">
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-danger/10 text-danger border-danger/40">No members loaded</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p class="text-sm text-muted">Download the mapping itself:<!-- --> <a href="/api/export/districts/csv" class="underline hover:text-accent">CSV</a> <!-- -->·<!-- --> <a href="/api/export/districts/xlsx" class="underline hover:text-accent">XLSX</a> <!-- -->— every live member LGU with its source page, revision, and match method.</p>
+<section class="flex flex-col gap-2 text-sm">
+<h2 class="text-base font-semibold">What the match-quality badge means</h2>
+<dl class="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+<div class="flex items-start gap-2">
+<dt>
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-accent/10 text-accent border-accent/30">All exact</span>
+</dt>
+<dd class="text-muted">Every member&#x27;s name matched a place directly.</dd>
+</div>
+<div class="flex items-start gap-2">
+<dt>
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-surface text-muted border-border">Rule-resolved</span>
+</dt>
+<dd class="text-muted">Every member was placed by a documented rule — a whole-province or whole-city expansion, an independent city read from a source&#x27;s lead sentence, a PSGC code, or a barangay roster — rather than a direct name match. No manual correction, no known gap.</dd>
+</div>
+<div class="flex items-start gap-2">
+<dt>
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-warning/10 text-warning border-warning/40">Has corrections</span>
+</dt>
+<dd class="text-muted">At least one member was placed by a documented manual decision or an accepted public correction.</dd>
+</div>
+<div class="flex items-start gap-2">
+<dt>
+<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap bg-danger/10 text-danger border-danger/40">Known gap</span>
+</dt>
+<dd class="text-muted">At least one place belonging to this district could not be resolved from the source and is missing.</dd>
+</div>
+</dl>
+<p class="mt-2 text-xs text-muted">There is deliberately no fuzzy-matching rung: a place that couldn&#x27;t be resolved from a source is left out and reported, never guessed. A gap can only be pinned on a specific district here when that district is its own whole province or city with no sibling district to share the gap with — a gap inside a province or city split across several districts is real but not attributable to one of them from this data alone, so it is not shown as a per-district badge.<!-- --> <a href="https://github.com/jongsky25/bhw-connect-dashboard/blob/main/docs/LEGISLATIVE_DISTRICTS.md" class="underline hover:text-accent" target="_blank" rel="noopener noreferrer">Full build report, including every known gap by name</a>.</p>
+</section>
+</div>

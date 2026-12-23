@@ -10063,3 +10063,15 @@ or overflow the stack on a deeply nested document, and `htmlparser2` 10 and `lin
 Version 11 rather than 12, because 12 changes how HTML is read (textareas, self-closing scripts, nested
 forms and links). With 11, page, DOCX and PPTX extraction and a server-drawn chart gave byte-identical
 output before and after. Remove the override once `linkedom` asks for a fixed parser itself.
+
+## 2026-12-23 — Next.js 16.5.3, for the security fixes
+
+16.4.3 had seven moderate advisories that `npm audit` reports, fixed in 16.4.5. The upgrade goes past that
+release because 16.5.2 fixes five high and three moderate ones that affect every version from 16.0 to 16.5.1,
+and `npm audit` does not list those yet. `eslint-config-next` moves with it. Both stay exact pins.
+
+Checked because it is new: Next now compresses route handler replies itself. A reply with the analysis chat's
+content type is not compressed, and its lines still arrive one by one.
+
+`next dev` keeps a block of its own instructions in `AGENTS.md` unless `agentRules` and
+`experimental.agentUpgrade` are `false`. Neither is set here. A build does not write to the file.

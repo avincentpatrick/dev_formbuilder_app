@@ -90,7 +90,7 @@ One transaction, in this order:
 4. **Auto-populate `change_summary`** from §5's classification (a plain-text bullet list: fields added, removed, or reclassified) — the publisher's own free-text note, if any, is appended after this generated summary, never replacing it.
 5. Set this version's `status = 'published'`, assign `version_number` (already reserved when this draft was created — see §3.3), stamp `published_at`/`published_by`.
 6. If a prior version was `published`, transition it to `superseded` and stamp its `superseded_at`.
-7. Update `forms.current_published_version_id` to this version; recompute `forms.capability_flags` (already specified in `docs/data-dictionary.md` §2 as "recomputed on every publish").
+7. Update `forms.current_published_version_id` to this version; recompute `forms.capability_flags` (already specified in `docs/data-dictionary.md` §2 as "recomputed on every publish"); and set `forms.supported_locales` from the same snapshot: `default_locale` and every language the version has text in (M296, `D249` A).
 8. **Clone the just-published structure forward into a brand-new draft**: new `form_versions` row (`status = 'draft'`, `version_number` = the just-published number + 1, empty `change_summary`), and new `form_sections`/`form_fields`/`form_field_validations` rows copied from the just-published version's rows — **same `key` values, new row `id`s, new `form_version_id`**. `forms.draft_version_id` is updated to point at this new draft.
 9. Emit `AuditEvent.published` and the `form.published` webhook event (already in `docs/data-dictionary.md`'s `WebhookEventType` catalog).
 

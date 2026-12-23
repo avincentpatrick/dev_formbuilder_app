@@ -1,5 +1,19 @@
 [
     {
+        "version": "0.44.1",
+        "title": "Translated forms offer their languages, and XLSForm dropdowns keep their settings",
+        "items": [
+            {
+                "kind": "fixed",
+                "text": "A form imported from an XLSForm workbook with translations, such as a Filipino label column, now offers those languages in the language menu people see when filling it in, once you publish it. Before, the menu offered only the form’s main language. The menu lists every language the published version has text in, so publishing a version without a language takes it out again. A form that is already live shows its languages the next time you publish it."
+            },
+            {
+                "kind": "fixed",
+                "text": "An XLSForm question whose appearance holds more than one setting, such as “minimal autocomplete”, now imports as a Dropdown, and exporting the form writes the same appearance back. Before, it came in as a Single choice, and an export kept only “minimal”."
+            }
+        ]
+    },
+    {
         "version": "0.44.0",
         "title": "Email domains for single sign-on, and calculations in repeating sections",
         "items": [

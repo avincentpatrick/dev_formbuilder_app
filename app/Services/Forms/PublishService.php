@@ -16,6 +16,7 @@ use App\Models\FormSection;
 use App\Models\FormVersion;
 use App\Models\User;
 use App\Support\Audit\AuditLogger;
+use App\Support\Forms\LocaleVariant;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -165,10 +166,15 @@ final class PublishService
             // 8. Point the form at the new published version + recompute capability flags FROM THE
             //    SNAPSHOT frozen at step 3 — the same bytes the H8 retroactive backfill and H18a's
             //    eligibility check read later, so what we advertise and what we froze cannot disagree.
+            //    M296 (`R-21e88dd1`, `D249` A): the form's languages come from the same snapshot — its default plus
+            //    every language the published text is in — so the guest language menu offers exactly what a
+            //    respondent can read. Nothing wrote the column before, so an XLSForm's translations never reached
+            //    the menu; a version without a language now takes it back out.
             $locked->forceFill([
                 'current_published_version_id' => $draft->id,
                 'status' => FormStatus::Published,
                 'capability_flags' => CapabilityFlags::forSnapshot($snapshot),
+                'supported_locales' => self::supportedLocales($snapshot, $locked->default_locale),
                 'published_at' => $locked->published_at ?? now(),
             ])->save();
 
@@ -211,5 +217,21 @@ final class PublishService
         event(FormPublished::for($published, $publisher));
 
         return $published;
+    }
+
+    /**
+     * A published form's languages (M296, `D249` A): its default first, then every language the snapshot has
+     * text in, by the one rule print reads ({@see LocaleVariant::languagesIn()}), sorted and without the default.
+     *
+     * @param  array<string, mixed>  $snapshot
+     * @return list<string>
+     */
+    private static function supportedLocales(array $snapshot, string $default): array
+    {
+        $entries = static function (mixed $list): array {
+            return is_array($list) ? array_values(array_filter($list, 'is_array')) : [];
+        };
+
+        return [$default, ...LocaleVariant::languagesIn($entries($snapshot['sections'] ?? null), $entries($snapshot['fields'] ?? null), $default)];
     }
 }

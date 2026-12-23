@@ -24,7 +24,7 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D252`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M291` (`D249` is recorded on a held pull request and arrives when it merges; `D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D247` with `M293`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D252`, the last filed, was asked and answered on 2026-12-22 at the merge point and arrived with `M291` (`D237` arrived with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D247` with `M293`, `D249` with `M296`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
@@ -68,6 +68,20 @@ It was asked because the Fortify fix adds packages to sign-in, which is more tha
 
 **What the answer files:**
 - `R-1053bbd0` (`early-testing`), filed and closed by `M300`.
+
+### D249 — An imported XLSForm's translations (say, Filipino) never show in the respondent's language menu, because nothing in the application writes a form's list of languages (`forms.supported_locales`, `R-21e88dd1`). When should the menu offer them? **A — on Publish: publishing works out the languages from the published version's own text, and a form already live picks them up at its next Publish.**
+
+**Asked and answered 2026-12-21 (user decision, in chat), while planning `M296`.**
+
+It was asked because the row names the defect and not the moment the list is written, and each moment shows respondents something different.
+
+- **A — on Publish (chosen, the session's recommendation).** The list is the published version's default language followed by every language its sections, questions, options and grids have text in (`LocaleVariant::languagesIn()`), so the menu never offers a language the live version cannot show. A version published without a language takes it off the menu again.
+- **B — on Publish, and fill the forms already live.** The same, plus one data step in the deploy that sets the list of every live form from its published text, so nobody has to publish again.
+- **C — on import.** The menu changes as soon as the workbook is imported, before Publish, and can offer a language the live version has no text in yet.
+
+**What the answer files:**
+- Nothing new. `R-21e88dd1` is closed by `M296`. No row is filed for the forms already live: waiting for their next Publish is the answer itself.
+
 ### D248 — `M295` fixes the OCR test that goes red once the suite's process passes 448 MB. Every held PR re-runs CI on a main that grows as the batch merges, so it trips mid-batch without the fix. When does `M295` merge? **A — FIRST at the next merge point.**
 
 **Filed and asked 2026-12-20 by `M293`'s session, which found it; answered the same day (user decision, in chat: "First at next merge point").**

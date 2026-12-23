@@ -145,7 +145,8 @@ file, never copy out of it. `state.php` reports how far behind the trunk that fi
   hand edit, a roadmap phase claiming work in flight without naming a row still in the line, a second
   queue, a held row missing from either the line or `loop.php`'s stop-list, a documented column that
   exists, is used by nothing and is scheduled nowhere, a row or open decision with no tier or an unknown
-  one, an open decision missing from the line, and a row awaiting an answered or unknown decision.
+  one, an open decision missing from the line, a row awaiting an answered or unknown decision, and an
+  open decision whose heading names a row that is not on the line or is more urgent than the question.
   ⛔ **It proves that what is written down is queued — never that everything worth writing down has
   been.** An obligation living only in a document no rule reads is still invisible to it.
 - A plan item enters the line by a marker at its **point of truth**, never by a second list. The

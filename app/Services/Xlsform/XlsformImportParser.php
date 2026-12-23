@@ -654,8 +654,11 @@ final class XlsformImportParser
             return null;
         }
 
-        $forced = $this->types->toXlsform($type)->appearance;
-        if ($forced !== null && strcasecmp($forced, $appearance) === 0) {
+        // M296 (`R-2133ab3c`): the type consumed its own TOKEN, not the whole cell, so only that token comes out —
+        // `minimal autocomplete` is a Dropdown that keeps `autocomplete`, and the export puts `minimal` back first.
+        // A cell holding nothing else stores nothing, as the whole-cell comparison before it did.
+        $appearance = XlsformTypeMap::appearanceWithout($appearance, $this->types->toXlsform($type)->appearance);
+        if ($appearance === null) {
             return null;
         }
 

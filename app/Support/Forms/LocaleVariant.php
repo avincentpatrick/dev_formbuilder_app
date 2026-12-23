@@ -60,9 +60,10 @@ final class LocaleVariant
      * Every language a snapshot has text in: a variant `from()` would use, on a section's label or description, or
      * on a field's label, hint or choice labels. Sorted, and without `$default`, which the base columns are in.
      *
-     * M229 (`R-d7e27962`): `forms.supported_locales` is written by nothing (`R-21e88dd1`), so a version's own
-     * text is the only honest list of what it can be shown in. `XlsformExporter::extraLanguages()` collects the
-     * same thing for the export's columns and is filed to move onto this.
+     * M229 (`R-d7e27962`): a version's own text is the only honest list of what it can be shown in, so print
+     * reads it here. M296 (`R-21e88dd1`, `D249` A): publish writes `forms.supported_locales` from it too, which
+     * nothing wrote before. `XlsformExporter::extraLanguages()` collects the same thing for the export's
+     * columns and is filed to move onto this.
      *
      * @param  list<array<string, mixed>>  $sections
      * @param  list<array<string, mixed>>  $fields

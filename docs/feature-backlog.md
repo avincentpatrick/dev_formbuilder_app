@@ -11246,7 +11246,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `docs/claims/decisions.md` already carries pre-answer corrections in exactly this shape. Filed by `M106`.
   **Tier: early-testing.** ✅ **CLOSED BY `M109` (2026-09-25), BESIDE `R-45b0cf8a` UNDER RECORDED `D13` EXCEPTION #2** — the correction is recorded at `D28` itself, where the chosen option lives, in the shape that entry already uses. The answer survives untouched; only its illustration changed. ⚠️ **The row was right about the mechanism and understated one thing, which verification found:** `Settings/Index.vue`'s `.settings-row` is not merely a flex ROW — it also carries **`flex-wrap: wrap`** two lines above the rule `D28` quotes, so part of why that host is safe is the wrap the illustration never mentions. And the counter-example was already in `D28`'s own table: `.encode-field` carries `min-width: 0` today and still spills. ⛔ **`D28` CARRIES A SECOND DEFECT THIS ROW DOES NOT NAME, AND IT IS CORRECTED IN THE SAME EDIT.** Its cost table read *"4 of 4 — `.config` for the first, `.mds-modal__body` for the other three"*: that mixes a class count with a call-site count — `.mds-field` (twice) and `.sheets-fields` are three call SITES across two classes — and `.encode-field` is in no modal at all, rendering in an `MdsCard` on the encode page and in the public runtime, so its containing scroller was never established. Taken together with `R-45b0cf8a` deliberately: shipping the fix while leaving the illustration standing would have left the roster prescribing a change that measures identically.
 
-- **`minor` · Nothing relates a decision that RE-TIERS a row to the row it re-tiers, and `P7d` deliberately does not
+- ✅ **CLOSED BY `M296` (2026-12-21) — ****`minor` · Nothing relates a decision that RE-TIERS a row to the row it re-tiers, and `P7d` deliberately does not
   close that half.** Filed 2026-09-24 by `M108`, which built the other half and measured why this one cannot be built
   the same way. `P7d` compares a row's tier against the tier of the decision it **declares** an awaits token for. The
   inverse shape carries no such token: `R-e7d6f223` was `ready` while `D53` — the question of what tier it should
@@ -11259,6 +11259,12 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   `M108` declined to ship a green arm it could not exercise. ⚠️ **But the shape recurred three times in one month**
   (`D51`, `D52`, `D53`), so the trigger to build it is the next open decision that names a row. **Live.**
   Filed by `M108`. **Tier: during-testing.** ⚠️ **Noted by `M231` (2026-11-09):** the ANSWERED half of this shape now has a reader — `scripts/retier-payload.php` parses a heading that names a row and asks its tier, and `state.php --check` judges the answer against the row. What is left is this row's OPEN half, still with no open decision to exercise it.
+  ✅ **CLOSED BY `M296` (2026-12-21), on its branch: the OPEN half is `P7f`, built before the next open decision names a row rather than after, and proved by controls and mutants instead of by the tree.**
+  - ⚠️ The row's citation had rotted: `scripts/pipeline.php:341` now prints the tree's sha. Row ids come from `scripts/state.php`'s `finish_row()`, as the first 8 hex digits of the sha1 of the row's headline, not 7 of its text. The point stands: an id written into a heading rots when the headline is reworded.
+  - `P7f` in `scripts/pipeline-lint.php` reads every backticked `R-` id in an OPEN decision heading. An id that is no row on the line fails: the row was reworded or closed, so re-cite it or answer the decision. A row more urgent than the decision that names it fails, in `P7d`'s direction. A row that itself awaits the decision is left to `P7d`, so nothing is reported twice, and a decision with no tier is left to `P7a` and `P7c`.
+  - On the real tree it passes over an empty set, as `P7d` did: no open decision names a row. That is why the proof is six controls in `tests/Feature/Docs/PipelineLintControlsTest.php` (red on tier, red on an id that resolves to no row, green on the same tier, green on the inverse, the awaiting row left to `P7d`, and an answered heading not read) and four mutants through `scripts/mutate.php`, all CAUGHT: the comparison made `===`, the comparison made `true`, the resolve check made `false`, and the awaits skip made `false`.
+  - The mutants ran from the working tree without a commit. The controls copy the working-tree script into a fixture and run it, and no git diff is read, so the commit rule for diff-based checks does not apply.
+  - `CLAUDE.md`'s pipeline-lint bullet names the new refusal.
 
 - ✅ **CLOSED BY `M231` (2026-11-09) — ****`minor` · A retier's PAYLOAD is a change to another file's row, nothing performs it, and the only record of that
   is a lane ledger.** Filed 2026-09-24 by `M108` while verifying `R-b6a4ea79`. `docs/claims/lane-a.md` records `M105`
@@ -13007,12 +13013,18 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   What actually breaks on a duplicate name is Playwright's substring match in `getByRole('navigation', { name })`.
   The remedy is to add the two rules to the scans, or to correct the comments. **Not live**. Filed by `M129`. **Tier: during-testing.**
 
-- **`minor` · No part of the application writes `forms.supported_locales`, so no form can become multilingual
+- ✅ **CLOSED BY `M296` (2026-12-21) — ****`minor` · No part of the application writes `forms.supported_locales`, so no form can become multilingual
   through the product.** Found by `M129` while answering `D70`. Only seeders and factories set the column.
   `FormMetadataRequest` does not accept it, and the XLSForm import sets `default_locale` and the per-field
   translations but leaves the language list alone. So the guest form's language switcher (`PublicFormPresenter`)
   never offers an imported translation, and the builder and its preview cannot show one either (`R-fda28bf1`).
   **Live.** Filed by `M129`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M296` (2026-12-21), on its branch: written on Publish, with no fill for forms already live (`D249` A, the user).**
+  - The evidence held on main: nothing in `app/` wrote the column, `FormMetadataRequest` takes only the title and description, and `XlsformImporter::applySettings()` writes only `default_locale`.
+  - `PublishService::publish()` now writes `supported_locales` in the same update that points the form at its new version. The list is the default language first, then every language the frozen snapshot has text in, from `LocaleVariant::languagesIn()`, which the blank-form print already uses. A version published without a language takes it off the list again. No migration: the column exists.
+  - A form already live keeps `[]` until its next Publish, so its menu offers the default alone, as before. `docs/data-dictionary.md` and `docs/form-versioning-schema-migration.md` §3.2 say so.
+  - `tests/Feature/Forms/PublishSupportedLocalesTest.php` was red 4 of 4 on the unfixed code. Its cases: an imported Filipino column offered to a guest after Publish; a re-import without it narrowing the list back to the default; a language in the stored list with no text dropped, and one with text added; a `fil` default listed first.
+  - The builder and its preview are `R-fda28bf1`'s, which stays open.
 
 - **`minor` · No OCR upload test proves the upload reads a file's type from its bytes, and one test's comment says
   it does.** Found by `M129` while writing the content-image upload tests. `UploadedFile::fake()` reports its type
@@ -13058,7 +13070,7 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   - Four mutants through `scripts/mutate.php`, all CAUGHT: the cap taken out, `>` made `>=`, the width set to 59, and the warning dropped.
   - Ships as 0.17.3, numbered after #414's 0.17.2.
 
-- **`minor` · An XLSForm appearance is matched as one whole string on import, so `minimal autocomplete` makes a
+- ✅ **CLOSED BY `M296` (2026-12-21) — ****`minor` · An XLSForm appearance is matched as one whole string on import, so `minimal autocomplete` makes a
   Single choice rather than a Dropdown.** Found by `M130` while verifying `R-6c76bed2`.
   `XlsformTypeMap::toFieldType()` compares the trimmed, lower-cased cell with a `match` on `multiline`, `numbers`,
   `hidden`, `minimal` and `signature`, while ODK appearances are space-separated tokens. The export side has the
@@ -13066,6 +13078,11 @@ calls silently vanish rather than pass. Measured at 375px: `switchVisible=true f
   Dropdown's own extra tokens are dropped on export. Token matching on import has to land before any change that
   merges the two on export, or `minimal columns` would come back as a Single choice. **Live.**
   Filed by `M130`. **Tier: during-testing.**
+  ✅ **CLOSED BY `M296` (2026-12-21), on its branch, import first and export second, in two commits as the row asks.**
+  - Measured on the unfixed code: `minimal autocomplete` on a `select_one` imported as a Single choice.
+  - Import: `XlsformTypeMap::toFieldType()` reads the cell as space-separated tokens (`appearanceTokens()`). The text arms keep their order (`multiline`, then `numbers`, then `hidden`); `minimal` still counts only on `select_one`, and `signature` only on `image`. `XlsformImportParser::resolveAppearance()` keeps the author's tokens less the ones the type's forced appearance took (`appearanceWithout()`), so a Dropdown imported from `minimal autocomplete` keeps `autocomplete`, `minimal` alone still stores nothing, and a `select_multiple` keeps its `minimal`. `M219`'s 60-character cap applies to what is left.
+  - Export: `XlsformExporter::appearance()` writes the forced appearance first, then each stored token it does not already hold (`appearanceWith()`). That Dropdown exports `minimal autocomplete` and imports back as a Dropdown, and `minimal columns` comes back as a Dropdown keeping `columns`.
+  - `docs/xlsform-interop-spec.md`'s `appearance` row says so. Pinned by four cases in `tests/Unit/Xlsform/XlsformTypeMapTest.php` and two in `tests/Feature/Xlsform/XlsformAppearanceRoundTripTest.php`; the XLSForm suites pass, the NHETE import among them.
 
 - **`nit` · `docs/xlsform-interop-spec.md` says `likert_scale` round-trips with full fidelity, and its own import
   notes say it does not.** Found by `M130`. The type table (`likert_scale` row) and the "Honest summary" (27 of 31

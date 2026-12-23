@@ -111,6 +111,89 @@ it('brings every offered layout back from its own export as the same type and th
     }
 })->with([FieldType::SingleSelect, FieldType::MultiSelect]);
 
+/** A workbook of `select_one yn` questions, one per `[name => appearance]`. */
+function appearanceRoundTripDropdowns(array $appearances): UploadedFile
+{
+    $rows = [];
+    foreach ($appearances as $name => $appearance) {
+        $rows[] = ['type' => 'select_one yn', 'name' => $name, 'label' => ucfirst($name), 'appearance' => $appearance];
+    }
+
+    return appearanceRoundTripUpload([
+        'survey' => ['headers' => ['type', 'name', 'label', 'appearance'], 'rows' => $rows],
+        'choices' => [
+            'headers' => ['list_name', 'name', 'label'],
+            'rows' => [
+                ['list_name' => 'yn', 'name' => 'yes', 'label' => 'Yes'],
+                ['list_name' => 'yn', 'name' => 'no', 'label' => 'No'],
+            ],
+        ],
+        'settings' => ['headers' => ['form_title'], 'rows' => [['form_title' => 'Imported']]],
+    ]);
+}
+
+/*
+ * M296 (`R-2133ab3c`) — `minimal autocomplete` is a dropdown in every ODK client, and the import made it a
+ * Single choice, because the type map compared the whole cell with `minimal`.
+ */
+it('imports `minimal autocomplete` as a Dropdown that keeps `autocomplete` (M296)', function (): void {
+    $tenant = inboxTenant();
+    $owner = User::factory()->create();
+    enterTenant($tenant->id, $owner->id);
+    makeActiveMember($owner, 'owner');
+
+    [$target, $draft] = appearanceRoundTripTarget($owner);
+    test()->withHeaders(builderHeaders($target));
+    app(XlsformImporter::class)->import($target, appearanceRoundTripDropdowns([
+        'district' => 'minimal autocomplete',
+        'visited' => 'minimal',
+        'listed' => 'columns',
+    ]), $owner);
+
+    $fields = FormField::query()->where('form_version_id', $draft->id)->get()->keyBy('key');
+
+    expect($fields['district']->field_type)->toBe(FieldType::Dropdown)
+        ->and($fields['district']->appearance)->toBe('autocomplete')
+        // A cell holding only the token the type consumed stores nothing, as it always has.
+        ->and($fields['visited']->field_type)->toBe(FieldType::Dropdown)
+        ->and($fields['visited']->appearance)->toBeNull()
+        ->and($fields['listed']->field_type)->toBe(FieldType::SingleSelect)
+        ->and($fields['listed']->appearance)->toBe('columns');
+});
+
+/*
+ * M296 (`R-2133ab3c`), the export half — a type with a forced appearance used to write that one and drop the
+ * stored value outright, so a Dropdown's `autocomplete` was lost on the way out. Import has to read tokens
+ * first (above), or the merged `minimal autocomplete` would come back as a Single choice.
+ */
+it('exports a Dropdown that keeps `autocomplete` as `minimal autocomplete`, and it comes back the same (M296)', function (): void {
+    $tenant = inboxTenant();
+    $owner = User::factory()->create();
+    enterTenant($tenant->id, $owner->id);
+    makeActiveMember($owner, 'owner');
+
+    [$target, $draft] = appearanceRoundTripTarget($owner);
+    test()->withHeaders(builderHeaders($target));
+    app(XlsformImporter::class)->import($target, appearanceRoundTripDropdowns([
+        'district' => 'minimal autocomplete',
+        'visited' => 'minimal',
+    ]), $owner);
+
+    $sheets = app(XlsformExporter::class)->build($target->refresh(), $draft->refresh());
+
+    expect(appearanceRoundTripSurveyRow($sheets, 'district')['appearance'])->toBe('minimal autocomplete')
+        ->and(appearanceRoundTripSurveyRow($sheets, 'visited')['appearance'])->toBe('minimal');
+
+    [$again, $againDraft] = appearanceRoundTripTarget($owner);
+    test()->withHeaders(builderHeaders($again));
+    app(XlsformImporter::class)->import($again, appearanceRoundTripUpload($sheets), $owner);
+
+    $district = FormField::query()->where('form_version_id', $againDraft->id)->where('key', 'district')->sole();
+
+    expect($district->field_type)->toBe(FieldType::Dropdown)
+        ->and($district->appearance)->toBe('autocomplete');
+});
+
 it('keeps an imported appearance outside the vocabulary through a builder save and back out on export', function (): void {
     $tenant = inboxTenant();
     $owner = User::factory()->create();

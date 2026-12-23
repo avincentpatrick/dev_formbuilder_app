@@ -10,39 +10,46 @@ export type Drawn = { svg: string; width: number; height: number };
 export const WIDE = 936;
 export const NARROW = 340;
 
-const FONT = 13;
-const LINE = 16;
+export const FONT = 13;
+export const LINE = 16;
 /** Wide enough for the export font, which is broader than the screen's. */
-const CHAR = 7.8;
-const BAR = 18;
-const GAP = 2;
+export const CHAR = 7.8;
+export const BAR = 18;
+export const GAP = 2;
 const INK = "#1a1d1e";
-const f = (n: number) => String(Math.round(n * 10) / 10);
+export const f = (n: number) => String(Math.round(n * 10) / 10);
 
-const words = (
+export const words = (
   value: string,
   x: number,
   y: number,
   { anchor = "start", fill = "currentColor", weight = 400 } = {},
 ) =>
   `<text x="${f(x)}" y="${f(y)}" font-size="${FONT}" text-anchor="${anchor}" fill="${fill}" font-weight="${weight}">${escapeXml(value)}</text>`;
-const rect = (x: number, y: number, width: number, height: number, fill: string, extra = "") =>
+export const rect = (
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  fill: string,
+  extra = "",
+) =>
   `<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0, width))}" height="${f(height)}" fill="${fill}"${extra}/>`;
 /** White needs an edge to be seen; it is drawn inside the block so sizes stay true. */
-const area = (x: number, y: number, width: number, height: number, fill: string) =>
+export const area = (x: number, y: number, width: number, height: number, fill: string) =>
   fill === "#ffffff"
     ? rect(x + 0.5, y + 0.5, width - 1, height - 1, fill, ` stroke="#57616a" stroke-width="1"`)
     : rect(x, y, width, height, fill);
 /** Square at the baseline and rounded at the data end. */
-function bar(x: number, y: number, width: number, height: number, fill: string) {
+export function bar(x: number, y: number, width: number, height: number, fill: string) {
   const r = Math.min(4, width);
   return width <= 0
     ? ""
     : `<path d="M${f(x)} ${f(y)}h${f(width - r)}q${f(r)} 0 ${f(r)} ${f(r)}v${f(height - 2 * r)}q0 ${f(r)} ${f(-r)} ${f(r)}h${f(r - width)}z" fill="${fill}"/>`;
 }
-const tick = (x: number, y: number, height: number) =>
+export const tick = (x: number, y: number, height: number) =>
   rect(x - 1.5, y - 4, 3, height + 8, "currentColor");
-function mark(shape: ChartMark["shape"], x: number, y: number, fill: string) {
+export function mark(shape: ChartMark["shape"], x: number, y: number, fill: string) {
   if (shape === "dot") return `<circle cx="${f(x)}" cy="${f(y)}" r="6" fill="${fill}"/>`;
   if (shape === "diamond")
     return `<path d="M${f(x)} ${f(y - 7.5)}l7.5 7.5l-7.5 7.5l-7.5 -7.5z" fill="${fill}"/>`;
@@ -50,7 +57,7 @@ function mark(shape: ChartMark["shape"], x: number, y: number, fill: string) {
   return area(x - 7, y - 7, 14, 14, fill);
 }
 /** Dark words on light blocks, white words on dark ones. */
-function inkOn(fill: string) {
+export function inkOn(fill: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(fill.slice(i, i + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;

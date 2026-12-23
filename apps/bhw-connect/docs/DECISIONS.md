@@ -10075,3 +10075,16 @@ content type is not compressed, and its lines still arrive one by one.
 
 `next dev` keeps a block of its own instructions in `AGENTS.md` unless `agentRules` and
 `experimental.agentUpgrade` are `false`. Neither is set here. A build does not write to the file.
+
+## 2026-12-24 — Six chart kinds for the dashboards, before any page uses them
+
+The health services, UUC for PHC and other dashboards will get charts behind switches that are off by
+default. This first step changes no page. It adds a heatmap, a diverging bar, a dumbbell, a pyramid, a dot
+strip and an interval plot, lets `/api/export/dashboard` give a drawn chart in its six formats, and freezes
+25 pages that no test compared before (`ANALYTICS_VISUALS.md`).
+
+They are drawn on the server with the marks of the three newer cards' charts, for the reasons given on
+2026-12-22. Their existing drawings and the bar files are unchanged byte for byte. A chart never sorts,
+averages or clamps, and hatching is drawn line by line because a pattern needs an id, which breaks when the
+wide and narrow drawings share a page. No migration, data load, dependency, switch, shared `ops/` or
+workflow change.

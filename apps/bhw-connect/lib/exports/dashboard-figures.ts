@@ -26,7 +26,7 @@ import { FHSIS_CADRES } from "@/lib/fhsis/cadres";
 import { NATIONAL_GEO_CODE } from "@/lib/filters/schema";
 import { editionIssuanceLine, type UucEdition } from "@/lib/uuc-phc/editions";
 import { sortUucChildren } from "@/lib/uuc-phc/order";
-import type { DashboardFigure } from "./dashboard-file";
+import type { DashboardBarFigure, DashboardFigure } from "./dashboard-file";
 import type { DashboardFigureRef } from "./dashboard-links";
 import { slugify } from "./query";
 
@@ -55,7 +55,7 @@ const over100 = (rows: { over100: boolean }[]) =>
   rows.some((r) => r.over100) ? [FHSIS_OVER_100_NOTE] : [];
 
 /** The regions of one edition of the list, in the order the page's own table gives them. */
-export function uucRegionsFigure(children: UucPhcChild[], edition: UucEdition): DashboardFigure {
+export function uucRegionsFigure(children: UucPhcChild[], edition: UucEdition): DashboardBarFigure {
   const rows = sortUucChildren(children);
   const missing = rows.filter((c) => c.sharePct === null).map((c) => c.geoName);
   return {

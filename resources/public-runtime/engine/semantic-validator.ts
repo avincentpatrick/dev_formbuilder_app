@@ -38,7 +38,7 @@ type CalculationPlan = { order: [string, string][]; keys: Record<string, true>; 
 type Calculated = { keys: Record<string, true>; values: Record<string, EngineValue> };
 
 /** M180: one relevant repeatable section, settled — what checkRepeats() reads. */
-type SettledRepeat = { section: SchemaSection; members: SchemaField[]; count: number; instances: [Record<string, boolean>, InstanceAnswers][] };
+type SettledRepeat = { section: SchemaSection; members: SchemaField[]; plan: CalculationPlan; count: number; instances: [Record<string, boolean>, InstanceAnswers][] };
 
 /** The five media field types (Increment G6) — mirror of PHP `FieldType::isMedia()`. */
 const MEDIA_FIELD_TYPES = new Set(['file_upload', 'image_capture', 'audio_capture', 'video_capture', 'signature']);
@@ -94,6 +94,11 @@ export class SemanticResult {
     readonly repeatFieldRelevance: Record<string, Record<string, boolean>[]>;
     /** M246: each relevant grid's asked rows, columns and (a Grid's) cells — the mirror of PHP `SemanticResult::$gridRelevance`. */
     readonly gridRelevance: Record<string, GridRelevance>;
+    /**
+     * M293 (`R-1c31e7cf`): each repeatable section's calculations, one map per entry, index-aligned with the instances in
+     * `effectiveAnswers` — the mirror of PHP `SemanticResult::$repeatComputed`. A section with none is absent.
+     */
+    readonly repeatComputed: Record<string, Record<string, EngineValue>[]>;
 
     constructor(
         fieldRelevance: Record<string, boolean>,
@@ -103,6 +108,7 @@ export class SemanticResult {
         computed: Record<string, EngineValue>,
         repeatFieldRelevance: Record<string, Record<string, boolean>[]> = {},
         gridRelevance: Record<string, GridRelevance> = {},
+        repeatComputed: Record<string, Record<string, EngineValue>[]> = {},
     ) {
         this.fieldRelevance = fieldRelevance;
         this.sectionRelevance = sectionRelevance;
@@ -111,6 +117,7 @@ export class SemanticResult {
         this.computed = computed;
         this.repeatFieldRelevance = repeatFieldRelevance;
         this.gridRelevance = gridRelevance;
+        this.repeatComputed = repeatComputed;
     }
 
     passed(): boolean {
@@ -216,8 +223,12 @@ export class SemanticValidator {
         const computed = this.computeCalculated(plan, effectiveAnswers, fieldRelevance, now);
         const calculated: Calculated = { keys: plan.keys, values: computed };
 
+        // M293 (`R-1c31e7cf`): a calculation inside a repeatable section is worked out for each entry, over the final
+        // outside values and that entry's pruned answers, and every member rule of the entry reads it.
+        const repeatComputed = this.computeRepeatCalculated(settledRepeats, this.layered(flatEffective, calculated), effectiveAnswers, fieldKeys, now);
+
         const errors = this.collectErrors(topLevelFields, ruleSets, fieldRelevance, flatEffective, this.layered(flatEffective, calculated), fieldKeyById, input.locale, now);
-        const repeatErrors = this.checkRepeats(input, settledRepeats, ruleSets, this.layered(flatEffective, calculated), fieldKeyById);
+        const repeatErrors = this.checkRepeats(input, settledRepeats, ruleSets, this.layered(flatEffective, calculated), fieldKeyById, repeatComputed);
 
         // Composite (grid) fields (Increment G4b) are validated + pruned in their own pass, never routed
         // through the scalar collectFieldErrors path (isEmpty diverges on an empty object between the engines:
@@ -237,7 +248,7 @@ export class SemanticValidator {
         // ownership/scan are the server's PHP-only AttachmentReferenceValidator, not part of this mirror.
         const mediaErrors = this.processMedia(topLevelFields, fieldRelevance, effectiveAnswers, ruleSets, fieldKeyById, input.locale, now, calculated);
 
-        return new SemanticResult(fieldRelevance, sectionRelevance, [...errors, ...repeatErrors, ...compositeErrors, ...geoErrors, ...mediaErrors], effectiveAnswers, computed, repeatRelevance, gridRelevance);
+        return new SemanticResult(fieldRelevance, sectionRelevance, [...errors, ...repeatErrors, ...compositeErrors, ...geoErrors, ...mediaErrors], effectiveAnswers, computed, repeatRelevance, gridRelevance, repeatComputed);
     }
 
     /**
@@ -1177,16 +1188,18 @@ export class SemanticValidator {
             }
 
             const members = repeatMembersBySectionId[section.id] ?? [];
+            // M293 (`R-1c31e7cf`): the section's own calculations, ordered as the top-level ones are.
+            const plan = this.calculationPlan(members);
             const rawInstances = input.answers[sectionKey];
             const instances: InstanceAnswers[] = Array.isArray(rawInstances)
                 ? (rawInstances.filter((instance) => typeof instance === 'object' && instance !== null && !Array.isArray(instance)) as InstanceAnswers[])
                 : [];
 
             const results = instances.map((instanceAnswers) =>
-                this.settleInstanceRelevance(members, ruleSets, baseEffective, instanceAnswers, fieldKeyById, fieldKeys, sectionKey, instances, now),
+                this.settleInstanceRelevance(members, ruleSets, baseEffective, instanceAnswers, fieldKeyById, fieldKeys, sectionKey, instances, plan, now),
             );
 
-            settled.push({ section, members, count: instances.length, instances: results });
+            settled.push({ section, members, plan, count: instances.length, instances: results });
         }
 
         return settled;
@@ -1195,9 +1208,17 @@ export class SemanticValidator {
     /**
      * The errors of every settled repeatable section — the mirror of `SemanticValidator::checkRepeats()`: the
      * instance count against min/max and each instance's members, each checked in its own scope — the outside scope
-     * (now with the calculations' final values, M180) merged over that instance.
+     * (now with the calculations' final values, M180) merged over that instance. Since M293 the entry's own
+     * calculations are laid over it too.
      */
-    private checkRepeats(input: SemanticInput, settledRepeats: SettledRepeat[], ruleSets: RuleSets, baseEffective: Answers, fieldKeyById: FieldKeysById): SemanticError[] {
+    private checkRepeats(
+        input: SemanticInput,
+        settledRepeats: SettledRepeat[],
+        ruleSets: RuleSets,
+        baseEffective: Answers,
+        fieldKeyById: FieldKeysById,
+        repeatComputed: Record<string, Record<string, EngineValue>[]>,
+    ): SemanticError[] {
         const errors: SemanticError[] = [];
 
         for (const settled of settledRepeats) {
@@ -1214,7 +1235,7 @@ export class SemanticValidator {
             const instanceMasks: Record<string, boolean>[] = [];
 
             settled.instances.forEach(([instanceRelevance, instanceEffective], index) => {
-                const contextAnswers: Answers = { ...baseEffective, ...instanceEffective };
+                const contextAnswers: Answers = { ...baseEffective, ...instanceEffective, ...(repeatComputed[sectionKey]?.[index] ?? {}) };
                 for (const field of settled.members) {
                     if (instanceRelevance[field.key] !== true) {
                         continue;
@@ -1281,8 +1302,18 @@ export class SemanticValidator {
         fieldKeys: Record<string, true>,
         sectionKey: string,
         groupInstances: InstanceAnswers[],
+        plan: CalculationPlan,
         now: string | null,
     ): [Record<string, boolean>, InstanceAnswers] {
+        // M293 (`R-1c31e7cf`): a calculation is never an answer. A stored document carries each entry's worked-out
+        // values, and they must not come back as if the respondent had typed them.
+        const ownAnswers: InstanceAnswers = {};
+        for (const [key, value] of Object.entries(instanceAnswers)) {
+            if (!hasOwn(plan.keys, key)) {
+                ownAnswers[key] = value;
+            }
+        }
+
         let relevant: Record<string, boolean> = {};
         for (const field of members) {
             relevant[field.key] = true; // start optimistic; prune from here
@@ -1300,10 +1331,12 @@ export class SemanticValidator {
         const maxIterations = members.length + 2;
 
         for (let iteration = 0; iteration < maxIterations; iteration++) {
-            const prunedInstance = this.pickRelevant(instanceAnswers, relevant);
+            const prunedInstance = this.pickRelevant(ownAnswers, relevant);
             // The group scope sits BENEATH the instance's own answers so a member key that collides with
-            // the section key still shadows it, exactly as it does without this seed.
-            const context = new EvaluationContext({ ...baseAnswers, ...groupScope, ...prunedInstance }, undefined, now);
+            // the section key still shadows it, exactly as it does without this seed. M293: the entry's relevant
+            // calculations are worked out over that context, so a member's condition may read one, as at the top level.
+            const [contextAnswers] = this.withCalculations({ ...baseAnswers, ...groupScope, ...prunedInstance }, plan, relevant, now);
+            const context = new EvaluationContext(contextAnswers, undefined, now);
 
             const next: Record<string, boolean> = {};
             for (const field of members) {
@@ -1325,7 +1358,7 @@ export class SemanticValidator {
             mask[field.key] = Object.prototype.hasOwnProperty.call(relevant, field.key);
         }
 
-        return [mask, this.pickRelevant(instanceAnswers, mask)];
+        return [mask, this.pickRelevant(ownAnswers, mask)];
     }
 
     private pickRelevant(answers: InstanceAnswers, mask: Record<string, boolean>): InstanceAnswers {
@@ -1342,8 +1375,8 @@ export class SemanticValidator {
     /**
      * Evaluate every relevant top-level calculated field's formula over the full effective answers (flat +
      * repeat instance arrays, so a calc can `count(${section})`). A hidden calc, a non-calc field, and a
-     * blank formula contribute nothing; a blank/NaN result is omitted rather than stored as null. Calculated
-     * fields inside a repeatable section are NOT computed in G3 (they are repeat members, not top-level).
+     * blank formula contribute nothing; a blank/NaN result is omitted rather than stored as null. A calculated
+     * field inside a repeatable section is a repeat member, worked out per entry by computeRepeatCalculated().
      *
      * Since M180 (`D149`) a calculation reads an earlier one: they are worked out in the plan's dependency order,
      * and a calculation never worked out (a cycle, or downstream of one) reads as blank. The map is returned in
@@ -1363,7 +1396,52 @@ export class SemanticValidator {
     }
 
     /**
-     * The top-level calculations: the keys to work out in dependency order with their formulas (`calculation-order.ts`),
+     * M293 (`R-1c31e7cf`): each repeatable section's calculations, worked out for each settled entry — index-aligned
+     * with the stored instances — over the outside scope with the top-level calculations' FINAL values, the group's
+     * pruned entries (so `count(${roster})` reads here as it does at the top level), and the entry's pruned answers,
+     * which shadow both. A top-level formula never reads these, so nothing computed here can move a top-level value.
+     * Mirrors `SemanticValidator::computeRepeatCalculated()`.
+     */
+    private computeRepeatCalculated(
+        settledRepeats: SettledRepeat[],
+        baseEffective: Answers,
+        effectiveAnswers: EffectiveAnswers,
+        fieldKeys: Record<string, true>,
+        now: string | null,
+    ): Record<string, Record<string, EngineValue>[]> {
+        const out: Record<string, Record<string, EngineValue>[]> = {};
+
+        for (const settled of settledRepeats) {
+            const plan = settled.plan;
+            if (plan.fields.length === 0) {
+                continue;
+            }
+
+            const sectionKey = settled.section.key;
+            const groupScope: Answers = hasOwn(fieldKeys, sectionKey)
+                ? {}
+                : { [sectionKey]: (effectiveAnswers[sectionKey] ?? []) as unknown as EngineValue };
+
+            out[sectionKey] = settled.instances.map(([mask, instanceEffective]) => {
+                const [, values] = this.withCalculations({ ...baseEffective, ...groupScope, ...instanceEffective }, plan, mask, now);
+
+                const entry: Record<string, EngineValue> = {};
+                for (const key of plan.fields) {
+                    if (hasOwn(values, key)) {
+                        entry[key] = values[key];
+                    }
+                }
+
+                return entry;
+            });
+        }
+
+        return out;
+    }
+
+    /**
+     * A set of fields' calculations — the top level's, or since M293 one repeatable section's: the keys to work out
+     * in dependency order with their formulas (`calculation-order.ts`),
      * every calculation's key (none of them may read a raw answer), and those keys in field order (M180). A formula the
      * parser refuses names nothing here, so it is evaluated — and throws — exactly when it was before. Mirrors
      * `SemanticValidator::calculationPlan()`.

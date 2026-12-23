@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.44.0",
+        "title": "Email domains for single sign-on, and calculations in repeating sections",
+        "items": [
+            {
+                "kind": "new",
+                "text": "An admin can now add the workspace’s email domain for single sign-on themselves. In Settings, open Single sign-on, and under Email domains type the part of your addresses after the @ and choose Add domain. Publish the DNS TXT record it shows, then choose Check DNS. Once the domain shows Verified, new people with an address there can join through single sign-on. Before, someone at the platform had to do this for you."
+            },
+            {
+                "kind": "new",
+                "text": "Remove takes a domain off again, even on a plan without single sign-on. People already in the workspace keep signing in as before."
+            },
+            {
+                "kind": "fixed",
+                "text": "A calculated question inside a repeating section now works out its value for each entry, shows it in that entry, and saves it with the response, so it appears in Responses, the CSV and Excel download and the PDF. Before, it stayed blank. A response saved before this update shows it once it is edited."
+            }
+        ]
+    },
+    {
         "version": "0.43.5",
         "title": "Placeholder only where it shows, and kept in a workbook",
         "items": [

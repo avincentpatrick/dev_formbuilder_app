@@ -264,6 +264,8 @@ export interface FormRuntime {
     instanceValue(sectionKey: string, index: number, fieldKey: string): EngineValue | null;
     setInstanceAnswer(sectionKey: string, index: number, fieldKey: string, value: EngineValue | null): void;
     instanceFieldRelevant(sectionKey: string, index: number, fieldKey: string): boolean;
+    /** M293 (`R-1c31e7cf`): what a calculation inside a repeatable section worked out for one entry; null when blank or hidden. */
+    instanceComputed(sectionKey: string, index: number, fieldKey: string): EngineValue | null;
     markInstanceTouched(sectionKey: string, index: number, fieldKey: string): void;
     instanceErrorFor(sectionKey: string, index: number, fieldKey: string): string | undefined;
     instanceRequiredMarkerFor(sectionKey: string, index: number, field: RenderField): Marker;
@@ -907,7 +909,8 @@ export function createFormRuntime(schema: SchemaResponse, opts: RuntimeOptions =
      * The answer document a hole renders against: the relevance-pruned effective answers OVERLAID with
      * the engine's `computed` map. The overlay is not a detail — `SemanticResult.computed` is a SEPARATE
      * map that is never merged into `effectiveAnswers`, and PHP persists
-     * `array_merge($result->effectiveAnswers, $result->computed)` (`SubmissionPipeline.php`), which is the
+     * `array_merge($result->effectiveAnswers, $result->computed)` (`SemanticResult::storedAnswers()`, which since M293
+     * also writes each repeat entry's own calculations into it), which is the
      * document `SubmissionInboxPresenter` later renders from. Read `effectiveAnswers` alone here — the
      * natural, documented choice — and "Your total is ${total}" renders blank in the SPA and correct in
      * the inbox, silently killing the case §3.1 cites as the REASON `calculated` is pipeable.
@@ -931,6 +934,9 @@ export function createFormRuntime(schema: SchemaResponse, opts: RuntimeOptions =
      * the recursive-update bug this design would otherwise be one refactor away from. Being lazy, a repeat
      * group with no piping never evaluates it at all. Memoised per INSTANCE, so N instances × M members
      * costs N merges rather than N×M.
+     *
+     * M293 (`R-1c31e7cf`): each entry's own calculations are laid over it last, as the engine's `repeatComputed`
+     * holds them, so "Total for ${item}: ${line_total}" reads that entry's total.
      */
     const instanceRenderAnswers = computed<Record<string, Record<string, unknown>[]>>(() => {
         const base = renderAnswers.value;
@@ -941,7 +947,12 @@ export function createFormRuntime(schema: SchemaResponse, opts: RuntimeOptions =
             if (!Array.isArray(instances)) {
                 continue;
             }
-            out[sectionKey] = (instances as InstanceAnswers[]).map((instance) => ({ ...base, ...instance }));
+            const entryComputed = result.value.repeatComputed[sectionKey] ?? [];
+            out[sectionKey] = (instances as InstanceAnswers[]).map((instance, index) => ({
+                ...base,
+                ...instance,
+                ...(entryComputed[index] ?? {}),
+            }));
         }
 
         return out;
@@ -1150,6 +1161,15 @@ export function createFormRuntime(schema: SchemaResponse, opts: RuntimeOptions =
     }
     function instanceFieldRelevant(sectionKey: string, index: number, fieldKey: string): boolean {
         return result.value.repeatFieldRelevance[sectionKey]?.[index]?.[fieldKey] === true;
+    }
+    /**
+     * M293 (`R-1c31e7cf`) — what a calculation inside a repeatable section worked out for one entry, as the engine's
+     * `repeatComputed` holds it. Null while it is hidden or the answers it reads are not given: a calculation is never
+     * typed, so there is no stored answer to fall back on.
+     */
+    function instanceComputed(sectionKey: string, index: number, fieldKey: string): EngineValue | null {
+        const value = result.value.repeatComputed[sectionKey]?.[index]?.[fieldKey];
+        return value === undefined ? null : value;
     }
     function instanceTouchKey(sectionKey: string, uid: string, fieldKey: string): string {
         return `${sectionKey}\u0000${uid}\u0000${fieldKey}`;
@@ -1516,6 +1536,7 @@ export function createFormRuntime(schema: SchemaResponse, opts: RuntimeOptions =
         instanceValue,
         setInstanceAnswer,
         instanceFieldRelevant,
+        instanceComputed,
         markInstanceTouched,
         instanceErrorFor,
         instanceRequiredMarkerFor,

@@ -558,6 +558,12 @@ function countError(sectionKey: string): string | undefined {
 }
 
 function instanceValue(sectionKey: string, index: number, fieldKey: string): AnswerValue {
+    // M293 (`R-1c31e7cf`): a calculation inside a repeat is read-only here, showing what the engine worked out for
+    // THIS entry — never the copy a saved response stores, which the engine does not read back as an answer.
+    if (runtime.membersOf(sectionKey).some((member) => member.key === fieldKey && member.fieldType === 'calculated')) {
+        return runtime.instanceComputed(sectionKey, index, fieldKey) as AnswerValue;
+    }
+
     return runtime.instanceValue(sectionKey, index, fieldKey) as AnswerValue;
 }
 

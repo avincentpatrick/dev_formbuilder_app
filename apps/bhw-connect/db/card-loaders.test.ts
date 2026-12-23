@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { loadRelease, parseTable, placeIndex, readContractFiles } from "./card-loader.mjs";
 import { INDICATORS, loadLguHsc, prepareLguHsc, readResult } from "./load-lgu-hsc.mjs";
 import { loadLhsMl, prepareLhsMl } from "./load-lhs-ml.mjs";
+import { EXPENSES, loadLiph, PAYERS, prepareLiph, PROGRAMS } from "./load-liph.mjs";
 
 /** Made-up places in the shape of dim_geo, and made-up source rows. Nothing here is a real result. */
 const GEO = [
@@ -199,6 +200,96 @@ describe("LGU HSC", () => {
   });
 });
 
+/** [place code, year, payer, program, expense, items] per summary row; a plan per place code. */
+type Line = [string, string, string, string, string, string];
+function liphFiles(codes: string[], lines: Line[]) {
+  const named = (key: string, rows: string[][]) =>
+    rows.map(([id, name]) => ({ id, [key]: name }) as Record<string, string>);
+  return {
+    liph_list: codes.map((prov_huc_icc, i) => ({
+      id: String(i + 1),
+      prov_huc_icc,
+      year: "2026-2027-2028",
+    })),
+    analytics_rollup: lines.map(([code, aop_year, payer, program, expense, total], i) => ({
+      id: String(i + 1),
+      list_id: String(codes.indexOf(code) + 1),
+      prov_huc_icc: code,
+      cycle: "2026-2027-2028",
+      aop_year,
+      fund_source_id: payer,
+      program_id: program,
+      expense_cat_id: expense,
+      total,
+      planned: "26150114000000000.00",
+    })),
+    ref_funding_source: named("funding_source", PAYERS),
+    ref_expense_category: named("expense_category", EXPENSES),
+    ref_programs: [
+      ...named("program_name", PROGRAMS),
+      { id: "13", program_name: "MOH-BARMM Program A" },
+      { id: "14", program_name: "MOH-BARMM Program B" },
+    ],
+  };
+}
+const LIPH_LINES: Line[] = [
+  ["01028", "2026", "1", "2", "3", "5"],
+  ["01028", "2026", "7", "13", "3", "2"],
+  ["01028", "2026", "7", "14", "1", "1"],
+  ["01028", "2027", "1", "2", "3", "4"],
+  ["13801", "2026", "3", "2", "3", "6"],
+  ["07046", "2026", "1", "2", "3", "9"],
+];
+const LIPH_CODES = ["01028", "13801", "13806", "07046"];
+
+describe("LIPH", () => {
+  it("counts items per plan, in breakdowns that each add up to the total", () => {
+    const { plans, report } = prepareLiph(liphFiles(LIPH_CODES, LIPH_LINES), places);
+    expect(report).toEqual({
+      plans: 3,
+      with_items: 2,
+      with_items_2026: 2,
+      with_items_2027: 1,
+      with_items_2028: 0,
+      items: 18,
+      items_left_out: 9,
+    });
+    expect(plans.map((p) => [p.source_code, p.geo_code, p.node_code, p.counts.length])).toEqual([
+      ["01028", "01028", null, 11],
+      ["13801", "1380100", "13801", 4],
+      ["13806", "13806", null, 0],
+    ]);
+    const of = (breakdown: string) =>
+      plans[0].counts.filter((c) => c.breakdown === breakdown && c.plan_year === 2026);
+    for (const breakdown of ["all", "payer", "program", "expense"])
+      expect(of(breakdown).reduce((sum, c) => sum + c.n_items, 0)).toBe(8);
+    expect(of("program").find((c) => c.label === "MOH-BARMM programs")?.n_items).toBe(3);
+    // The source's costs hold entry errors: no amount may leave the loader.
+    expect(JSON.stringify(plans)).not.toContain("26150114");
+  });
+  it("refuses a changed name, an unknown place, a stray row and a bad count", () => {
+    const renamed = liphFiles(LIPH_CODES, LIPH_LINES);
+    renamed.ref_funding_source[6].funding_source = "FUNDED";
+    expect(() => prepareLiph(renamed, places)).toThrow("changed in the source");
+    const program = liphFiles(LIPH_CODES, LIPH_LINES);
+    program.ref_programs.push({ id: "33", program_name: "New program" });
+    expect(() => prepareLiph(program, places)).toThrow("Unknown program 33");
+    expect(() => prepareLiph(liphFiles(["05999"], []), places)).toThrow("check place 05999");
+    expect(() => prepareLiph(liphFiles(["01028", "01028"], []), places)).toThrow("repeated");
+    const stray = liphFiles(LIPH_CODES, LIPH_LINES);
+    stray.analytics_rollup[0].list_id = "2";
+    expect(() => prepareLiph(stray, places)).toThrow("does not belong");
+    for (const line of [
+      ["01028", "2029", "1", "2", "3", "5"],
+      ["01028", "2026", "1", "2", "3", "0"],
+    ] as Line[])
+      expect(() => prepareLiph(liphFiles(LIPH_CODES, [line]), places)).toThrow("year or count");
+    expect(() =>
+      prepareLiph(liphFiles(LIPH_CODES, [["01028", "2026", "8", "2", "3", "5"]]), places),
+    ).toThrow("unknown payer");
+  });
+});
+
 it("refuses a file that is not the audited one", () => {
   const folder = new URL("../supabase", import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1");
   expect(() => readContractFiles(folder, { nothing: "0" })).toThrow();
@@ -235,6 +326,12 @@ it.skipIf(!database)(
           "utf8",
         ),
       );
+      await client.query(
+        readFileSync(
+          new URL("../supabase/migrations/20261220150000_liph.sql", import.meta.url),
+          "utf8",
+        ),
+      );
       const hsc = hscFiles({ "0128:659": "96", "012801:659": "20", "012801:656": "100" });
       const lhs = lhsFiles([{ id: "128", steps: ALL, level: "functional" }, { id: "1538" }]);
       const releases = async () =>
@@ -245,7 +342,8 @@ it.skipIf(!database)(
       expect(await releases()).toEqual([]);
       await loadLguHsc(client, hsc, { apply: true });
       await loadLhsMl(client, lhs, { apply: true });
-      expect(await releases()).toEqual(["lgu-hsc-2024", "lhs-ml-2025"]);
+      await loadLiph(client, liphFiles(LIPH_CODES, LIPH_LINES), { apply: true });
+      expect(await releases()).toEqual(["lgu-hsc-2024", "lhs-ml-2025", "liph-2026-2028"]);
       await expect(loadLhsMl(client, lhs, { apply: true })).rejects.toThrow("already registered");
       await expect(
         loadRelease(client, {
@@ -255,12 +353,12 @@ it.skipIf(!database)(
           apply: true,
         }),
       ).rejects.toThrow("stopped");
-      expect(await releases()).toHaveLength(2);
+      expect(await releases()).toHaveLength(3);
       // Each table is described for the assistant, column by column.
       const undescribed = await client.query(
         `select c.table_name, c.column_name from information_schema.columns c
        join information_schema.tables t using (table_schema, table_name)
-       where c.table_schema = $1 and t.table_type = 'BASE TABLE' and c.table_name ~ '^(lhsml|hsc)_'
+       where c.table_schema = $1 and t.table_type = 'BASE TABLE' and c.table_name ~ '^(lhsml|hsc|liph)_'
          and not exists (select 1 from public.dataset_registry r join public.dataset_column d using (registry_id)
            where r.table_name = c.table_name and d.column_name = c.column_name)`,
         [schema],
@@ -290,7 +388,20 @@ it.skipIf(!database)(
         { scope_code: "13", n_systems: 1, n_functional: 1 },
         { scope_code: "PH", n_systems: 1, n_functional: 1 },
       ]);
+      const items = await client.query(
+        "select scope_code, label, n_items, n_plans from public.liph_area_summary where plan_year = 2026 and breakdown in ('all','payer') order by scope_code, category_no",
+      );
+      const both = [
+        { label: "All items", n_items: 14, n_plans: 2 },
+        { label: "Province or independent city", n_items: 5, n_plans: 1 },
+        { label: "DOH Central Office", n_items: 6, n_plans: 1 },
+        { label: "No funding source yet", n_items: 3, n_plans: 1 },
+      ];
+      expect(items.rows).toEqual(
+        ["13", "PH"].flatMap((scope_code) => both.map((row) => ({ scope_code, ...row }))),
+      );
       for (const sql of [
+        "truncate public.liph_item_count",
         "insert into public.hsc_result (lgu_id) values (1)",
         "truncate public.lhsml_system",
         "delete from public.hsc_lgu",

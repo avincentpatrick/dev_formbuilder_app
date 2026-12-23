@@ -97,6 +97,28 @@ export interface FieldHistoryPage {
     next: string | null;
 }
 
+/**
+ * M281 (`R-ed3b1699`) — one change in a section's history, as `GET …/sections/{section}/history` lists it (newest first).
+ * A question's entry's shape, less its type: every one can be put back, so `reason` is always null.
+ */
+export interface SectionHistoryEntry {
+    id: string;
+    kind: 'edited' | 'put_back';
+    at: string;
+    from: string;
+    by: string | null;
+    section_key: string;
+    changes: FieldHistoryChange[];
+    put_back_of_at: string | null;
+    can_put_back: boolean;
+    reason: null;
+}
+
+export interface SectionHistoryPage {
+    data: SectionHistoryEntry[];
+    next: string | null;
+}
+
 export interface ServerSection {
     id: string;
     key: string;
@@ -283,6 +305,9 @@ export interface BuilderEnums {
     /** M243 (`R-1da063f4`): the types whose Validation tab offers a word limit, and a choice limit with "only answer" choices. */
     word_limit_types?: string[];
     choice_limit_types?: string[];
+    // M292 (`R-bca8925f`) — the types whose control shows a placeholder (`FieldType::takesPlaceholder()`). Optional: a
+    // hand-built enums payload in a test may carry none, which offers Placeholder only where one is already stored.
+    placeholder_types?: string[];
     // M134 (`R-910d2286`) — one row per `OperandKind`, what the condition editor may offer. Optional: a hand-built
     // enum block in a test offers none, and the editor then filters nothing.
     operand_kinds?: OperandKindOption[];

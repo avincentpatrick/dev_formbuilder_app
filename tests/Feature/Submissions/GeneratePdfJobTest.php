@@ -176,7 +176,6 @@ it('supersedes: regenerating leaves ONE row, ONE object and a flat storage gauge
 
     runPdfJob($submission, $this->tenant, $this->owner);
     $first = Attachment::query()->where('kind', AttachmentKind::ExportArtifact)->sole();
-    $gaugeAfterFirst = app(EntitlementService::class)->countGauge(UsageMetric::StorageBytes);
 
     runPdfJob($submission->refresh(), $this->tenant, $this->owner);
     $rows = Attachment::query()->where('kind', AttachmentKind::ExportArtifact)->get();
@@ -184,10 +183,17 @@ it('supersedes: regenerating leaves ONE row, ONE object and a flat storage gauge
     // ANTI-VACUITY: assert the row EXISTS as well as that there is one of it. A count of 1 would
     // also be satisfied by a mutation that wrote nothing the second time and left the first behind
     // — and by one that wrote nothing at all if the first assertion were dropped too.
+    //
+    // ⚠️ THE GAUGE IS COMPARED WITH THE SURVIVING ROW, NEVER WITH ITSELF AFTER THE FIRST RENDER (M264,
+    // `R-a3a9c9cb`). The PDF prints "Generated <time>" to the minute, so two renders straddling a
+    // minute differ by a few bytes and "the gauge did not move" went red on a clean supersede (the
+    // trunk's run 42149951862: 2059 against 2056). Holding the clock across a 9:59 → 10:00 straddle
+    // reddened the old line and leaves this one green. An accumulating design still reddens it: the
+    // gauge would hold both renders, and the row only one.
     expect($rows)->toHaveCount(1)
         ->and((string) $rows->first()->getKey())->toBe((string) $first->getKey())
         ->and($rows->first()->size_bytes)->toBeGreaterThan(1000)
-        ->and(app(EntitlementService::class)->countGauge(UsageMetric::StorageBytes))->toBe($gaugeAfterFirst);
+        ->and(app(EntitlementService::class)->countGauge(UsageMetric::StorageBytes))->toBe((int) $rows->first()->size_bytes);
 
     expect(Storage::disk((string) config('filesystems.default'))->files("tenants/{$this->tenant->id}/export_artifact/submissions"))
         ->toHaveCount(1);
@@ -272,6 +278,13 @@ it('charges only the DELTA when regenerating, not the whole document again', fun
     // sends a notification (a QuotaExceeded one) and still leaves the first row untouched. The
     // mutation pass caught it green. What actually distinguishes the two is the OUTCOME, so that
     // is what is asserted now.
+    //
+    // ⚠️ THE CLOCK IS FROZEN, BECAUSE THIS CASE NEEDS TWO RENDERS OF ONE SIZE (M264, `R-a3a9c9cb`'s
+    // second copy). The PDF prints "Generated <time>" to the minute, and the last assertion compares
+    // the second render's size with the first: two renders straddling a minute differ by a few bytes,
+    // and a 9:59 → 10:00 straddle reddened it. Unlike the supersede case, the quota arithmetic here is
+    // built on the first size, so the clock is what has to hold still.
+    $this->freezeTime();
     Notification::fake();
     $form = pdfJobForm($this->tenant, $this->owner);
     $submission = seedInboxSubmission($form, $this->owner, SubmissionStatus::Submitted, ['applicant' => 'Ana']);

@@ -9,9 +9,9 @@
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchMock, jsonResponse, pageProps, requestLog, serverField } from './builder-store-fixtures';
+import { fetchMock, jsonResponse, pageProps, requestLog, serverField, serverSection } from './builder-store-fixtures';
 import { useBuilderStore } from './useBuilderStore';
-import type { ServerField } from './types';
+import type { ServerField, ServerSection } from './types';
 
 /** Answers every PATCH with the row it was sent, under a fresh token. */
 function echoServer(mock: ReturnType<typeof vi.fn>): void {
@@ -97,5 +97,60 @@ describe('Put back', () => {
         await flushPromises();
 
         expect(patches(mock)[0].config).toEqual({});
+    });
+});
+
+/**
+ * M281 (`R-ed3b1699`) — a section's Put back through the real store: the same ordinary edit, one PATCH to the section
+ * naming the entry and one undo entry that reverses it; a refused save is reported as not put back.
+ */
+describe('Put back for a section', () => {
+    function echoSections(mock: ReturnType<typeof vi.fn>): void {
+        let version = 1;
+        mock.mockImplementation((_url: string, init?: RequestInit) => {
+            const body = init?.body ? (JSON.parse(String(init.body)) as Partial<ServerSection>) : {};
+            version += 1;
+
+            return Promise.resolve(jsonResponse(200, serverSection({ ...body, version: `v${version}` } as Partial<ServerSection>)));
+        });
+    }
+
+    it('saves the section’s earlier values as one PATCH naming the entry, and one undo entry that reverses it', async () => {
+        const mock = fetchMock();
+        echoSections(mock);
+        const store = useBuilderStore(pageProps({ sections: [serverSection({ label: 'Adults only', relevant_expression: '${age} >= 18' })] }));
+        const uid = store.sections.value[0].uid;
+
+        const held = await store.putBackSection(uid, [
+            { setting: 'label', before: 'Household', after: 'Adults only' },
+            { setting: 'relevant_expression', before: null, after: '${age} >= 18' },
+        ], 'section-entry-1');
+        await flushPromises();
+
+        expect(held).toBe(true);
+        const sent = requestLog(mock).filter((r) => r.method === 'PATCH');
+        expect(sent).toHaveLength(1);
+        expect(sent[0].url).toContain('/sections/s1');
+        expect(sent[0].body).toMatchObject({ label: 'Household', relevant_expression: null, put_back_of: 'section-entry-1' });
+        expect(store.sections.value[0].label).toBe('Household');
+
+        await store.undo();
+        await store.whenIdle();
+        await flushPromises();
+
+        expect(store.sections.value[0].label).toBe('Adults only');
+        const again = requestLog(mock).filter((r) => r.method === 'PATCH');
+        expect(again).toHaveLength(2);
+        expect(again[1].body).not.toHaveProperty('put_back_of'); // the undo is an ordinary save
+    });
+
+    it('reports a refused save as not put back', async () => {
+        const mock = fetchMock();
+        mock.mockImplementation(() => Promise.resolve(jsonResponse(422, { message: 'The label field is required.', errors: { label: ['The label field is required.'] } })));
+        const store = useBuilderStore(pageProps({ sections: [serverSection({ label: 'Adults only' })] }));
+
+        const held = await store.putBackSection(store.sections.value[0].uid, [{ setting: 'label', before: '', after: 'Adults only' }], 'section-entry-2');
+
+        expect(held).toBe(false);
     });
 });

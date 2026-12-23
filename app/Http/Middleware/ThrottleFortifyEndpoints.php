@@ -114,7 +114,8 @@ final class ThrottleFortifyEndpoints
 
             // Authenticated, and each one verifies a credential it could otherwise be used to guess.
             'user-password.update' => 'password-update',
-            'password.confirm.store' => 'password-confirm',
+            // `password.confirm.store` left this map at M300: Fortify 1.45 binds it by alias, to `password-confirm`
+            // through `fortify.limiters.confirm-password`, and a route here as well would be throttled twice.
             'two-factor.confirm' => 'two-factor-confirm',
 
             // Authenticated, sends mail to an address the CALLER supplies, and asks a cross-tenant

@@ -10,6 +10,7 @@ frozen by `components/catalog/six-cards-golden.test.tsx`: a change here must not
    source does not report is "unsupported", with the descriptor's own sentence.
 3. **Drawing, export, map and links come with it.** `components/cards/` draws any reading. Every figure has
    Maximize, Present and six export formats through `/api/export/card`.
+   Charts are a second view behind a switch: see `CARD_VISUALS.md`.
 4. **Release.** A card exists for the public only when its release row is in `dim_dataset` and its slug is
    not in `HIDDEN_RELEASES`. Until an operator loads the file, nothing shows and nothing is counted.
 

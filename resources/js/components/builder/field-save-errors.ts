@@ -177,3 +177,40 @@ export function freeKeyFor(wanted: string, taken: readonly string[]): string {
         if (!used.has(candidate)) return candidate;
     }
 }
+
+/** A question or a section, as the warning under its key reads it. */
+interface KeyedRow {
+    uid: string;
+    key: string;
+    label: string | null;
+}
+
+/**
+ * M291 (`R-0109d166`) — the warning under Field key and Section key: who holds the key being typed, and the key the save
+ * will keep instead. `null` when the save keeps the key as typed.
+ *
+ * The same rule as `FormBuilderService::freeKey()`: a key that CHANGES from the row's saved one is free only when no
+ * question and no section holds it (M242), so a section's key typed into Field key is warned of as it is typed, not only
+ * in the notice after the save. A key saved as it is checked among its own kind only, so a question already sharing a
+ * section's key keeps it and is not warned. `saved` is the key the server holds for the row; unknown reads as a change.
+ */
+export function keyClashFor(
+    target: KeyedRow | null | undefined,
+    own: readonly KeyedRow[],
+    other: readonly KeyedRow[],
+    saved: string | undefined,
+    otherKind: 'question' | 'section',
+): { usedBy: string; free: string } | null {
+    if (!target || target.key === '') return null;
+    const siblings = own.filter((row) => row.uid !== target.uid);
+    const counted = target.key === saved ? [] : other;
+    const sibling = siblings.find((row) => row.key === target.key);
+    const holder = sibling ?? counted.find((row) => row.key === target.key);
+    if (!holder) return null;
+    const name = `“${holder.label || holder.key}”`;
+
+    return {
+        usedBy: sibling ? `Used by ${name}.` : `Used by the ${otherKind} ${name}.`,
+        free: freeKeyFor(target.key, [...siblings, ...counted].map((row) => row.key)),
+    };
+}

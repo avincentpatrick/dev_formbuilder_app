@@ -53,6 +53,9 @@ final class XlsformColumnLimits
     /** `form_fields.key` and `form_sections.key` (varchar 150). A long name is shortened, never refused. */
     public const KEY = 150;
 
+    /** `form_fields.placeholder` (varchar 255), which the builder also saves at most 255 of (M292, `R-af7bd1e0`). */
+    public const PLACEHOLDER = 255;
+
     /** @var list<array{sheet: string, row: int, column: string, length: int, limit: int, unit: string}> */
     private array $tooLong = [];
 

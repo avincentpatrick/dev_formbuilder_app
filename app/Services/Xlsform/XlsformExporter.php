@@ -139,7 +139,7 @@ final class XlsformExporter
         self::assertNamesDistinct($survey);
 
         return [
-            'survey' => ['headers' => $this->surveyHeaders($langs), 'rows' => $survey],
+            'survey' => ['headers' => $this->surveyHeaders($langs, self::anyPlaceholder($survey)), 'rows' => $survey],
             'choices' => ['headers' => [...$this->choicesHeaders($langs, $hasCascade, self::anyShortLabel($choices)), ...(self::anyExclusive($choices) ? ['#meridian'] : [])], 'rows' => $choices],
             'settings' => $this->settingsSheet($form, $version, $locale),
         ];
@@ -257,7 +257,7 @@ final class XlsformExporter
 
         $row['type'] = $typeToken;
 
-        // Calculation vs literal default (§2). A geo default is serialised through the wire converter.
+        // A default, or a calculate's formula (§2), after the type cell, which decides how ODK reads a default.
         $this->applyDefault($type, $field, $config, $row);
 
         $survey[] = $row;
@@ -458,6 +458,10 @@ final class XlsformExporter
 
         $this->fillText($row, 'label', $this->labelFor($field), $field['label_translations'] ?? null, $langs);
         $this->fillText($row, 'hint', $field['hint'] ?? null, $field['hint_translations'] ?? null, $langs);
+        // M292 (`R-af7bd1e0`): a placeholder, only on a type whose control shows one (`FieldType::takesPlaceholder()`).
+        if (is_string($field['placeholder'] ?? null) && trim($field['placeholder']) !== '' && FieldType::tryFrom((string) ($field['field_type'] ?? ''))?->takesPlaceholder() === true) {
+            $row['placeholder'] = $field['placeholder'];
+        }
 
         [$required, $requiredMessage, $requiredMessageTranslations] = $this->required($field);
         $row['required'] = $required;
@@ -527,8 +531,8 @@ final class XlsformExporter
 
     /**
      * Resolve `default` vs `calculation` (§2): a `calculated` field's formula, or any field's
-     * expression-valued default, goes to `calculation`; a literal default goes to `default` (geo defaults
-     * are serialised through the wire converter).
+     * default, goes to its own column: the formula to `calculation`, a default of either kind (M273) to `default`,
+     * shaped by {@see XlsformDynamicDefault} so ODK reads it as this product does (geo: the wire converter).
      *
      * @param  array<string, mixed>  $field
      * @param  array<string, mixed>  $config
@@ -548,7 +552,7 @@ final class XlsformExporter
         }
 
         if (($field['default_value_is_expression'] ?? false) === true) {
-            $row['calculation'] = (string) $default;
+            $row['default'] = XlsformDynamicDefault::forExport((string) $default, true, (string) ($row['type'] ?? ''));
 
             return;
         }
@@ -560,7 +564,7 @@ final class XlsformExporter
             return;
         }
 
-        $row['default'] = (string) $default;
+        $row['default'] = XlsformDynamicDefault::forExport((string) $default, false, (string) ($row['type'] ?? ''));
     }
 
     /**
@@ -584,7 +588,7 @@ final class XlsformExporter
             $expression = $validation['expression'] ?? null;
             $rendered = is_string($expression) && $expression !== ''
                 ? $expression
-                : $this->renderStructured($validation);
+                : $this->blankGuarded($validation, $this->renderStructured($validation));
 
             if ($rendered !== null && $rendered !== '') {
                 $parts[] = $rendered;
@@ -596,6 +600,26 @@ final class XlsformExporter
         }
 
         return [implode(' and ', $parts), $message, $messageTranslations];
+    }
+
+    /**
+     * A comparison with another question lets the answer through here while that question is blank
+     * (`StructuredRuleEvaluator::passesFieldComparison()`). ODK reads a blank as '' and an ordered comparison
+     * with it as false, so `. > ${k}` alone refuses every answer there until `k` is answered (M270, `R-95dffd45`). Written `(${k} = '' or . > ${k})`: bracketed, because {@see self::constraint()}
+     * joins a question's rules with `and`, which binds tighter than `or`. Every other rendering passes unchanged.
+     *
+     * @param  array<string, mixed>  $validation
+     */
+    private function blankGuarded(array $validation, ?string $rendered): ?string
+    {
+        $relatedKey = $validation['related_field_key'] ?? null;
+
+        return match ($validation['rule_type'] ?? null) {
+            'greater_than_field', 'less_than_field', 'at_least_field', 'at_most_field' => $rendered !== null && is_string($relatedKey)
+                ? '(${'.$relatedKey.'} = \'\' or '.$rendered.')'
+                : $rendered,
+            default => $rendered,
+        };
     }
 
     /**
@@ -808,7 +832,7 @@ final class XlsformExporter
      * @param  list<string>  $langs
      * @return list<string>
      */
-    private function surveyHeaders(array $langs): array
+    private function surveyHeaders(array $langs, bool $hasPlaceholder = false): array
     {
         $headers = ['type', 'name', 'label'];
         foreach ($langs as $lang) {
@@ -817,6 +841,10 @@ final class XlsformExporter
         $headers[] = 'hint';
         foreach ($langs as $lang) {
             $headers[] = 'hint::'.$lang;
+        }
+        // M292: after the hints, only when some question has a placeholder; ODK and Kobo pass the column over (pyxform 5.0.0).
+        if ($hasPlaceholder) {
+            $headers[] = 'placeholder';
         }
         $headers[] = 'required';
         $headers[] = 'required_message';
@@ -1021,6 +1049,22 @@ final class XlsformExporter
     {
         foreach ($choices as $row) {
             if (($row['#meridian'] ?? null) === XlsformTypeMap::MARKER_EXCLUSIVE) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * M292 (`R-af7bd1e0`): whether any survey row carries a placeholder, which earns the sheet its `placeholder` column.
+     *
+     * @param  list<array<string, scalar|null>>  $survey
+     */
+    private static function anyPlaceholder(array $survey): bool
+    {
+        foreach ($survey as $row) {
+            if (array_key_exists('placeholder', $row)) {
                 return true;
             }
         }

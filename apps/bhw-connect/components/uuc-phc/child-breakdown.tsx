@@ -2,6 +2,7 @@ import { formatPct } from "@/lib/format";
 import { EditionLink as Link } from "./edition-link";
 import { formatCount } from "@/lib/format";
 import type { UucPhcChild } from "@/lib/db/uuc-phc";
+import { sortUucChildren } from "@/lib/uuc-phc/order";
 
 function pctLabel(pct: number | null): string {
   return formatPct(pct);
@@ -22,9 +23,7 @@ function pctLabel(pct: number | null): string {
 export function ChildBreakdown({ heading, items }: { heading: string; items: UucPhcChild[] }) {
   if (items.length === 0) return null;
 
-  const sorted = [...items].sort(
-    (a, b) => (b.sharePct ?? -1) - (a.sharePct ?? -1) || b.nListed - a.nListed,
-  );
+  const sorted = sortUucChildren(items);
 
   return (
     <section aria-label={heading}>

@@ -57,7 +57,7 @@ import { cellNamesUsed, gridCellEntries } from './grid-condition-cells';
 import { gridRuleSites } from './grid-rules';
 import { TAKES_NO_DEFAULT } from '../../../public-runtime/lib/defaults';
 import type { ContentBlock } from './content-blocks';
-import { describeSavePath, freeKeyFor, sortFieldSaveErrors, tabForSavePath } from './field-save-errors';
+import { describeSavePath, keyClashFor, sortFieldSaveErrors, tabForSavePath } from './field-save-errors';
 import { LABEL_COUNT_FROM, LABEL_MAX, oneLine } from './label-text';
 import { carrySentences } from './carry-notice';
 import type { BuilderStore } from './useBuilderStore';
@@ -221,7 +221,7 @@ const tabs = computed<{ key: string; label: string; alert?: boolean }[]>(() => {
         // types where it can never do anything.
         if (valueShape.value !== SHAPE_NO_ANSWER) list.push({ key: 'validation', label: 'Validation' });
         list.push({ key: 'advanced', label: 'Advanced' });
-        // M188 (`R-3894369d`): every question keeps a history; a section does not (a row is filed for that).
+        // M188 (`R-3894369d`): every question keeps a history — and since M281 (`R-ed3b1699`) every section, below.
         list.push({ key: 'history', label: 'History' });
         // M172: a tab holding a refusal carries a dot (the design system's tab `alert`); the alert says it in words.
         return list.map((tab) => ({ ...tab, alert: errorTabs.value.has(tab.key) }));
@@ -230,6 +230,7 @@ const tabs = computed<{ key: string; label: string; alert?: boolean }[]>(() => {
         return [
             { key: 'basics', label: 'Basics' },
             { key: 'advanced', label: 'Advanced' },
+            { key: 'history', label: 'History' },
         ];
     }
     return [];
@@ -273,14 +274,12 @@ function openRefusal(uid: string): void {
 /**
  * M172 (`R-733eff09`, `D132`) — the key being typed is another question's, said AS IT IS TYPED with the key the save will
  * keep (the server's own rule, `freeKeyFor()`), and a button to take that key now. The save is never refused for it.
+ * M291 (`R-0109d166`): or a section's, when the key changes from the one the server holds — the save's rule since M242.
  */
-const keyClash = computed<{ holder: string; free: string } | null>(() => {
+const keyClash = computed(() => {
     const target = field.value;
-    if (!target || target.key === '') return null;
-    const others = props.store.fields.value.filter((f) => f.uid !== target.uid);
-    const holder = others.find((f) => f.key === target.key);
 
-    return holder ? { holder: holder.label || holder.key, free: freeKeyFor(target.key, others.map((f) => f.key)) } : null;
+    return keyClashFor(target, props.store.fields.value, props.store.sections.value, target ? props.store.savedKey?.(target.uid) : undefined, 'section');
 });
 /** M172: the server kept a different key than the one sent — said under Field key until the key is saved as typed. */
 const keyNotice = computed(() => (field.value ? props.store.keyNotices?.value[field.value.uid] ?? null : null));
@@ -295,14 +294,11 @@ const sectionCarryLines = computed<string[]>(() => {
     const notice = section.value ? props.store.carryNotices?.value[section.value.uid] : undefined;
     return notice ? carrySentences(notice) : [];
 });
-/** M172: the same as `keyClash`, among the form's sections. */
-const sectionKeyClash = computed<{ holder: string; free: string } | null>(() => {
+/** M172: the same as `keyClash`, among the form's sections — and since M291 its questions, on a change. */
+const sectionKeyClash = computed(() => {
     const target = section.value;
-    if (!target || target.key === '') return null;
-    const others = props.store.sections.value.filter((s) => s.uid !== target.uid);
-    const holder = others.find((s) => s.key === target.key);
 
-    return holder ? { holder: holder.label || holder.key, free: freeKeyFor(target.key, others.map((s) => s.key)) } : null;
+    return keyClashFor(target, props.store.sections.value, props.store.fields.value, target ? props.store.savedKey?.(target.uid) : undefined, 'question');
 });
 /** M172 (`R-d85d51d2`): one per failure, so a refusal identical to the last one re-mounts the alert and is announced again. */
 const failureKey = computed(() => props.store.saveFailures?.value ?? 0);
@@ -712,7 +708,7 @@ function answerLimit(end: 'min' | 'max'): number | null {
                                 @update:model-value="setField('hint', $event || null)"
                             />
                         </MdsFormField>
-                        <MdsFormField v-if="!isCalculated" label="Placeholder" :help="field.field_type === 'dropdown' ? 'Shown in the box before a choice is made, in place of “Select an option”.' : undefined" :error="fieldSaveErrors.inline.placeholder" v-slot="{ id, describedby, invalid }">
+                        <MdsFormField v-if="!isCalculated && (enums.placeholder_types?.includes(field.field_type) || !!field.placeholder)" label="Placeholder" :help="field.field_type === 'dropdown' ? 'Shown in the box before a choice is made, in place of “Select an option”.' : undefined" :error="fieldSaveErrors.inline.placeholder" v-slot="{ id, describedby, invalid }">
                             <ReferenceInput
                                 single-line :id="id" :describedby="describedby" :invalid="invalid" :candidates="fieldTextReferences"
                                 :model-value="field.placeholder ?? ''"
@@ -885,7 +881,7 @@ function answerLimit(end: 'min' | 'max'): number | null {
                         </MdsFormField>
                         <div v-if="keyClash" class="config__kept" data-key-clash role="status">
                             <p class="config__kept-text">
-                                Used by “{{ keyClash.holder }}”. It will be saved as <code>{{ keyClash.free }}</code>.
+                                {{ keyClash.usedBy }} It will be saved as <code>{{ keyClash.free }}</code>.
                             </p>
                             <MdsButton size="sm" variant="secondary" @click="setField('key', keyClash.free)">Use {{ keyClash.free }}</MdsButton>
                         </div>
@@ -1043,7 +1039,7 @@ function answerLimit(end: 'min' | 'max'): number | null {
                         </MdsFormField>
                         <div v-if="sectionKeyClash" class="config__kept" data-key-clash role="status">
                             <p class="config__kept-text">
-                                Used by “{{ sectionKeyClash.holder }}”. It will be saved as <code>{{ sectionKeyClash.free }}</code>.
+                                {{ sectionKeyClash.usedBy }} It will be saved as <code>{{ sectionKeyClash.free }}</code>.
                             </p>
                             <MdsButton size="sm" variant="secondary" @click="setSection('key', sectionKeyClash.free)">Use {{ sectionKeyClash.free }}</MdsButton>
                         </div>
@@ -1094,6 +1090,11 @@ function answerLimit(end: 'min' | 'max'): number | null {
                             legend="Show this section only when…"
                             @update:expression="setSection('relevant_expression', $event)"
                         />
+                    </template>
+
+                    <!-- M281 (`R-ed3b1699`): a section's history, as a question's; `historyWords` names its condition's questions. -->
+                    <template v-else-if="activeTab === 'history'">
+                        <FieldHistory :store="store" :section="section" :words="historyWords" />
                     </template>
                 </template>
             </MdsTabs>

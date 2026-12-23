@@ -32,7 +32,7 @@ Per **ADR-0005**, production runs on the owner's **Windows Server 2016**: a **we
 
 CI (test/build) is unchanged (`docs/testing-strategy.md` §6, Linux runners). **Deployment** is a separate workflow (`.github/workflows/deploy.yml`) that runs on the **self-hosted GitHub Actions runner installed on the Windows Server**:
 
-1. **Trigger**: `on: workflow_run` after the **CI** workflow completes **successfully** on `main` (nothing deploys unless every gate is green). `runs-on: self-hosted` — the Windows Server's runner is the only self-hosted one, so the workflow deploys exactly **one** site.
+1. **Trigger**: `on: workflow_run` after the **CI** workflow completes **successfully** on `main` (nothing deploys unless every gate is green, or, for a push that changes only BHW Connect, unless every Meridian file it carries is one a green run on `main` already judged: `scripts/ci-scope.php`, since `M284`). `runs-on: self-hosted` — the Windows Server's runner is the only self-hosted one, so the workflow deploys exactly **one** site.
 2. **Action**: the workflow invokes **`deploy.ps1`** (committed at the repo root) against the live application directory. Every native step **fails fast**: a non-zero exit stops the script and turns the run red. It first refuses a host where the worker service named by `MERIDIAN_WORKER_SERVICE` (default `meridian-worker`) is not installed, or where `<app path>\.deploy-stage` exists but is not its own git worktree, then:
    - `git fetch`, then `-Ref`, which defaults to `origin/<branch>` (`main`), resolved to one commit — and **nothing more** when that commit is already live, the site is up and `storage\framework\deployed-sha` names it, so a CI run that changed nothing opens no window,
    - **and no window either when every path changed since the deployed commit is one the site does not load** — `docs/`, `tests/`, `scripts/`, `.github/` and the four top-level markdown files — in which case the checkout is fast-forwarded, `storage\framework\deployed-sha` is rewritten, and the site is never taken down. This is what stops an increment's close-out push, which regenerates `docs/pipeline.md`, from interrupting testers to ship a markdown file. It denies by default: one unrecognised path, one unreadable diff, a live build that is missing or a checkout that is not where `deployed-sha` says, and the full deploy runs. `tests/Feature/Deploy/DeploySkipAllowlistTest.php` pins the list's shape from both sides,
@@ -59,7 +59,7 @@ The built-in Philippine places (`psgc_places`, data-dictionary §41) come from t
 ---
 
 ## 4. Secrets Management
-- **Environment secrets** (DB credentials, Stripe keys, the OCR-provider key, mail credentials, `APP_KEY`) live in the server's **`.env` file on the Windows Server**, git-ignored — created and maintained on the server by hand, never committed. `deploy.ps1` never overwrites `.env`. On the testing server the OCR key (`OCR_GOOGLE_VISION_KEY`) is a key of its own, restricted to the Cloud Vision API, in a Google Cloud project with billing on (a budget alert is still owed); the laptop keeps a separate key (`M135`, 2026-10-05).
+- **Environment secrets** (DB credentials, Stripe keys, the OCR-provider key, mail credentials, `APP_KEY`) live in the server's **`.env` file on the Windows Server**, git-ignored — created and maintained on the server by hand, never committed. `deploy.ps1` never overwrites `.env`. On the testing server the OCR key (`OCR_GOOGLE_VISION_KEY`) is a key of its own, restricted to the Cloud Vision API, in a Google Cloud project with billing on, and a monthly budget on it, `OCR Vision monthly`, emails the billing admins at 50%, 90% and 100% of its amount (set by the user, `M283`, 2026-12-15; an alert only, no spend cap); the laptop keeps a separate key (`M135`, 2026-10-05).
 - **Committed-secret prevention**: `gitleaks` runs in CI (stage 1) as a backstop against a credential ever reaching the repository.
 - **Per-tenant secrets** (webhook signing secrets) are application data — encrypted in the database (Laravel encrypted cast, `docs/data-dictionary.md` §14), a distinct concern from the server `.env`.
 - **Rotation**: server secrets rotated annually at minimum and immediately on suspected compromise (a manual runbook step; no automated rotation in Phase 1).
@@ -115,7 +115,12 @@ Operationalizes `docs/non-functional-requirements.md` §2 (RTO 4h / RPO 15min Ph
 1. **Daily full backup**: `pg_dump` (custom format) of each database via a **Windows Task Scheduler** job, written to a backup volume and **copied off-box** (a second disk / NAS / offsite target — a backup on the same box is not disaster recovery). On the testing site that job is `scripts/nightly-backup.ps1` (§8.2 step 12, §8.3; `M216`, `D212`). **Besides it, every deploy that migrates takes its own** (M176, §3 step 2): `deploy-<UTC>.dump` in the deploy's backup folder, the newest 10 kept. ✅ **Proven on the testing server at merge point 2 (`D143`, run 39190622862, 2026-10-19)** — the runner (NETWORK SERVICE) ran `pg_dump` and wrote the folder with no rights changed (a 439,736-byte dump; 66 tables counted before `migrate` and held after). **It replaced the user's pre-merge backup block, which is retired (`R-2d921bbe`, `M178`):** a merge point now runs between the user's data census before and after, and reads the backup's path and both counts from each deploy's log. The nightly task (§8.3) stays. To restore after the guard leaves the site down: `pg_restore --clean --if-exists --no-owner --dbname=<db> <the dump>` as the privileged role, then `php artisan up`. Set `MERIDIAN_PG_DUMP` when `pg_dump` is not on the runner's `PATH` (otherwise the newest `C:\Program Files\PostgreSQL\<n>\bin\pg_dump.exe` is used).
 2. **Continuous WAL archiving for PITR — production's, not the testing site's (`D212`, `R-139b1662`)**: `archive_mode = on` with an `archive_command` that copies WAL segments to the off-box target, an `archive_timeout` no longer than the RPO, and a **physical base backup** (`pg_basebackup`) for them to replay onto — this gives point-in-time recovery within the retention window and is what makes the 15-min RPO achievable (fully under our control now). ⛔ **A `pg_dump` cannot be that base:** PostgreSQL's manual says such dumps *"do not contain enough information to be used by WAL replay"*. `archive_mode` takes a server restart, and on the testing site's instance that restart would also stop `bhw_connect` (§8.4).
 3. **Retention**: 30 days rolling (prune old dumps/WAL in the same scheduled job).
-4. **Restore drills**: a full restore to a fresh instance **quarterly** — a backup never test-restored is not a verified backup. The testing site's last drill was on 2026-11-09 (`M216`: a scratch database on the same instance rather than a fresh one, all 70 tables restored). Nothing yet reminds anyone when the next is due (`R-38ba2f94`).
+4. **Restore drills**: a full restore to a fresh instance **quarterly** — a backup never test-restored is not a verified backup. **On the testing site (`M258`, `R-38ba2f94`):**
+   - Each drill is logged in `docs/claims/restore-drills.md`: its date, the database, what it was restored from, and the result.
+   - `scripts/restore-drill.php` dates the next drill from the newest passed one, and `scripts/preflight.php` runs it at every session start. It warns ahead of the due date and never blocks.
+   - **The user runs it on the box**, step by step in chat, guided by the session that saw the warning. The procedure is §8.2 step 12's restore block. That session then logs the result on the trunk.
+   - A failed drill does not reset the clock. It is a finding, filed as a row at once (item 6).
+   - If no session runs, nothing reminds anyone.
 5. **Incident procedure** (skeleton; full runbook is Doc #23): declare → assess scope → restore from the latest clean dump, which loses whatever came after it, or, where item 2 runs, from the latest physical base backup + replay WAL to the target PITR point → verify integrity against the audit trail (`docs/audit-compliance-logging-spec.md`) → post-incident review.
 6. **RTO/RPO ownership**: if a drill shows the achievable RTO/RPO misses the NFR targets, that's a finding to feed back into the NFR doc or this runbook — not a silent gap. **The testing site's answer (`D212`):** it runs items 1, 3 and 4 and not item 2, so it can lose up to a day of data, not fifteen minutes. Production owes the NFR's numbers (`R-139b1662`).
 
@@ -175,7 +180,7 @@ The concrete pieces to stand one site up (companion to `deploy.ps1`). Each step 
    ⚠️ **One process, never more.** Windows PHP has no `pcntl`, so `--timeout` can never stop a hung job; a second process would take the same job again once `DB_QUEUE_RETRY_AFTER` (120 s) passes and run it twice.
    The service name is per site. Set the machine environment variable `MERIDIAN_WORKER_SERVICE` to it (`setx /M MERIDIAN_WORKER_SERVICE meridian-test-worker`), because `deploy.ps1` reads the name from there and otherwise looks for `meridian-worker`. **`deploy.ps1` still does not create this worker service**: it refuses to deploy onto a host where the named service is not installed, runs `php artisan queue:restart` last inside its maintenance window, and starts the service after `up` if it is Stopped (§3). Mail, the upload scan that makes an attached file openable, and every scheduled sweep run only while this worker does.
    ⛔ **Correction (Increment M46, 2026-08-29) — this step previously also prescribed `php artisan reverb:start` as a second NSSM service, and that command does not exist.** Measured on this tree: `laravel/reverb` is absent from `composer.json`, `reverb` appears in no `artisan list` output, and `php artisan reverb:start --help` exits **1**. An operator following this runbook would have created a Windows service whose executable fails on every start, and NSSM's auto-restart would have retried it forever. **Reverb is Track B by explicit user decision** — see ADR-0002 §D3's Realtime row, corrected in the same increment. The realtime service returns to this step when the stack does, and not before.
-7. **Scheduler** — a Windows Task Scheduler task running `php artisan schedule:run` every minute (Windows has no cron), one per site, registered **after** §8.2's first deploy has migrated: `schtasks /Create /TN meridian-test-scheduler /SC MINUTE /MO 1 /RU SYSTEM /TR "C:\php\php.exe C:\meridian\test-app\artisan schedule:run"`, which runs whether or not anyone is signed in. `routes/console.php` declares **seven** jobs: the failed-job prune (daily 03:10), the usage roll-up (02:40), the draft reaper (03:40), the scheduled-form and webhook-retry sweeps (every 5 minutes), the connector-token refresh (hourly) and custom-domain verification (every 15 minutes). Every entry is a queued job, so nothing happens unless step 6's worker is Running, and none is due while the site is in maintenance mode. `deploy.ps1` provisions no Task Scheduler task; until this one exists, nothing periodic runs. *Never create `app/Console/Kernel.php`*: `Kernel::shouldDiscoverCommands()` is `get_class($this) === __CLASS__`, so any console-kernel subclass silently stops `routes/console.php` loading and every schedule disappears with no error.
+7. **Scheduler** — a Windows Task Scheduler task running `php artisan schedule:run` every minute (Windows has no cron), one per site, registered **after** §8.2's first deploy has migrated: `schtasks /Create /TN meridian-test-scheduler /SC MINUTE /MO 1 /RU SYSTEM /TR "C:\php\php.exe C:\meridian\test-app\artisan schedule:run"`, which runs whether or not anyone is signed in. `routes/console.php` declares **eight** jobs: the failed-job prune (daily 03:10), the usage roll-up (02:40), the draft reaper (03:40), the scheduled-form and webhook-retry sweeps (every 5 minutes), the connector-token refresh (hourly), custom-domain verification (every 15 minutes) and the nightly backup watch (daily 01:00 UTC, §8.2 step 12). All times are UTC. Every entry is a queued job, so nothing happens unless step 6's worker is Running, and none is due while the site is in maintenance mode. `deploy.ps1` provisions no Task Scheduler task; until this one exists, nothing periodic runs. *Never create `app/Console/Kernel.php`*: `Kernel::shouldDiscoverCommands()` is `get_class($this) === __CLASS__`, so any console-kernel subclass silently stops `routes/console.php` loading and every schedule disappears with no error.
 8. **DNS and TLS** — **two arms, because the challenge type follows from which ports are open.**
    - **A wildcard host (ADR-0005's production shape).** DNS `A` records for `<CENTRAL_DOMAIN>` and
      `*.<CENTRAL_DOMAIN>` (every workspace is a subdomain), **published last**, per §8.2. Let's Encrypt issues a
@@ -414,8 +419,7 @@ refuse to create an account without a console.
       check, the `/up` check, `Require local`, BHW's sign-in call and the operator's own browser reach the
       site from the box. Removing them breaks every check they protect.
       *(This was a conditional instruction resting on an unmeasured fact until `R-98682188` was closed on the
-      measurement above; the Testing Server Checklist's "remove the hosts entry" step is wrong and is
-      corrected there too.)*
+      measurement above.)*
     - Testers' devices must resolve the name themselves: on a private office network, check the DNS those
       devices use, because a hosts file cannot hold a wildcard.
 
@@ -451,7 +455,16 @@ refuse to create an account without a console.
       The host is matched exactly as written, so the credential and `-OffBoxDir` must name it the same way.
     - **Read the task's `LastTaskResult`:** `0` copied and checked · `1` no dump was taken · `2` the dump is on the box
       and the copy failed or did not match · `3` no target is set, so nothing is off the box. Its log is
-      `C:\meridian\backups\backup.log`. Nothing alerts anyone (`R-91237328`).
+      `C:\meridian\backups\backup.log`, and the app reads that log every morning (next bullet).
+    - **Have a bad night mailed to you (`M268`, `D240`).** At 01:00 UTC, 09:00 on the box, `WatchNightlyBackupJob`
+      reads the log's newest `result=` line. It mails one address about anything but a good night within 26 hours: a
+      failed copy, no run at all, or a log it cannot read. It mails again every morning until a good night.
+      - Put the address in the app's `.env` as `MERIDIAN_BACKUP_ALERT_MAIL=<address>`, then run `php artisan config:cache`
+        and `php artisan queue:restart`. A deploy does not apply an `.env` edit.
+      - The log's path is the script's own default. Set `MERIDIAN_NIGHTLY_BACKUP_LOG` only if the task passes `-LogFile`.
+      - **Prove it:** `php artisan backup:nightly-status` exits 0 after a good night, and
+        `php artisan backup:nightly-status --test-mail` sends one alert marked as a test, which must arrive.
+      - The job runs on step 6's worker, which must be able to read the log. If it cannot, the morning mail says so.
     - **Prove it before trusting it.** Run the task once, then restore the newest dump into a scratch database, never
       the live one: `pg_restore --no-owner --dbname=meridian_restoretest <the dump>` as the privileged role, and compare
       its row counts with the live tables (§5 item 4).
@@ -606,14 +619,12 @@ run returns `CN=tls-alpn-01-challenge`, the mismatch is proven.
 `X-Powered-By: PHP`. ✅ **The activation task's read-back is the check, and it is the design rather than a
 stopgap**: `LastTaskResult` plus `C:\meridian\certificate-activation.log` report what Apache is *serving*,
 read over the loopback with SNI, which is a stronger fact than `mod_md`'s own opinion of its store.
-⛔ **AND THE CLAIM THIS RUNBOOK USED TO MAKE ABOUT THE CHECKLIST WAS ITSELF FALSE — MEASURED, NOT ASSUMED.**
-The sentence here said an operator *is told to read* `md-status`. The live Testing Server Checklist artifact
-contains **no reference to it**: `md-status`, `md_status` and `server-status` each occur **zero** times, none of
-the twelve URLs it tells an operator to open is a status handler, and it already prescribes
-`(Get-ScheduledTask …).LastTaskResult` and `Get-Content …\certificate-activation.log -Tail 5` — the very
-substitute this section recommends. So no checklist edit was owed, and the defect was entirely in the
-repository's description of an artifact no gate can read. ⚠️ **Nothing here may assert what the checklist says
-without opening it**, and a row is open for the fact that such assertions are ungated.
+⚠️ **The Testing Server Checklist is the record of the September 2026 build, and this runbook makes no claim
+about what it says** (`R-e6e340c0`, `M251`). It is a claude.ai page
+(`claude.ai/code/artifact/f49fc4a0-3b24-4938-b4aa-3230510fe838`, read on 2026-11-23 at version `1794203935-cdf8`)
+that no gate can read, and it still names `staging.pitahc.gov.ph`, the address before `D216`; `M251` put a dated
+banner at its top saying so and pointing here. Every operator fact about the box belongs in this section, where a
+row can be filed against it.
 `public/.htaccess` is the **stock Laravel file plus one header** (`X-Content-Type-Options`, `M217`) — routing
 unknown paths to the front controller is its purpose, not a defect — and it is **inert in every environment
 except this box**, since the local stack is nginx and there is no Apache in CI. A rewrite exemption added there
@@ -621,10 +632,16 @@ could not be proved by any gate this repository has, which is the same reason `R
 `.htaccess` arm. A response header can be: `scripts/staging-headers-judge.php` reads that one from outside, on
 the two static probes, every night. Why that header is there and the other three are not is in `AppSecurityHeaders`.
 
-⚠️ **Also on the box, unfiled against any step here:** a `*:80` vhost for the site's name in
-`conf\extra\httpd-vhosts.conf`, carrying a bare `Redirect permanent` to the `https://` origin and **no
-`Header` directive of its own**. `httpd.conf` carries an uncommented `Listen 80`, so there *is* a listener —
-the 21-second timeout measured from outside on 2026-09-19 was the agency firewall, not an absent server.
+**The `*:80` vhost, in `conf\extra\httpd-vhosts.conf`.** It answers the site's name with a bare
+`Redirect permanent / https://iconnect.com.de/`, and since `M251` (2026-11-25, `R-5e9f620f`) it carries the same
+`Header always set X-Robots-Tag "noindex, nofollow, noarchive"` line as the `*:443` vhost, so the 301 itself tells
+a crawler not to index it. Measured on the box right after the edit: `http://iconnect.com.de/` answered `301`, the
+`https://` location and the header. The file as it was before is
+`conf\extra\httpd-vhosts.conf.before-m251.20261125-085402`. `httpd.conf` carries an uncommented `Listen 80`, so
+there *is* a listener: the 21-second timeout measured from outside on 2026-09-19 was the agency firewall, not an
+absent server. Inbound 80 is still closed and the network does not hairpin, so today only the box itself reaches
+this vhost; the line is there for the day the firewall opens. Its `ServerAlias www.iconnect.com.de` is inert:
+that name has no DNS record (measured 2026-11-25), and neither the `*:443` vhost nor the certificate covers it.
 
 #### The crawl protection, and which copy is authoritative
 
@@ -647,7 +664,9 @@ not blocked**; crawlers do fetch it, Googlebot included.
 - **`scripts/staging-headers-judge.php` is authoritative for its SURVIVAL.** It runs from
   `.github/workflows/ci.yml` on the **nightly schedule** and on any **manual re-verification** run,
   probes six paths spanning both mechanisms, and blocks if the header is absent or its directives are
-  weakened. An unreachable box, or a response it cannot attribute to this site, is **exit 2 — not
+  weakened. Since `M283` it also probes four paths on each of the two names BHW Connect answers (§8.5), each
+  proving it is this box by what our configuration puts there, and a name it cannot measure is reported on its
+  own without hiding a finding on another. An unreachable box, or a response it cannot attribute to this site, is **exit 2 — not
   measured** — and renders as a warning rather than a red, so an outage and a deleted vhost line are
   never the same signal. ⚠️ **It deliberately does NOT run per-push**: a vhost edit is not a deploy, so
   a push adds nothing but the chance of a pull request going amber because this box happened to be down.
@@ -655,10 +674,11 @@ not blocked**; crawlers do fetch it, Googlebot included.
   NOT `docs/gate-baselines.md`.** `scripts/gate-baselines.php`'s metric list is *declared, not derived*,
   and a metric whose pattern is absent writes `NOT FOUND` **and exits 1** — so declaring a `schedule`-only
   gate there would fail every close-out regeneration, which runs from a `push`.
-- ✅ **The directive lives in `conf\extra\meridian.conf` at `:22`, measured on the box by `M102`.** A recursive
-  search of every file under the Apache `conf` tree returns exactly one hit, inside the `*:443` vhost that opens
-  at `:13`, and `httpd -S` maps that vhost to the same file and line from the server's own parse. The `*:80`
-  paragraph above names a different file for a different vhost; both listings of `meridian.conf` here are excerpts.
+- ✅ **Where the line lives is checked, not recalled** (`M251`). It must sit in each vhost that `httpd -S` says
+  answers the site: the `*:443` vhost in `conf\extra\meridian.conf` and the `*:80` vhost in
+  `conf\extra\httpd-vhosts.conf`. It must cover the whole vhost, not one `<Location>` inside it. Copies in backup
+  files that no `Include` names are reported as inert and never counted. *Checking the configuration*, below, is
+  how; both listings of `meridian.conf` in this section are excerpts.
 
 #### HSTS, and why the number is deliberately small
 
@@ -695,6 +715,40 @@ from outside on 2026-09-19 was the **agency firewall**, not an absent listener.
   **semicolon**-delimited, so `max-age=300; includeSubDomains` was reported as *missing* `max-age=300`
   while carrying it. `M106` replaced the map's values with a `separator` / `require` / `forbid` policy.
   **Read this before pricing any future header as one line.**
+- `scripts/staging-config-judge.php` holds the same policy for the file, so a weakened value is caught by the
+  next run of the probe, not only by the next night's response. A change to `D54` edits both judges.
+
+#### Checking the configuration
+
+**Run the probe after any edit to Apache's configuration on the box, and before trusting any sentence in this
+section about what the files say.** Nothing else checks them: the nightly headers judge sees only what 443 sends,
+it cannot reach the `*:80` vhost, and it cannot see a certificate trap until the certificate has already failed.
+
+- **The probe, `scripts/staging-config-probe.ps1`, runs on the box and changes nothing.** It walks `httpd.conf`
+  and every file an `Include` names, prints the directives the judge reads and every section line, hashes each
+  file, lists `X-Robots-Tag` lines in files no `Include` names, and adds `httpd -S`'s map. It prints
+  `MDContactEmail` as `<redacted>`. In an administrator PowerShell:
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File C:\meridian\test-app\scripts\staging-config-probe.ps1 |
+      Out-File -FilePath C:\meridian\config-probe.txt -Encoding utf8; notepad C:\meridian\config-probe.txt
+  ```
+
+  Until `M251` is deployed, the copy is `C:\meridian\config-probe.ps1`. ⚠️ **Copy the report out of Notepad.**
+  On 2026-11-24 `| Set-Clipboard` returned nothing at all, and console text wraps long lines, which the judge
+  refuses.
+- **The judge, `scripts/staging-config-judge.php`, runs here**: save the paste to a file in the session's
+  scratchpad and run `php scripts/staging-config-judge.php --report=<file>`. `0` every expectation holds; `1` one
+  does not, named with its file and line; `2` the report was not recognised, so **nothing** was judged. It holds
+  the crawl header on both vhosts, `D54`'s HSTS, traps 1–3, the `<MDomain>` with `tls-alpn-01`, the global
+  `ServerName localhost`, `Include` lines that each name one file, the port-80 redirect target, and exactly one
+  vhost per port claiming the site's name. It rules by the vhost `httpd -S` names, never by line number.
+- ⚠️ **Its floor is the Pest control, `tests/Feature/Docs/StagingConfigJudgeTest.php`, and not
+  `docs/gate-baselines.md`**, for the same reason as the headers judge's. It has no CI step, because CI cannot
+  reach the box.
+- **Measured:** on 2026-11-24 the first report failed only on the `*:80` vhost's missing crawl header; on
+  2026-11-25, after `M251`'s edit, the judge reported every expectation holding (`0`) and the nightly headers
+  judge still passed on all six probes.
 
 #### Moving the testing site to a new name (`D216`)
 
@@ -709,7 +763,7 @@ edit and one `domains` value, and the old name goes last.
    - Hosts entries `127.0.0.1 <name>` and `127.0.0.1 <its central domain>`.
    - A second `*:443` vhost, copied from the first, with `ServerName <name>` and the same `X-Robots-Tag`,
      HSTS and BHW proxy lines. Its floor `SSLCertificateFile` points at the CURRENT certificate's files,
-     because a vhost with no floor serves a 503 (trap 2).
+     because a vhost with no floor serves a 503 (trap 3).
    - A `<MDomain <name>>` beside the first.
    - `httpd -t`, restart, wait for `AH10059`, then restart again (trap 4). At `D216` the line came ten
      seconds after the first restart, and the second restart served the new leaf.
@@ -731,6 +785,8 @@ edit and one `domains` value, and the old name goes last.
    - Copy the new certificate into `conf\certs\<name>-{chain,key}.pem` and point the floor there.
    - Point the `*:80` vhost's redirect at the new name.
    - Drop the old hosts entries.
+5. **Check it.** Change `CONFIG_SITE` in `scripts/staging-config-judge.php` and `STAGING_HOST` in
+   `scripts/staging-headers-judge.php`, then run the probe and the judge (*Checking the configuration*, above).
 
 **Rollback before step 4:** restore the `.env` backup and run the same cache commands, set the `domains`
 value back, and run `deploy-bhw.ps1 -Rollback`. **Everyone signs in again after a move**, because the session
@@ -1057,8 +1113,10 @@ public pages are not affected.
   - restore BHW's `.env`, and run `deploy-bhw.ps1 -Rollback`.
 
 **Owed after the switch, filed as rows:**
-- The configuration probe and judge (`M251`, #640) know one site name, and the headers judge fetches one
-  host. Each is extended to three from the box's real report, as `M251` built its fixtures.
+- The configuration probe and judge (`M251`, #640) know one site name; they are extended to three from the
+  box's real report, as `M251` built its fixtures. The headers judge reads all three since `M283`: the portal
+  is identified by its `/sw.js`, which is `public/sw-retire.js` byte for byte, and iConnect Analytics by its
+  vhost's own 302 from `/` to the portal.
 - Google sign-in's and the connectors' callbacks on the central host reach BHW from outside (`R-64a5c6e2`,
   latent unless the box sets their client ids).
 

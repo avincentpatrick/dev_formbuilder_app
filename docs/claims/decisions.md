@@ -24,10 +24,34 @@ gamification last (2026-08-09) · the held list stays held until the user signal
 
 ## OPEN
 
-_None open._ `D253`, the last filed, was asked and answered on 2026-12-24 at the merge point and arrives with `M299` (`D252` arrived with `M291`, `D237` with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D247` with `M293`, `D249` with `M296`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
+_None open._ `D255`, the last filed, was asked and answered on 2026-12-24 at the merge point and arrives with `M302`, as does `D254` (`D253` arrived with `M299`, `D252` with `M291`, `D237` with `M260`, `D238` with `M261`, `D239` with `M265`, `D240` with `M268`, `D241` with `M271`, `D243` with `M286`, `D247` with `M293`, `D249` with `M296`, `D251` with `M268`; `D248` arrived with `M295`, folded into `M300`). A new one is appended here **and asked by name before its session ends** (`D102`).
 
 
 ## ANSWERED
+
+### D255 — While `M302` was being prepared for `D254`, an advisory reported at 19:58 UTC on 2026-12-23 against spomky-labs/pki-framework >=1.6.2,<1.6.5 (medium: a 68 KB certificate chain from a delegated sub-CA still costs about 8 seconds to check) was found by `composer audit --locked` on the bumped lock (`R-4b95e0b0`). It came in with `laravel/passkeys` in `M300`, and passkeys are off. The fix is lock-only, 1.6.4 → 1.6.5. Without it `M302`'s own run fails the same audit step. How does it go in? **A — folded into `M302`.**
+
+**Asked and answered 2026-12-24 (user decision, in chat: "Fold into M302"), at the merge point, before `M302`'s pull request was opened.**
+
+It was asked because a new advisory is a decision by name, even one of the same shape as the fix already approved.
+
+- **A — fold into `M302` (chosen, the session's recommendation).** Both lock bumps in one pull request and one CI cycle; the deploy ships #708's 0.46.0. The `D251`–`D253` precedent.
+- **B — hold both for later.** Main stays red and the testers stay on 0.45.0 until the next merge point.
+
+**What the answer files:**
+- `R-4b95e0b0` `composer-audit-pki-framework` (`early-testing`), filed and closed by `M302`: spomky-labs/pki-framework 1.6.4 → 1.6.5, lock-only.
+
+### D254 — #708, the fortieth and last pull request of the merge point, merged as `bc709bfd`, but main's run 51405748974 went red at the Composer audit alone, so its deploy was skipped and the testers stayed on 0.45.0. An advisory against laravel/serializable-closure below 2.0.16 (high: an insecure deserialization path when `APP_KEY` is empty or leaked) reached the advisory database after #708's own run had passed. We lock 2.0.13; the fix is in range and lock-only (`R-b4104983`). No pull request is left in the order to fold it into. How is it cleared? **A — a small fix pull request now, merged on green as the merge point's last step.**
+
+**Asked and answered 2026-12-24 (user decision, in chat: "Small fix PR now"), at the merge point, after main's run 51405748974 failed.**
+
+It was asked because the merge point's order was finished, so the fix needed a pull request of its own, and a lone pull request merges only at a planned merge point (`D137`).
+
+- **A — a small fix pull request now, as the merge point's last step (chosen, the session's recommendation).** A new increment with its own claim and CI; its deploy ships #708's 0.46.0 with it, then the census after and the box steps follow.
+- **B — hold until the next merge point.** Main stays red, every nightly run fails the audit, #708 is not live, and the census after and the box steps wait too.
+
+**What the answer files:**
+- `R-b4104983` `composer-audit-serializable-closure` (`early-testing`), filed and closed by `M302`: laravel/serializable-closure 2.0.13 → 2.0.16, lock-only.
 
 ### D253 — An advisory published at 06:37 UTC on 2026-12-23 against openspout/openspout >=3.4.0,<=5.16.0 (high: a crafted XLSX or ODS file exhausts memory while it is read) fails the Composer audit on every Meridian CI run, mid-way through the merge point: main's nightly run 51301158839 on #707's merge went red, so it did not deploy, and #708, the last pull request in the order, would go red too (`R-4e3e4e4a`). We require `^4` (4.32.0); the first fixed release is 5.16.1, so the fix is a major upgrade that changes how the readers set their options. How does it go in? **A — upgraded to 5.16.2 inside #708.**
 

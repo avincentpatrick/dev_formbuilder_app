@@ -291,7 +291,7 @@ function startKeyboardMove(): void {
                         <p v-else-if="!grants.length" class="scopes__hint" role="status">
                             Nobody holds access through this scope yet.
                         </p>
-                        <ul v-else class="scopes__grant-list">
+                        <ul v-else class="scopes__grant-list" role="list">
                             <li v-for="grant in grants" :key="grant.id" class="scopes__grant">
                                 <span class="scopes__grant-who">
                                     <MdsIcon name="user" size="sm" />

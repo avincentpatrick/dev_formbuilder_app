@@ -16,23 +16,16 @@ use Illuminate\Console\Command;
 /**
  * Claim, verify, list and release a workspace's SSO email domains (M18 — ADR-0016 §D34).
  *
- * ── ⚠️ WHY A COMMAND, AND WHY THAT IS AN INTERIM ANSWER RATHER THAN THE DESIGN ─────────────────────
+ * ── THE OPERATOR'S HALF, NOW THAT THE CARD EXISTS (M293, `R-387dd26e`) ──────────────────────────────
  * This is NOT the `domains:activate` situation. That command is operator-only *on the merits* — a tenant
- * able to activate its own host could put respondents on an origin with no certificate — and it will still
- * be operator-only when Track B lands. Nothing of the kind is true here: proving control of an email domain
- * is entirely a workspace's own business, and the tenant-facing card on `/settings/sso` is where it belongs.
+ * able to activate its own host could put respondents on an origin with no certificate. Nothing of the kind
+ * is true here: proving control of an email domain is a workspace's own business, and since M293 a workspace
+ * does it itself on the Email domains card at `/settings/sso`, over the same {@see SsoDomainService}.
  *
- * That card is `resources/js/**`, which is the OTHER lane's tree under Standing Rule 7(b), and splitting one
- * paired change across two lanes is the one thing 7(b-bis) says cannot work. So it is **filed as its own row
- * in `docs/feature-backlog.md`**, and this command exists so the control is operable — by an operator, on
- * the box, on a workspace's behalf — from the moment the refusal goes live rather than from the moment a
- * screen for it does. Shipping the enforcement with no way at all to satisfy it would have been the worse
- * half of a security increment.
- *
- * ⚠️ WHOEVER BUILDS THAT CARD: this command's verbs are already the right ones and
- * {@see SsoDomainService} already holds every decision. What the card adds that this cannot is an
- * authenticated ACTOR — which is precisely what the service's docblock says the missing audit rows are
- * waiting for. Do not re-derive the lifecycle; add the actor and the audit.
+ * This command was the interim answer M18 shipped so the control was operable from the moment the refusal
+ * went live. It stays as the operator's way to act on a workspace's behalf — and it still passes NO actor,
+ * so it still writes no audit row: `AuditLogger` calls `user_id = null` beside `is_system_action = false`
+ * malformed. The card's verbs carry the admin and write `sso_domain` rows; this one does not, deliberately.
  *
  * ── TENANT CONTEXT IS REQUIRED HERE, UNLIKE EVERY OTHER COMMAND IN THIS DIRECTORY ──────────────────
  * `sso_verified_domains` is under STRICT RLS (it is read only once a tenant is established, so nothing about

@@ -229,7 +229,7 @@ async function copySecret(): Promise<void> {
             </div>
         </div>
 
-        <ul v-if="items.length > 0" class="automations__list" aria-label="Automations">
+        <ul v-if="items.length > 0" class="automations__list" role="list" aria-label="Automations">
             <li v-for="row in items" :key="row.id" class="automations__item" :data-automation="row.id">
                 <template v-if="editing === row.id">
                     <MdsFormField v-slot="{ id }" label="Name">
@@ -279,7 +279,7 @@ async function copySecret(): Promise<void> {
                         <MdsButton size="sm" variant="tertiary" icon-left="trash" @click="remove(row)">Delete</MdsButton>
                     </div>
                     <p class="automations__runs-label">Recent runs</p>
-                    <ul v-if="row.runs.length > 0" class="automations__runs">
+                    <ul v-if="row.runs.length > 0" class="automations__runs" role="list">
                         <li v-for="run in row.runs" :key="run.id" :data-run-status="run.status">{{ runLine(run) }}</li>
                     </ul>
                     <p v-else class="automations__meta">No runs yet.</p>

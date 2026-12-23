@@ -155,7 +155,8 @@ final class DraftCopier
         FormSection::query()->where('form_version_id', $draft->id)->where('sequence', '>', $section->sequence)
             ->toBase()->increment('sequence');
 
-        $copy = $section->replicate();
+        // M281 (`R-ed3b1699`): a copy is a new section with a history of its own, as a copied question is (`copyField`).
+        $copy = $section->replicate(['lineage_id']);
         $copy->key = $key;
         $this->rewriter->section($copy, $map);
         $copy->label = self::copyLabel($copy->label, 255);

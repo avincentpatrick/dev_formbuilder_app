@@ -10022,3 +10022,56 @@ and detached standalone extractor checks passed. AI, identity and web transports
 were synthetic; SQL, PostgREST, OCR and PDF extraction were real locally. No new
 settings, shared ops changes or operator messages. Phase 7 Windows, live-provider,
 scheduler, backup/restore and schema-copy verification remains deferred.
+
+## 2026-12-22 — Files, deck, chart and map on two older dashboards, behind a switch
+
+The Health services (FHSIS) pages gained files for every chart (CSV, XLSX, PNG, SVG, PDF, PPTX) and the
+shared presentation deck. The UUC for PHC overview gained a chart of its regions, with files, and the list
+on the shared map. All of it is behind `BHW_VISUALS_DASHBOARDS`, read on the server at request time and off
+by default (`DASHBOARD_VISUALS.md`). The switched-off pages were frozen before the first change and are
+compared at four values of the switch.
+
+FHSIS gets no map. `fhsis-2025` has no approved map indicators in `lib/maps/prototype.ts`, and
+`PLANNED_MAP_WORK` keeps registering them as its own step before publication; this work does not pre-empt it.
+
+Files are built again from their address by the readers and chart rules the page uses. The map is the shared
+map card with its own controls and files, and stays out of the deck. No migration, data load, dependency,
+shared `ops/` or workflow change.
+
+## 2026-12-22 — Charts on the three newer cards, behind a switch
+
+LHS ML, LGU HSC and LIPH gained a Chart view beside the Table view, a full-screen run of every figure, and
+their map at full size under `/map`. All of it is behind `BHW_VISUALS_CARDS`, read on the server at request
+time and off by default (`CARD_VISUALS.md`). The switched-off output was frozen before the first change and
+is compared at four values of the switch; the first six cards are compared in both positions.
+
+Charts are SVG text made on the server rather than Observable Plot: row names sit above the bars on a
+phone, row heights follow their labels, one drawing serves the page and the PNG, SVG, PDF and PPTX files,
+and the browser gets no chart library. The three maps are categories on simplified outlines, so they stay
+out of `MAP_SUBJECTS`, which is numeric and is bundled for the browser, where a server switch cannot be read.
+
+Places are not ranked: lists of LGUs, peers and plans keep their table only. Years are not added, and
+nothing is said about cost. No migration, data load, dependency, shared `ops/` or workflow change.
+
+## 2026-12-23 — linkedom's HTML parser is pinned past three high advisories
+
+`npm audit` began failing the BHW Connect job on every run: `domutils` through 4.0.2 can take quadratic time
+or overflow the stack on a deeply nested document, and `htmlparser2` 10 and `linkedom` inherit it. The newest
+`linkedom` still asks for `htmlparser2` 10, so `package.json` overrides both under `linkedom`:
+`htmlparser2` 11 and `domutils` 4.1.2 or later. The parser reads web pages fetched from outside.
+
+Version 11 rather than 12, because 12 changes how HTML is read (textareas, self-closing scripts, nested
+forms and links). With 11, page, DOCX and PPTX extraction and a server-drawn chart gave byte-identical
+output before and after. Remove the override once `linkedom` asks for a fixed parser itself.
+
+## 2026-12-23 — Next.js 16.5.3, for the security fixes
+
+16.4.3 had seven moderate advisories that `npm audit` reports, fixed in 16.4.5. The upgrade goes past that
+release because 16.5.2 fixes five high and three moderate ones that affect every version from 16.0 to 16.5.1,
+and `npm audit` does not list those yet. `eslint-config-next` moves with it. Both stay exact pins.
+
+Checked because it is new: Next now compresses route handler replies itself. A reply with the analysis chat's
+content type is not compressed, and its lines still arrive one by one.
+
+`next dev` keeps a block of its own instructions in `AGENTS.md` unless `agentRules` and
+`experimental.agentUpgrade` are `false`. Neither is set here. A build does not write to the file.

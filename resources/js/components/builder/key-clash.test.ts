@@ -12,7 +12,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ConfigPanel from './ConfigPanel.vue';
 import { freeKeyFor, tabForSavePath } from './field-save-errors';
-import { fetchMock, jsonResponse, pageProps, requestLog, serverField } from './builder-store-fixtures';
+import { fetchMock, jsonResponse, pageProps, requestLog, serverField, serverSection } from './builder-store-fixtures';
 import { useBuilderStore, type BuilderStore } from './useBuilderStore';
 import type { ServerField } from './types';
 
@@ -146,6 +146,107 @@ describe('a key another question holds (D132)', () => {
         // Nothing is owed: the kept key is what the server holds, and Weight was not sent again.
         expect(store.saveState.value).toBe('saved');
         expect(requestLog(mock).map((request) => request.url)).toEqual(['/forms/form-1/fields/f-height']);
+    });
+});
+
+/*
+ * M291 (`R-0109d166`) — since M242 a key that changes is free only when no question AND no section holds it
+ * (`FormBuilderService::freeKey()`), but the warning looked only at its own kind: a section's key typed into Field key
+ * warned of nothing, and the kept-key notice after the save was the first the author heard of it.
+ */
+describe('a key the other kind holds (M291)', () => {
+    const INTRO = serverSection({ id: 's-intro', key: 'intro', label: 'Introduction', sequence: 1 });
+    const ROSTER = serverSection({ id: 's-roster', key: 'roster', label: 'Roster', sequence: 2 });
+    // Shares the section's key, as a writer before M242 could leave it: the server keeps it while it is saved unchanged.
+    const MEMBERS = serverField({ id: 'f-members', key: 'roster', label: 'Members', sequence: 4 });
+
+    function storeWith(fields: ServerField[], sections = [INTRO, ROSTER]): BuilderStore {
+        return useBuilderStore(pageProps({ fields, sections }));
+    }
+
+    function sectionKeyInput(wrapper: VueWrapper) {
+        const label = wrapper.findAll('label').find((candidate) => candidate.text().trim() === 'Section key');
+        expect(label, 'the Section key label').toBeDefined();
+
+        return wrapper.find(`#${label!.attributes('for')}`);
+    }
+
+    it('is a section’s key typed into Field key: said as it is typed, naming the section, and one press takes the kept key', async () => {
+        const store = storeWith([AGE, HEIGHT]);
+        const wrapper = await mountOn(store, store.fields.value[1].uid);
+        await openTab(wrapper, 'Advanced');
+
+        await fieldKeyInput(wrapper).setValue('intro');
+
+        const warning = wrapper.find('[data-key-clash]');
+        expect(warning.exists(), 'the warning shows while typing').toBe(true);
+        expect(warning.text()).toContain('Used by the section “Introduction”. It will be saved as intro_2.');
+
+        await warning.findAll('button').find((button) => button.text() === 'Use intro_2')!.trigger('click');
+        expect(store.fields.value[1].key).toBe('intro_2');
+        expect(wrapper.find('[data-key-clash]').exists()).toBe(false);
+    });
+
+    it('is a question’s key typed into Section key, naming the question', async () => {
+        const store = storeWith([AGE, HEIGHT]);
+        store.select({ kind: 'section', uid: store.sections.value[0].uid });
+        const wrapper = mount(ConfigPanel, { props: { store }, attachTo: document.body });
+        await flushPromises(); // a section's key is on its Basics tab, where it opens
+
+        await sectionKeyInput(wrapper).setValue('age');
+
+        expect(wrapper.find('[data-key-clash]').text()).toContain('Used by the question “Age (years)”. It will be saved as age_2.');
+    });
+
+    it('counts both kinds in the key it offers, as the save does', async () => {
+        const store = storeWith([AGE, HEIGHT], [serverSection({ id: 's-age', key: 'age_2', label: 'Ages', sequence: 1 })]);
+        const wrapper = await mountOn(store, store.fields.value[1].uid);
+        await openTab(wrapper, 'Advanced');
+
+        await fieldKeyInput(wrapper).setValue('age');
+
+        // `age` is a question's and `age_2` a section's, so the save keeps `age_3`.
+        expect(wrapper.find('[data-key-clash]').text()).toContain('Used by “Age (years)”. It will be saved as age_3.');
+    });
+
+    it('is not said of a question already sharing a section’s key, typed back to the key it is saved with', async () => {
+        const store = storeWith([AGE, MEMBERS]);
+        const wrapper = await mountOn(store, store.fields.value[1].uid);
+        await openTab(wrapper, 'Advanced');
+        expect(wrapper.find('[data-key-clash]').exists(), 'saved as it is, the shared key stays').toBe(false);
+
+        await fieldKeyInput(wrapper).setValue('roster_list');
+        await fieldKeyInput(wrapper).setValue('roster');
+
+        expect(wrapper.find('[data-key-clash]').exists()).toBe(false);
+    });
+
+    it('follows the saved key: typed back while the save of the new key is out, it is said once that save lands', async () => {
+        let land: (() => void) | undefined;
+        mock.mockImplementation((url: string, init?: RequestInit) => {
+            const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+            const reply = jsonResponse(200, { ...serverField(), ...body, id: url.split('/').pop(), version: `v-${Math.random()}` });
+
+            return new Promise<Response>((resolve) => {
+                land = () => resolve(reply);
+            });
+        });
+        const store = storeWith([AGE, MEMBERS]);
+        const wrapper = await mountOn(store, store.fields.value[1].uid);
+        await openTab(wrapper, 'Advanced');
+
+        await fieldKeyInput(wrapper).setValue('roster_list');
+        await vi.advanceTimersByTimeAsync(600);
+        expect(land, 'the save of roster_list is out').toBeDefined();
+
+        // Typed back to the key the server still holds: nothing to say yet.
+        await fieldKeyInput(wrapper).setValue('roster');
+        expect(wrapper.find('[data-key-clash]').exists()).toBe(false);
+
+        // The server now holds `roster_list`, so saving `roster` is a change, and the section's key is counted.
+        land!();
+        await flushPromises();
+        expect(wrapper.find('[data-key-clash]').text()).toContain('Used by the section “Roster”. It will be saved as roster_2.');
     });
 });
 

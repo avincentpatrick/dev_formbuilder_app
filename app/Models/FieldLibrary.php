@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property ?string $default_hint
  * @property array<string, mixed> $default_config
  * @property list<array<string, mixed>> $default_validations
+ * @property ?string $default_appearance
  * @property int $usage_count
  * @property bool $is_active
  * @property ?string $created_by
@@ -66,6 +67,7 @@ class FieldLibrary extends Model
         'default_hint',
         'default_config',
         'default_validations',
+        'default_appearance',
         'usage_count',
         'is_active',
         'created_by',
@@ -91,6 +93,11 @@ class FieldLibrary extends Model
      * defaults for every key the library doesn't persist, so {@see SchemaBlueprintMaterializer::materializeField}
      * can insert it (it overwrites `key`/`sequence`/`section_sequence`).
      *
+     * M262 (`R-f8893952`): the appearance comes back as it was saved. It was a literal `null` here, with nothing captured
+     * on the way in, so a choice question saved "side by side" came back one per line. An appearance the builder does
+     * not offer (an ODK one an XLSForm import kept) is carried as stored, as the builder itself keeps it —
+     * `FieldAppearance` lists what an author may choose, not what a row may hold.
+     *
      * @return array<string, mixed>
      */
     public function toBlueprintField(): array
@@ -109,7 +116,7 @@ class FieldLibrary extends Model
             'default_value_is_expression' => false,
             'is_required' => RequiredMode::Optional->value,
             'relevant_expression' => null,
-            'appearance' => null,
+            'appearance' => $this->default_appearance,
             'sequence' => 0,
             'section_sequence' => null,
             'is_pii' => false,
@@ -172,6 +179,7 @@ class FieldLibrary extends Model
             'default_hint' => $shape['hint'] ?? null,
             'default_config' => $shape['config'] ?? [],
             'default_validations' => $validations,
+            'default_appearance' => is_string($shape['appearance'] ?? null) ? $shape['appearance'] : null,
         ];
     }
 }

@@ -17,6 +17,7 @@ import {
   type FhsisIndicator,
   FHSIS_RELEASE_LABEL,
   FHSIS_OVER_100_NOTE,
+  FHSIS_BRAND_LABEL,
   getFhsisArea,
   getFhsisChildren,
   getFhsisReconciliation,
@@ -34,19 +35,14 @@ import {
   resolveFhsisProgram,
 } from "@/lib/db/fhsis";
 import type { GeoOption } from "@/lib/db/geo";
+import { FHSIS_CADRES } from "@/lib/fhsis/cadres";
+import { FigureFiles, VisualSlide } from "@/components/dashboards/figure-files";
+import { PresentButton } from "@/components/present/present-button";
+import { PresentationProvider } from "@/components/present/presentation-context";
+import { dashboardVisualsOn } from "@/lib/exports/dashboard-visuals";
 
 const count = (value: number | null) =>
   value === null ? "Not reported" : value.toLocaleString("en-PH");
-const CADRES: Record<string, string> = {
-  physician: "Doctors",
-  nurse: "Nurses",
-  midwife: "Midwives",
-  dentist: "Dentists",
-  med_tech: "Medical technologists",
-  nutritionist: "Nutritionists",
-  sanitary_engineer: "Sanitary engineers",
-  sanitary_inspector: "Sanitary inspectors",
-};
 
 const overview = [
   { title: "Child immunisation", keys: ["fic"], related: ["vax_pentavalent3_0_12m"] },
@@ -177,73 +173,79 @@ export async function AreaDashboard({
       : geo.geoLevel === "region"
         ? "Provinces / HUCs"
         : "Cities / municipalities";
-  return (
+  const visuals = dashboardVisualsOn();
+  const place = { geoLevel: geo.geoLevel, geoCode: geo.geoCode };
+  const daggered = (data: { label: string }[]) =>
+    data.some((d) => d.label.endsWith("†")) && FHSIS_OVER_100_NOTE;
+  const dashboard = (
     <div className="flex flex-col gap-8">
-      <section aria-labelledby="coverage-heading">
-        <h2 id="coverage-heading" className="text-xl font-semibold">
-          Health services delivered
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          {FHSIS_RELEASE_LABEL} · Source-reported rates and their own denominators; rates are never
-          averaged across places.
-        </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          {overview.map(({ title, keys, related }) => {
-            const measures = findIndicators(keys);
-            if (!measures.length) return null;
-            const percent =
-              // With comparison bars beneath, the headline uses their precision so the two agree.
-              keys.length === 1 && benchmarkGeos.length === 0
-                ? (rate: number) => formatPct(rate, "single")
-                : percentageFormatter(measures.flatMap((i) => (i.rate === null ? [] : [i.rate])));
-            return (
-              <article key={title} className="rounded-lg border border-border bg-background p-5">
-                <h3 className="font-semibold">{title}</h3>
-                {measures.map((i) => {
-                  return (
-                    <div key={i.indicator_key} className="mt-3">
-                      <Link className="underline" href={indicatorHref(i)}>
-                        {i.label}
-                      </Link>
-                      <p className="text-sm text-muted">
-                        {geo.geoName} · {fhsisPeriodLabel(i.indicator_key)}
-                      </p>
-                      {i.reported && i.rate !== null ? (
-                        <StatValue value={fhsisRateLabel(i, percent)} />
-                      ) : (
-                        <p className="mt-2 text-lg font-medium text-muted">
-                          {fhsisRateLabel(i, percent)}
+      <VisualSlide on={visuals} id="coverage" title="Health services delivered">
+        <section aria-labelledby="coverage-heading">
+          <h2 id="coverage-heading" className="text-xl font-semibold">
+            Health services delivered
+          </h2>
+          <p className="mt-2 text-sm text-muted">
+            {FHSIS_RELEASE_LABEL} · Source-reported rates and their own denominators; rates are
+            never averaged across places.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {overview.map(({ title, keys, related }) => {
+              const measures = findIndicators(keys);
+              if (!measures.length) return null;
+              const percent =
+                // With comparison bars beneath, the headline uses their precision so the two agree.
+                keys.length === 1 && benchmarkGeos.length === 0
+                  ? (rate: number) => formatPct(rate, "single")
+                  : percentageFormatter(measures.flatMap((i) => (i.rate === null ? [] : [i.rate])));
+              return (
+                <article key={title} className="rounded-lg border border-border bg-background p-5">
+                  <h3 className="font-semibold">{title}</h3>
+                  {measures.map((i) => {
+                    return (
+                      <div key={i.indicator_key} className="mt-3">
+                        <Link className="underline" href={indicatorHref(i)}>
+                          {i.label}
+                        </Link>
+                        <p className="text-sm text-muted">
+                          {geo.geoName} · {fhsisPeriodLabel(i.indicator_key)}
                         </p>
-                      )}
-                      <p className="text-sm">
-                        Numerator: {count(i.numerator)} · Denominator: {count(i.denominator)}
-                      </p>
-                      <p className="text-xs text-muted">{i.denominator_def}</p>
-                      {isPercentUnit(i.unit) && (
-                        <BenchmarkBars rows={benchmarkRows(i)} format="percent" />
-                      )}
-                    </div>
-                  );
-                })}
-                {findIndicators(related).map((i) => (
-                  <Link
-                    key={i.indicator_key}
-                    className="mt-2 block text-sm underline"
-                    href={indicatorHref(i)}
-                  >
-                    {i.label}
-                  </Link>
-                ))}
-              </article>
-            );
-          })}
-        </div>
-        <p className="mt-3 text-sm text-muted">{FHSIS_OVER_100_NOTE}</p>
-        <p className="mt-2 text-sm text-muted">
-          Eight-visit antenatal care covers Q3–Q4 only; it is not directly comparable with the
-          full-year four-visit figure. Water and sanitation are Q4 snapshots.
-        </p>
-      </section>
+                        {i.reported && i.rate !== null ? (
+                          <StatValue value={fhsisRateLabel(i, percent)} />
+                        ) : (
+                          <p className="mt-2 text-lg font-medium text-muted">
+                            {fhsisRateLabel(i, percent)}
+                          </p>
+                        )}
+                        <p className="text-sm">
+                          Numerator: {count(i.numerator)} · Denominator: {count(i.denominator)}
+                        </p>
+                        <p className="text-xs text-muted">{i.denominator_def}</p>
+                        {isPercentUnit(i.unit) && (
+                          <BenchmarkBars rows={benchmarkRows(i)} format="percent" />
+                        )}
+                      </div>
+                    );
+                  })}
+                  {findIndicators(related).map((i) => (
+                    <Link
+                      key={i.indicator_key}
+                      className="mt-2 block text-sm underline"
+                      href={indicatorHref(i)}
+                    >
+                      {i.label}
+                    </Link>
+                  ))}
+                </article>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-sm text-muted">{FHSIS_OVER_100_NOTE}</p>
+          <p className="mt-2 text-sm text-muted">
+            Eight-visit antenatal care covers Q3–Q4 only; it is not directly comparable with the
+            full-year four-visit figure. Water and sanitation are Q4 snapshots.
+          </p>
+        </section>
+      </VisualSlide>
 
       {programMeasures.length > 0 && (
         <section aria-labelledby="program-heading">
@@ -324,24 +326,34 @@ export async function AreaDashboard({
             . Missing values appear last. {FHSIS_RELEASE_LABEL}.
           </p>
           {childBars && childBars.data.length >= 2 && (
-            <div className="my-4">
-              <FigureView
-                data={childBars.data}
-                preserveOrder
-                title={`${compared?.label ?? ""} by area`}
-                caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL} · ${fhsisPeriodLabel(compareKey)}`}
-                xLabel={childValueLabel}
-                yLabel={childHeading}
-                valueFormat={childFormat.valueFormat}
-                valueSuffix={childFormat.valueSuffix}
-                tableKind={childFormat.tableKind}
-              />
-              {childBars.missing.length > 0 && (
-                <p className="mt-2 text-sm text-muted">
-                  No value reported: {childBars.missing.join(", ")}.
-                </p>
-              )}
-            </div>
+            <VisualSlide on={visuals} id="areas" title={`${compared?.label ?? ""} by area`}>
+              <div className="my-4">
+                <FigureView
+                  data={childBars.data}
+                  preserveOrder
+                  title={`${compared?.label ?? ""} by area`}
+                  caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL} · ${fhsisPeriodLabel(compareKey)}`}
+                  xLabel={childValueLabel}
+                  yLabel={childHeading}
+                  valueFormat={childFormat.valueFormat}
+                  valueSuffix={childFormat.valueSuffix}
+                  tableKind={childFormat.tableKind}
+                />
+                {childBars.missing.length > 0 && (
+                  <p className="mt-2 text-sm text-muted">
+                    No value reported: {childBars.missing.join(", ")}.
+                  </p>
+                )}
+                {visuals && (
+                  <FigureFiles
+                    figure={{ figure: "fhsis-areas", ...place, indicator: compareKey }}
+                    name={`${compared?.label ?? ""} by area`}
+                    caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL} · ${fhsisPeriodLabel(compareKey)}`}
+                    note={daggered(childBars.data)}
+                  />
+                )}
+              </div>
+            </VisualSlide>
           )}
           {children === null ? (
             <p>Area comparison is temporarily unavailable.</p>
@@ -480,23 +492,43 @@ export async function AreaDashboard({
         {programCharts.map((chart) => {
           const format = fhsisFigureFormat(chart.unit);
           return (
-            <div key={chart.unit} className="my-4">
-              <h4 className="mb-2 text-sm font-medium">
-                {selectedLabel}: {chart.title.toLowerCase()}
-                {chart.available > chart.data.length &&
-                  ` (highest ${chart.data.length} of ${chart.available})`}
-              </h4>
-              <FigureView
-                data={chart.data}
-                title={`${selectedLabel}: ${chart.title.toLowerCase()} · ${geo.geoName}`}
-                caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL}. Periods differ by indicator; see the table.`}
-                xLabel={chart.title}
-                yLabel="Indicator"
-                valueFormat={format.valueFormat}
-                valueSuffix={format.valueSuffix}
-                tableKind={format.tableKind}
-              />
-            </div>
+            <VisualSlide
+              key={chart.unit}
+              on={visuals}
+              id={`program-${chart.unit}`}
+              title={`${selectedLabel}: ${chart.title.toLowerCase()}`}
+            >
+              <div className="my-4">
+                <h4 className="mb-2 text-sm font-medium">
+                  {selectedLabel}: {chart.title.toLowerCase()}
+                  {chart.available > chart.data.length &&
+                    ` (highest ${chart.data.length} of ${chart.available})`}
+                </h4>
+                <FigureView
+                  data={chart.data}
+                  title={`${selectedLabel}: ${chart.title.toLowerCase()} · ${geo.geoName}`}
+                  caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL}. Periods differ by indicator; see the table.`}
+                  xLabel={chart.title}
+                  yLabel="Indicator"
+                  valueFormat={format.valueFormat}
+                  valueSuffix={format.valueSuffix}
+                  tableKind={format.tableKind}
+                />
+                {visuals && (
+                  <FigureFiles
+                    figure={{
+                      figure: "fhsis-program",
+                      ...place,
+                      program: selected,
+                      unit: chart.unit,
+                    }}
+                    name={`${selectedLabel}: ${chart.title.toLowerCase()}`}
+                    caption={`${geo.geoName} · ${FHSIS_RELEASE_LABEL}. Periods differ by indicator.`}
+                    note={daggered(chart.data)}
+                  />
+                )}
+              </div>
+            </VisualSlide>
           );
         })}
         <div className="overflow-x-auto" role="region" aria-label="Service indicators" tabIndex={0}>
@@ -722,6 +754,18 @@ export async function AreaDashboard({
                         valueSuffix={format.valueSuffix}
                         tableKind={bars.unit === "count" ? "amount" : format.tableKind}
                       />
+                      {visuals && (
+                        <FigureFiles
+                          figure={{
+                            figure: "fhsis-breakdown",
+                            ...place,
+                            indicator: i.indicator_key,
+                          }}
+                          name={`${i.label}: age and sex`}
+                          caption={`${geo.geoName} · ${fhsisPeriodLabel(i.indicator_key)} · ${FHSIS_RELEASE_LABEL}. Groups overlap; do not add them.`}
+                          note={daggered(bars.data)}
+                        />
+                      )}
                     </div>
                   );
                 })()}
@@ -785,20 +829,29 @@ export async function AreaDashboard({
         ) : (
           <>
             {area.workforce.filter((row) => row.total !== null && row.total > 0).length >= 2 && (
-              <div className="mb-4">
-                <FigureView
-                  data={area.workforce.flatMap((row) =>
-                    row.total === null || row.total <= 0
-                      ? []
-                      : [{ label: CADRES[row.cadre] ?? row.cadre, value: row.total }],
+              <VisualSlide on={visuals} id="workforce" title={`Health workforce · ${geo.geoName}`}>
+                <div className="mb-4">
+                  <FigureView
+                    data={area.workforce.flatMap((row) =>
+                      row.total === null || row.total <= 0
+                        ? []
+                        : [{ label: FHSIS_CADRES[row.cadre] ?? row.cadre, value: row.total }],
+                    )}
+                    title={`Health workforce · ${geo.geoName}`}
+                    caption={`LGU- and DOH-hired staff · ${FHSIS_RELEASE_LABEL}`}
+                    xLabel="Staff"
+                    yLabel="Cadre"
+                    valueFormat="count"
+                  />
+                  {visuals && (
+                    <FigureFiles
+                      figure={{ figure: "fhsis-workforce", ...place }}
+                      name="Health workforce"
+                      caption={`LGU- and DOH-hired staff · ${FHSIS_RELEASE_LABEL}`}
+                    />
                   )}
-                  title={`Health workforce · ${geo.geoName}`}
-                  caption={`LGU- and DOH-hired staff · ${FHSIS_RELEASE_LABEL}`}
-                  xLabel="Staff"
-                  yLabel="Cadre"
-                  valueFormat="count"
-                />
-              </div>
+                </div>
+              </VisualSlide>
             )}
             <div
               className="overflow-x-auto"
@@ -833,7 +886,7 @@ export async function AreaDashboard({
                     return (
                       <tr key={row.cadre} className="border-b border-border">
                         <th scope="row" className="p-3 font-medium">
-                          {CADRES[row.cadre] ?? row.cadre}
+                          {FHSIS_CADRES[row.cadre] ?? row.cadre}
                         </th>
                         <td className="p-3">{count(row.lgu_hired)}</td>
                         <td className="p-3">{count(row.doh_hired)}</td>
@@ -898,5 +951,22 @@ export async function AreaDashboard({
         for release coverage, denominator definitions and limitations.
       </p>
     </div>
+  );
+  if (!visuals) return dashboard;
+  return (
+    <PresentationProvider
+      meta={{
+        pageLabel: "Health services dashboard",
+        areaName: geo.geoName,
+        filterChips: selectedLabel ? [selectedLabel] : [],
+        captionLine: FHSIS_RELEASE_LABEL,
+        brandLabel: FHSIS_BRAND_LABEL,
+      }}
+    >
+      <div className="mb-6">
+        <PresentButton variant="secondary" />
+      </div>
+      {dashboard}
+    </PresentationProvider>
   );
 }

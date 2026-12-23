@@ -69,7 +69,7 @@ function goToChapter(chapter: Chapter<RuntimeStep>): void {
 <template>
     <nav v-if="steps.length > 0 && chapters !== null && currentChapter !== null" class="progress" aria-label="Form progress" data-progress-chapters>
         <p class="progress__label" data-progress-chapter>{{ chapterIndex + 1 }} of {{ chapters.length }} · {{ nameOf(currentChapter) }}</p>
-        <ol class="progress__chapters" aria-label="Chapters">
+        <ol class="progress__chapters" role="list" aria-label="Chapters">
             <li v-for="(chapter, index) in chapters" :key="chapter.key" class="progress__chapter-item">
                 <button
                     v-if="index !== chapterIndex && firstVisited(chapter) !== null"
@@ -90,7 +90,7 @@ function goToChapter(chapter: Chapter<RuntimeStep>): void {
         <p class="progress__page" data-progress-page>
             Page {{ pageIndex + 1 }} of {{ currentChapter.steps.length }}<span v-if="currentTitle">: {{ currentTitle }}</span>
         </p>
-        <ol class="progress__steps" :aria-label="`Pages in ${nameOf(currentChapter)}`">
+        <ol class="progress__steps" role="list" :aria-label="`Pages in ${nameOf(currentChapter)}`">
             <li v-for="(step, index) in currentChapter.steps" :key="step.key" class="progress__step">
                 <button
                     v-if="index !== pageIndex && runtime.hasVisited(step.key)"

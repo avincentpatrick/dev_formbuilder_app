@@ -181,3 +181,11 @@ it('sends the builder the types that take each limit, from FieldType alone', fun
     expect($enums['word_limit_types'])->toBe(['short_text', 'long_text'])
         ->and($enums['choice_limit_types'])->toBe(['multi_select']);
 });
+
+// M292 (`R-bca8925f`): the same door sends the types whose control shows a placeholder, so the builder offers Placeholder
+// nowhere else — not on round buttons, tick boxes, a scale, or the browser's own date and time boxes.
+it('sends the builder the types that show a placeholder, from FieldType alone', function (): void {
+    $enums = app(BuilderPresenter::class)->present($this->form->refresh())['enums'];
+
+    expect($enums['placeholder_types'])->toBe(['short_text', 'long_text', 'email', 'phone', 'url', 'integer', 'decimal', 'dropdown']);
+});

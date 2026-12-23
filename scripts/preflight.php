@@ -93,9 +93,16 @@ if ($stateStatus !== 0 || ! is_array($state)) {
     note(trim(last_line($stateJson)));
 } else {
     info('highest released', 'M'.$state['increment']['highest_released'].'  ->  next free is M'.$state['increment']['next_free']);
-    note('Derived from the `## RELEASED` headings of both claim files, truncated at each file\'s');
-    note('`## Template` heading — NEVER from a literal in prose. Run `php scripts/state.php` for the');
-    note('ADR and migration namespaces, the open rows, and how stale the gate baselines are.');
+    // M283 (`R-75b15e4a`): the next number is past the held and active increments too, so say so beside it.
+    info('highest held', ($state['increment']['highest_held'] ?? null) === null ? 'none' : 'M'.$state['increment']['highest_held']);
+    note('Derived from the `## RELEASED`, `## HELD` and active-claim headings of both claim files, truncated');
+    note('at each file\'s `## Template` heading — NEVER from a literal in prose. Run `php scripts/state.php`');
+    note('for the ADR and migration namespaces (read past the held branches too), the open rows, and how');
+    note('stale the gate baselines are.');
+
+    if (($state['held_trees']['unread'] ?? []) !== []) {
+        warn(count($state['held_trees']['unread']).' held branch(es) not read — a migration or ADR one takes may read as free.');
+    }
 
     if ($state['increment']['sources_agree'] === true) {
         pass('merged pull-request titles agree independently (max M'.$state['increment']['remote_max'].')');
@@ -430,6 +437,30 @@ if (! is_file($feedbackTokenFile)) {
     } else {
         warn('the New-feedback count could not be read: '.trim(last_line($feedbackOut)));
     }
+}
+
+// ── The quarterly restore drill (M258, `R-38ba2f94`): when the testing site's next database restore drill is due, dated
+//    by `scripts/restore-drill.php` from `docs/claims/restore-drills.md`, so the drill comes up at a session's start
+//    instead of waiting for someone to remember it. ⛔ It WARNS AND NEVER BLOCKS: a due drill is the user's to run on
+//    the box, not a reason to stop a session from building. Like the feedback section above, it sits after every
+//    blocking section, so nothing between it and the result can append to the failures.
+section('Restore drill');
+$drillStatus = 0;
+$drillOut = trim(sh(sprintf(
+    '%s %s 2>&1',
+    escapeshellarg(PHP_BINARY),
+    escapeshellarg($root.'/scripts/restore-drill.php'),
+), $drillStatus));
+
+if ($drillStatus === 0) {
+    pass(preg_replace('/^restore-drill: /', '', $drillOut) ?? $drillOut);
+} elseif ($drillStatus === 1) {
+    warn(preg_replace('/^restore-drill: /', '', $drillOut) ?? $drillOut);
+    note('Put it to the user before the first row. They run it on the box, step by step in chat, by');
+    note('docs/deployment-infrastructure.md section 5 item 4. Log the result in docs/claims/restore-drills.md:');
+    note('one commit, touching only that file, pushed to main.');
+} else {
+    warn('the next restore drill could not be dated: '.trim(last_line($drillOut)));
 }
 
 section('Result');

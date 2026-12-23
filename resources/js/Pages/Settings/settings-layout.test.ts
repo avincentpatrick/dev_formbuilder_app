@@ -42,6 +42,8 @@ const CARDS = [
     'resources/js/components/sso/SsoFailuresCard.vue',
     'resources/js/components/sso/SpDetailsCard.vue',
     'resources/js/components/sso/IdpMetadataCard.vue',
+    // M293 (`R-387dd26e`).
+    'resources/js/components/sso/SsoDomainsCard.vue',
 ];
 
 /** A grid that gains a column as the page widens: more cards across, never wider cards. */

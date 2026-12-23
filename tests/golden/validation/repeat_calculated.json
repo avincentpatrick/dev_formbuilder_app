@@ -1,0 +1,143 @@
+[
+    {
+        "name": "repeat_calc_sibling_product",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "items", "repeatable": true}],
+            "fields": [
+                {"key": "qty", "field_type": "integer", "section": "items"},
+                {"key": "price", "field_type": "integer", "section": "items"},
+                {"key": "line_total", "field_type": "calculated", "calculate": "${qty} * ${price}", "section": "items"},
+                {"key": "lines", "field_type": "calculated", "calculate": "count(${items})"}
+            ]
+        },
+        "answers": {"items": [{"qty": 2, "price": 3}, {"qty": 4, "price": 5}]},
+        "expected": {
+            "relevance": {"fields": {"lines": true}, "sections": {"items": true}},
+            "effective_answers": {"items": [{"qty": 2, "price": 3}, {"qty": 4, "price": 5}]},
+            "computed": {"lines": 2},
+            "repeat_relevance": {"items": [{"qty": true, "price": true, "line_total": true}, {"qty": true, "price": true, "line_total": true}]},
+            "repeat_computed": {"items": [{"line_total": 6}, {"line_total": 20}]}
+        }
+    },
+    {
+        "name": "repeat_calc_reads_outside_answer_and_top_level_calc",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "roster", "repeatable": true}],
+            "fields": [
+                {"key": "rate", "field_type": "integer"},
+                {"key": "double_rate", "field_type": "calculated", "calculate": "${rate} * 2"},
+                {"key": "hours", "field_type": "integer", "section": "roster"},
+                {"key": "pay", "field_type": "calculated", "calculate": "${hours} * ${double_rate} + ${rate}", "section": "roster"}
+            ]
+        },
+        "answers": {"rate": 10, "roster": [{"hours": 1}, {"hours": 3}]},
+        "expected": {
+            "relevance": {"fields": {"rate": true, "double_rate": true}, "sections": {"roster": true}},
+            "effective_answers": {"rate": 10, "roster": [{"hours": 1}, {"hours": 3}]},
+            "computed": {"double_rate": 20},
+            "repeat_relevance": {"roster": [{"hours": true, "pay": true}, {"hours": true, "pay": true}]},
+            "repeat_computed": {"roster": [{"pay": 30}, {"pay": 70}]}
+        }
+    },
+    {
+        "name": "repeat_calc_reads_an_earlier_calc_of_its_entry",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "kids", "repeatable": true}],
+            "fields": [
+                {"key": "age", "field_type": "integer", "section": "kids"},
+                {"key": "months_next", "field_type": "calculated", "calculate": "${months} + 1", "section": "kids"},
+                {"key": "months", "field_type": "calculated", "calculate": "${age} * 12", "section": "kids"}
+            ]
+        },
+        "answers": {"kids": [{"age": 2}, {"age": 5}]},
+        "expected": {
+            "relevance": {"fields": {}, "sections": {"kids": true}},
+            "effective_answers": {"kids": [{"age": 2}, {"age": 5}]},
+            "repeat_relevance": {"kids": [{"age": true, "months_next": true, "months": true}, {"age": true, "months_next": true, "months": true}]},
+            "repeat_computed": {"kids": [{"months_next": 25, "months": 24}, {"months_next": 61, "months": 60}]}
+        }
+    },
+    {
+        "name": "repeat_calc_hidden_or_blank_is_not_stored",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "rows", "repeatable": true}],
+            "fields": [
+                {"key": "amt", "field_type": "integer", "section": "rows"},
+                {"key": "bonus", "field_type": "calculated", "calculate": "${amt} + 1", "relevant": "${amt} > 5", "section": "rows"},
+                {"key": "plain", "field_type": "calculated", "calculate": "${amt} * 2", "section": "rows"}
+            ]
+        },
+        "answers": {"rows": [{"amt": 10}, {"amt": 3}, {}]},
+        "expected": {
+            "relevance": {"fields": {}, "sections": {"rows": true}},
+            "effective_answers": {"rows": [{"amt": 10}, {"amt": 3}, {}]},
+            "repeat_relevance": {"rows": [
+                {"amt": true, "bonus": true, "plain": true},
+                {"amt": true, "bonus": false, "plain": true},
+                {"amt": true, "bonus": false, "plain": true}
+            ]},
+            "repeat_computed": {"rows": [{"bonus": 11, "plain": 20}, {"plain": 6}, {}]}
+        }
+    },
+    {
+        "name": "repeat_calc_member_condition_reads_its_entry_calc",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "hh", "repeatable": true}],
+            "fields": [
+                {"key": "age", "field_type": "integer", "section": "hh"},
+                {"key": "age_months", "field_type": "calculated", "calculate": "${age} * 12", "section": "hh"},
+                {"key": "school", "relevant": "${age_months} >= 60", "section": "hh"}
+            ]
+        },
+        "answers": {"hh": [{"age": 3, "school": "Little Stars"}, {"age": 7, "school": "Central"}]},
+        "expected": {
+            "relevance": {"fields": {}, "sections": {"hh": true}},
+            "effective_answers": {"hh": [{"age": 3}, {"age": 7, "school": "Central"}]},
+            "repeat_relevance": {"hh": [{"age": true, "age_months": true, "school": false}, {"age": true, "age_months": true, "school": true}]},
+            "repeat_computed": {"hh": [{"age_months": 36}, {"age_months": 84}]}
+        }
+    },
+    {
+        "name": "repeat_calc_member_rule_reads_its_entry_calc",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "bills", "repeatable": true}],
+            "fields": [
+                {"key": "units", "field_type": "integer", "section": "bills"},
+                {"key": "due", "field_type": "calculated", "calculate": "${units} * 5", "section": "bills"},
+                {"key": "paid", "field_type": "integer", "section": "bills", "rules": [{"expression": ". <= ${due}"}]}
+            ]
+        },
+        "answers": {"bills": [{"units": 2, "paid": 10}, {"units": 1, "paid": 9}]},
+        "expected": {
+            "relevance": {"fields": {}, "sections": {"bills": true}},
+            "effective_answers": {"bills": [{"units": 2, "paid": 10}, {"units": 1, "paid": 9}]},
+            "repeat_relevance": {"bills": [{"units": true, "due": true, "paid": true}, {"units": true, "due": true, "paid": true}]},
+            "repeat_computed": {"bills": [{"due": 10}, {"due": 5}]},
+            "errors": [{"field": "bills[1].paid", "rule": "constraint"}]
+        }
+    },
+    {
+        "name": "repeat_calc_stored_value_is_not_an_answer",
+        "grammar_version": "2.0",
+        "schema": {
+            "sections": [{"key": "items", "repeatable": true}],
+            "fields": [
+                {"key": "qty", "field_type": "integer", "section": "items"},
+                {"key": "double_qty", "field_type": "calculated", "calculate": "${qty} * 2", "section": "items"}
+            ]
+        },
+        "answers": {"items": [{"qty": 4, "double_qty": 999}]},
+        "expected": {
+            "relevance": {"fields": {}, "sections": {"items": true}},
+            "effective_answers": {"items": [{"qty": 4}]},
+            "repeat_relevance": {"items": [{"qty": true, "double_qty": true}]},
+            "repeat_computed": {"items": [{"double_qty": 8}]}
+        }
+    }
+]

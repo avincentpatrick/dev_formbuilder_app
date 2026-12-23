@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CardFullMap } from "@/components/cards/card-full-map";
+import { cardFullMapHref } from "@/lib/cards/links";
+import { releasedCards } from "@/lib/cards/read";
+import { getCard } from "@/lib/cards/registry";
+import { cardVisualsOn } from "@/lib/cards/visuals";
+import { parseCatalogParams } from "@/lib/catalog/navigation";
 import { DatasetMapPage } from "@/components/maps/dataset-map-page";
 import { parseMapChoice } from "@/lib/maps/prototype";
 import { DISTRICT_MAP_SLUG, parseDistrictView } from "@/lib/maps/district-view";
@@ -14,6 +20,17 @@ export default async function MapPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const raw = await searchParams;
+  const visuals = cardVisualsOn();
+  const request =
+    visuals && !Array.isArray(raw.dataset) && getCard(raw.dataset) ? parseCatalogParams(raw) : null;
+  const card = getCard(request?.card);
+  if (request && card) return CardFullMap({ card, selection: request.selection });
+  const cardMaps = visuals
+    ? (await releasedCards()).map((c) => ({
+        title: c.title,
+        href: cardFullMapHref({ mode: "all" }, c.id),
+      }))
+    : [];
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(raw)) {
     if (typeof value === "string") params.append(key, value);
@@ -53,6 +70,7 @@ export default async function MapPage({
       </div>
       <DatasetMapPage
         choice={choice}
+        cardMaps={cardMaps}
         districtView={choice?.dataset === DISTRICT_MAP_SLUG ? parseDistrictView(params) : undefined}
       />
       {!choice && (
@@ -65,6 +83,11 @@ export default async function MapPage({
               </Link>
             ) : null;
           })}
+          {cardMaps.map((c) => (
+            <Link key={c.href} href={c.href}>
+              {c.title} map
+            </Link>
+          ))}
         </nav>
       )}
     </div>

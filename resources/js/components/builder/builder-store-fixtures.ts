@@ -155,6 +155,8 @@ export const ENUMS: BuilderEnums = {
         { value: 'required_if', label: 'Required when a condition holds', shapes: ['text', 'number'], takes_operator: true, takes_related_field: true, operator_may_be_empty: false, governs_relevance: false, governs_requiredness: true, related_comparison: null, bound_counterpart: null },
     ],
     comparison_operators: [{ value: 'eq', label: 'equals (=)', shapes: ['text', 'number'] }],
+    // M292: as `FieldType::takesPlaceholder()` sends it.
+    placeholder_types: ['short_text', 'long_text', 'email', 'phone', 'url', 'integer', 'decimal', 'dropdown'],
 };
 
 export function pageProps(overrides: Partial<BuilderPageProps> = {}): BuilderPageProps {

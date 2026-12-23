@@ -323,7 +323,7 @@ const STRUCK_SPAN_THRESHOLD = 3;
 const QUEUE_LINE_CITATION = '~(?<![\w./-])(?:docs/)?pipeline\.md:\d+~';
 
 /**
- * ═══ THE TIER RULES (M93, P7d added M108) — P7a, P7b, P7c, P7d, P7e ══════════════════════════════
+ * ═══ THE TIER RULES (M93, P7d added M108, P7f M296) — P7a to P7f ══════════════════════════════
  *
  * The user's priority became a property of every row — a tier, written at the row's point of truth —
  * and an open decision became a row. These rules hold that SHAPE. They prove nothing about whether a
@@ -335,6 +335,13 @@ const QUEUE_LINE_CITATION = '~(?<![\w./-])(?:docs/)?pipeline\.md:\d+~';
  * `scripts/pipeline.php` and `scripts/state.php`, in the same order.
  */
 const TIERS = ['before-testing', 'early-testing', 'during-testing', 'before-launch', 'after-launch'];
+
+/**
+ * A row id written into a decision heading, in backticks (P7f, M296). Row ids are eight hex characters of
+ * the sha1 of the row's headline (`state.php`'s `finish_row()`); plan rows' slugs are not read, because a
+ * backticked slug cannot be told from any other code span in a heading.
+ */
+const NAMED_ROW = '/`(R-[0-9a-f]{8})`/u';
 
 $flags = ['verbose', 'help'];
 $opts = getopt('', $flags);
@@ -421,7 +428,7 @@ p3c_no_second_queue();
 p4_held_visibility($held);
 
 // ── P7. Every row tiered, the vocabulary closed, every open decision a row, no row awaiting a ghost ──
-//    or a question less urgent than itself.
+//    or a question less urgent than itself, and no open question naming a row it sits below (P7f).
 $decisionSplit = decisions_split();
 
 p7a_tiered($rows);
@@ -429,6 +436,7 @@ p7b_decisions($rows, $decisionSplit);
 p7c_tier_vocabulary($rows);
 p7d_awaits_tier($rows, $decisionSplit);
 p7e_awaits($rows, $decisionSplit);
+p7f_named_rows($rows, $decisionSplit);
 
 // ── P2d. Documented artefacts that exist, are used by nothing, and are scheduled nowhere. ────────
 p2d_artefact_drift($rows);
@@ -2000,6 +2008,95 @@ function p7e_awaits(array $rows, array $split): void
     }
 }
 
+/**
+ * P7f — an open decision that NAMES a row in its heading names one on the line, and is not less urgent
+ * than that row (M296, `R-7d0853f5`).
+ *
+ * ⛔ THIS IS P7d'S INVERSE, AND IT HAS NO TOKEN TO READ. P7d judges a row that DECLARES `**Awaits Dn.**`.
+ * A decision asking "which tier should `R-x` have?" declares nothing at the row: `R-e7d6f223` sat `ready`
+ * while `D53`, the question of its own tier, sat three tiers below it, and `R-5ecfa6cd` sat the same way
+ * behind `D51`. The only link is the id in the decision's heading, so this rule reads that.
+ *
+ * ⛔ AND THAT LINK ROTS, SO THE FIRST HALF IS A CITATION CHECK. A row id hashes the row's headline, so
+ * rewording or striking the row changes it, and the heading then names nothing. For an ANSWERED heading
+ * that is normal (`scripts/retier-payload.php` lists such ids and never fails them, since a closed row is
+ * struck); for an OPEN one it means the question no longer points at its row, so it fails here.
+ *
+ * ⚠️ A ROW THAT AWAITS THE DECISION IS P7d'S, and a decision with no tier is P7a's and P7c's: both are
+ * skipped, so one defect is never reported under two names.
+ *
+ * ⚠️ GREEN ON ARRIVAL, LIKE P7d: no open decision exists on the day it was written, so the proof is the
+ * controls in `tests/Feature/Docs/PipelineLintControlsTest.php` and `scripts/mutate.php`, not the tree.
+ *
+ * @param  list<array<string, mixed>>  $rows
+ * @param  array{open: list<string>, answered: list<string>, tiers: array<string, string>, names: array<string, list<string>>}  $split
+ */
+function p7f_named_rows(array $rows, array $split): void
+{
+    $byId = [];
+
+    foreach ($rows as $row) {
+        $byId[(string) ($row['id'] ?? '')] = $row;
+    }
+
+    $checked = 0;
+    $bad = 0;
+
+    foreach ($split['names'] as $decision => $ids) {
+        foreach ($ids as $id) {
+            $checked++;
+
+            if (! isset($byId[$id])) {
+                $bad++;
+                fail('P7f named rows', sprintf(
+                    '%s is open and its heading names `%s`, which is no row on the line. A row id is the hash of '
+                    .'its headline, so that row was reworded, struck or closed under the question. Write the row\'s '
+                    .'current id into the heading, or answer the decision.',
+                    $decision,
+                    $id
+                ));
+
+                continue;
+            }
+
+            $row = $byId[$id];
+
+            if ((string) ($row['awaits'] ?? '') === $decision || ! isset($split['tiers'][$decision])) {
+                continue;
+            }
+
+            $rowTier = (string) ($row['tier'] ?? '');
+            $decisionTier = $split['tiers'][$decision];
+            $rowRank = array_search($rowTier, TIERS, true);
+            $decisionRank = array_search($decisionTier, TIERS, true);
+
+            if ($rowRank === false || $decisionRank === false || $rowRank >= $decisionRank) {
+                continue;
+            }
+
+            $bad++;
+            fail('P7f named rows', sprintf(
+                '`%s` is tiered %s, and %s, an open question about it, is tiered %s. The row is published as '
+                .'startable work while the question of it waits behind every question in %s. Retier one of the '
+                .'two, or have the row await %s, in the push that fixes this.',
+                $id,
+                $rowTier,
+                $decision,
+                $decisionTier,
+                $decisionTier,
+                $decision
+            ));
+        }
+    }
+
+    if ($bad === 0) {
+        pass('P7f named rows', sprintf(
+            '%d row(s) named by an open decision, each on the line and none more urgent than its question',
+            $checked
+        ));
+    }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
 // Measurement helpers
 // ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -2021,7 +2118,7 @@ function p7e_awaits(array $rows, array $split): void
  * ⚠️ A heading carrying no tier is ABSENT from the map rather than defaulted, so P7d can refuse by
  * name instead of comparing against a value nobody wrote.
  *
- * @return array{open: list<string>, answered: list<string>, tiers: array<string, string>}
+ * @return array{open: list<string>, answered: list<string>, tiers: array<string, string>, names: array<string, list<string>>}
  */
 function decisions_split(): array
 {
@@ -2035,13 +2132,19 @@ function decisions_split(): array
     $ids = static fn (string $section): array => preg_match_all('/^### (D\d+) — /mu', $section, $m) > 0 ? $m[1] : [];
 
     // The tier token sits on the open decision's own heading line — the same line the id comes from —
-    // so one pass over those headings answers both without a second traversal of the file.
+    // so one pass over those headings answers both without a second traversal of the file. M296: so do
+    // the row ids a heading names, which P7f reads (`R-7d0853f5`).
     $tiers = [];
+    $names = [];
 
     if (preg_match_all('/^### (D\d+) — .*$/mu', (string) $parts[0], $headings, PREG_SET_ORDER) > 0) {
         foreach ($headings as $heading) {
             if (preg_match('/\*\*Tier:\s*([a-z-]+)\.\*\*/u', $heading[0], $tier) === 1) {
                 $tiers[$heading[1]] = $tier[1];
+            }
+
+            if (preg_match_all(NAMED_ROW, $heading[0], $named) > 0) {
+                $names[$heading[1]] = array_values(array_unique($named[1]));
             }
         }
     }
@@ -2050,6 +2153,7 @@ function decisions_split(): array
         'open' => $ids((string) $parts[0]),
         'answered' => $ids((string) $parts[1]),
         'tiers' => $tiers,
+        'names' => $names,
     ];
 }
 

@@ -26,9 +26,7 @@ final class XlsformWorkbookReader
 {
     public function read(string $path): RawWorkbook
     {
-        $options = new XlsxOptions;
-        $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
-        $reader = new XlsxReader($options);
+        $reader = new XlsxReader(new XlsxOptions(SHOULD_PRESERVE_EMPTY_ROWS: true));
         $reader->open($path);
 
         $sheets = [];

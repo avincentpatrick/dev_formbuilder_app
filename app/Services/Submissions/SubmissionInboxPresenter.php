@@ -461,7 +461,7 @@ final class SubmissionInboxPresenter
      * @param  array<string, mixed>  $answers  already scoped to one repeat instance where applicable
      * @param  array<string, array{type: FieldType, config: array<string, mixed>}>  $sources
      * @param  array<string, int>  $retired
-     * @return list<array{key: string, label: string, value: string, removed_in: int|null, image: array{url: string, alt: string}|null}>
+     * @return list<array{key: string, label: string, value: string, removed_in: int|null, image: array{url: string, alt: string}|null, files: list<array{name: string, url: string|null, kind: string}>|null}>
      */
     private function fieldRows(Collection $fields, array $answers, array $sources, ?string $locale, array $retired = []): array
     {
@@ -471,7 +471,52 @@ final class SubmissionInboxPresenter
             'value' => $this->formatter->displayValue($f->field_type, $answers[$f->key] ?? null, $f->config ?? [], $locale),
             'removed_in' => $retired[$f->key] ?? null,
             'image' => $f->field_type === FieldType::Signature ? $this->signatureImage($answers[$f->key] ?? null) : null,
+            'files' => in_array($f->field_type, self::FILE_ANSWERS, true) ? $this->answerFiles($answers[$f->key] ?? null) : null,
         ])->all());
+    }
+
+    /**
+     * The question types whose answer is one or more stored files, a signature apart (it has its own picture above).
+     *
+     * @var list<FieldType>
+     */
+    private const FILE_ANSWERS = [FieldType::FileUpload, FieldType::ImageCapture, FieldType::AudioCapture, FieldType::VideoCapture];
+
+    /**
+     * M299 (`R-ceb7c76e`): a photo, video or file answer is shown as what it is — a picture, a video's first frame, a
+     * link — through the attachment route, which serves image, audio and video inline (never SVG) behind
+     * `AttachmentPolicy`. Each file keeps the name every other surface writes ({@see SchemaValueFormatter::mediaFiles()}).
+     * A file the scan has not let through, or a `local:` reference that never reached the server, is its name alone.
+     *
+     * @return list<array{name: string, url: string|null, kind: string}>|null null when the answer holds no file
+     */
+    private function answerFiles(mixed $value): ?array
+    {
+        $files = $this->formatter->mediaFiles($value);
+
+        if ($files === []) {
+            return null;
+        }
+
+        $ids = array_values(array_filter(array_column($files, 'id'), fn (?string $id): bool => $id !== null && Str::isUuid($id)));
+        $stored = $ids === [] ? collect() : Attachment::query()->whereKey($ids)->get()->keyBy('id');
+
+        return array_map(function (array $file) use ($stored): array {
+            $attachment = $file['id'] === null ? null : $stored->get($file['id']);
+
+            if (! $attachment instanceof Attachment || ! $attachment->virus_scan_status->servable()) {
+                return ['name' => $file['name'], 'url' => null, 'kind' => 'file'];
+            }
+
+            $mime = (string) $attachment->mime_type;
+            $kind = match (true) {
+                str_starts_with($mime, 'image/') && $mime !== 'image/svg+xml' => 'image',
+                str_starts_with($mime, 'video/') => 'video',
+                default => 'file',
+            };
+
+            return ['name' => $file['name'], 'url' => route('attachments.show', ['attachment' => $attachment->id]), 'kind' => $kind];
+        }, $files);
     }
 
     /**

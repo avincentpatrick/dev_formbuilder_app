@@ -40,6 +40,8 @@ Paired files taken: none.
 Namespaces spent: `D254`. Nothing from the migration or ADR namespaces. **No version bump**: nothing a tester sees changes; #708's 0.46.0 notes are already on main and ship with this deploy.
 Prediction: `composer audit --locked` clean; every CI job green, PHPStan and Pest unmoved. **Least sure:** nothing, short of another advisory landing before the trunk run.
 
+**Extended before the change (2026-12-24), by `D255` A (the user: "Fold into M302"), pushed before it was made:** after the serializable-closure bump, `composer audit --locked` still reported PKSA-5fcg-ymjr-sx1z (GHSA-p4fv-3wh4-fgcj), medium, spomky-labs/pki-framework >=1.6.2,<1.6.5, reported 2026-12-23 19:58 UTC, after main's run. It came in with `laravel/passkeys` in `M300`; passkeys stay off. Required as `^1.6.2` by web-auth/cose-lib 4.9.0 and `^1.0` by web-auth/webauthn-lib 5.3.19, so lock-only: `composer update spomky-labs/pki-framework` dry run moves 1.6.4 → 1.6.5 and nothing else. Still `composer.lock` only; adds `D255` and a third row (`composer-audit-pki-framework`, `early-testing`).
+
 ---
 
 ## ACTIVE — `M301`, `R-ed2858db` `explorer-area-and-folder`: the explorer's Responses source groups and filters by area (the form's scope node) and by folder, as `/analytics` groups by area (m301-explorer-response-area)

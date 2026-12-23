@@ -42,6 +42,35 @@ test("the scorecard's file follows the comparison the reader chose", async ({ pa
   }
 });
 
+for (const width of [390, 1440]) {
+  test(`a disease's age and sex page is a pyramid at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("health-services");
+    const causes = page.getByRole("region", { name: "Leading reported causes of illness" });
+    await expect(causes.locator("svg:visible").first()).toBeVisible();
+    await page.goto("health-services/morbidity/morb_01_001/PH");
+    const ages = page.getByRole("region", { name: "Reported cases by age and sex" });
+    await expect(ages.locator("svg:visible").first()).toBeVisible();
+    await expect(page.getByRole("rowheader", { name: "10–14 years" })).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page, "[data-testid=morbidity-analytics]");
+  });
+}
+
+test("every area is one line for each level, and its file names them", async ({
+  page,
+  request,
+}) => {
+  await page.goto("health-services");
+  const areas = page.getByRole("region", { name: "Regions", exact: true });
+  await expect(areas.locator("svg:visible").first()).toContainText("Cities and municipalities");
+  const files = areas.getByRole("list", { name: /every area$/ });
+  const href = await files.getByRole("link", { name: "CSV", exact: true }).getAttribute("href");
+  const csv = await (await request.get(new URL(href!, page.url()).href)).text();
+  expect(csv.split("\n").length).toBeGreaterThan(1000);
+  expect(csv).toContain("Not reported");
+});
+
 test("Health services is presented from the keyboard", async ({ page }) => {
   await page.goto("health-services");
   await page.getByRole("button", { name: "▶ Present" }).click();

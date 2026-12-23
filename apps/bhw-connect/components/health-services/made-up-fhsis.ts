@@ -62,18 +62,49 @@ const define = (key: string, program: string, unit = "percent"): IndicatorDefini
   source_workbook: "made-up.xlsx",
   uuc_criterion_d: false,
 });
+/** The one disease with a page of its own: the page takes no other form of key. */
+export const MORBIDITY = "morb_01_001";
 export const DEFINITIONS: IndicatorDefinition[] = [
   ...FHSIS_SCORECARD_KEYS.map((key) => define(key, PROGRAM_OF[key] ?? "maternal")),
   define("fp_users_end", "family_planning", "count"),
   define("fp_new_acceptors", "family_planning", "count"),
   define("morb_flu", "morbidity", "per 100,000 population"),
   define("morb_dengue", "morbidity", "per 100,000 population"),
+  define(MORBIDITY, "morbidity", "cases per 100,000 population"),
   define("demo_population", "demographics", "count"),
   define("demo_households", "demographics", "count"),
   define("vital_births", "vital_statistics", "count"),
   define("infect_schisto_treated", "infectious"),
   define("oral_pregnant_first", "oral_health", "count"),
 ];
+
+/** The 16 age groups of a disease, youngest first, as the source keys them. */
+const AGES =
+  "0-6d 7-28d 29d-11m 1-4 5-9 10-14 15-19 20-24 25-29 30-34 35-39 40-44 45-49 50-54 55-59 60plus";
+/** A disease's 50 groups: counts only. One is a real zero, one was left out, and ages 10-14 stand out. */
+function morbidityGroups(total: IndicatorRow): IndicatorRow[] {
+  const counts = (breakdown: string, numerator: number | null): IndicatorRow => ({
+    ...total,
+    breakdown,
+    numerator,
+    denominator: null,
+    rate_pct: null,
+    over_100: false,
+  });
+  return [
+    counts("female", 5100),
+    counts("male", 4900),
+    ...AGES.split(" ").flatMap((age, i) => {
+      const [male, female] =
+        age === "10-14" ? [8881, 8882] : age === "0-6d" ? [0, null] : [100 + i, 200 + i];
+      return [
+        counts(`age:${age}:female`, female),
+        counts(`age:${age}:male`, male),
+        counts(`age:${age}:total`, male + (female ?? 0)),
+      ];
+    }),
+  ];
+}
 
 /** Region III reports nothing; Province Two's FIC is over 100%; nobody reports early breastfeeding. */
 export const ROWS: IndicatorRow[] = PLACES.filter((p) => p.geoCode !== "03").flatMap((p, at) =>
@@ -100,6 +131,7 @@ export const ROWS: IndicatorRow[] = PLACES.filter((p) => p.geoCode !== "03").fla
       source_psgc: null,
       source_area_name: null,
     };
+    if (d.indicator_key === MORBIDITY) return [total, ...morbidityGroups(total)];
     // An age group whose figures no chart of totals may ever show.
     return d.indicator_key === "anc4"
       ? [total, { ...total, breakdown: "10-14", numerator: 7777, rate_pct: 77.7 }]
@@ -107,6 +139,17 @@ export const ROWS: IndicatorRow[] = PLACES.filter((p) => p.geoCode !== "03").fla
   }),
 );
 const TABLES: Record<string, object[]> = {
+  /** Read when asked for, so a test can add a place. */
+  get dim_geo() {
+    return PLACES.map((p) => ({
+      geo_code: p.geoCode,
+      geo_level: p.geoLevel,
+      geo_name: p.geoName,
+      income_class: p.incomeClass,
+      region_code: p.geoCode.slice(0, 2),
+      province_code: p.geoCode.slice(0, 5),
+    }));
+  },
   ref_fhsis_indicator: DEFINITIONS,
   fact_fhsis_indicator: ROWS,
   fact_fhsis_workforce: PLACES.flatMap((p) =>

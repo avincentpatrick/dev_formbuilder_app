@@ -27,6 +27,11 @@ const fhsisAnalytics = [
   z.object({ figure: z.literal("fhsis-scorecard"), ...place, indicator: key }),
   z.object({ figure: z.literal("fhsis-dots"), ...place, program: key }),
   z.object({ figure: z.literal("fhsis-counts"), ...place, program: key }),
+  z.object({ figure: z.literal("fhsis-causes"), ...place }),
+  z.object({ figure: z.literal("fhsis-ages"), ...place, indicator: key }),
+  z.object({ figure: z.literal("fhsis-groups"), ...place, indicator: key }),
+  z.object({ figure: z.literal("fhsis-spread"), ...place, indicator: key }),
+  z.object({ figure: z.literal("fhsis-staff"), ...place }),
 ] as const;
 const none = z.never();
 /** Each switch brings its own figures; the health services figures that both layouts show come with either. */

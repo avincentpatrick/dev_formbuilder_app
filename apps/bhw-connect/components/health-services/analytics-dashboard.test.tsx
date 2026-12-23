@@ -122,7 +122,7 @@ describe("the program charts", () => {
   });
 });
 
-it("never shows an age group outside the closed breakdowns", async () => {
+it("never shows an age group outside its own section", async () => {
   // The rows hold a 10-14 group of 7,777 at 77.7% in every place.
   expect(ROWS.some((row) => row.breakdown === "10-14" && row.geo_level === "citymun")).toBe(true);
   for (const page of [
@@ -134,7 +134,14 @@ it("never shows an age group outside the closed breakdowns", async () => {
     expect(closed).not.toMatch(/<details[^>]*open/);
     expect(page.replace(closed, "")).not.toMatch(/7,777|77\.7/);
   }
-  for (const name of ["fhsis-headlines", "fhsis-dots", "fhsis-scorecard"]) {
+  for (const name of [
+    "fhsis-headlines",
+    "fhsis-dots",
+    "fhsis-scorecard",
+    "fhsis-causes",
+    "fhsis-spread",
+    "fhsis-staff",
+  ]) {
     const path = figure(name, REGION, "&program=maternal&indicator=anc4&format=csv");
     const csv = await (await get(path)).text();
     expect(csv).not.toMatch(/7777|77\.7/);

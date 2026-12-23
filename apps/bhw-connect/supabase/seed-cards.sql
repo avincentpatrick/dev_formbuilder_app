@@ -129,6 +129,40 @@ WHERE d.slug = 'fhsis-2025' AND NOT EXISTS (
   SELECT 1 FROM public.fact_fhsis_indicator f
   WHERE f.dataset_id = d.dataset_id AND f.geo_code = v.geo_code AND f.indicator_key = v.indicator_key AND f.breakdown = v.breakdown);
 
+-- Twelve diseases by rate for the same places, the first of them by age and sex too (docs/ANALYTICS_VISUALS.md).
+INSERT INTO public.fact_fhsis_indicator (dataset_id, geo_code, geo_level, indicator_key, breakdown, numerator, denominator, rate_pct, over_100)
+SELECT d.dataset_id, v.geo_code, v.geo_level, v.indicator_key, v.breakdown, v.n, NULL, v.rate, false
+FROM (
+  SELECT g.geo_code, g.geo_level, r.indicator_key, 'total' AS breakdown, r.no * 400 + pg_temp.pick(g.geo_code || r.indicator_key) AS n,
+    r.no * 40 + pg_temp.pick(g.geo_code || r.indicator_key) AS rate
+  FROM public.dim_geo g
+  CROSS JOIN (
+    SELECT indicator_key, row_number() OVER (ORDER BY indicator_key) AS no
+    FROM public.ref_fhsis_indicator WHERE program_area = 'morbidity' ORDER BY indicator_key LIMIT 12
+  ) r
+  WHERE g.geo_level IN ('national', 'region') AND g.geo_code <> '19'
+  UNION ALL
+  SELECT g.geo_code, g.geo_level, 'morb_01_001', b.breakdown, 20 + pg_temp.pick(g.geo_code || b.breakdown), NULL
+  FROM public.dim_geo g
+  CROSS JOIN (
+    SELECT sex AS breakdown FROM unnest(ARRAY['male', 'female']) sex
+    UNION ALL
+    SELECT 'age:' || age || ':' || sex
+    FROM unnest(ARRAY['0-6d', '7-28d', '29d-11m', '1-4', '5-9', '10-14', '15-19', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60plus']) age
+    CROSS JOIN unnest(ARRAY['male', 'female', 'total']) sex
+  ) b
+  WHERE g.geo_level IN ('national', 'region') AND g.geo_code <> '19'
+  UNION ALL
+  -- One percentage for the smaller areas, some of them without it.
+  SELECT g.geo_code, g.geo_level, 'fic', 'total', (30 + pg_temp.pick('fic' || g.geo_code) * 6 / 10) * 10, 30 + pg_temp.pick('fic' || g.geo_code) * 6 / 10
+  FROM public.dim_geo g
+  WHERE g.geo_level IN ('province', 'citymun') AND g.region_code <> '19' AND pg_temp.pick('gap' || g.geo_code) >= 15
+) v
+CROSS JOIN public.dim_dataset d
+WHERE d.slug = 'fhsis-2025' AND NOT EXISTS (
+  SELECT 1 FROM public.fact_fhsis_indicator f
+  WHERE f.dataset_id = d.dataset_id AND f.geo_code = v.geo_code AND f.indicator_key = v.indicator_key AND f.breakdown = v.breakdown);
+
 INSERT INTO public.fact_fhsis_workforce (dataset_id, geo_code, geo_level, cadre, lgu_hired, doh_hired, total)
 SELECT d.dataset_id, g.geo_code, g.geo_level, c.cadre, c.n * 3, c.n, c.n * 4
 FROM public.dim_geo g CROSS JOIN (VALUES ('physician', 20), ('nurse', 90), ('midwife', 110), ('dentist', 9)) c(cadre, n)

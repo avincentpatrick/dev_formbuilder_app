@@ -131,6 +131,78 @@ export const madeUp = {
       { label: "Postpartum care", tip: "None reported", values: [], marks: [], text: "None" },
     ],
   },
+  bars: {
+    kind: "bars",
+    about: "Each bar is one group.",
+    legend: [
+      { label: "This area", fill: teal, shape: "block" },
+      { label: "Its province", fill: "currentColor", shape: "tick" },
+      { label: "Philippines", fill: amber, shape: "ring" },
+    ],
+    scale: { min: 0, max: 100, unit: "%" },
+    rows: [
+      { heading: "Sex", label: "Male", tip: "Male 0%", value: 0, text: "0%", fill: teal },
+      {
+        label: "Female",
+        tip: "Female 131.4%",
+        value: 131.4,
+        text: "131.4%†",
+        fill: teal,
+        marks: [
+          { value: 50, shape: "tick", fill: "currentColor" },
+          { value: 41, shape: "ring", fill: amber },
+        ],
+      },
+      {
+        heading: "Age group",
+        label: "A group with a remarkably long name that takes a second line",
+        tip: "Beyond its bar",
+        value: 12,
+        text: "12%",
+        fill: teal,
+        marks: [{ value: 120, shape: "ring", fill: amber }],
+      },
+      {
+        label: "20 to 49",
+        tip: "No rate",
+        value: null,
+        text: "1,204 counted, no rate",
+        fill: teal,
+      },
+    ],
+  },
+  stacked: {
+    kind: "stacked",
+    about: "Each bar is one kind of staff.",
+    legend: [
+      { label: "Hired locally", fill: teal, shape: "block" },
+      { label: "Hired nationally", fill: amber, shape: "block" },
+      { label: "Split not reported", fill: PLACE_GREY, shape: "hatch" },
+    ],
+    rows: [
+      {
+        label: "Nurses",
+        tip: "18,204 in all",
+        parts: [
+          { value: 12000, fill: teal },
+          { value: 6204, fill: amber },
+        ],
+        text: "18,204",
+      },
+      { label: "Doctors", tip: "No split", parts: [{ value: 900, fill: "hatch" }], text: "900" },
+      {
+        label: "Dentists",
+        tip: "3 in all",
+        parts: [
+          { value: 1, fill: teal },
+          { value: 2, fill: amber },
+        ],
+        text: "3",
+      },
+      { label: "Midwives", tip: "None", parts: [{ value: 0, fill: teal }], text: "0" },
+      { label: "Engineers", tip: "Not reported", parts: [], text: "Not reported" },
+    ],
+  },
   interval: {
     kind: "interval",
     about: "Each row is one estimate and its 95% confidence interval.",

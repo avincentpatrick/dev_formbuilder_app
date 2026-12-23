@@ -22,6 +22,7 @@ import {
   getFhsisChildren,
   getFhsisDefinitions,
   getFhsisScorecard,
+  getFhsisSpread,
   type FhsisIndicator,
 } from "@/lib/db/fhsis";
 import { getGeoByCode, type GeoOption } from "@/lib/db/geo";
@@ -29,11 +30,22 @@ import { getUucPhcChildren, type UucPhcChild } from "@/lib/db/uuc-phc";
 import { FHSIS_CADRES } from "@/lib/fhsis/cadres";
 import { NATIONAL_GEO_CODE } from "@/lib/filters/schema";
 import {
+  areaNoun,
   fhsisCountBars,
   fhsisHeadlines,
   fhsisProgramDots,
   fhsisScorecard,
 } from "@/lib/health-services/charts";
+import {
+  CAUSES_NOTE,
+  fhsisAgePyramid,
+  fhsisGroupBars,
+  fhsisLeadingCauses,
+  fhsisSpread,
+  fhsisStaffBars,
+  isCityOrMunicipality,
+  morbidityGroups,
+} from "@/lib/health-services/depth-charts";
 import { getFhsisStanding, measureOf } from "@/lib/health-services/standing";
 import { editionIssuanceLine, type UucEdition } from "@/lib/uuc-phc/editions";
 import { sortUucChildren } from "@/lib/uuc-phc/order";
@@ -140,6 +152,54 @@ async function readAnalyticsFigure(
     };
   }
 
+  if (ref.figure === "fhsis-ages" || ref.figure === "fhsis-groups") {
+    // The page has neither for a city or municipality: no address may either.
+    if (isCityOrMunicipality(geo)) return null;
+    const ages = ref.figure === "fhsis-ages";
+    const [definitions, found] = await Promise.all([
+      getFhsisDefinitions(),
+      getFhsisBreakdowns(geo.geoCode, geo.geoLevel, ages ? ref.indicator : undefined),
+    ]);
+    const definition = definitions?.find((d) => d.indicator_key === ref.indicator);
+    if (!definitions || found === null) return "failed";
+    if (!definition || (definition.program_area === "morbidity") !== ages) return null;
+    const groups = found.filter((g) => g.indicator_key === ref.indicator);
+    const period = fhsisPeriodLabel(ref.indicator);
+    if (ages) {
+      const pyramid = fhsisAgePyramid(geo, groups);
+      if (!pyramid) return null;
+      return {
+        ...shared,
+        ...drawnFigure(pyramid.chart),
+        title: `${definition.label}: cases by age and sex · ${geo.geoName}`,
+        caption: `${shared.caption} · ${period}. Case reports, not unique patients.`,
+        table: [
+          ["Age group", "Sex", "Reported cases"],
+          ...morbidityGroups(groups).map((g) => [g.age, g.sex, cell(g.cases)]),
+        ],
+        notes: [
+          "Ages and sexes are different views of the same cases; do not add them together.",
+          "Counts only: the source supplies no matching population denominators.",
+        ],
+        filename: filename("ages", ref.indicator),
+      };
+    }
+    const bars = fhsisGroupBars({ ...definition, ...groups[0] }, groups);
+    if (!bars) return null;
+    return {
+      ...shared,
+      ...drawnFigure(bars.chart),
+      title: `${definition.label}: age and sex · ${geo.geoName}`,
+      caption: `${shared.caption} · ${period}. Groups overlap; do not add them.`,
+      table: [
+        measureHead("Group", definition.unit),
+        ...groups.map((g) => measureRow(fhsisBreakdownLabel(g.breakdown), g)),
+      ],
+      notes: [`Denominator: ${definition.denominator_def}`, ...over100(groups)],
+      filename: filename("groups", ref.indicator),
+    };
+  }
+
   const [area, standing] = await Promise.all([
     getFhsisArea(geo.geoCode, geo.geoLevel),
     getFhsisStanding(geo.geoCode, geo.geoLevel),
@@ -170,6 +230,84 @@ async function readAnalyticsFigure(
         ...over100Of(areas),
       ],
       filename: filename("headlines"),
+    };
+  }
+
+  if (ref.figure === "fhsis-causes") {
+    const found = fhsisLeadingCauses(geo, area.indicators, standing);
+    if (!found) return null;
+    return {
+      ...shared,
+      ...drawnFigure(found.chart),
+      title: `Leading reported causes of illness · ${geo.geoName}`,
+      caption: `${shared.caption} · ${fhsisPeriodLabel(found.causes[0].indicator_key)}. Cases per 100,000 people.`,
+      table: [
+        [
+          "Disease",
+          "Rate (per 100,000)",
+          "Cases",
+          ...standing.larger.map((larger) => `${larger.geoName} (per 100,000)`),
+        ],
+        ...area.indicators
+          .filter((i) => i.program_area === "morbidity")
+          .toSorted((a, b) => (b.rate ?? -1) - (a.rate ?? -1))
+          .map((i) => [
+            i.label,
+            rateCell(i),
+            cell(i.numerator),
+            ...standing.larger.map((larger) => {
+              const other = measureOf(larger.area, i.indicator_key);
+              return other ? rateCell(other) : "Not available";
+            }),
+          ]),
+      ],
+      notes: [CAUSES_NOTE, ...cut(found.causes.length, found.available)],
+      filename: filename("leading-causes"),
+    };
+  }
+  if (ref.figure === "fhsis-staff") {
+    const staff = fhsisStaffBars(area.workforce);
+    if (!staff) return null;
+    return {
+      ...shared,
+      ...drawnFigure(staff.chart),
+      title: `Health workforce by who hired them · ${geo.geoName}`,
+      table: [
+        ["Cadre", "LGU hired", "DOH hired", "Total"],
+        ...area.workforce.map((row) => [
+          FHSIS_CADRES[row.cadre] ?? row.cadre,
+          cell(row.lgu_hired),
+          cell(row.doh_hired),
+          cell(row.total),
+        ]),
+      ],
+      notes: staff.notes,
+      filename: filename("staff"),
+    };
+  }
+  if (ref.figure === "fhsis-spread") {
+    const indicator = measureOf(area, ref.indicator);
+    if (!indicator) return null;
+    const spread = await getFhsisSpread(geo.geoCode, geo.geoLevel, ref.indicator);
+    if (spread === null) return "failed";
+    const found = fhsisSpread(geo, indicator, standing, spread);
+    if (!found) return null;
+    return {
+      ...shared,
+      ...drawnFigure(found.chart),
+      title: `${indicator.label}: every area · ${geo.geoName}`,
+      caption: `${shared.caption} · ${fhsisPeriodLabel(ref.indicator)}. Not a ranking of areas.`,
+      table: [
+        ["Level", ...measureHead("Area", indicator.unit)],
+        ...spread.flatMap(({ level, areas }) =>
+          areas.map((a) => [areaNoun(level, 1), ...measureRow(a.geoName, a.indicator)]),
+        ),
+      ],
+      notes: [
+        `Denominator: ${indicator.denominator_def}`,
+        ...(found.over100 ? [FHSIS_OVER_100_NOTE] : []),
+      ],
+      filename: filename("spread", ref.indicator),
     };
   }
 
@@ -262,10 +400,10 @@ export async function readDashboardFigure(
   const filename = (...parts: string[]) => slugify("fhsis-2025", geoCode, ...parts);
 
   if (
-    ref.figure === "fhsis-headlines" ||
-    ref.figure === "fhsis-scorecard" ||
-    ref.figure === "fhsis-dots" ||
-    ref.figure === "fhsis-counts"
+    ref.figure !== "fhsis-areas" &&
+    ref.figure !== "fhsis-breakdown" &&
+    ref.figure !== "fhsis-program" &&
+    ref.figure !== "fhsis-workforce"
   )
     return readAnalyticsFigure(
       ref,

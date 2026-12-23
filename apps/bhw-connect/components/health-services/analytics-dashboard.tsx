@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { FigureView } from "@/components/charts/figure-view";
 import { FigureFiles } from "@/components/dashboards/figure-files";
 import { StatValue } from "@/components/home/stat-value";
@@ -9,7 +8,6 @@ import { PresentationSlide } from "@/components/present/presentation-slide";
 import { drawAnalytics, drawLegend } from "@/lib/cards/analytics-svg";
 import { NARROW, WIDE } from "@/lib/cards/chart-svg";
 import {
-  fhsisBreakdownBars,
   fhsisChildBars,
   fhsisFigureFormat,
   fhsisProgramCharts,
@@ -22,7 +20,6 @@ import {
   FHSIS_OVER_100_NOTE,
   FHSIS_RELEASE_LABEL,
   fhsisAreaHref,
-  fhsisBreakdownLabel,
   fhsisLimitedGeography,
   fhsisPeriodLabel,
   fhsisProgramHref,
@@ -34,14 +31,14 @@ import {
   getFhsisDefinitions,
   getFhsisReconciliation,
   getFhsisScorecard,
+  getFhsisSpread,
+  isAboutAge10to14,
   orderFhsisProgramIndicators,
   resolveFhsisProgram,
-  workforceRatio,
   type FhsisIndicator,
 } from "@/lib/db/fhsis";
 import type { GeoOption } from "@/lib/db/geo";
 import { getBhwCounts } from "@/lib/db/indicators";
-import { FHSIS_CADRES } from "@/lib/fhsis/cadres";
 import { FHSIS_CAVEATS, caveatAnchor, caveatOf } from "@/lib/health-services/caveats";
 import {
   areaNoun,
@@ -53,77 +50,18 @@ import {
   shortMeasure,
   shortPlace,
 } from "@/lib/health-services/charts";
+import { fhsisLeadingCauses } from "@/lib/health-services/depth-charts";
 import { getFhsisStanding, measureOf } from "@/lib/health-services/standing";
-import { AboutLink } from "./about-link";
 import { Drawing, DrawnChart } from "./drawn-chart";
-import { SlideNote } from "./slide-note";
+import { Breakdowns, LeadingCauses, Spread, Staff } from "./depth-sections";
+import { Dagger, Fold, OVER_100, Table, about, cellOf, count } from "./page-parts";
 
 /**
  * The Health services page as charts, behind BHW_ANALYTICS_FHSIS (docs/ANALYTICS_VISUALS.md). The page it
  * takes the place of, `area-dashboard.tsx`, stays as it is: that is what turning the switch off gives back.
  */
-const OVER_100 = "over-100";
 const TILE = 230;
-const count = (value: number | null) =>
-  value === null ? "Not reported" : value.toLocaleString("en-PH");
 
-const cellOf = "p-3 align-top";
-function Table({
-  label,
-  caption,
-  head,
-  children,
-}: {
-  label: string;
-  caption: string;
-  head: readonly string[];
-  children: ReactNode;
-}) {
-  return (
-    <div className="overflow-x-auto" role="region" aria-label={label} tabIndex={0}>
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-border">
-            {head.map((name) => (
-              <th key={name} scope="col" className="p-3 align-bottom">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
-}
-function Fold({ summary, children }: { summary: string; children: ReactNode }) {
-  return (
-    <details className="mt-4 text-sm">
-      <summary className="cursor-pointer font-medium">{summary}</summary>
-      <div className="mt-3">{children}</div>
-    </details>
-  );
-}
-const about = (id: string) => {
-  const caveat = FHSIS_CAVEATS.find((c) => c.id === id)!;
-  return <AboutLink to={caveatAnchor(id)} about={caveat.title.toLowerCase()} />;
-};
-/** The note itself stands once, under the headline figures. */
-function Dagger({ slide }: { slide: string }) {
-  return (
-    <>
-      <p className="mt-2 text-sm text-muted">
-        † Over 100%:{" "}
-        <a href={`#${OVER_100}`} className="underline hover:text-accent">
-          see the note
-        </a>
-        .
-      </p>
-      <SlideNote slide={slide}>{FHSIS_OVER_100_NOTE}</SlideNote>
-    </>
-  );
-}
 /** Areas down, measures across, every rate in the page's own words. */
 function RateGrid({
   label,
@@ -184,15 +122,17 @@ export async function AnalyticsDashboard({
     compare && definitions?.some((d) => d.indicator_key === compare) ? compare : "fic";
   const { geoCode, geoLevel, geoName } = geo;
   const place = { geoLevel, geoCode };
-  const [area, children, reconciliation, bhw, breakdowns, standing, childRows] = await Promise.all([
-    getFhsisArea(geoCode, geoLevel),
-    getFhsisChildren(geoCode, geoLevel, compareKey),
-    getFhsisReconciliation(geoCode),
-    getBhwCounts(geoCode, geoLevel).catch(() => null),
-    getFhsisBreakdowns(geoCode, geoLevel),
-    getFhsisStanding(geoCode, geoLevel),
-    getFhsisScorecard(geoCode, geoLevel),
-  ]);
+  const [area, children, reconciliation, bhw, breakdowns, standing, childRows, spread] =
+    await Promise.all([
+      getFhsisArea(geoCode, geoLevel),
+      getFhsisChildren(geoCode, geoLevel, compareKey),
+      getFhsisReconciliation(geoCode),
+      getBhwCounts(geoCode, geoLevel).catch(() => null),
+      getFhsisBreakdowns(geoCode, geoLevel),
+      getFhsisStanding(geoCode, geoLevel),
+      getFhsisScorecard(geoCode, geoLevel),
+      getFhsisSpread(geoCode, geoLevel, compareKey),
+    ]);
   if (!area)
     return (
       <p role="status">Health services data is not available right now. Please try again later.</p>
@@ -266,8 +206,9 @@ export async function AnalyticsDashboard({
 
   const dots = fhsisProgramDots(geo, members, standing);
   const dotRows = members.filter((i) => isPercentUnit(i.unit));
+  const causes = fhsisLeadingCauses(geo, area.indicators, standing);
   const otherCharts = fhsisProgramCharts(members)
-    .filter((chart) => !isPercentUnit(chart.unit))
+    .filter((chart) => !isPercentUnit(chart.unit) && !(causes && selected === "morbidity"))
     .slice(0, selected === "morbidity" || selected === "demographics" ? 1 : undefined);
   const counts = fhsisCountBars(selected, members);
   const programCaption = `${geoName} · ${FHSIS_RELEASE_LABEL}. Periods differ by indicator.`;
@@ -432,6 +373,8 @@ export async function AnalyticsDashboard({
           </section>
         )}
 
+        {causes && <LeadingCauses geo={geo} found={causes} standing={standing} />}
+
         <section aria-labelledby="indicators-heading">
           <h2 id="indicators-heading" className="text-xl font-semibold">
             Service indicators by program
@@ -553,6 +496,15 @@ export async function AnalyticsDashboard({
               </PresentationSlide>
             );
           })}
+          {causes && selected === "morbidity" && (
+            <p className="my-4 text-sm">
+              The diseases with the highest rates are under{" "}
+              <a href="#causes-heading" className="underline hover:text-accent">
+                Leading reported causes of illness
+              </a>
+              . The table has them all. Periods differ by indicator.
+            </p>
+          )}
           {counts && (
             <PresentationSlide id="program-counts" title={`${selectedLabel}: counts`}>
               <div className="my-6">
@@ -679,6 +631,15 @@ export async function AnalyticsDashboard({
               {comparedLabel} · {fhsisPeriodLabel(compareKey)} · {childOrder}. Missing values appear
               last. {FHSIS_RELEASE_LABEL}.
             </p>
+            {compared && (
+              <Spread
+                geo={geo}
+                indicator={compared}
+                standing={standing}
+                spread={spread}
+                withheld={isAboutAge10to14(compared)}
+              />
+            )}
             {childBars && childBars.data.length >= 2 && (
               <PresentationSlide id="areas" title={`${comparedLabel} by area`}>
                 <div className="my-4">
@@ -742,169 +703,14 @@ export async function AnalyticsDashboard({
           </section>
         )}
 
-        <section aria-labelledby="breakdowns-heading">
-          <div className="flex items-center">
-            <h2 id="breakdowns-heading" className="text-xl font-semibold">
-              Age and sex breakdowns
-            </h2>
-            {about("breakdowns")}
-          </div>
-          <p className="my-2 text-sm text-muted">{selectedLabel} indicators.</p>
-          {breakdowns === null ? (
-            <p role="status">Breakdown data is temporarily unavailable.</p>
-          ) : selected === "morbidity" ? (
-            <p>
-              Open a disease&rsquo;s age and sex link in the table above for its detailed counts.
-            </p>
-          ) : !breakdowns.some((b) => programKeys.has(b.indicator_key)) ? (
-            <p>
-              No age or sex breakdowns were reported for {selectedLabel.toLowerCase()} in this area.
-            </p>
-          ) : (
-            area.indicators.flatMap((i) => {
-              const groups = breakdowns.filter((b) => b.indicator_key === i.indicator_key);
-              if (!programKeys.has(i.indicator_key) || !groups.length) return [];
-              const bars = fhsisBreakdownBars(
-                i.unit,
-                groups.map((b) => ({ ...b, label: fhsisBreakdownLabel(b.breakdown) })),
-              );
-              const format = bars && fhsisFigureFormat(bars.unit);
-              const title = `${i.label}: age and sex`;
-              const caption = `${fhsisPeriodLabel(i.indicator_key)} · ${FHSIS_RELEASE_LABEL}. Groups overlap; do not add them.`;
-              return (
-                <details key={i.indicator_key} className="mb-3 rounded-lg border border-border p-4">
-                  <summary className="cursor-pointer font-medium">{i.label} — age / sex</summary>
-                  <p className="my-2 text-xs text-muted">
-                    {fhsisPeriodLabel(i.indicator_key)} · {i.source_workbook}
-                  </p>
-                  <p className="mb-2 text-sm text-muted">Denominator: {i.denominator_def}</p>
-                  {i.indicator_key.startsWith("infect_schisto_") && i.unit === "count" && (
-                    <p className="mb-2 text-sm text-muted">
-                      Source rates are withheld because their denominators could not be established
-                      from the annual tables. Source counts are retained.
-                    </p>
-                  )}
-                  {i.indicator_key === "maternal_td_repeat" && (
-                    <p className="mb-2 text-sm text-muted">
-                      Age-group rates are withheld because the source reports zero rates despite
-                      nonzero counts. Source counts are retained.
-                    </p>
-                  )}
-                  {bars && format && (
-                    <div className="mb-3">
-                      <FigureView
-                        data={bars.data}
-                        preserveOrder
-                        title={`${title} · ${geoName}`}
-                        caption={caption}
-                        xLabel={bars.unit === "count" ? "Count" : fhsisUnitLabel(bars.unit)}
-                        yLabel="Group"
-                        valueFormat={format.valueFormat}
-                        valueSuffix={format.valueSuffix}
-                        tableKind={bars.unit === "count" ? "amount" : format.tableKind}
-                      />
-                      {bars.unit !== "count" && daggered(groups) && <Dagger slide="" />}
-                      <FigureFiles
-                        figure={{
-                          figure: "fhsis-breakdown",
-                          ...place,
-                          indicator: i.indicator_key,
-                        }}
-                        name={title}
-                        caption={`${geoName} · ${caption}`}
-                      />
-                    </div>
-                  )}
-                  <Table
-                    label={`${i.label} breakdowns`}
-                    caption={`Age and sex breakdowns: ${i.label}, ${geoName}`}
-                    head={["Group", "Count", "Denominator", "Rate"]}
-                  >
-                    {groups.map((b) => (
-                      <tr key={b.breakdown} className="border-t border-border">
-                        <th scope="row" className="p-2 font-medium">
-                          {fhsisBreakdownLabel(b.breakdown)}
-                        </th>
-                        <td className="p-2">{count(b.numerator)}</td>
-                        <td className="p-2">{count(b.denominator)}</td>
-                        <td className="p-2">{fhsisRateLabel(b)}</td>
-                      </tr>
-                    ))}
-                  </Table>
-                </details>
-              );
-            })
-          )}
-        </section>
-
-        <section aria-labelledby="workforce-heading">
-          <div className="flex items-center">
-            <h2 id="workforce-heading" className="text-xl font-semibold">
-              The workforce alongside BHWs
-            </h2>
-            {about("workforce")}
-          </div>
-          <p className="my-2 text-sm text-muted">{FHSIS_RELEASE_LABEL}</p>
-          {area.workforce.length === 0 ? (
-            <p>Workforce not reported in 2025 for this area.</p>
-          ) : (
-            <>
-              {area.workforce.filter((row) => row.total !== null && row.total > 0).length >= 2 && (
-                <PresentationSlide id="workforce" title={`Health workforce · ${geoName}`}>
-                  <div className="mb-4">
-                    <FigureView
-                      data={area.workforce.flatMap((row) =>
-                        row.total === null || row.total <= 0
-                          ? []
-                          : [{ label: FHSIS_CADRES[row.cadre] ?? row.cadre, value: row.total }],
-                      )}
-                      title={`Health workforce · ${geoName}`}
-                      caption={`LGU- and DOH-hired staff · ${FHSIS_RELEASE_LABEL}`}
-                      xLabel="Staff"
-                      yLabel="Cadre"
-                      valueFormat="count"
-                    />
-                    <FigureFiles
-                      figure={{ figure: "fhsis-workforce", ...place }}
-                      name="Health workforce"
-                      caption={`LGU- and DOH-hired staff · ${FHSIS_RELEASE_LABEL}`}
-                    />
-                  </div>
-                </PresentationSlide>
-              )}
-              <Table
-                label="Workforce comparison"
-                caption={`Health workforce in ${geoName}`}
-                head={[
-                  "Cadre",
-                  "LGU hired",
-                  "DOH hired",
-                  "Total",
-                  "Profiled BHWs per staff member",
-                ]}
-              >
-                {area.workforce.map((row) => {
-                  const ratio = workforceRatio(bhw?.nTotal ?? null, row.total);
-                  return (
-                    <tr key={row.cadre} className="border-b border-border">
-                      <th scope="row" className={`${cellOf} font-medium`}>
-                        {FHSIS_CADRES[row.cadre] ?? row.cadre}
-                      </th>
-                      <td className={cellOf}>{count(row.lgu_hired)}</td>
-                      <td className={cellOf}>{count(row.doh_hired)}</td>
-                      <td className={cellOf}>{count(row.total)}</td>
-                      <td className={cellOf}>
-                        {ratio === null
-                          ? "Not available"
-                          : ratio.toLocaleString("en-PH", { maximumFractionDigits: 1 })}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </Table>
-            </>
-          )}
-        </section>
+        <Breakdowns
+          geo={geo}
+          indicators={area.indicators.filter((i) => programKeys.has(i.indicator_key))}
+          breakdowns={breakdowns}
+          program={selected}
+          label={selectedLabel}
+        />
+        <Staff geo={geo} workforce={area.workforce} bhws={bhw?.nTotal ?? null} />
 
         <details className="rounded-lg border border-border p-4" data-testid="about-figures">
           <summary className="cursor-pointer text-lg font-semibold">About these figures</summary>

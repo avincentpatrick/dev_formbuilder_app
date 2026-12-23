@@ -164,6 +164,39 @@ function legendMark(item: AnalyticsMark, x: number, y: number) {
   return mark(item.shape, x, y, item.fill);
 }
 
+function legendParts(legend: readonly AnalyticsMark[], width: number) {
+  const parts: string[] = [];
+  let [x, y] = [0, 0];
+  for (const item of legend) {
+    const lines = wrap(item.label, Math.floor((width - 26) / CHAR));
+    const size = 26 + Math.max(...lines.map((text) => text.length)) * CHAR;
+    if (x > 0 && (x + size > width || lines.length > 1)) {
+      x = 0;
+      y += 22;
+    }
+    parts.push(
+      legendMark(item, x + 8, y + 10),
+      ...lines.map((text, i) => words(text, x + 22, y + 14.5 + i * LINE)),
+    );
+    y += (lines.length - 1) * LINE;
+    x += size + 10;
+  }
+  return { parts, height: legend.length ? y + 34 : 0 };
+}
+const drawing = (parts: readonly string[], width: number, y: number): Drawn => {
+  const height = Math.max(1, Math.ceil(y));
+  return {
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" font-family="system-ui, sans-serif">${parts.join("")}</svg>`,
+    width,
+    height,
+  };
+};
+/** One legend for several small charts that share their marks. */
+export function drawLegend(legend: readonly AnalyticsMark[], width: number): Drawn {
+  const { parts, height } = legendParts(legend, width);
+  return drawing(parts, width, height - 10);
+}
+
 /** Round numbers that cover the scale and every value on it, about four steps apart. */
 export function axisFor(scale: Scale, values: readonly number[]) {
   const low = Math.min(scale.min, ...values);
@@ -195,26 +228,14 @@ export function drawAnalytics(chart: AnalyticsChart, width: number): Drawn {
     if (cells.some((cell) => !known(cell.value)))
       legend.push({ label: chart.missing, fill: PLACE_GREY, shape: "hatch" });
   }
-  let x = 0;
-  for (const item of legend) {
-    const lines = wrap(item.label, Math.floor((width - 26) / CHAR));
-    const size = 26 + Math.max(...lines.map((text) => text.length)) * CHAR;
-    if (x > 0 && (x + size > width || lines.length > 1)) {
-      x = 0;
-      y += 22;
-    }
-    parts.push(
-      legendMark(item, x + 8, y + 10),
-      ...lines.map((text, i) => words(text, x + 22, y + 14.5 + i * LINE)),
-    );
-    y += (lines.length - 1) * LINE;
-    x += size + 10;
-  }
-  if (legend.length) y += 34;
+  const key = legendParts(legend, width);
+  parts.push(...key.parts);
+  y = key.height;
 
   // Row names stand beside the marks where there is room, and above them on a phone.
   const longest = Math.max(0, ...chart.rows.map((row) => row.label.length));
-  const beside = Math.min(300, longest * CHAR + 14);
+  // A heatmap needs the width for its columns, so there a long name takes more lines.
+  const beside = Math.min(chart.kind === "heatmap" ? 160 : 300, longest * CHAR + 14);
   const gutter = narrow ? 0 : beside;
   const chars = Math.max(1, Math.floor((narrow ? width : gutter - 14) / CHAR));
 
@@ -226,7 +247,7 @@ export function drawAnalytics(chart: AnalyticsChart, width: number): Drawn {
     draw: (top: number, middle: number, grid: Grid) => string,
     tall = BAR,
   ) => {
-    const lines = wrap(item.label, chars);
+    const lines = item.label ? wrap(item.label, chars) : [];
     const names = lines.length * LINE;
     const height = narrow ? names + 4 + tall : Math.max(names, tall);
     const top = narrow ? y + names + 4 : y + (height - tall) / 2;
@@ -523,10 +544,5 @@ export function drawAnalytics(chart: AnalyticsChart, width: number): Drawn {
     return rect(at - 0.5, top - 4, 1, y - top, "currentColor", ` opacity="0.3"`);
   }
 
-  const height = Math.max(1, Math.ceil(y));
-  return {
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" font-family="system-ui, sans-serif">${parts.join("")}</svg>`,
-    width,
-    height,
-  };
+  return drawing(parts, width, y);
 }

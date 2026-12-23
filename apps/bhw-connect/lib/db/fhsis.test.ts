@@ -9,6 +9,8 @@ import {
   isFhsisLevel,
   getFhsisArea,
   getFhsisChildren,
+  getFhsisScorecard,
+  FHSIS_SCORECARD_KEYS,
   getFhsisBreakdowns,
   fhsisBreakdownLabel,
   fhsisLimitedGeography,
@@ -276,6 +278,43 @@ describe("FHSIS read boundary", () => {
     expect(children?.[0].indicator.reported).toBe(false);
     expect(facts.eq).toHaveBeenCalledWith("indicator_key", "fic");
     expect(facts.eq).toHaveBeenCalledWith("breakdown", "total");
+  });
+});
+
+describe("FHSIS scorecard", () => {
+  const region = { geoCode: "01", geoLevel: "region", geoName: "Region I", incomeClass: null };
+  const readWith = (facts: ReturnType<typeof query>) =>
+    mocks.from.mockImplementation((table: string) =>
+      table === "ref_fhsis_indicator" ? query([definition]) : facts,
+    );
+  it("reads totals only, and keeps a place and a measure with no row as missing", async () => {
+    mocks.children.mockResolvedValue([region, { ...region, geoCode: "02", geoName: "Region II" }]);
+    const facts = query([{ ...row, geo_code: "01", rate_pct: 0 }]);
+    readWith(facts);
+    const rows = await getFhsisScorecard("PH", "national");
+    expect(rows?.map((r) => [r.geoCode, r.indicators[0].reported, r.indicators[0].rate])).toEqual([
+      ["01", true, 0],
+      ["02", false, null],
+    ]);
+    // Only what the dictionary defines: no invented measure.
+    expect(rows?.[0].indicators).toHaveLength(1);
+    expect(facts.eq).toHaveBeenCalledWith("breakdown", "total");
+    expect(facts.eq).toHaveBeenCalledWith("geo_level", "region");
+    expect(facts.in).toHaveBeenCalledWith("indicator_key", [...FHSIS_SCORECARD_KEYS]);
+  });
+  it("does not return a partial scorecard after a later page fails", async () => {
+    mocks.children.mockResolvedValue([region]);
+    const facts = query([]);
+    facts.range
+      .mockReturnValueOnce(query(Array.from({ length: 500 }, () => ({ ...row, geo_code: "01" }))))
+      .mockReturnValueOnce(query(null, { message: "failed" }));
+    readWith(facts);
+    expect(await getFhsisScorecard("PH", "national")).toBeNull();
+    expect(facts.range).toHaveBeenLastCalledWith(500, 999);
+  });
+  it("asks nothing for a place with no areas under it", async () => {
+    expect(await getFhsisScorecard("0102801", "citymun")).toEqual([]);
+    expect(mocks.from).not.toHaveBeenCalled();
   });
 });
 

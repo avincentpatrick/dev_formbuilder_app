@@ -5,17 +5,20 @@ import { defineConfig } from "@playwright/test";
 // paths ("explore", not "/explore"), because a leading slash would drop the /bhw-connect prefix.
 const externalBaseURL = process.env.BHW_E2E_BASE_URL;
 
-// The visuals are off unless the server is told otherwise (docs/CARD_VISUALS.md, docs/DASHBOARD_VISUALS.md).
+// The visuals are off unless the server is told otherwise (docs/CARD_VISUALS.md, docs/DASHBOARD_VISUALS.md,
+// docs/ANALYTICS_VISUALS.md).
 // Beside the server CI started, a second copy of the same build runs for each switch with that one on, so
 // both positions are tested.
 const VISUALS_PORT = 3101;
 const DASHBOARDS_PORT = 3102;
+const FHSIS_PORT = 3103;
 const DATA_URL = process.env.SUPABASE_REST_URL ?? "http://127.0.0.1:3001";
 const VISUALS_SPECS = /[\\/]card-[^\\/]*\.spec\.ts$/;
-const ON_ONLY = /(card|dashboard)-visuals\.spec\.ts/;
+const ON_ONLY = /((card|dashboard)-visuals|fhsis-analytics)\.spec\.ts/;
 const prefix = externalBaseURL ? new URL(externalBaseURL).pathname : "/";
 const visualsURL = `http://127.0.0.1:${VISUALS_PORT}${prefix}`;
 const dashboardsURL = `http://127.0.0.1:${DASHBOARDS_PORT}${prefix}`;
+const fhsisURL = `http://127.0.0.1:${FHSIS_PORT}${prefix}`;
 
 // Another copy of the built server, with one switch on.
 function serverWith(name: string, port: number, url: string) {
@@ -58,12 +61,18 @@ export default defineConfig({
           testMatch: [/dashboard-visuals\.spec\.ts/, /health-services\.spec\.ts/],
           use: { baseURL: dashboardsURL },
         },
+        {
+          name: "fhsis-analytics",
+          testMatch: /fhsis-analytics\.spec\.ts/,
+          use: { baseURL: fhsisURL },
+        },
       ]
     : [{ name: "default", testIgnore: ON_ONLY }],
   webServer: externalBaseURL
     ? [
         serverWith("BHW_VISUALS_CARDS", VISUALS_PORT, visualsURL),
         serverWith("BHW_VISUALS_DASHBOARDS", DASHBOARDS_PORT, dashboardsURL),
+        serverWith("BHW_ANALYTICS_FHSIS", FHSIS_PORT, fhsisURL),
       ]
     : {
         command: "npm run build && npm run start -- -p 3100",

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
+import { AnalyticsDashboard } from "@/components/health-services/analytics-dashboard";
 import { AreaDashboard } from "@/components/health-services/area-dashboard";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PORTAL_CRUMB, HEALTH_SERVICES_CRUMB } from "@/lib/nav/breadcrumbs";
 import { getGeoAncestors, getGeoByCode } from "@/lib/db/geo";
 import { fhsisAreaHref, isFhsisLevel, FHSIS_RELEASE_LABEL } from "@/lib/db/fhsis";
+import { fhsisAnalyticsOn } from "@/lib/health-services/analytics-switch";
 export const dynamic = "force-dynamic";
 type Params = { geoLevel: string; geoCode: string };
 const loadGeo = cache(async (level: string, code: string) => {
@@ -23,7 +25,12 @@ export default async function HealthServicesArea({
   searchParams,
 }: {
   params: Promise<Params>;
-  searchParams: Promise<{ indicators?: string; program?: string; compare?: string }>;
+  searchParams: Promise<{
+    indicators?: string;
+    program?: string;
+    compare?: string;
+    table?: string;
+  }>;
 }) {
   const { geoLevel, geoCode } = await params;
   if (geoLevel === "barangay") {
@@ -40,6 +47,13 @@ export default async function HealthServicesArea({
   const parents = [ancestors.region, ancestors.province].filter(
     (g) => g && g.geoCode !== geo.geoCode,
   );
+  const dashboard = {
+    geo,
+    parent: ancestors.province ?? ancestors.region,
+    showAll: query.indicators === "all",
+    program: query.program,
+    compare: query.compare,
+  };
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumbs
@@ -57,16 +71,16 @@ export default async function HealthServicesArea({
       <p className="text-muted">
         {FHSIS_RELEASE_LABEL} · {geo.geoLevel === "citymun" ? "City / municipality" : geo.geoLevel}
       </p>
-      <AreaDashboard
-        geo={geo}
-        parent={ancestors.province ?? ancestors.region}
-        showAll={query.indicators === "all"}
-        program={query.program}
-        compare={query.compare}
-        ancestors={[ancestors.province, ancestors.region].filter(
-          (g): g is NonNullable<typeof g> => !!g,
-        )}
-      />
+      {fhsisAnalyticsOn() ? (
+        <AnalyticsDashboard {...dashboard} table={query.table} />
+      ) : (
+        <AreaDashboard
+          {...dashboard}
+          ancestors={[ancestors.province, ancestors.region].filter(
+            (g): g is NonNullable<typeof g> => !!g,
+          )}
+        />
+      )}
     </div>
   );
 }
